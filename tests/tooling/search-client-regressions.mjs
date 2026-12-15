@@ -27,6 +27,15 @@ function fixture(overrides={}){
  f.controller.dispose();f.controller.reset();f.controller.dispose();await f.controller.search('title');
  assert.equal(f.events.clear,1);
 }
+{
+ // The haystack is lower-cased the same way whatever language the browser runs in.
+ const native=String.prototype.toLocaleLowerCase;
+ String.prototype.toLocaleLowerCase=function(){return this.replace(/I/g,'ı').toLowerCase();};
+ try{
+  const prepared=api.prepareIndex([{url:'/x',title:'INTEL Title',description:'Init',tags:['IPv6']}],'https://example.test',metadata);
+  assert.equal(prepared[0].haystack,'intel title init ipv6');
+ }finally{String.prototype.toLocaleLowerCase=native;}
+}
 for(const invalid of [null,false,0,{},'data'])assert.throws(()=>api.prepareIndex(invalid,'https://example.test',metadata),/index/);
 for(const invalid of [null,{}, {url:'',title:'x',description:'x'},
  {url:'/x',title:4,description:'x'}, {url:'/x',title:'x',description:null},

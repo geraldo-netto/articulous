@@ -23,7 +23,7 @@ globalThis.SearchClient = (() => {
     if (destination.protocol !== 'http:' && destination.protocol !== 'https:') throw new Error('Invalid search URL');
     const metadata = prepare(item, destination);
     return Object.freeze({...metadata, url, title, description, tags,
-      haystack:[title, description, ...tags].join(' ').toLocaleLowerCase()});
+      haystack:[title, description, ...tags].join(' ').toLowerCase()});
   }
 
   function prepareIndex(data, origin, prepare) {

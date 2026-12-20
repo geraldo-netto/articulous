@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
+from .output_paths import validate_relative_output
+
 
 @dataclass(frozen=True)
 class SectionSpec:
@@ -103,15 +105,15 @@ def validate_index_first_pattern(pattern) -> None:
     if not isinstance(pattern, str) or not pattern.startswith('/'):
         raise ValueError('index_first must be an absolute local directory pattern')
     _validate_url_syntax(pattern)
-    fields = [(field, spec, conversion) for _, field, spec, conversion in Formatter().parse(pattern)
-              if field is not None]
-    if not fields or any(item != ('lang', '', None) for item in fields):
+    if _pattern_fields(pattern) != {'lang'}:
         raise ValueError('index_first requires only plain {lang} placeholders')
     path = pattern.format(lang='en')
-    if Path(path).suffix or any(part in ('.', '..', '') for part in path.strip('/').split('/')):
+    if Path(path).suffix:
         raise ValueError('index_first must be a local directory without dot or empty segments')
     if '//' in path or not pattern.endswith('/'):
         raise ValueError('index_first must end with a single slash')
+    _validate_web_url_path(path)
+    validate_relative_output(_relative_output_name(path, 'directory'))
 
 
 def _validate_url_syntax(pattern: str) -> None:
@@ -124,8 +126,12 @@ def _validate_url_syntax(pattern: str) -> None:
 
 def validate_url_pattern(section: str, pattern: str) -> None:
     _validate_url_syntax(pattern)
+    _validate_placeholders(SECTION_BY_NAME[section], pattern)
+    validate_expanded_route(section, pattern)
+
+
+def validate_expanded_route(section: str, pattern: str) -> None:
     spec = SECTION_BY_NAME[section]
-    _validate_placeholders(spec, pattern)
     path = pattern.format(
         lang="en", slug="slug", page=1, tag="tag",
     )
@@ -139,13 +145,18 @@ def validate_url_pattern(section: str, pattern: str) -> None:
             f"config urls.{spec.url_key} must be a file-style pattern"
         )
     _validate_web_url_path(path)
+    validate_relative_output(_relative_output_name(path, spec.output_kind))
 
 
 def output_path_from_pattern(section: str, pattern: str, **kwargs) -> Path:
-    rel = pattern.format(**kwargs).strip("/")
-    if SECTION_BY_NAME[section].output_kind == "directory":
-        return Path(rel) / "index.html"
-    return Path(rel)
+    return Path(_relative_output_name(pattern.format(**kwargs), SECTION_BY_NAME[section].output_kind))
+
+
+def _relative_output_name(path, kind):
+    relative = path.strip("/")
+    if kind == "directory":
+        return relative + "/index.html" if relative else "index.html"
+    return relative
 
 
 def url_origin(parsed):

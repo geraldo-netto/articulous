@@ -387,3 +387,20 @@ def test_build_state_file_ancestors_are_rejected(tmp_path, state):
         config['logging']['file'] = 'valid.log'
         validate_state_paths(config, options, tmp_path)
         assert list(tmp_path.iterdir()) == []
+
+
+def test_configured_route_literals_match_generated_output_syntax():
+    import random
+
+    config = copy.deepcopy(DEFAULT_CONFIG)
+    rng = random.Random(73)
+    for _ in range(32):
+        literal = ''.join(rng.choices(' café-雪0123', k=10))
+        config['urls']['article'] = '/{lang}/' + literal + '/{slug}/'
+        validate_config(config)
+        config['urls']['article'] = '/{lang}/' + literal + ':v/{slug}/'
+        with pytest.raises(ValueError, match='Invalid output path'):
+            validate_config(config)
+    config['urls']['article'] = '/assets/{lang}/{slug}/'
+    with pytest.raises(ValueError, match='reserved assets'):
+        validate_config(config)

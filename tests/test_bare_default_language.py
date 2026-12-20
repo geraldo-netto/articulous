@@ -241,3 +241,16 @@ def test_audit1121_12_bare_first_index_requires_removable_language(pattern):
         list(build_index_models([1], "en", _ctx(), options=IndexOptions(pattern)))
     config["urls"]["index_first"] = "/news/{lang}/"
     validate_config(config)
+
+
+@pytest.mark.parametrize('section,key,pattern', [
+    ('articles', 'article', '/{lang}/assets/{slug}/'),
+    ('index', 'index_first', '/{lang}/assets/'),
+])
+def test_bare_expansion_cannot_create_routes_in_reserved_assets(section, key, pattern):
+    config = _config([section])
+    config['urls'][key] = pattern
+    with pytest.raises(ValueError, match='reserved assets'):
+        validate_config(config)
+    config['site']['bare_default_language'] = []
+    validate_config(config)

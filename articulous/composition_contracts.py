@@ -4,21 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from .output_paths import validate_relative_output as validate_relative_output
 from .sections import validate_base_url
-
-
-def _invalid_output_character(char):
-    return char in '\\:' or ord(char) < 32 or ord(char) == 127
-
-
-def validate_relative_output(value, *, reserved=('assets',)):
-    if not isinstance(value, str) or not value:
-        raise ValueError('Invalid output path')
-    parts = value.split('/')
-    if any(part in ('', '.', '..') for part in parts) or parts[0] in reserved:
-        raise ValueError('Invalid output path: empty/dot segments or reserved assets')
-    if any(_invalid_output_character(char) for char in value):
-        raise ValueError('Invalid output path')
 
 
 @dataclass(frozen=True)

@@ -1631,8 +1631,8 @@ def test_asset_page_conflict_fails_before_writes(site_root):
     from articulous.config import apply_cli_overrides, load_or_create_config
     config = load_or_create_config(site_root / "config.json")
     config["urls"]["article"] = "/assets/{lang}/{slug}/"
-    apply_cli_overrides(config, _CLI(), site_root)
     with pytest.raises(ValueError, match="reserved assets"):
+        apply_cli_overrides(config, _CLI(), site_root)
         run_build(_CLI(), config, site_root)
     assert not (site_root / "output").exists()
     assert not (site_root / ".build-cache.json").exists()
@@ -2531,3 +2531,13 @@ def test_cache_valid01_asset_version_requires_an_integer(site_root, cache_clock,
     assert type(saved) is int and saved == 1
     if type(version) is int and version == 1:
         assert path.stat().st_mtime_ns == before
+
+
+def test_planned_output_rejects_reserved_assets_independently(seo_config):
+    from articulous.pipeline import _AdmittedOutput, _record_planned_output, build_ctx_from_config
+
+    _, config = seo_config
+    context = build_ctx_from_config(config, dry_run=True)
+    output = _AdmittedOutput(Path('output/assets/generated/index.html'), 'assets/generated/index.html')
+    with pytest.raises(ValueError, match='reserved assets'):
+        _record_planned_output(None, context, 'article:generated', output)

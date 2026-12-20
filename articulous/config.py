@@ -27,6 +27,7 @@ from .sections import (
     bare_pattern,
     url_key_for_section,
     validate_base_url,
+    validate_expanded_route,
     validate_url_pattern,
     validate_index_first_pattern,
 )
@@ -259,7 +260,8 @@ def _require_bare_default_language(sections, urls: dict) -> None:
                 f"choose from {sorted(_BARE_SECTIONS)}"
             )
         key = url_key_for_section(section)
-        bare_pattern(urls[key], label=f"config {name} lists {section!r}, but urls.{key}")
+        pattern = bare_pattern(urls[key], label=f"config {name} lists {section!r}, but urls.{key}")
+        validate_expanded_route(section, pattern)
 
 
 def _validate_bare_default_language(config: dict) -> None:
@@ -267,7 +269,8 @@ def _validate_bare_default_language(config: dict) -> None:
     urls = config["urls"]
     _require_bare_default_language(sections, urls)
     if "index" in sections and urls["index_first"] is not None:
-        bare_pattern(urls["index_first"], label="config urls.index_first")
+        pattern = bare_pattern(urls["index_first"], label="config urls.index_first")
+        validate_expanded_route("index", pattern)
 
 
 def _validate_configuration(config) -> None:

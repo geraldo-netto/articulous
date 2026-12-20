@@ -97,13 +97,12 @@ def test_perf004_unterminated_line_scanning_is_linear():
 
     with processes.open_session([sys.executable, '-c', 'pass']) as session:
         assert isinstance(session, processes.LinuxSession)
-        session._buffers['stderr'] = MeasuredBuffer()
+        buffer = session._buffers['stderr'] = MeasuredBuffer()
         for _ in range(16):
-            session._buffers['stderr'].extend(b'x' * 1024)
+            buffer.extend(b'x' * 1024)
             assert session._checkpoint_stderr() == b''
         assert sum(scans) == 16 * 1024
         assert len(session.communicate()[1]) == 16 * 1024
-        buffer = session._buffers['stderr']
         for start, end in ((None, None), (0, 4), (-4, None), (4, 2), (0, -1)):
             assert buffer.rfind(b'x', start, end) == bytearray(buffer).rfind(b'x', start, end), 'QA-001: preserve bytearray bounds'
 
@@ -174,3 +173,16 @@ def test_perf004_disabled_tooling_clears_inherited_resource_urls(tmp_path, monke
     assert 'ARTICULOUS_NATIVE_COVERAGE' not in environment
     assert not (tmp_path / 'tools').exists()
     assert Path(environment['TMPDIR']) == tmp_path
+
+
+def test_review30_043_large_final_diagnostics_decode_once():
+    command = [sys.executable, '-c', 'import os;os.write(2,b"x"*1048576+b"\\xff")']
+    with processes.open_session(command, options=SessionOptions(checkpoint_output=True)) as session:
+        assert isinstance(session, processes.LinuxSession)
+        assert session._output() == ('', '')
+        assert session._decoded_output is None
+        result = session.communicate()
+        assert result[1] == 'x' * 1048576 + '\ufffd'
+        assert session.stop() is result
+        assert session.communicate() is result
+        assert not session._buffers

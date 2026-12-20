@@ -72,6 +72,7 @@ class LinuxSession:
         self.settled = False
         self._quiet = False
         self._drained = False
+        self._decoded_output = None
         try:
             self._selector.register(self._stdout, selectors.EVENT_READ, 'stdout')
             self._selector.register(self._stderr, selectors.EVENT_READ, 'stderr')
@@ -98,8 +99,15 @@ class LinuxSession:
                 self._selector.unregister(key.fileobj)
 
     def _output(self):
-        return (bytes(self._buffers['stdout']).decode('utf-8', errors='replace'),
-                bytes(self._buffers['stderr']).decode('utf-8', errors='replace'))
+        if self._decoded_output is not None:
+            return self._decoded_output
+        stdout, stderr = (self._buffers[name].decode('utf-8', errors='replace')
+                          for name in ('stdout', 'stderr'))
+        output = stdout, stderr
+        if self._drained:
+            self._decoded_output = output
+            self._buffers.clear()
+        return output
 
     def _checkpoint_stderr(self):
         buffer = self._buffers['stderr']

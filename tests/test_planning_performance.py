@@ -535,7 +535,7 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
     from articulous.filesystem import TempWorkspace
 
     expected = tmp_path / "expected.json"
-    pipeline._write_native_search(expected, rows)
+    pipeline._write_native_search(expected, pipeline._native_search_source(rows))
     with TempWorkspace() as workspace:
         sink = pipeline.SearchSink(workspace)
         for row in rows:
@@ -546,7 +546,7 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
             patch.setattr(pipeline.json, "loads", lambda *args, **kwargs: pytest.fail("row parsed again"))
             patch.setattr(pipeline.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
             actual = tmp_path / "actual.json"
-            pipeline._write_native_search(actual, sink)
+            pipeline._write_native_search(actual, pipeline._native_search_source(sink))
         sink.close()
     assert actual.read_bytes() == expected.read_bytes()
 

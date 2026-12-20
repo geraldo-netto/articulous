@@ -1054,11 +1054,12 @@ def test_native_failure_preserves_published_output(tmp_path, monkeypatch, sectio
     builder = {"search": build_search_section, "sitemap": build_sitemap_section}[section]
     tasks = builder(source, ctx, cache)
 
-    def broken_stream(values):
-        yield values[0]
+    def broken_stream(_):
+        yield b'{"title": "new"}' if section == "search" else source[0]
         raise OSError("source read failed")
 
-    monkeypatch.setattr("articulous.pipeline._source_values", broken_stream)
+    stream = "_search_rows" if section == "search" else "_source_values"
+    monkeypatch.setattr(f"articulous.pipeline.{stream}", broken_stream)
     with pytest.raises(OSError, match="source read failed"):
         tasks[0]()
     assert output.read_text() == "published"
@@ -1076,6 +1077,56 @@ def test_build_search_section_runs_and_caches(tmp_path):
     out = tmp_path / "output" / "search.json"
     assert json.loads(out.read_text())[0]["title"] == "A"
     assert build_search_section(items, ctx, cache) == []
+
+
+def test_native_search_sequence_keeps_planned_row_and_tags(tmp_path):
+    ctx = _ctx_for(tmp_path)
+    tags = ["first"]
+    row = {"title": "Caffè", "url": "/first", "tags": tags}
+    cache = {}
+    tasks = build_search_section([row], ctx, cache)
+    row["url"] = "/changed"
+    tags.append("changed")
+    tasks[0]()
+    output = ctx.output_dir / "search.json"
+    assert output.read_bytes() == '[\n{"title": "Caffè", "url": "/first", "tags": ["first"]}\n]'.encode()
+    original = {"title": "Caffè", "url": "/first", "tags": ["first"]}
+    assert build_search_section([original], ctx, cache) == []
+
+
+def test_native_search_key_order_is_part_of_fingerprint(tmp_path):
+    ctx = _ctx_for(tmp_path)
+    cache = {}
+    first = [{"title": "A", "url": "/a"}]
+    second = [{"url": "/a", "title": "A"}]
+    output = ctx.output_dir / "search.json"
+    build_search_section(first, ctx, cache)[0]()
+    original = output.read_bytes()
+    tasks = build_search_section(second, ctx, cache)
+    assert len(tasks) == 1
+    tasks[0]()
+    warm = output.read_bytes()
+    assert warm != original
+    assert build_search_section(second, ctx, cache) == []
+    build_search_section(second, dataclasses.replace(ctx, force=True), cache)[0]()
+    assert output.read_bytes() == warm
+    build_search_section(second, ctx, {})[0]()
+    assert output.read_bytes() == warm
+
+
+def test_native_search_sink_writes_only_the_planned_prefix(tmp_path):
+    ctx = _ctx_for(tmp_path)
+    cache = {}
+    with TempWorkspace() as workspace:
+        sink = SearchSink(workspace)
+        sink.append_item({"url": "/first"})
+        tasks = build_search_section(sink, ctx, cache, workspace)
+        sink.append_item({"url": "/changed"})
+        tasks[0]()
+        output = ctx.output_dir / "search.json"
+        assert json.loads(output.read_text()) == [{"url": "/first"}]
+        build_search_section(sink, ctx, cache, workspace)[0]()
+        assert json.loads(output.read_text()) == [{"url": "/first"}, {"url": "/changed"}]
 
 
 def test_build_streamed_sitemap_and_search_sections(tmp_path):

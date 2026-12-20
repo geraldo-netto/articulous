@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from contextlib import ExitStack, closing, contextmanager
 from collections.abc import Collection, Mapping
 from functools import partial
-from itertools import chain
+from itertools import chain, islice
 from pathlib import Path
 
 from types import MappingProxyType
@@ -324,6 +324,10 @@ def _search_doc(index, site_name: str) -> str:
     return _xml_doc("search", children, attrs)
 
 
+def _encode_json_line(value) -> bytes:
+    return (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
+
+
 class _JsonLinesSink:
     def __init__(self, workspace: TempWorkspace):
         self._workspace = workspace
@@ -341,7 +345,7 @@ class _JsonLinesSink:
         return Path(self._open_file().name)
 
     def append(self, value) -> None:
-        line = (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
+        line = _encode_json_line(value)
         self._open_file().write(line)
         self._digest.update(line)
         self.count += 1
@@ -382,6 +386,25 @@ class SitemapSink(_JsonLinesSink):
 class SearchSink(_JsonLinesSink):
     def append_item(self, item: dict) -> None:
         self.append(item)
+
+
+@dataclass(frozen=True)
+class _NativeSearchSource:
+    rows: tuple[bytes, ...] | SearchSink
+    count: int
+    fingerprint: str
+
+
+def _native_search_source(items) -> _NativeSearchSource:
+    if isinstance(items, SearchSink):
+        return _NativeSearchSource(items, len(items), items.fingerprint())
+    digest = hashlib.sha256()
+    rows = []
+    for item in items:
+        line = _encode_json_line(item)
+        rows.append(line)
+        digest.update(line)
+    return _NativeSearchSource(tuple(rows), len(rows), digest.hexdigest())
 
 
 @dataclass
@@ -520,7 +543,7 @@ def _source_values(source):
 def _source_hash(source) -> str:
     if isinstance(source, bytes):
         return hashlib.sha256(source).hexdigest()
-    if isinstance(source, SitemapSlice):
+    if isinstance(source, (SitemapSlice, _NativeSearchSource)):
         return source.fingerprint
     if isinstance(source, _JsonLinesSink):
         return source.fingerprint()
@@ -544,17 +567,17 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
     )
 
 
-def _search_rows(source):
-    if isinstance(source, SearchSink):
-        with closing(source.encoded_lines()) as lines:
-            for line in lines:
+def _search_rows(source: _NativeSearchSource):
+    if isinstance(source.rows, SearchSink):
+        with closing(source.rows.encoded_lines()) as lines:
+            for line in islice(lines, source.count):
                 yield line.removesuffix(b"\n")
         return
-    for item in _source_values(source):
-        yield json.dumps(item, ensure_ascii=False).encode("utf-8")
+    for line in source.rows:
+        yield line.removesuffix(b"\n")
 
 
-def _write_native_search(output_path: Path | StagedOutput, source) -> None:
+def _write_native_search(output_path: Path | StagedOutput, source: _NativeSearchSource) -> None:
     with output_path.open("wb") as out, closing(_search_rows(source)) as rows:
         out.write(b"[\n")
         for index, row in enumerate(rows):
@@ -1078,7 +1101,7 @@ def build_search_section(items, ctx: BuildCtx, cache, workspace=None, manifest=N
         _require_workspace(workspace)
     index = build_search_model([], ctx)
     if isinstance(ctx.engine_for("search"), NativeEngine):
-        source = items if isinstance(items, SearchSink) else list(items)
+        source = _native_search_source(items)
         return _single_native_section(
             "search", source, ctx.output_dir / index.output_path,
             _write_native_search, ctx, cache, manifest,

@@ -33,7 +33,13 @@ def _envelope(tag: str) -> tuple[str, str]:
     )
 
 
+def _validate_limits(max_urls, max_bytes):
+    if any(type(limit) is not int or limit <= 0 for limit in (max_urls, max_bytes)):
+        raise ValueError("Sitemap limits must be positive integers")
+
+
 def write_document(output, values, tag, render, max_urls, max_bytes) -> None:
+    _validate_limits(max_urls, max_bytes)
     header, footer = _envelope(tag)
     size = len((header + footer).encode("utf-8"))
     if size > max_bytes:
@@ -142,6 +148,7 @@ def _reject_sitemap(values, problem):
 
 
 def partition_sitemap(workspace: TempWorkspace, values, max_urls: int, max_bytes: int) -> list[SitemapSlice]:
+    _validate_limits(max_urls, max_bytes)
     values = iter(values)
     envelope_size = len("".join(_envelope("urlset")).encode("utf-8"))
     if envelope_size > max_bytes:

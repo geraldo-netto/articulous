@@ -161,3 +161,29 @@ def test_perf38_size_rejection_consumes_remaining_valid_entries():
         with pytest.raises(ValueError, match='Sitemap entry'):
             sitemaps.partition_sitemap(workspace, entries(), 50000, 145)
     assert visited == ['second entry']
+
+
+def test_sitemap_limit_types_and_bounds_fuzz(tmp_path):
+    import random
+
+    rng = random.Random(30_069)
+    url = "https://example.test/é/"
+    output = tmp_path / "sitemap.xml"
+    pipeline._write_native_sitemap(output, [url])
+    one_entry = output.stat().st_size
+    invalid = [False, True, 0, 1.0, None, "1"]
+    invalid.extend(rng.randint(-10_000, -1) for _ in range(32))
+    with TempWorkspace() as workspace:
+        for bad in invalid:
+            for count, size in [(bad, one_entry), (1, bad)]:
+                _assert_invalid_sitemap_limits(workspace, output, url, count, size)
+        assert len(sitemaps.partition_sitemap(workspace, [url], 1, one_entry)) == 1
+        sitemaps.write_document(output, [url], "urlset", sitemaps.native_entry, 1, one_entry)
+    assert output.stat().st_size == one_entry
+
+
+def _assert_invalid_sitemap_limits(workspace, output, url, count, size):
+    with pytest.raises(ValueError, match="positive integers"):
+        sitemaps.partition_sitemap(workspace, [url], count, size)
+    with pytest.raises(ValueError, match="positive integers"):
+        sitemaps.write_document(output, [url], "urlset", sitemaps.native_entry, count, size)

@@ -138,3 +138,28 @@ def test_review28_70_code_blocks_omit_unused_exslt_namespace(tmp_path, method):
     result = transform(markup)
     assert result.xpath('string(//pre)') == 'value'
     assert b'xmlns:exsl=' not in bytes(result)
+
+
+def test_block_paragraph_merges_ascii_case_variants_into_wrapper_class(tmp_path):
+    import random
+
+    rng = random.Random(30_136)
+    output = tmp_path / "neutral.html"
+    stylesheet = neutral_stylesheet(tmp_path)
+    root = etree.Element("root")
+    expected = []
+    variants = [("class",), ("CLASS",), ("CLASS", "class", "cLaSs")]
+    for _ in range(20):
+        variants.append((_class_attribute_case(rng),))
+    for attributes in variants:
+        values = {name: "authored" + str(index) for index, name in enumerate(attributes)}
+        block = etree.SubElement(root, "p", values)
+        etree.SubElement(block, "div")
+        expected.append("paragraph " + " ".join(values.values()))
+    LxmlEngine().run(etree.tostring(root), stylesheet, output)
+    assert html.parse(str(output)).xpath("//body/div/@class") == expected
+    assert len(re.findall(rb"\bclass=", output.read_bytes(), re.IGNORECASE)) == len(expected)
+
+
+def _class_attribute_case(rng):
+    return "".join(rng.choice((letter, letter.upper())) for letter in "class")

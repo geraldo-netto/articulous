@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import os
+import stat
 from pathlib import Path
 import tempfile
 
@@ -111,12 +112,13 @@ class SourceTransaction:
     def changes(self):
         require_workspace(self.workspace, self.identity)
         changes = []
-        for relative, expected in self.expected.items():
-            if fingerprint(self.destination(relative)) != expected:
-                raise ValueError(f'Import destination changed during staging: {relative}')
+        self._validate_destinations()
         for source in tree_entries(self.stage):
-            if not source.is_file():
+            mode = source.lstat().st_mode
+            if stat.S_ISDIR(mode):
                 continue
+            if not stat.S_ISREG(mode):
+                raise ValueError(f'Unsupported staged source entry: {source}')
             relative = source.relative_to(self.stage)
             if relative not in self.expected:
                 raise ValueError(f'Call capture() before writing a staged file directly: {relative}')
@@ -125,6 +127,11 @@ class SourceTransaction:
         def publication_order(path):
             return path in self.final_paths, path
         return sorted(changes, key=publication_order)
+
+    def _validate_destinations(self):
+        for relative, expected in self.expected.items():
+            if fingerprint(self.destination(relative)) != expected:
+                raise ValueError(f'Import destination changed during staging: {relative}')
 
     def publish(self):
         changes = self.changes()

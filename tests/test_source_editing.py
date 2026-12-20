@@ -316,3 +316,19 @@ def test_invalid_force_flags_leave_source_and_stage_unchanged(tmp_path, previous
             transaction.write('article.xml', b'replacement', force=False)
         transaction.write('article.xml', b'replacement', force=True)
     assert target.read_bytes() == b'replacement'
+
+
+@pytest.mark.parametrize('kind', ['fifo', 'symlink', 'dangling', 'directory'])
+def test_unexpected_staged_types_are_rejected_before_publication(tmp_path, kind):
+    import os
+    from contextlib import nullcontext
+
+    root = tmp_path / 'source'
+    outcome = nullcontext() if kind == 'directory' else pytest.raises(ValueError, match='Unsupported staged')
+    with outcome, source_transaction(root) as transaction:
+        transaction.write('valid.xml', b'<valid/>')
+        other = transaction.stage / 'other'
+        makers = {'fifo': lambda: os.mkfifo(other), 'symlink': lambda: other.symlink_to('valid.xml'),
+                  'dangling': lambda: other.symlink_to('missing'), 'directory': other.mkdir}
+        makers[kind]()
+    assert (root / 'valid.xml').exists() == (kind == 'directory')

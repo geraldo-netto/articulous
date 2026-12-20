@@ -207,8 +207,17 @@ def test_review28_09_script_projection_keeps_native_bytes(tmp_path, encoding):
             '&lt;/source></xsl:text></script><source/></html>')
     actual = render(tmp_path, body, f'method="html" encoding="{encoding}"')
     native = bytes(etree.XSLT(etree.parse(str(tmp_path / 'style.xsl')))(etree.XML('<input/>')))
-    closing = '</source>'.encode('utf-16-le' if encoding == 'UTF-16' and native.startswith(b'\xff\xfe')
-                                 else 'utf-16-be' if encoding == 'UTF-16' else encoding)
-    before, separator, after = native.rpartition(closing)
-    assert separator and closing in before
-    assert actual == before + after
+    codec = ('utf-16-le' if native.startswith(b'\xff\xfe') else 'utf-16-be'
+             ) if encoding == 'UTF-16' else encoding
+    script_close, element_close = (tag.encode(codec) for tag in ('</script>', '</source>'))
+    before, separator, after = native.rpartition(script_close)
+    assert separator and element_close in before
+    assert actual == before + separator + after.replace(element_close, b'', 1)
+
+
+def test_review30_113_explicit_void_close_after_astral_utf8():
+    from articulous.backends.lxml_output import _project_html
+
+    content = '<html>🧪<source></source><script>"</source>"</script></html>'.encode()
+    expected = '<html>🧪<source><script>"</source>"</script></html>'.encode()
+    assert _project_html(content, 'UTF-8') == expected

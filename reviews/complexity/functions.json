@@ -23179,19 +23179,29 @@
             "projection_sha256": "6c2d16ba07ad4edc699a2fbaf7b90942616f70a0d9e27bc05ad03160b9f553d5"
           },
           {
-            "body_sha256": "9a55e6fb506649f58ea8ad83cbd65cada0b19d6bdd478e905b46ed3e93bc562f",
+            "body_sha256": "2a210ed71e21e5eeb5852ff9e338a83a09ef003b1756752598aa521f072579e6",
             "column": 0,
             "complexity": 5,
-            "end_column": 35,
-            "end_line": 214,
+            "end_column": 78,
+            "end_line": 215,
             "line": 205,
             "name": "test_review28_09_script_projection_keeps_native_bytes",
-            "projection_sha256": "66f2b118a65b5511c727e348c65022ed586f27a18b499414c01e759d5551dccd"
+            "projection_sha256": "6fd804bab2c18b61426216766f243e46c82b1b938bee878d00ab125964eecaa5"
+          },
+          {
+            "body_sha256": "b4dcfbba94c79d1a81209a7e1ba0df0904371c38b706e97ae38d8b090d6b9f5e",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 54,
+            "end_line": 223,
+            "line": 218,
+            "name": "test_review30_113_explicit_void_close_after_astral_utf8",
+            "projection_sha256": "dbfe4ede62fe19600fe4a021a97936e23928db9becd00488ad36efad1f9160f6"
           }
         ],
         "language": "python",
         "path": "tests/test_html5_serialization.py",
-        "sha256": "8d77ef04534232ae48dc8129b77d16d217aac7a9cb68591d8f871b230330b337"
+        "sha256": "8ab527e8b7583d17069b4c0317a348155bde640edc92e68a9533c80b2fd16ccf"
       },
       {
         "functions": [

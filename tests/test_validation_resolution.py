@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import call, patch
+import pytest
 from articulous import site_validation as validation
 from articulous.validation_contracts import ValidationPlan
 
@@ -230,3 +231,33 @@ class ResolutionScope(unittest.TestCase):
         batches = list(validation._page_batches(values))
         self.assertEqual(batches, [values[:2], values[2:3], values[3:4], values[4:]])
         self.assertEqual(list(validation._page_batches([])), [])
+
+
+@pytest.mark.parametrize('cpus', [1, 2])
+def test_generated_html_encoding_for_declared_and_undeclared_anchors(tmp_path, cpus):
+    utf8 = b'<p id="caf\xc3\xa9">UTF-8</p>'
+    cases = {
+        'utf8': utf8,
+        'comment': b'<!-- <meta charset="iso-8859-1"> -->' + utf8,
+        'bom': b'\xef\xbb\xbf' + utf8,
+        'charset': b'<meta charset="iso-8859-1">' + utf8,
+        'http-equiv': b'<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">' + utf8,
+        'legacy': b'<p id="caf\xe9">Legacy</p>',
+    }
+    for count in range(12):
+        for name, source in cases.items():
+            (tmp_path / f'{name}-{count}.html').write_bytes(source)
+    with patch.object(validation, 'available_cpus', return_value=cpus):
+        pages = validation.read_pages(tmp_path, [])
+    for name in cases:
+        expected = 'cafÃ©' if name in ('charset', 'http-equiv') else 'café'
+        assert pages[tmp_path / f'{name}-0.html'].anchors == {expected}
+
+
+def test_html_encoding_declaration_probe_handles_processing_instructions_and_malformed_markup():
+    from articulous.html_documents import _EncodingDeclaration, _declares_encoding
+
+    assert _declares_encoding(b'<?xml version="1.0" encoding="iso-8859-1"?><p>Valid</p>')
+    assert not _declares_encoding(b'<?other instruction?><meta name="viewport" content="width=device-width">')
+    with patch.object(_EncodingDeclaration, 'feed', side_effect=AssertionError('malformed declaration')):
+        assert _declares_encoding(b'<meta name="viewport" content="width=device-width">')

@@ -14,6 +14,7 @@ import re
 import lxml.etree as etree
 import lxml.html as html
 from .backends.cpu_capacity import available_cpus
+from .html_documents import parse_html
 from .output_paths import validate_relative_output
 from .sections import url_origin
 from .tree_entries import tree_entries
@@ -109,7 +110,7 @@ def _parse_page(page, parser, keep_source):
         return page
     retained = page.source if keep_source else None
     try:
-        document = html.fromstring(page.source, parser=parser)
+        document = parse_html(page.source, parser)
     except etree.ParserError as error:
         return _PageRead(page.path, source=retained, problem=f'HTML parse errors: {error}')
     return _PageRead(page.path, page_references(document), retained)

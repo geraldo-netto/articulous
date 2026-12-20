@@ -6,7 +6,7 @@ from .markup import block_units, encode_block, has_encoded_prose, try_decode, lo
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
-from .xml_fields import scalar_text, set_scalar_text
+from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
 
 
 def _translate_block(block, encoded, translator, source, target, policy):
@@ -104,8 +104,7 @@ def translate_metadata(root, layout, translator, source, target, stats):
 
 def clear_hash(root, name):
     root.attrib.pop(name, None)
-    for inherited in root.findall(name):
-        root.remove(inherited)
+    remove_preserving_tails(root, root.findall(name))
 
 
 def translate_links(body, policy, rewrite):

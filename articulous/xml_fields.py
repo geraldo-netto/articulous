@@ -28,3 +28,17 @@ def set_scalar_text(element, value):
     element.text = value
     for comment in element:
         comment.tail = None
+
+
+def remove_preserving_tails(root, nodes):
+    tails = {}
+    for node in nodes:
+        if node.tail:
+            tails.setdefault(node.getprevious(), []).append(node.tail)
+        root.remove(node)
+    for previous, fragments in tails.items():
+        text = ''.join(fragments)
+        if previous is None:
+            root.text = (root.text or '') + text
+        else:
+            previous.tail = (previous.tail or '') + text

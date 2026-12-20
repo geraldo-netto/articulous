@@ -445,3 +445,16 @@ def test_namespaced_markup_protects_opaque_subtrees(tmp_path):
     after = etree.parse(str(target))
     assert after.find('.//h:a', ns).get('href') == '/rewritten/link'
     assert etree.tostring(after.find('.//s:svg', ns), with_tail=False) == etree.tostring(before.find('.//s:svg', ns), with_tail=False)
+
+
+@pytest.mark.parametrize('contents,expected', [
+    ('left<hash>1</hash>mid<hash>2</hash>right', '<x>leftmidright</x>'),
+    ('<b/>left<hash>1</hash>right<b/>tail', '<x><b/>leftright<b/>tail</x>'),
+    ('left<b/>right', '<x>left<b/>right</x>'),
+])
+def test_clearing_translation_hash_preserves_surrounding_text(contents, expected):
+    from articulous.translation_xml import clear_hash
+
+    root = etree.fromstring(f'<x hash="old">{contents}</x>')
+    clear_hash(root, 'hash')
+    assert etree.tostring(root, encoding='unicode') == expected

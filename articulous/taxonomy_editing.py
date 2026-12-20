@@ -11,7 +11,7 @@ from .source_files import SOURCE_STAGE_PREFIX
 from .tree_entries import tree_entries
 from .source_transactions import fingerprint, source_transaction
 from .taxonomy_contracts import TaxonomyEdits, TaxonomyLayout
-from .xml_fields import scalar_text, set_scalar_text
+from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
 
 
 def validate_map(mapping):
@@ -125,34 +125,23 @@ def _current_provenance(metadata, transaction, provenance):
     return current
 
 
-def _restore_tag_tails(root, tails):
-    for previous, fragments in tails.items():
-        text = ''.join(fragments)
-        if previous is None:
-            root.text = (root.text or '') + text
-        else:
-            previous.tail = (previous.tail or '') + text
-
-
 def replace_tags(tree, mapping, tag_element):
     root = tree.getroot()
     seen = set()
-    tails = {}
+    removed = []
     changed = False
     for node in root.findall(tag_element):
         original = scalar_text(node).strip()
         value = (mapping.get(original, original) or '').strip()
         if not value or value in seen:
-            if node.tail:
-                tails.setdefault(node.getprevious(), []).append(node.tail)
-            root.remove(node)
+            removed.append(node)
             changed = True
         else:
             seen.add(value)
             if value != original:
                 set_scalar_text(node, value)
                 changed = True
-    _restore_tag_tails(root, tails)
+    remove_preserving_tails(root, removed)
     return changed
 
 

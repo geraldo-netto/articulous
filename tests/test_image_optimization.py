@@ -7,7 +7,7 @@ import pytest
 
 from articulous.backends.imagemagick import ImageMagick
 from articulous.image_contracts import validate_options
-from articulous.image_optimization import candidates, optimize
+from articulous.image_optimization import candidates, image_lock_path, optimize
 
 
 class FakeImages:
@@ -177,7 +177,7 @@ def test_review012_rechecks_after_copy_and_releases_lock(tmp_path):
     assert source.read_bytes() == b'late owner edit'
     assert backend.closed
     assert not list(root.glob('.photo.jpg-*'))
-    with resource_lock(source.with_name('.photo.jpg.articulous.lock')):
+    with resource_lock(image_lock_path(source)):
         with pytest.raises(RuntimeError, match='Resource lock is held'):
             apply_images(root, backend)
     assert source.read_bytes() == b'late owner edit'
@@ -219,7 +219,7 @@ def test_review28_28_build_excludes_source_locks_and_prunes_old_copies(site_root
     result, = optimize(source, FakeImages(tmp_path, b'new'), largest=1, quality=82,
                        threshold=0, kinds={'jpeg'}, apply=True)
     assert result.after == 3
-    lock = source / '.photo.jpg.articulous.lock'
+    lock = image_lock_path(source / 'photo.jpg')
     identity = lock.stat().st_ino
     run_build(cli, config, site_root)
     mirrored = site_root / 'output/assets/images'
@@ -334,3 +334,19 @@ def test_invalid_apply_flags_never_open_workspace(tmp_path):
             with pytest.raises(ValueError, match='apply must be a boolean'):
                 list(optimize(tmp_path, backend, largest=1, quality=82, threshold=0, kinds={'png'}, apply=value))
         workspace.assert_not_called()
+
+
+def test_image_apply_accepts_a_maximum_length_multibyte_name(tmp_path):
+    import os
+
+    root = tmp_path / 'images'
+    root.mkdir()
+    limit = os.pathconf(root, 'PC_NAME_MAX')
+    pairs, extra = divmod(limit - len('.png'), 2)
+    image = root / ('é' * pairs + 'x' * extra + '.png')
+    image.write_bytes(b'original')
+    backend = FakeImages(tmp_path, b'new')
+    result, = optimize(root, backend, largest=1, quality=82, threshold=0, kinds={'png'}, apply=True)
+    assert result.path == image
+    assert image.read_bytes() == b'new'
+    assert set(root.iterdir()) == {image, image_lock_path(image)}

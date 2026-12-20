@@ -1,4 +1,6 @@
 """Explicit source-image optimization; the build asset mirror never calls it."""
+import hashlib
+import os
 from pathlib import Path
 import shutil
 import stat
@@ -35,8 +37,13 @@ def require_image(path, generation, digest):
         raise ValueError(f'Image source changed during optimization: {path}')
 
 
+def image_lock_path(path):
+    identity = hashlib.sha256(os.fsencode(path.name)).hexdigest()
+    return path.with_name(f'.image-{identity}.articulous.lock')
+
+
 def apply_image(path, target, generation, digest):
-    with resource_lock(path.with_name('.' + path.name + '.articulous.lock')):
+    with resource_lock(image_lock_path(path)):
         def write_optimized(staged):
             shutil.copyfile(target, staged)
             require_image(path, generation, digest)

@@ -118,3 +118,26 @@ def test_review28_07_partial_build_preserves_selected_unlisted_article_ownership
     cli.only_sections = ['articles', 'index']
     with pytest.raises(ValueError, match='Duplicate generated'):
         run_build(cli, config, site_root)
+
+
+@pytest.mark.parametrize('rss_route', ['/rss.xml', '/{lang}/rss.xml'])
+def test_partial_rss_only_claims_selected_articles(site_root, seo_config, rss_route):
+    cli, config = seo_config
+    cli.only_sections = ['rss']
+    config['site']['pagination']['rss_items'] = 1
+    config['urls']['rss'] = rss_route
+    directory = site_root / 'content/en'
+    first = directory / 'first-post.xml'
+    tied = directory / 'zz-tied.xml'
+    duplicate = directory / 'zz-duplicate.xml'
+    duplicate.write_bytes(first.read_bytes())
+    second = directory / 'second-post.xml'
+    tied.write_text(second.read_text().replace('Second Post', 'Tied Post'))
+    run_build(cli, config, site_root)
+    english_feed = site_root / 'output' / rss_route.format(lang='en').lstrip('/')
+    text = english_feed.read_text()
+    assert '<title>First Post</title>' not in text
+    assert '<title>Tied Post</title>' not in text
+    if '{lang}' in rss_route:
+        assert '<title>Second Post</title>' in text
+        assert '<title>Premier article</title>' in (site_root / 'output/fr/rss.xml').read_text()

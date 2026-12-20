@@ -1796,11 +1796,24 @@ def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, che
             if _passes_cli_filters(art, cli):
                 _record_skipped_publication(projection, art)
             continue
-        if check_route is not None:
-            _check_projected_article(projection, art, cli, ctx, check_route)
+        if check_route is not None and _article_route_used(projection, art, cli):
+            check_route(art.url)
         art = _record_projection_article(projection, art, cli)
-        if "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss:
-            _add_rss_article(projection, ctx, (art.datetime, -seq, art))
+        _record_feed_candidate(projection, ctx, seq, art)
+    if check_route is not None:
+        _check_rss_routes(projection, cli, check_route)
+
+
+def _record_feed_candidate(projection, ctx, seq, art):
+    if "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss:
+        _add_rss_article(projection, ctx, (art.datetime, -seq, art))
+
+
+def _check_rss_routes(projection, cli, check_route):
+    for heap in chain((projection.rss_heap,), projection.rss_by_lang.values()):
+        for _, _, art in heap:
+            if not _article_route_used(projection, art, cli):
+                check_route(art.url)
 
 
 def _add_rss_article(projection, ctx, entry):
@@ -1811,19 +1824,12 @@ def _add_rss_article(projection, ctx, entry):
     _push_rss_entry(heap, entry, ctx.rss_items)
 
 
-def _cross_uses_article(sections, policy, rss_items):
-    return (("sitemap" in sections and policy.sitemap)
-            or ("search" in sections and policy.search)
-            or ("rss" in sections and rss_items > 0 and policy.rss))
-
-
-def _check_projected_article(projection, art, cli, ctx, check_route):
-    if _cross_uses_article(projection.sections, art.policy, ctx.rss_items):
-        check_route(art.url)
-    elif projection.articles_by_lang is not None and _passes_cli_filters(art, cli):
-        check_route(art.url)
-    elif _listing_uses_article(projection, art, cli):
-        check_route(art.url)
+def _article_route_used(projection, art, cli):
+    sections = projection.sections
+    return (("sitemap" in sections and art.policy.sitemap)
+            or ("search" in sections and art.policy.search)
+            or (projection.articles_by_lang is not None and _passes_cli_filters(art, cli))
+            or _listing_uses_article(projection, art, cli))
 
 
 def _listing_uses_article(projection, art, cli):

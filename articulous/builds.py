@@ -48,6 +48,7 @@ class _BuildState:
     workspace: TempWorkspace
     state: str = 'prepared'
     validation_revision: int = 0
+    validating: bool = False
     readers: set[_ArtifactReader] = field(default_factory=set)
 
     @property
@@ -416,8 +417,21 @@ def _raise_validator_errors(diagnostics):
 def _validate_stage(handle, validators, *, fresh):
     owner = handle._owner
     owner.require_state('rendered', 'validated')
+    if owner.validating:
+        raise BuildError('Staged validation is already in progress')
     owner.state = 'rendered'
     owner.validation_revision += 1
+    owner.validating = True
+    try:
+        diagnostics = _check_staged_artifacts(handle, validators, fresh)
+        owner.require_state('rendered')
+        owner.state = 'validated'
+        return _ValidatedBuild(handle, tuple(diagnostics), owner.validation_revision)
+    finally:
+        owner.validating = False
+
+
+def _check_staged_artifacts(handle, validators, fresh):
     if not fresh:
         handle.assert_unchanged()
     _validate_manifest(handle)
@@ -427,8 +441,8 @@ def _validate_stage(handle, validators, *, fresh):
     _raise_validator_errors(diagnostics)
     if type(validators) is not tuple or validators:
         handle.assert_unchanged()
-    owner.state = 'validated'
-    return _ValidatedBuild(handle, tuple(diagnostics), owner.validation_revision)
+    return diagnostics
+
 
 def check_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *,
                 extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),

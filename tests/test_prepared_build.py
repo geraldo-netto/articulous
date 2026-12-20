@@ -234,3 +234,28 @@ def test_review28_37_rejected_validation_preserves_all_diagnostics(site_root, se
     ]
     assert BuildError('ordinary failure').diagnostics == ()
     assert not (site_root / 'output').exists()
+
+
+def test_review30_049_reentrant_validation_cannot_publish(site_root, seo_config):
+    cli, config = seo_config
+    with prepare_build(cli, config, site_root) as prepared:
+        staged = render_prepared(prepared)
+        prior = validate_generated(staged)
+
+        def nested(handle):
+            with pytest.raises(ValueError, match='already in progress'):
+                validate_generated(handle)
+            return [Diagnostic('outer validator rejected')]
+
+        with pytest.raises(ValueError, match='outer validator rejected'):
+            validate_generated(staged, validators=[nested])
+        with pytest.raises(ValueError):
+            publish_validated(prior)
+        def uncaught(handle):
+            validate_generated(handle)
+
+        with pytest.raises(ValueError, match='already in progress'):
+            validate_generated(staged, validators=[uncaught])
+        assert not (site_root / 'output').exists()
+        publish_validated(validate_generated(staged))
+        assert (site_root / 'output/rss.xml').is_file()

@@ -484,3 +484,45 @@ def test_audit1121_03_indexes_incremental_filters_once(site_root, seo_config):
     pipeline.run_build(cli, config, site_root)
     assert [p.parent.name for p in (site_root / 'output').rglob('index.html')] == ['first-post']
     assert not probes
+
+
+def test_review30_054_sorted_fingerprint_keeps_previous_bytes(tmp_path):
+    import hashlib
+    import json
+    import stat
+    from articulous.filesystem import tree_fingerprint
+
+    for relative in ('a0', 'a/z', 'a/a', 'Å/file'):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(relative)
+    (tmp_path / 'empty').mkdir()
+    digest = hashlib.sha256()
+    for path in sorted([tmp_path, *tmp_path.rglob('*')]):
+        directory = path.is_dir()
+        content = b'' if directory else path.read_bytes()
+        record = [path.relative_to(tmp_path).as_posix(), 'directory' if directory else 'file',
+                  stat.S_IMODE(path.stat().st_mode), hashlib.sha256(content).hexdigest()]
+        digest.update((json.dumps(record, ensure_ascii=True) + '\n').encode())
+    assert tree_fingerprint(tmp_path) == digest.hexdigest()
+
+
+def test_review30_054_rejects_directory_replacement_during_descent(tmp_path, monkeypatch):
+    from articulous import filesystem
+
+    target = tmp_path / 'mutable'
+    target.mkdir()
+    original = filesystem._open_directory_at
+
+    def replace(name, *args, **kwargs):
+        return original(name, *args, **kwargs)
+
+    def substituted(parent, name, create):
+        if name == 'mutable':
+            target.rename(tmp_path / 'previous')
+            target.mkdir()
+        return replace(parent, name, create)
+
+    monkeypatch.setattr(filesystem, '_open_directory_at', substituted)
+    with pytest.raises(ValueError, match='directory changed'):
+        filesystem.tree_fingerprint(tmp_path)

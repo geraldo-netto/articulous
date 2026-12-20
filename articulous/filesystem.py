@@ -289,40 +289,84 @@ def write_text_if_absent(path: Path, text: str) -> bool:
     return True
 
 
-def _entry_digest(directory, entry, metadata):
+def _entry_digest(directory, name, metadata):
     if not stat.S_ISREG(metadata.st_mode):
-        raise ValueError(f"Staged entry must be a regular file or directory: {entry.name}")
+        raise ValueError(f"Staged entry must be a regular file or directory: {name}")
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-    with os.fdopen(os.open(entry.name, flags, dir_fd=directory), 'rb') as source:
+    with os.fdopen(os.open(name, flags, dir_fd=directory), 'rb') as source:
         actual = os.fstat(source.fileno())
         if not stat.S_ISREG(actual.st_mode) or not os.path.samestat(actual, metadata):
-            raise ValueError(f"Staged entry changed during fingerprinting: {entry.name}")
+            raise ValueError(f"Staged entry changed during fingerprinting: {name}")
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
         final = os.fstat(source.fileno())
         if (final.st_mode, final.st_ctime_ns) != (metadata.st_mode, metadata.st_ctime_ns):
-            raise ValueError(f"Staged entry changed during fingerprinting: {entry.name}")
+            raise ValueError(f"Staged entry changed during fingerprinting: {name}")
         return digest
+
+
+_EMPTY_DIGEST = hashlib.sha256(b'').hexdigest()
+
+
+class _FingerprintWalk:
+    def __init__(self, fd):
+        self.fd = fd
+
+    def _switch_directory(self, name, expected):
+        fd = _open_directory_at(self.fd, name, False)
+        try:
+            _require_directory_revision(fd, expected)
+        except BaseException:
+            os.close(fd)
+            raise
+        os.close(self.fd)
+        self.fd = fd
+
+    def _children(self):
+        with os.scandir(self.fd) as entries:
+            return iter(sorted(entry.name for entry in entries))
+
+    def records(self):
+        root = Path('.')
+        metadata = os.fstat(self.fd)
+        pending = [(root, metadata, self._children())]
+        yield root, 'directory', stat.S_IMODE(metadata.st_mode), _EMPTY_DIGEST
+        while pending:
+            relative, directory, entries = pending[-1]
+            name = next(entries, None)
+            if name is None:
+                _require_directory_revision(self.fd, directory)
+                pending.pop()
+                if pending:
+                    self._switch_directory('..', pending[-1][1])
+                continue
+            child = relative / name
+            metadata = os.stat(name, dir_fd=self.fd, follow_symlinks=False)
+            mode = stat.S_IMODE(metadata.st_mode)
+            if stat.S_ISDIR(metadata.st_mode):
+                self._switch_directory(name, metadata)
+                pending.append((child, metadata, self._children()))
+                yield child, 'directory', mode, _EMPTY_DIGEST
+            else:
+                yield child, 'file', mode, _entry_digest(self.fd, name, metadata)
+
+
+def _require_directory_revision(fd, expected):
+    actual = os.fstat(fd)
+    if not os.path.samestat(actual, expected) or actual.st_ctime_ns != expected.st_ctime_ns:
+        raise ValueError('Staged directory changed during fingerprinting')
 
 
 def tree_fingerprint(root: Path) -> str:
     validate_output_path(root)
-    records = {}
-    directories = [Path('.')]
-    empty = hashlib.sha256(b'').hexdigest()
-    while directories:
-        relative = directories.pop()
-        with _directory_handle(root / relative) as directory, os.scandir(directory) as entries:
-            records[relative] = 'directory', stat.S_IMODE(os.fstat(directory).st_mode), empty
-            for entry in entries:
-                child = relative / entry.name
-                metadata = entry.stat(follow_symlinks=False)
-                if stat.S_ISDIR(metadata.st_mode):
-                    directories.append(child)
-                else:
-                    records[child] = 'file', stat.S_IMODE(metadata.st_mode), _entry_digest(directory, entry, metadata)
     digest = hashlib.sha256()
-    for relative, record in sorted(records.items()):
-        digest.update(json.dumps([relative.as_posix(), *record], ensure_ascii=True).encode() + b'\n')
+    with _directory_handle(root) as directory:
+        walk = _FingerprintWalk(os.dup(directory))
+        try:
+            for relative, kind, mode, content in walk.records():
+                record = json.dumps([relative.as_posix(), kind, mode, content], ensure_ascii=True)
+                digest.update(record.encode() + b'\n')
+        finally:
+            os.close(walk.fd)
     return digest.hexdigest()
 
 

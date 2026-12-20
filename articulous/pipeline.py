@@ -408,16 +408,21 @@ def copy_assets(ctx: BuildCtx, cache: Optional[dict] = None, *, before_mutation=
     Mirror ``ctx.assets_dir`` into ``<output_dir>/assets``.
     If the source is missing, remove stale copied assets; honours dry-run.
     """
+    apply = _plan_asset_mirror(ctx, cache)
+    if apply is not None:
+        apply(before_mutation)
+
+
+def _plan_asset_mirror(ctx, cache):
     dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets")).path
     destination_paths = _asset_destination_paths(dest)
     if not ctx.assets_dir.exists():
         logging.debug(f"Assets directory not present, skipping: {ctx.assets_dir}")
-        _prune_missing_assets(ctx, dest, cache, before_mutation)
-        return
-    _mirror_existing_assets(ctx, cache, dest, destination_paths, before_mutation)
+        return partial(_prune_missing_assets, ctx, dest, cache)
+    return _plan_existing_assets(ctx, cache, dest, destination_paths)
 
 
-def _mirror_existing_assets(ctx, cache, dest, destination_paths, before_mutation):
+def _plan_existing_assets(ctx, cache, dest, destination_paths):
     assert_disjoint_trees(ctx.assets_dir, dest)
     manifest = _asset_manifest(ctx.assets_dir)
     entry = _validated_asset_cache_entry(cache)
@@ -428,18 +433,23 @@ def _mirror_existing_assets(ctx, cache, dest, destination_paths, before_mutation
 
     if ctx.dry_run:
         logging.debug(f"[DRY RUN] Would copy assets: {ctx.assets_dir} -> {dest}")
-        return
+        return None
 
     mismatches = set(manifest) if ctx.force else _asset_output_mismatches(dest, manifest)
     if not stale and dest.is_dir() and _assets_unchanged(entry, manifest, ctx, mismatches):
         logging.debug("Skipping unchanged assets")
-        return
+        return None
 
+    return partial(_apply_asset_delta, ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale)
+
+
+def _apply_asset_delta(ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale, before_mutation):
     if before_mutation is not None:
         before_mutation()
     _copy_asset_delta(ctx.assets_dir, dest, old_manifest, manifest, mismatches, stale)
     _save_asset_manifest(cache, entry, manifest)
     logging.info(f"Copied assets: {ctx.assets_dir} -> {dest}")
+
 
 
 def _article_url_builder(ctx: BuildCtx):
@@ -2324,6 +2334,7 @@ def _ownership_will_change(ctx, ownership: Ownership, next_paths, routes, plan) 
 
 
 def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) -> _OutputUpdate:
+    apply_assets = _plan_asset_mirror(ctx, cache)
     pending = False
     routes = current_manifest.route_values()
 
@@ -2338,7 +2349,8 @@ def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) 
         start_journal()
         cache['__generation__'] = uuid4().hex
     _remove_output_obstructions(ctx, start_journal)
-    copy_assets(ctx, cache, before_mutation=start_journal)
+    if apply_assets is not None:
+        apply_assets(start_journal)
     if not ctx.dry_run:
         ctx.output_dir.mkdir(parents=True, exist_ok=True)
 

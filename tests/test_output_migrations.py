@@ -172,3 +172,22 @@ def test_interrupted_migration_can_revert_routes(site_root, monkeypatch, reverse
     run_build(cli, config, site_root)
     assert (site_root / "output" / routes[0].lstrip("/")).is_file()
     assert not load_ownership(site_root / "output").pending
+
+
+def test_asset_preflight_leaves_ownership_and_route_obstruction_unchanged(site_root):
+    cli, config = _configuration(site_root, "rss")
+    run_build(cli, config, site_root)
+    output = site_root / "output"
+    old = output / "rss.xml"
+    before = old.read_bytes()
+    ownership = ownership_path(output).read_bytes()
+    (output / "assets" / "invalid").symlink_to("missing")
+    config["urls"]["rss"] = "/rss.xml/nested/feed.xml"
+    cli.force_full_build = True
+
+    with pytest.raises(ValueError, match="Asset destination contains a symlink"):
+        run_build(cli, config, site_root)
+
+    assert old.read_bytes() == before
+    assert ownership_path(output).read_bytes() == ownership
+    assert not load_ownership(output).pending

@@ -1,12 +1,13 @@
 """Prepared whole-site builds with validation before publication."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 from typing import BinaryIO
+import logging
 import os
 import shutil
 
@@ -50,6 +51,7 @@ class _BuildState:
     state: str = 'prepared'
     validation_revision: int = 0
     validating: bool = False
+    committed: bool = False
     readers: set[_ArtifactReader] = field(default_factory=set)
 
     @property
@@ -98,6 +100,7 @@ class _BuildState:
         if revision != self.validation_revision:
             raise BuildError('Validation handle has been superseded')
         self.state = 'published'
+        self.committed = True
 
 
 @dataclass(frozen=True, eq=False)
@@ -259,9 +262,22 @@ def _full_build(cli, extra_pages):
     return pages
 
 
-def _capture_context(stack, original, extra_pages, cache, extra_artifacts=()):
-    original.output_dir.parent.mkdir(parents=True, exist_ok=True)
-    private = stack.enter_context(private_directory(original.output_dir.parent))
+@contextmanager
+def _publication_workspace(parent: Path, committed: Callable[[], bool]) -> Iterator[Path]:
+    cleanup = ExitStack()
+    private = cleanup.enter_context(private_directory(parent))
+    try:
+        yield private
+    finally:
+        try:
+            cleanup.close()
+        except (OSError, ValueError):
+            if not committed():
+                raise
+            logging.warning('Publication committed; cleanup pending at %s', private, exc_info=True)
+
+
+def _capture_context(private, original, extra_pages, cache, extra_artifacts=()):
     capture = replace(original, output_dir=private / 'inputs', dry_run=False, force=True)
     copy_assets(capture, cache)
     return replace(capture, output_dir=private / 'output',
@@ -323,7 +339,15 @@ def _finish_artifacts(context, snapshot, composition, routes, manifest, plan, ca
 
 def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
     cache = {}
-    context = _capture_context(stack, original, pages, cache, artifacts)
+    owner: _BuildState | None = None
+    parent = original.output_dir.parent
+    parent.mkdir(parents=True, exist_ok=True)
+
+    def committed():
+        return owner is not None and owner.committed
+
+    private = stack.enter_context(_publication_workspace(parent, committed))
+    context = _capture_context(private, original, pages, cache, artifacts)
     context, snapshot, composition = _composition_context(stack, context, composer, original)
     workspace = stack.enter_context(TempWorkspace())
     routes = stack.enter_context(RouteCatalog())

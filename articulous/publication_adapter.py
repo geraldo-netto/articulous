@@ -8,11 +8,10 @@ from uuid import uuid4
 from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, selected_roots
 from .publication_contracts import PublicationBackend, PublicationInput, StagedPublicationInput, uses_staged_publication
-from .filesystem import private_directory
 from .ownership import ownership_payload
 from .publication_json import ObjectMembers, stage_json
 from .build_contracts import ValidatedBuild
-from .builds import _owned_validated
+from .builds import _owned_validated, _publication_workspace
 from .output_cache import refresh_output_cache
 from .runtime import load_cache
 from .translations import translation_history
@@ -102,11 +101,21 @@ def _handoff(checked, backend, owner):
     activity = CacheActivity(owner.cache_path, owner.cache_selection.base)
     publish = backend.publish
     if uses_staged_publication(publish):
-        with private_directory(checked.staged.root.parent) as directory:
-            source = _stage_publication(checked, owner, directory, activity)
-            activity.prepare_retirement()
-            publish(source)
+        _handoff_serialized(checked, owner, activity, publish)
     else:
         source = publication_input(checked, activity)
         activity.prepare_retirement()
         publish(source)
+
+
+def _handoff_serialized(checked, owner, activity, publish):
+    completed = False
+
+    def committed():
+        return completed
+
+    with _publication_workspace(checked.staged.root.parent, committed) as directory:
+        source = _stage_publication(checked, owner, directory, activity)
+        activity.prepare_retirement()
+        publish(source)
+        completed = True

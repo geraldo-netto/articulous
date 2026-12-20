@@ -522,8 +522,9 @@ Before the `committed` marker, recovery restores the previous generation (or
 absence for an initial build); after it, recovery keeps the new generation and
 finishes cleanup. Rename/state failures attempt rollback immediately. Failed
 rollback retains backups and reports the journal location. A post-commit cleanup
-failure logs `Publication committed; cleanup pending` and leaves publication
-successful; recovery can finish that cleanup.
+failure logs `Publication committed; cleanup pending` with the affected path
+and leaves publication successful. When native stage cleanup fails, the
+committed journal retains the stage location for recovery.
 
 Explicit recovery requires absolute paths for the destination and configured
 cache. It rejects symlinks in the destination path before acquiring locks and

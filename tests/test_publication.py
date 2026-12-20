@@ -838,3 +838,61 @@ def test_review30_052_regular_file_replacement_cannot_revalidate_consumed_stage(
         assert prepared.state == 'failed' and staged.root.read_bytes() == b'unknown replacement'
         with pytest.raises(ValueError, match='state'):
             validate_generated(staged)
+
+
+def test_review31_122_serialized_cleanup_defers_after_commit(site_root, seo_config, monkeypatch, caplog):
+    from articulous import filesystem
+    from articulous.backends import posix
+    from articulous.publication_paths import transaction_path
+
+    cli, config = seo_config
+    output = site_root / 'output'
+    transaction = transaction_path(output)
+    journal = transaction / 'journal.json'
+    cleanup = filesystem._cleanup_private_directory
+
+    def fail_private(path, identity):
+        if journal.exists() and path.exists():
+            raise OSError('private cleanup unavailable')
+        cleanup(path, identity)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(posix, '_remove_tree', unavailable_cleanup)
+        patch.setattr(filesystem, '_cleanup_private_directory', fail_private)
+        assert build_site(cli, config, site_root).routes > 0
+    before = published(site_root)
+    data = json.loads(journal.read_text())
+    stage = Path(data['stage'])
+    assert data['phase'] == 'committed'
+    assert stage.is_dir()
+    assert str(stage) in caplog.text
+    assert sum('private cleanup unavailable' in record.exc_text
+               for record in caplog.records if record.exc_text) == 2
+    assert 'Publication committed; cleanup pending' in caplog.text
+    recover_publication(output, site_root / '.build-cache.json')
+    assert published(site_root) == before
+    assert not transaction.exists()
+    assert not stage.exists()
+
+
+def unavailable_cleanup(_path):
+    raise OSError('native cleanup unavailable')
+
+
+def test_review31_122_precommit_cleanup_error_still_fails(site_root, seo_config, monkeypatch):
+    from articulous import filesystem
+
+    cli, config = seo_config
+    cleanup = filesystem._cleanup_private_directory
+
+    def fail_private(path, identity):
+        if (path / 'output').exists():
+            cleanup(path, identity)
+            raise OSError('private cleanup unavailable')
+        cleanup(path, identity)
+
+    monkeypatch.setattr(filesystem, '_cleanup_private_directory', fail_private)
+    with pytest.raises(OSError, match='private cleanup unavailable'):
+        with prepare_build(cli, config, site_root) as prepared:
+            validate_generated(render_prepared(prepared))
+    assert not (site_root / 'output').exists()

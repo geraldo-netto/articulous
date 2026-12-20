@@ -1681,9 +1681,11 @@ def _declared_page_routes(ctx):
         yield page.route
 
 
-def _append_extra_sitemap(projection, ctx):
+def _append_extra_sitemap(projection, ctx, check_route):
     for route in chain(_declared_page_routes(ctx), ctx.retained_page_routes):
         if 'sitemap' in projection.sections and route.included(ctx.sitemap_listings):
+            if check_route is not None:
+                check_route(route.url)
             projection.sitemap_urls.append_url(route.url)
 
 
@@ -2020,7 +2022,7 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
     try:
         ctx = _translation_context(projection, cli, ctx)
         prepared = _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route)
-        _append_extra_sitemap(projection, ctx)
+        _append_extra_sitemap(projection, ctx, check_route)
         if need_cross:
             _collect_cross_lang_plan(plan, projection, ctx, cache, want, workspace, manifest)
         if need_per_lang:

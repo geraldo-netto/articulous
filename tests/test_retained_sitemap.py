@@ -61,3 +61,25 @@ def test_review015_unknown_retained_page_cannot_silently_leave_sitemap(site_root
     with pytest.raises(ValueError, match='route metadata.*restore'):
         run_build(cli, config, site_root)
     assert ((site_root / 'output/sitemap.xml').read_bytes(), state.read_bytes()) == before
+
+
+@pytest.mark.parametrize('engine', ['native', 'lxml'])
+@pytest.mark.parametrize('retained', [False, True])
+def test_partial_sitemap_rejects_projection_collision_with_extra(site_root, seo_config, engine, retained):
+    cli, config = seo_config
+    config['engines']['sitemap'] = engine
+    extra = page(config)
+    logical = 'en/articles/extra'
+    extra = replace(extra, route=replace(extra.route, output_path=logical + '/index.html',
+                                         url=config['site']['base_url'].rstrip('/') + '/' + logical + '/'))
+    run_build(cli, config, site_root, extra_pages=[extra] if retained else [])
+    output = site_root / 'output'
+    sitemap = (output / 'sitemap.xml').read_bytes()
+    ownership = ownership_path(output).read_bytes()
+    first = site_root / 'content/en/first-post.xml'
+    first.write_text(first.read_text().replace('</article>', '<slug>extra</slug></article>'))
+    cli.only_sections = ['sitemap']
+    with pytest.raises(ValueError, match='Duplicate generated output path'):
+        run_build(cli, config, site_root, extra_pages=[] if retained else [extra])
+    assert (output / 'sitemap.xml').read_bytes() == sitemap
+    assert ownership_path(output).read_bytes() == ownership

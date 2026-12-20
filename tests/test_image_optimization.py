@@ -404,3 +404,41 @@ def test_image_deleted_between_admission_hash_and_stat(tmp_path):
         with pytest.raises(ValueError, match='changed during optimization'):
             apply_images(root, backend)
     assert not source.exists()
+
+
+def test_review31_069_documented_lock_blocks_apply_in_another_process(tmp_path):
+    from pathlib import Path
+    import select
+    import sys
+
+    root, source, backend = image_case(tmp_path)
+    writer = """
+from pathlib import Path
+import sys
+from articulous.image_optimization import image_lock_path
+from articulous.resource_locks import resource_lock
+
+source = Path(sys.argv[1])
+with resource_lock(image_lock_path(source)):
+    print('locked', flush=True)
+    sys.stdin.read()
+"""
+    with subprocess.Popen([sys.executable, '-c', writer, str(source)], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True, cwd=Path(__file__).resolve().parents[1]) as process:
+        assert process.stdout is not None
+        try:
+            available, _, _ = select.select([process.stdout], [], [], 15)
+            assert available and process.stdout.readline() == 'locked\n'
+            with pytest.raises(RuntimeError, match='Resource lock is held'):
+                apply_images(root, backend)
+            assert source.read_bytes() == b'original source'
+        finally:
+            try:
+                process.communicate(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+    assert process.returncode == 0
+    assert apply_images(root, backend)[0].after == 3
+    assert source.read_bytes() == b'new'

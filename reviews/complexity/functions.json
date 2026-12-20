@@ -24699,11 +24699,21 @@
             "line": 398,
             "name": "test_image_deleted_between_admission_hash_and_stat.disappear",
             "projection_sha256": "a39b7a1dd6a3e508d9ecf425dbb2416291a9eca741cc0fe098e723ea702ef50d"
+          },
+          {
+            "body_sha256": "3f68418f0cf5680d116a773712c8dc3cda8ebf201c0991dffedae8760a93fa44",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 40,
+            "end_line": 444,
+            "line": 409,
+            "name": "test_review31_069_documented_lock_blocks_apply_in_another_process",
+            "projection_sha256": "8d431f2c1a373e81919e92b601a647c4dbb1578ad418e411549ace3aad733aa0"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "af4d47b5c17bb0fe514588b3120c6115589fe04b2904adc6d3e92316621f5a16"
+        "sha256": "9eff10087c1995a87cd0538ce4173d0f03a75b41eb9ba13fe8ed89e4ac1141f2"
       },
       {
         "functions": [

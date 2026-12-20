@@ -590,10 +590,12 @@ the result is smaller and its captured file identity, mutation metadata and cont
 still match. `ImageGeneration` retains device/inode, mode, link count, ownership,
 size and nanosecond modification/change times. Read-access time is excluded:
 ordinary fingerprint reads may update it without changing the source. Changed,
-deleted, replaced and symlink sources are rejected. The final
-check and replacement hold the persistent sibling `.<filename>.articulous.lock`
-via `resource_locks.resource_lock`; cooperating writers must acquire that same
-lock and leave its inode in place. Callers must exclude uncooperative writers
+deleted, replaced and symlink sources are rejected. The final check and
+replacement hold the persistent sibling lock returned by
+`articulous.image_optimization.image_lock_path(source)`. Cooperating writers
+must hold that lock for their edits using
+`articulous.resource_locks.resource_lock(image_lock_path(source))` and leave
+its inode in place. Callers must exclude uncooperative writers
 and directory replacement during this handoff: content checks alone cannot
 provide filesystem isolation. Conversion/replacement failure leaves owner edits
 intact. The lock descriptor and replacement staging directory settle before yield;

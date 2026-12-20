@@ -1,7 +1,10 @@
 // REV-095: disconnects, missing replies and dead/stubborn children are bounded.
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {access, rm} from 'node:fs/promises';
+import childProcess from 'node:child_process';
+import {syncBuiltinESMExports} from 'node:module';
+import {PassThrough} from 'node:stream';
+import {access, rm, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 const {connectCDP,stopBrowser,createProfile} = await import(process.env.ARTICULOUS_BROWSER_SESSION);
@@ -95,11 +98,55 @@ for(const event of ['error','close']) {
   process.env.ARTICULOUS_PYTHON='/nonexistent/articulous-python';
   const failed=await createProfile('articulous-failed-control-');
   await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,failed),/ENOENT/);await access(failed.path);
-  const {writeFile}=await import('node:fs/promises');
-  const fake=join(tmpdir(),'slow-python');
-  await writeFile(fake,'#!'+python+'\nimport sys,time\nprint("diagnostic",file=sys.stderr,flush=True)\ntime.sleep(2)\n',{mode:0o700});
-  process.env.ARTICULOUS_PYTHON=fake;
-  const slow=await createProfile('articulous-slow-control-');
-  await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,slow,20),/fence timed out/);await access(slow.path);
+  await checkStuckNativeFence(python,server);
  } finally {process.env.ARTICULOUS_PYTHON=python;}
+}
+
+
+async function checkStuckNativeFence(python,server) {
+ const fake=join(tmpdir(),'slow-python'), pidPath=join(tmpdir(),'slow-python.pid');
+ await writeFile(fake,'#!'+python+'\nimport os,pathlib,sys,time\n'
+  +'pathlib.Path(__file__+".pid").write_text(str(os.getpid()))\n'
+  +'print("diagnostic",file=sys.stderr,flush=True)\ntime.sleep(60)\n',{mode:0o700});
+ process.env.ARTICULOUS_PYTHON=fake;
+ const profile=await createProfile('articulous-slow-control-');
+ const start=performance.now();
+ try {
+  await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,profile,20),/fence timed out/);
+  assert.ok(performance.now()-start<2500,'native watchdog settles before outer test timeout');
+  await access(profile.path);
+  const pid=Number(await readFile(pidPath,'utf8'));
+  assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
+ } finally {
+  await rm(profile.path,{recursive:true,force:true});
+ }
+}
+
+
+{
+ const fake=new EventEmitter();
+ fake.stderr=new PassThrough();
+ const signals=[];
+ fake.kill=signal=>signals.push(signal);
+ let released=false;
+ fake.unref=()=>{released=true;};
+ const spawn=childProcess.spawn;
+ childProcess.spawn=()=>fake;
+ syncBuiltinESMExports();
+ const profile=await createProfile('articulous-late-close-');
+ const server={closeAllConnections(){},close(done){done();}};
+ try {
+  await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,profile,20),/fence timed out/);
+  assert.deepEqual(signals,['SIGKILL']);
+  assert.ok(released && fake.stderr.destroyed);
+  assert.equal(fake.listenerCount('close'),0);
+  assert.equal(fake.listenerCount('error'),0);
+  assert.equal(fake.stderr.listenerCount('data'),0);
+  fake.emit('close',null,'SIGKILL');
+  await access(profile.path);
+ } finally {
+  childProcess.spawn=spawn;
+  syncBuiltinESMExports();
+  await rm(profile.path,{recursive:true,force:true});
+ }
 }

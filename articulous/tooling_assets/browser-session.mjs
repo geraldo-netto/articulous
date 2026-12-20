@@ -64,17 +64,49 @@ function exited(child,timeout) {
   });
 }
 
-function nativePhase(phase, timeout) {
+function awaitNativePhase(child,timeout) {
   return new Promise((resolve,reject)=>{
-    const python=process.env.ARTICULOUS_PYTHON;
-    if (!python) {reject(new Error('Browser fence requires Articulous-owned Linux session'));return;}
-    const child=spawn(python,['-m','articulous.backends.browser_fence',String(process.pid),phase,String(timeout/1000)],{stdio:['ignore','ignore','pipe']});
-    let diagnostic='';
-    const timer=setTimeout(()=>reject(new Error('Native browser fence timed out; profile retained')),timeout+1000);
-    child.stderr.on('data',chunk=>{diagnostic+=chunk;});
-    child.on('error',error=>{clearTimeout(timer);reject(error);});
-    child.on('close',code=>{clearTimeout(timer);code===0?resolve():reject(new Error('Native browser fence failed: '+diagnostic));});
+    let diagnostic='', deadlineError, timer;
+    function record(chunk) {
+      diagnostic+=chunk;
+    }
+    function finish(error) {
+      clearTimeout(timer);
+      child.stderr.removeListener('data',record);
+      child.removeListener('error',failed);
+      child.removeListener('close',closed);
+      if (error) reject(error);
+      else resolve();
+    }
+    function failed(error) {
+      if (!deadlineError) finish(error);
+    }
+    function closed(code) {
+      if (deadlineError) finish(deadlineError);
+      else finish(code===0 ? undefined : new Error('Native browser fence failed: '+diagnostic));
+    }
+    function expire() {
+      deadlineError=new Error('Native browser fence timed out; profile retained');
+      timer=setTimeout(()=>{
+        child.unref();
+        finish(deadlineError);
+      },250);
+      child.stderr.removeListener('data',record);
+      child.stderr.destroy();
+      child.kill('SIGKILL');
+    }
+    timer=setTimeout(expire,timeout+1000);
+    child.stderr.on('data',record);
+    child.on('error',failed);
+    child.on('close',closed);
   });
+}
+
+function nativePhase(phase, timeout) {
+  const python=process.env.ARTICULOUS_PYTHON;
+  if (!python) return Promise.reject(new Error('Browser fence requires Articulous-owned Linux session'));
+  const child=spawn(python,['-m','articulous.backends.browser_fence',String(process.pid),phase,String(timeout/1000)],{stdio:['ignore','ignore','pipe']});
+  return awaitNativePhase(child,timeout);
 }
 
 export async function stopBrowser(chrome,server,profile,timeout=2000,control=nativePhase) {

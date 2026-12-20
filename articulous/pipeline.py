@@ -95,7 +95,7 @@ from .sections import (
     validate_sitemap_location,
 )
 from .sitemaps import (
-    SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
+    PreparedSitemapEntry, SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
     sitemap_entry as _sitemap_entry, validate_index, write_document, write_index,
 )
 from .tree_entries import tree_entries
@@ -1460,19 +1460,29 @@ def _single_native_section(
     return [task]
 
 
+def _prepared_sitemap_source(source):
+    if isinstance(source, SitemapSink):
+        with closing(source.encoded_lines()) as lines:
+            for line in lines:
+                yield PreparedSitemapEntry(json.loads(line), line)
+        return
+    yield from _source_values(source)
+
+
 def _validated_sitemap_source(base_url: str, sitemap_url: str, source):
     validate_sitemap_location(base_url)
     validate_sitemap_location(sitemap_url)
     sitemap = urlsplit(sitemap_url)
     origin = url_origin(sitemap)
     prefix = sitemap.path.rsplit("/", 1)[0] + "/"
-    for value in _source_values(source):
+    for entry in source:
+        value = entry.value if isinstance(entry, PreparedSitemapEntry) else entry
         url, _ = _sitemap_entry(value)
         validate_sitemap_location(url)
         location = urlsplit(url)
         if url_origin(location) != origin or not (location.path or "/").startswith(prefix):
             raise ValueError(f"Sitemap URL is outside its host or directory scope: {url}")
-        yield value
+        yield entry
 
 
 def _require_workspace(workspace):
@@ -1486,9 +1496,11 @@ def build_sitemap_section(urls, ctx: BuildCtx, cache, workspace=None, manifest=N
         _require_workspace(workspace)
     sitemap = build_sitemap_model([], ctx)
     if isinstance(ctx.engine_for("sitemap"), NativeEngine):
-        with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, urls)) as validated:
-            if isinstance(workspace, TempWorkspace):
-                return _build_partitioned_sitemap(validated, sitemap, ctx, cache, workspace, manifest)
+        if workspace is not None:
+            with closing(_prepared_sitemap_source(urls)) as source:
+                with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, source)) as validated:
+                    return _build_partitioned_sitemap(validated, sitemap, ctx, cache, workspace, manifest)
+        with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, _source_values(urls))) as validated:
             source = [value.copy() if isinstance(value, dict) else value for value in validated]
         return _single_native_section(
             "sitemap", source, ctx.output_dir / sitemap.output_path,

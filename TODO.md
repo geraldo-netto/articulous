@@ -106,7 +106,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-070 | open | medium | small | Performance — native shard preparation reserializes every location as JSON. | `pipeline.py:SitemapSink` serializes JSON lines, then `sitemaps.py:_ShardBuilder.append` recreates the same bytes after parsing. Feed the original encoded line to the fingerprint or fingerprint final XML with versioned cache identity. Preserve shard integrity checks. |
 | REVIEW30-071 | open | low | small | Code duplication — sitemap limits live in two modules. | `pipeline.py:_SITEMAP_MAX_URLS,_SITEMAP_MAX_BYTES` and `sitemaps.py:MAX_URLS,MAX_BYTES` govern different writers. Share one limits object for shard, single-document and index paths and inject smaller test values explicitly. |
 
 

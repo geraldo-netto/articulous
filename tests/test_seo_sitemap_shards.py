@@ -229,3 +229,33 @@ def test_sitemap_invalid_envelope_preserves_existing_file(tmp_path):
         with pytest.raises(ValueError):
             sitemaps.write_document(output, [], "urlset", sitemaps.native_entry, 1, size)
         assert output.read_bytes() == b"keep"
+
+
+def test_sitemap_shard_keeps_fingerprint_of_prepared_rows(tmp_path, monkeypatch):
+    import hashlib
+
+    with TempWorkspace() as workspace:
+        sink = pipeline.SitemapSink(workspace)
+        sink.append_url("https://example.test/a/", "2025-01-01")
+        sink.append_url("https://example.test/é/")
+        fingerprint = hashlib.sha256(b"".join(sink.encoded_lines())).hexdigest()
+        monkeypatch.setattr(sitemaps.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
+        with pipeline.closing(pipeline._prepared_sitemap_source(sink)) as rows:
+            shard, = sitemaps.partition_sitemap(workspace, rows, 2, sitemaps.MAX_BYTES)
+        sink.close()
+        assert shard.fingerprint == fingerprint
+        output = tmp_path / "sitemap.xml"
+        shard.write(output)
+    assert b"<lastmod>2025-01-01</lastmod>" in output.read_bytes()
+
+
+def test_native_sitemap_accepts_a_sink_without_partition_workspace(tmp_path, seo_config):
+    cli, config = seo_config
+    ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
+    with TempWorkspace() as workspace:
+        sink = pipeline.SitemapSink(workspace)
+        sink.append_url(ctx.base_url.rstrip('/') + '/')
+        tasks = pipeline.build_sitemap_section(sink, ctx, {})
+        tasks[0]()
+        sink.close()
+    assert '<loc>' in (ctx.output_dir / 'sitemap.xml').read_text()

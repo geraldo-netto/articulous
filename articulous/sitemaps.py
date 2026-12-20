@@ -122,6 +122,18 @@ def _read_frame(source, remaining):
     return header, entry
 
 
+@dataclass(frozen=True)
+class PreparedSitemapEntry:
+    value: str | dict
+    encoded: bytes
+
+
+def _prepared_entry(value) -> PreparedSitemapEntry:
+    if isinstance(value, PreparedSitemapEntry):
+        return value
+    return PreparedSitemapEntry(value, (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8"))
+
+
 class _ShardBuilder:
     def __init__(self, out, envelope_size):
         self.out = out
@@ -135,13 +147,12 @@ class _ShardBuilder:
         self.fingerprint = hashlib.sha256()
         self.integrity = hashlib.sha256()
 
-    def append(self, value, entry):
+    def append(self, encoded, entry):
         header = _FRAME.pack(len(entry))
         self.out.write(header)
         self.out.write(entry)
         self.integrity.update(header)
         self.integrity.update(entry)
-        encoded = (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
         self.fingerprint.update(encoded)
         self.size += len(entry)
         self.count += 1
@@ -169,11 +180,12 @@ def partition_sitemap(workspace: TempWorkspace, values, max_urls: int, max_bytes
     with workspace.named_file("w+b") as out:
         shard = _ShardBuilder(out, envelope_size)
         for value in values:
-            entry = native_entry(value).encode("utf-8")
+            prepared = _prepared_entry(value)
+            entry = native_entry(prepared.value).encode("utf-8")
             if envelope_size + len(entry) > max_bytes:
                 _reject_sitemap(values, "Sitemap entry exceeds the 50 MiB limit")
             if shard.count >= max_urls or shard.size + len(entry) > max_bytes:
                 shards.append(shard.finish())
-            shard.append(value, entry)
+            shard.append(prepared.encoded, entry)
         shards.append(shard.finish())
     return shards

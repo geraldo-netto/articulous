@@ -350,3 +350,21 @@ def test_image_apply_accepts_a_maximum_length_multibyte_name(tmp_path):
     assert result.path == image
     assert image.read_bytes() == b'new'
     assert set(root.iterdir()) == {image, image_lock_path(image)}
+
+
+def test_image_kind_selection_validates_before_workspace(tmp_path):
+    import random
+
+    rng = random.Random(160)
+    invalid = [None, 'png', {'png', None}, [['png']], {'png': True}]
+    invalid.extend({'png', rng.randrange(-128, 128)} for _ in range(32))
+    backend = FakeImages(tmp_path, b'new')
+    with patch.object(backend, 'workspace') as workspace:
+        for value in invalid:
+            with pytest.raises(ValueError, match='supported image kinds'):
+                list(optimize(tmp_path, backend, largest=1, quality=82, threshold=0, kinds=value))
+        workspace.assert_not_called()
+    for name in ('cover.png', 'photo.jpg', 'config.json', 'style.css'):
+        (tmp_path / name).write_bytes(b'data')
+    assert list(candidates(tmp_path, 0, set())) == []
+    assert list(candidates(tmp_path, 0, {'png'})) == [tmp_path / 'cover.png']

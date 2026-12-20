@@ -13,6 +13,18 @@ from .resource_locks import resource_lock
 
 
 def candidates(root: Path, threshold: int, kinds: set[str]):
+    validate_kinds(kinds)
+    yield from _candidates(root, threshold, kinds)
+
+
+def validate_kinds(kinds):
+    if not isinstance(kinds, (set, frozenset, tuple, list)) or any(
+        kind not in KINDS.values() for kind in kinds
+    ):
+        raise ValueError('Image kinds must be a collection of supported image kinds')
+
+
+def _candidates(root, threshold, kinds):
     entries = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)
     yield from sorted(path for path in entries
                       if KINDS.get(path.suffix.lower()) in kinds and path.is_file() and path.stat().st_size >= threshold)
@@ -54,8 +66,9 @@ def optimize(root: Path, backend: ImageBackend, *, largest: int, quality: int,
              threshold: int, kinds: set[str], apply: bool = False):
     require_edit_flag(apply, "apply")
     validate_options(largest, quality, threshold)
+    validate_kinds(kinds)
     with backend.workspace() as temporary:
-        for path in candidates(root, threshold, kinds):
+        for path in _candidates(root, threshold, kinds):
             generation = image_generation(path)
             digest = fingerprint(path)
             require_image(path, generation, digest)

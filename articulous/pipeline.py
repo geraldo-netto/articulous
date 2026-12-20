@@ -1022,7 +1022,10 @@ class _TaskQueue:
         self._ctx = ctx
         self._cache = cache
         self._engines: dict[int, TransformEngine] = {}
-        self._file = tempfile.TemporaryFile(mode="w+b")
+        with ExitStack() as cleanup:
+            self._file = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
+            self._index = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
+            cleanup.pop_all()
         self._count = 0
 
     def append(self, task: _XsltTask) -> None:
@@ -1032,13 +1035,9 @@ class _TaskQueue:
         if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
             spec = replace(spec, xml_input=b"")
         start = self._file.tell()
-        self._file.write(_TASK_FRAME.pack(0, 0))
         pickle.dump((key, spec), self._file)
-        end = self._file.tell()
-        length = end - start - _TASK_FRAME.size
-        self._file.seek(start)
-        self._file.write(_TASK_FRAME.pack(length, length + _input_bytes(task.spec.xml_input)))
-        self._file.seek(end)
+        length = self._file.tell() - start
+        self._index.write(_TASK_FRAME.pack(length, length + _input_bytes(task.spec.xml_input)))
         self._count += 1
 
     def extend(self, tasks) -> None:
@@ -1056,7 +1055,6 @@ class _TaskQueue:
         try:
             self._file.seek(0)
             for _ in range(self._count):
-                self._file.read(_TASK_FRAME.size)
                 yield self._entry(pickle.load(self._file))
         finally:
             self.close()
@@ -1071,15 +1069,18 @@ class _TaskQueue:
         task()
 
     def admitted(self):
-        self._file.seek(0)
+        self._file.flush()
+        self._index.seek(0)
+        offset = 0
         for _ in range(self._count):
-            length, weight = _TASK_FRAME.unpack(self._file.read(_TASK_FRAME.size))
-            offset = self._file.tell()
-            self._file.seek(length, os.SEEK_CUR)
+            length, weight = _TASK_FRAME.unpack(self._index.read(_TASK_FRAME.size))
             yield WeightedTask(weight, partial(self._run_at, offset, length))
+            offset += length
 
     def close(self) -> None:
-        self._file.close()
+        with ExitStack() as cleanup:
+            cleanup.callback(self._index.close)
+            cleanup.callback(self._file.close)
 
 
 def _complete_task_payload(descriptor, initial, offset, length):

@@ -598,3 +598,32 @@ def test_task_render_does_not_retain_serialized_payload(site_root, seo_config, m
     finally:
         tracemalloc.stop()
         queue.close()
+
+
+def test_task_index_preserves_frame_order_and_recovers_short_reads(site_root, seo_config, monkeypatch):
+    from articulous.engines import LxmlEngine
+
+    cli, config = seo_config
+    ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
+    queue = pipeline._TaskQueue(ctx, {})
+    records = [b"", b"tiny", b"long" * 10_000]
+    seen = []
+    real_pread = pipeline.os.pread
+
+    def short_read(fd, size, offset):
+        return real_pread(fd, max(size // 2, 1), offset)
+
+    def record(task):
+        seen.append(task.spec.xml_input)
+
+    monkeypatch.setattr(pipeline.os, "pread", short_read)
+    monkeypatch.setattr(pipeline._XsltTask, "_run", record)
+    with pipeline.closing(queue):
+        engine = LxmlEngine()
+        for content in records:
+            spec = pipeline._TransformSpec(content, site_root / "xsl", site_root / "out", "test", ())
+            queue.append(pipeline._XsltTask(spec, engine, ctx, {}))
+        for task in queue.admitted():
+            task.run()
+        assert seen == records
+        assert [task.spec.xml_input for task in queue] == records

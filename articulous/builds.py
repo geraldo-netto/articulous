@@ -28,10 +28,10 @@ from .filesystem import (
     TempWorkspace, open_regular_file, private_directory,
     tree_fingerprint, validate_output_path,
 )
+from .asset_mirror import copy_assets
 from .pipeline import (
     BuildCtx, BuildPlan, OutputManifest, _article_stream_factory, _cache_build_lock, _cache_path_for,
-    _cleanup_stream_projection, _close_task_queues, _collect_tasks, _lock_path_for,
-    _run_plan, build_artifacts_section, build_ctx_from_config, copy_assets,
+    _collect_tasks, _lock_path_for, build_artifacts_section, build_ctx_from_config,
 )
 from .capture_adapter import Snapshot
 
@@ -331,8 +331,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     stream = snapshot.discovery_articles if snapshot is not None else _article_stream_factory(context, ArticleStats())
     plan = _collect_tasks(stream, cli, context,
                           cache, workspace, manifest)
-    stack.callback(_cleanup_stream_projection, plan.projection)
-    stack.callback(_close_task_queues, plan)
+    stack.callback(plan.close)
     owner = _BuildState(context, original.output_dir, selected,
                         routes, manifest, plan, cache, workspace, backend)
     stack.callback(owner.close)
@@ -378,8 +377,7 @@ def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     validate_output_path(owner.context.assets_dir)
     if owner.context.assets_dir.exists():
         owner.context.assets_dir.rename(owner.context.output_dir / 'assets')
-    _run_plan(owner.plan, owner.context)
-    _cleanup_stream_projection(owner.plan.projection)
+    owner.plan.render(owner.context)
     owner.workspace.cleanup()
     missing = set(owner.manifest.values())
     fingerprint = tree_fingerprint(owner.context.output_dir, expected_files=missing)

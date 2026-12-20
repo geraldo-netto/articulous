@@ -5,9 +5,8 @@ from os import fsencode
 
 from .articles import ArticleStats
 from .extensions import CapturedArticle
-from .pipeline import (
-    ArticleStore, _article_input, _article_stream_factory, _consolidate_sorted_chunks, _merge_sorted_chunks,
-)
+from .article_store import ArticleStore, consolidate_sorted_chunks, merge_sorted_chunks
+from .pipeline import _article_input, _article_stream_factory
 
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -67,10 +66,10 @@ class Snapshot:
 
     def _read_ordered(self, key, runs):
         if key not in self._ordered_runs:
-            self._ordered_runs[key] = _consolidate_sorted_chunks(
+            self._ordered_runs[key] = consolidate_sorted_chunks(
                 self._store._workspace, list(runs), keep_inputs=True, key=key, reverse=False,
             )
-        yield from _merge_sorted_chunks(self._ordered_runs[key], key=key, reverse=False)
+        yield from merge_sorted_chunks(self._ordered_runs[key], key=key, reverse=False)
 
     def _read_original(self, language):
         if language is not None:
@@ -88,7 +87,7 @@ class Snapshot:
 
     def _discovery_runs(self):
         for lang in self.languages:
-            spool = self._store._raw_spool(lang)
+            spool = self._store.raw_spool(lang)
             if spool:
                 yield spool.path, spool.count
 

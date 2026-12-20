@@ -24,7 +24,7 @@ def test_edit001_atomic_replace_and_writer_failure(tmp_path):
 @pytest.mark.parametrize('kind', ['content', 'assets'])
 def test_review28_57_build_cannot_discover_staged_replacement(tmp_path, kind):
     from articulous.articles import _discover_article_files
-    from articulous.pipeline import _asset_manifest
+    from articulous.asset_mirror import _asset_manifest
 
     root = tmp_path / kind
     owner_dir = root / '.owner'
@@ -276,7 +276,7 @@ def test_review28_58_captured_direct_stage_preserves_initial_generation(tmp_path
 def test_unpublished_transaction_is_hidden_from_discovery(tmp_path, prefix):
     from articulous.articles import _discover_article_files
     from articulous.image_optimization import candidates
-    from articulous.pipeline import _asset_manifest
+    from articulous.asset_mirror import _asset_manifest
     from articulous.taxonomy_editing import _document_paths
 
     with pytest.raises(RuntimeError, match='rollback'):

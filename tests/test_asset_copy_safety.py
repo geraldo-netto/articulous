@@ -32,7 +32,7 @@ def test_fuzz_copy_source_swaps_after_hashing(site_root, monkeypatch, seed):
     random.Random(seed).shuffle(kinds)
     for kind in kinds:
         with monkeypatch.context() as patch:
-            patch.setattr("articulous.pipeline.copy_asset_file", _swapped_copy(victim, kind))
+            patch.setattr("articulous.asset_mirror.copy_asset_file", _swapped_copy(victim, kind))
             with pytest.raises((ValueError, OSError)):
                 run_build(cli, config, site_root)
         source = site_root / "assets/style.css"
@@ -122,7 +122,7 @@ def test_source_ancestor_swapped_while_opening_is_rejected(tmp_path, monkeypatch
 
 
 def test_same_size_source_change_after_manifest_preserves_installed_asset(site_root, monkeypatch):
-    from articulous import pipeline
+    from articulous import asset_mirror
 
     cli = CliOptions(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
@@ -133,7 +133,7 @@ def test_same_size_source_change_after_manifest_preserves_installed_asset(site_r
     before = target.read_bytes()
     source.write_bytes(b"new")
     before_cache = (site_root / ".build-cache.json").read_bytes()
-    manifest = pipeline._asset_manifest
+    manifest = asset_mirror._asset_manifest
 
     def change_after_admission(root):
         result = manifest(root)
@@ -142,7 +142,7 @@ def test_same_size_source_change_after_manifest_preserves_installed_asset(site_r
         os.utime(source, ns=(state.st_atime_ns, state.st_mtime_ns))
         return result
 
-    monkeypatch.setattr(pipeline, "_asset_manifest", change_after_admission)
+    monkeypatch.setattr(asset_mirror, "_asset_manifest", change_after_admission)
     with pytest.raises(ValueError, match="Asset source changed after planning"):
         run_build(cli, config, site_root)
     assert target.read_bytes() == before

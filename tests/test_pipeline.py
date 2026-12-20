@@ -19,12 +19,13 @@ import lxml.etree as etree
 import pytest
 
 from articulous.articles import Article, ArticleStats
+from articulous.article_store import ArticleStore
+from articulous.asset_mirror import copy_assets
 from articulous.config import DEFAULT_CONFIG, validate_config
 from articulous.engines import LxmlEngine, SaxonCEngine
 from articulous.transform_contracts import TransformFailure
 from articulous.filesystem import TempWorkspace, cache_lock_path, lock_file
 from articulous.pipeline import (
-    ArticleStore,
     BuildCtx,
     OutputManifest,
     SearchSink,
@@ -63,7 +64,6 @@ from articulous.pipeline import (
     build_search_section,
     build_sitemap_section,
     build_tags_section,
-    copy_assets,
     run_build,
 )
 from articulous.models import IndexPage, RssFeed, Sitemap, TagPage
@@ -450,7 +450,7 @@ def test_copy_assets_hashes_unchanged_files(tmp_path, monkeypatch):
         calls.append(path)
         return file_hash(path)
 
-    monkeypatch.setattr("articulous.pipeline.file_hash", track_hash)
+    monkeypatch.setattr("articulous.asset_mirror.file_hash", track_hash)
     copy_assets(ctx, cache)
     assert calls == [src, tmp_path / "output" / "assets" / "x.txt"]
 
@@ -542,7 +542,7 @@ def test_copy_assets_refreshes_only_mismatched_file(tmp_path, monkeypatch):
         copied.append(source)
         return real_copy(source, destination, expected=expected)
 
-    monkeypatch.setattr("articulous.pipeline.copy_asset_file", track_copy)
+    monkeypatch.setattr("articulous.asset_mirror.copy_asset_file", track_copy)
     copy_assets(ctx, cache)
     assert copied == [assets / "changed.txt"]
 
@@ -1169,10 +1169,10 @@ def test_sorted_store_articles_none_returns_empty():
 
 
 def test_article_sort_bounds_open_chunks_and_closes_early(tmp_path, monkeypatch):
-    import articulous.pipeline as pipeline
-    monkeypatch.setattr(pipeline, "_SORT_CHUNK_SIZE", 2)
-    monkeypatch.setattr(pipeline, "_SORT_MERGE_FAN_IN", 3)
-    actual_read = pipeline._read_pickled_articles
+    from articulous import article_store
+    monkeypatch.setattr(article_store, "_SORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr(article_store, "_SORT_MERGE_FAN_IN", 3)
+    actual_read = article_store._read_pickled_articles
     opened = {"current": 0, "peak": 0}
 
     def tracked_read(path, count):
@@ -1183,7 +1183,7 @@ def test_article_sort_bounds_open_chunks_and_closes_early(tmp_path, monkeypatch)
         finally:
             opened["current"] -= 1
 
-    monkeypatch.setattr(pipeline, "_read_pickled_articles", tracked_read)
+    monkeypatch.setattr(article_store, "_read_pickled_articles", tracked_read)
     with TempWorkspace() as workspace:
         store = ArticleStore(workspace)
         articles = [_art(str(index)) for index in range(50)]
@@ -1200,7 +1200,7 @@ def test_article_sort_bounds_open_chunks_and_closes_early(tmp_path, monkeypatch)
 
 
 def test_sorted_store_articles_uses_sorted_chunk_batch(tmp_path, monkeypatch):
-    monkeypatch.setattr("articulous.pipeline._SORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr("articulous.article_store._SORT_CHUNK_SIZE", 2)
     with TempWorkspace() as workspace:
         store = ArticleStore(workspace)
         store.append("en", dataclasses.replace(
@@ -1306,15 +1306,15 @@ def closed_translation_database(monkeypatch):
 @pytest.fixture
 def closed_task_queue_files(monkeypatch):
     """MATRIX-09: queue owners must close each native file before teardown."""
-    from articulous.pipeline import _TaskQueue
+    from articulous.xslt_tasks import TaskQueue
     files = []
-    original = _TaskQueue.__init__
+    original = TaskQueue.__init__
 
     def observe(queue, ctx, cache):
         original(queue, ctx, cache)
         files.append(queue._file)
 
-    monkeypatch.setattr(_TaskQueue, '__init__', observe)
+    monkeypatch.setattr(TaskQueue, '__init__', observe)
     yield
     try:
         assert all(file.closed for file in files)
@@ -2539,11 +2539,12 @@ def test_cache_valid01_asset_version_requires_an_integer(site_root, cache_clock,
 
 
 def test_planned_output_rejects_reserved_assets_independently(seo_config):
-    from articulous.pipeline import _AdmittedOutput, _record_planned_output, build_ctx_from_config
+    from articulous.output_admission import AdmittedOutput
+    from articulous.pipeline import _record_planned_output, build_ctx_from_config
 
     _, config = seo_config
     context = build_ctx_from_config(config, dry_run=True)
-    output = _AdmittedOutput(Path('output/assets/generated/index.html'), 'assets/generated/index.html')
+    output = AdmittedOutput(Path('output/assets/generated/index.html'), 'assets/generated/index.html')
     with pytest.raises(ValueError, match='reserved assets'):
         _record_planned_output(None, context, 'article:generated', output)
 
@@ -2588,8 +2589,9 @@ def test_asset_preflight_rejects_special_destination(tmp_path, dry_run, target):
 def test_plan_cleanup_continues_after_a_close_failure():
     from unittest.mock import Mock
     from articulous import pipeline
+    from articulous.xslt_tasks import TaskQueue
 
-    first, second = [Mock(spec=pipeline._TaskQueue) for _ in range(2)]
+    first, second = [Mock(spec=TaskQueue) for _ in range(2)]
     resources = [Mock() for _ in range(5)]
     first.close.side_effect = OSError("first close failed")
     projection = pipeline.StreamProjection(resources[0], resources[1], [], 0, articles_by_lang=resources[2],

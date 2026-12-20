@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from articulous import builds, pipeline
+from articulous import article_store, asset_mirror, builds, output_admission, pipeline, xslt_tasks
 from articulous.composition_contracts import Route
 from articulous.configuration_contracts import BuildRequest
 from articulous.config import load_or_create_config
@@ -16,12 +16,12 @@ from test_composition import page
 def test_perf10_admits_each_planned_output_once(site_root, seo_config, monkeypatch):
     cli, config = seo_config
     hits = Counter()
-    validate = pipeline.validate_path_length
+    validate = output_admission.validate_path_length
 
     def count(path):
         hits[path] += 1
         validate(path)
-    monkeypatch.setattr(pipeline, 'validate_path_length', count)
+    monkeypatch.setattr(output_admission, 'validate_path_length', count)
     pipeline.run_build(cli, config, site_root)
     assert hits
     assert set(hits.values()) == {1}
@@ -39,12 +39,12 @@ def test_perf09_sorts_each_listing_language_once(site_root, seo_config, monkeypa
     cli.only_sections = ['index', 'tags', 'sitemap']
     config['sitemap']['include_listings'] = True
     counts = Counter()
-    original = pipeline.ArticleStore.sorted
+    original = article_store.ArticleStore.sorted
 
     def count(store, language):
         counts[language] += 1
         return original(store, language)
-    monkeypatch.setattr(pipeline.ArticleStore, 'sorted', count)
+    monkeypatch.setattr(article_store.ArticleStore, 'sorted', count)
     pipeline.run_build(cli, config, site_root)
     assert counts == dict.fromkeys(config['site']['languages'], 1)
 
@@ -57,7 +57,7 @@ def test_review28_12_spools_and_sorts_article_and_listing_inputs_once(site_root,
     source = site_root / 'content/en/first-post.xml'
     source.write_text(source.read_text().replace('</article>', '<status>unlisted</status></article>'))
     appended, sorted_languages = Counter(), Counter()
-    append, sort = pipeline.ArticleStore.append, pipeline.ArticleStore.sorted
+    append, sort = article_store.ArticleStore.append, article_store.ArticleStore.sorted
 
     def count_append(store, lang, article):
         appended[lang, article.slug] += 1
@@ -67,8 +67,8 @@ def test_review28_12_spools_and_sorts_article_and_listing_inputs_once(site_root,
         sorted_languages[lang] += 1
         return sort(store, lang)
 
-    monkeypatch.setattr(pipeline.ArticleStore, 'append', count_append)
-    monkeypatch.setattr(pipeline.ArticleStore, 'sorted', count_sort)
+    monkeypatch.setattr(article_store.ArticleStore, 'append', count_append)
+    monkeypatch.setattr(article_store.ArticleStore, 'sorted', count_sort)
     pipeline.run_build(cli, config, site_root)
     assert appended == {('en', 'first-post'): 1, ('en', 'second-post'): 1, ('fr', 'premier-article'): 1}
     assert sorted_languages == {'en': 1, 'fr': 1}
@@ -93,7 +93,7 @@ def test_review28_12_empty_language_has_no_deferred_listing_tasks(site_root, seo
 def test_review28_12_releases_sorted_chunks_between_languages(site_root, seo_config, monkeypatch):
     cli, config = seo_config
     previous = []
-    sort = pipeline.ArticleStore.sorted
+    sort = article_store.ArticleStore.sorted
 
     def track(store, lang):
         assert all(not path.exists() for path in previous)
@@ -101,7 +101,7 @@ def test_review28_12_releases_sorted_chunks_between_languages(site_root, seo_con
         previous.extend(path for path, _ in batch._chunks)
         return batch
 
-    monkeypatch.setattr(pipeline.ArticleStore, 'sorted', track)
+    monkeypatch.setattr(article_store.ArticleStore, 'sorted', track)
     pipeline.run_build(cli, config, site_root)
     assert previous and all(not path.exists() for path in previous)
 
@@ -134,7 +134,7 @@ def test_perf15_force_skips_destination_content_comparison(site_root, monkeypatc
 
     def unexpected(*_args):
         pytest.fail('forced asset writes must not read destination bytes')
-    monkeypatch.setattr(pipeline, '_asset_output_mismatches', unexpected)
+    monkeypatch.setattr(asset_mirror, '_asset_output_mismatches', unexpected)
     pipeline.run_build(BuildRequest(force_full_build=True), config, site_root)
     assert copied.read_bytes() == (site_root / 'assets/style.css').read_bytes()
 
@@ -203,14 +203,14 @@ def test_perf13_asset_delta_journals_before_mutation(site_root, monkeypatch):
     pipeline.run_build(BuildRequest(), config, site_root)
     source = site_root / 'assets/style.css'
     source.write_text('p{color:red}')
-    original = pipeline.copy_asset_file
+    original = asset_mirror.copy_asset_file
     calls = []
 
     def check_pending(src, destination, *, expected=None):
         assert load_ownership(site_root / 'output').pending
         calls.append(destination)
         return original(src, destination, expected=expected)
-    monkeypatch.setattr(pipeline, 'copy_asset_file', check_pending)
+    monkeypatch.setattr(asset_mirror, 'copy_asset_file', check_pending)
     pipeline.run_build(BuildRequest(), config, site_root)
     assert calls == [site_root / 'output/assets/style.css']
     assert not load_ownership(site_root / 'output').pending
@@ -223,12 +223,12 @@ def test_perf13_missing_asset_tree_journals_before_prune(site_root, monkeypatch)
     pipeline.run_build(BuildRequest(), config, site_root)
     (site_root / 'assets/style.css').unlink()
     (site_root / 'assets').rmdir()
-    before_delete = pipeline._delete_asset_entry
+    before_delete = asset_mirror._delete_asset_entry
 
     def check_pending(path, root):
         assert load_ownership(site_root / 'output').pending
         before_delete(path, root)
-    monkeypatch.setattr(pipeline, '_delete_asset_entry', check_pending)
+    monkeypatch.setattr(asset_mirror, '_delete_asset_entry', check_pending)
     pipeline.run_build(BuildRequest(), config, site_root)
     assert not (site_root / 'output/assets').exists()
 
@@ -581,17 +581,17 @@ def test_task_render_does_not_retain_serialized_payload(site_root, seo_config, m
     cli, config = seo_config
     ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
     source = b"x" * (8 * 1024**2)
-    spec = pipeline._TransformSpec(source, site_root / "xsl", site_root / "out", "big", ())
-    queue = pipeline._TaskQueue(ctx, {})
+    spec = xslt_tasks.TransformSpec(source, site_root / "xsl", site_root / "out", "big", ())
+    queue = xslt_tasks.TaskQueue(ctx, {})
     recorded = []
 
     def measure(task):
         assert task.spec.xml_input == source
         recorded.append(tracemalloc.get_traced_memory()[0])
 
-    monkeypatch.setattr(pipeline._XsltTask, "_run", measure)
+    monkeypatch.setattr(xslt_tasks.XsltTask, "_run", measure)
     try:
-        queue.append(pipeline._XsltTask(spec, LxmlEngine(), ctx, {}))
+        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}))
         tracemalloc.start()
         list(queue.admitted())[0].run()
         assert recorded[0] < len(source) * 1.5
@@ -605,7 +605,7 @@ def test_task_index_preserves_frame_order_and_recovers_short_reads(site_root, se
 
     cli, config = seo_config
     ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
-    queue = pipeline._TaskQueue(ctx, {})
+    queue = xslt_tasks.TaskQueue(ctx, {})
     records = [b"", b"tiny", b"long" * 10_000]
     seen = []
     real_pread = pipeline.os.pread
@@ -617,12 +617,12 @@ def test_task_index_preserves_frame_order_and_recovers_short_reads(site_root, se
         seen.append(task.spec.xml_input)
 
     monkeypatch.setattr(pipeline.os, "pread", short_read)
-    monkeypatch.setattr(pipeline._XsltTask, "_run", record)
+    monkeypatch.setattr(xslt_tasks.XsltTask, "_run", record)
     with pipeline.closing(queue):
         engine = LxmlEngine()
         for content in records:
-            spec = pipeline._TransformSpec(content, site_root / "xsl", site_root / "out", "test", ())
-            queue.append(pipeline._XsltTask(spec, engine, ctx, {}))
+            spec = xslt_tasks.TransformSpec(content, site_root / "xsl", site_root / "out", "test", ())
+            queue.append(xslt_tasks.XsltTask(spec, engine, ctx, {}))
         for task in queue.admitted():
             task.run()
         assert seen == records
@@ -645,7 +645,7 @@ def test_article_only_without_route_catalog_avoids_external_sort(site_root, seo_
     def unexpected_sort(_store, _lang):
         pytest.fail("unused article sort")
 
-    monkeypatch.setattr(pipeline.ArticleStore, "sorted", unexpected_sort)
+    monkeypatch.setattr(article_store.ArticleStore, "sorted", unexpected_sort)
     cli.force_full_build = True
     pipeline.run_build(cli, config, site_root)
     assert {path: path.read_bytes() for path in before} == before
@@ -659,13 +659,13 @@ def test_warm_asset_preflight_shares_component_checks(site_root, seo_config, mon
         (directory / f"{index}.txt").write_text("unchanged")
     pipeline.run_build(cli, config, site_root)
     checks = Counter()
-    real_check = pipeline._check_asset_component
+    real_check = asset_mirror._check_asset_component
 
     def track_check(path):
         checks[path] += 1
         return real_check(path)
 
-    monkeypatch.setattr(pipeline, "_check_asset_component", track_check)
+    monkeypatch.setattr(asset_mirror, "_check_asset_component", track_check)
     pipeline.run_build(cli, config, site_root)
     assert checks
     assert set(checks.values()) == {1}

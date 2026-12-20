@@ -276,10 +276,10 @@ def test_review30_053_completed_plan_releases_collision_index(site_root, seo_con
 
 @pytest.mark.parametrize('obstruction', ['missing', 'directory'])
 def test_review30_056_validation_checks_regular_artifact_membership_in_walk(site_root, seo_config, monkeypatch, obstruction):
-    from articulous import builds
+    from articulous import pipeline
 
     cli, config = seo_config
-    run_plan = builds._run_plan
+    run_plan = pipeline._run_plan
 
     def omit_feed(plan, context):
         run_plan(plan, context)
@@ -288,7 +288,7 @@ def test_review30_056_validation_checks_regular_artifact_membership_in_walk(site
         if obstruction == 'directory':
             feed.mkdir()
 
-    monkeypatch.setattr(builds, '_run_plan', omit_feed)
+    monkeypatch.setattr(pipeline, '_run_plan', omit_feed)
     with prepare_build(cli, config, site_root) as prepared:
         staged = render_prepared(prepared)
         with pytest.raises(ValueError, match='missing a regular artifact: rss.xml'):

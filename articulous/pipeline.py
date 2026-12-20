@@ -16,18 +16,12 @@ import heapq
 import json
 import logging
 import os
-import pickle
-import shutil
-import stat
-import tempfile
-from struct import Struct
 import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from contextlib import ExitStack, closing, contextmanager
-from collections import OrderedDict
 from collections.abc import Collection, Mapping
-from functools import cache as memoize, partial
+from functools import partial
 from itertools import chain
 from pathlib import Path
 
@@ -38,6 +32,10 @@ from uuid import uuid4
 from xml.sax.saxutils import escape as _xml_escape, quoteattr as _xml_attr
 
 from .articles import ArticleSnapshot, ArticleStats, iter_articles
+from .article_store import ArticleStore, SortedArticleBatch
+from .asset_mirror import plan_asset_mirror
+from .output_admission import AdmittedOutput, admit_output
+from .xslt_tasks import TaskQueue, TransformSpec, XsltTask, input_bytes
 from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, lock_selected_cache, selected_roots
 from .config import admit_configuration, normalize_configuration, validate_output_layout
@@ -51,12 +49,11 @@ from .engines import (
     make_engine,
 )
 from .transform_contracts import TransformEngine, require_transform
-from .extensions import ModelInput, ModelProjection
+from .extensions import ModelProjection
 from .filesystem import (
-    StagedOutput, TempWorkspace, assert_disjoint_trees, atomic_output, cache_lock_path, copy_asset_file,
+    StagedOutput, TempWorkspace, atomic_output, cache_lock_path,
     lock_file, open_regular_file,
-    validate_output_path, validate_path_length,
-    update_asset_times,
+    remove_empty_parents,
 )
 from .models import (
     IndexOptions,
@@ -100,23 +97,15 @@ from .sitemaps import (
     PreparedSitemapEntry, SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
     sitemap_entry as _sitemap_entry, validate_index, write_document, write_index,
 )
-from .tree_entries import tree_entries
-from .source_files import SOURCE_STAGE_PREFIX
 from .projection_routes import projection_route_check
 from .slugs import normalize_slug
 from .translations import TranslationStore, translation_history
 from .structured_data import article_jsonld
 
 
-_ASSET_CACHE_KEY = "assets"
-_ASSET_CACHE_VERSION = 1
-_SORT_CHUNK_SIZE = 1024
-_SORT_MERGE_FAN_IN = 8
-_ARTICLE_WRITER_LIMIT = 4
 _SITEMAP_MAX_URLS = 50_000
 _SITEMAP_MAX_BYTES = 52_428_800
 _RENDER_INPUT_BUDGET = 64 * 1024 * 1024
-_TASK_FRAME = Struct(">QQ")
 
 
 # ================================================================
@@ -223,263 +212,8 @@ def build_ctx_from_config(config: ConfigurationInput, dry_run: bool) -> BuildCtx
 
 
 # ================================================================
-# Asset + URL helpers
+# URL and XML helpers
 # ================================================================
-
-class _AdmittedOutput(NamedTuple):
-    path: Path
-    relative: str
-
-
-def _admit_output(ctx: BuildCtx, output_path: Path) -> _AdmittedOutput:
-    root = ctx.output_migrations.root if ctx.output_migrations is not None else ctx.output_dir.resolve()
-    candidate = output_path if output_path.is_absolute() else ctx.output_dir / output_path
-    candidate = Path(os.path.abspath(candidate))
-    if not candidate.is_relative_to(root):
-        raise ValueError(
-            f"Generated output path escapes output_dir: {output_path} "
-            f"(output_dir={ctx.output_dir})"
-        )
-    validate_path_length(candidate)
-    if ctx.output_migrations is None:
-        validate_output_path(candidate)
-    else:
-        ctx.output_migrations.admit_path(candidate)
-    return _AdmittedOutput(candidate, candidate.relative_to(root).as_posix())
-
-
-def _asset_manifest(root: Path) -> dict:
-    if not root.is_dir():
-        raise ValueError(f"Asset source must be a directory: {root}")
-    manifest = {}
-    for path in sorted(tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)):
-        rel = path.relative_to(root).as_posix()
-        metadata = path.lstat()
-        if stat.S_ISDIR(metadata.st_mode):
-            manifest[rel] = ["d", metadata.st_mtime_ns]
-        elif stat.S_ISREG(metadata.st_mode):
-            if path.name.startswith(".") and path.name[1:].endswith(".articulous.lock"):
-                continue
-            manifest[rel] = ["f", metadata.st_size, metadata.st_mtime_ns, file_hash(path), stat.S_IMODE(metadata.st_mode)]
-        else:
-            raise ValueError(f"Asset symlinks and special files are not supported: {path}")
-    return manifest
-
-
-def _asset_cache_entry(manifest: dict) -> dict:
-    return {"version": _ASSET_CACHE_VERSION, "manifest": manifest}
-
-
-def _check_asset_component(path: Path) -> int | None:
-    try:
-        state = path.lstat()
-    except (FileNotFoundError, NotADirectoryError):
-        return None
-    if stat.S_ISLNK(state.st_mode):
-        raise ValueError(f"Asset destination contains a symlink: {path}")
-    if stat.S_ISREG(state.st_mode) and state.st_nlink > 1:
-        raise ValueError(f"Asset destination contains a hardlink: {path}")
-
-
-    return state.st_mode
-
-
-def _check_wanted_asset_type(mode, target):
-    if mode is not None and not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
-        raise ValueError(f"Asset destination must be a regular file or directory: {target}")
-
-
-def _asset_target(root: Path, rel: str, *, wanted=False, probe=None) -> Path:
-    relative = Path(rel)
-    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
-        raise ValueError(f"Invalid asset output path: {rel}")
-    target = root
-    probe = probe or _check_asset_component
-    probe(target)
-    for part in relative.parts:
-        target /= part
-        mode = probe(target)
-        if wanted:
-            _check_wanted_asset_type(mode, target)
-    return target
-
-
-def _valid_asset_metadata(value) -> bool:
-    if not isinstance(value, list) or not value or not isinstance(value[0], str):
-        return False
-    expected = {"d": (str, int), "f": (str, int, int, str, int)}.get(value[0], ())
-    return len(value) == len(expected) and all(
-        type(item) is kind for item, kind in zip(value, expected)
-    )
-
-
-def _validated_asset_cache_entry(cache: Optional[dict]) -> Optional[dict]:
-    if cache is None:
-        return None
-    entry = cache.get(_ASSET_CACHE_KEY)
-    if not isinstance(entry, dict):
-        return None
-    version = entry.get("version")
-    if type(version) is not int or version != _ASSET_CACHE_VERSION:
-        return None
-    manifest = entry.get("manifest")
-    if not isinstance(manifest, dict):
-        return None
-    if not all(isinstance(key, str) and _valid_asset_metadata(meta) for key, meta in manifest.items()):
-        return None
-    return entry
-
-
-def _asset_output_matches(path: Path, metadata: list) -> bool:
-    if metadata[0] == "d":
-        return path.is_dir()
-    if not path.is_file():
-        return False
-    state = path.stat()
-    return (state.st_size == metadata[1] and stat.S_IMODE(state.st_mode) == metadata[4]
-            and file_hash(path) == metadata[3])
-
-
-def _asset_output_mismatches(dest: Path, manifest: dict) -> set[str]:
-    return {
-        rel
-        for rel, metadata in manifest.items()
-        if not _asset_output_matches(dest / rel, metadata)
-    }
-
-
-def _assets_unchanged(
-    entry: Optional[dict], manifest: dict, ctx: BuildCtx, mismatches: set[str],
-) -> bool:
-    if ctx.force:
-        return False
-    return (
-        entry is not None
-        and entry.get("manifest") == manifest
-        and not mismatches
-    )
-
-
-def _save_asset_manifest(cache: Optional[dict], previous: Optional[dict], manifest: dict) -> None:
-    if cache is None:
-        return
-    if previous is None:
-        # JSON true and 1.0 compare equal to 1 in Python's dictionary change tracking.
-        cache.pop(_ASSET_CACHE_KEY, None)
-    cache[_ASSET_CACHE_KEY] = _asset_cache_entry(manifest)
-
-
-def _asset_destination_paths(dest: Path, probe) -> set[str]:
-    paths = set()
-    for path in tree_entries(dest) if dest.is_dir() else ():
-        rel = path.relative_to(dest).as_posix()
-        _asset_target(dest, rel, probe=probe)
-        paths.add(rel)
-    return paths
-
-
-def _prepare_asset_type(path: Path, directory: bool, root: Path) -> None:
-    if path.exists() and path.is_dir() != directory:
-        _delete_asset_entry(path, root)
-
-
-def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
-    for rel, metadata in sorted(new.items()):
-        _prepare_asset_type(_asset_target(dest, rel), metadata[0] == "d", dest)
-
-
-def _copy_asset_delta(
-    src: Path, dest: Path, old: dict, new: dict, refresh: set[str], stale: set[str],
-) -> None:
-    _check_wanted_asset_type(_check_asset_component(dest), dest)
-    _prepare_asset_type(dest, True, dest.parent)
-    dest.mkdir(parents=True, exist_ok=True)
-    for rel in sorted(stale, reverse=True):
-        target = _asset_target(dest, rel)
-        _delete_asset_entry(target, dest)
-    _remove_asset_type_conflicts(dest, new)
-    for rel, meta in sorted(new.items()):
-        target = _asset_target(dest, rel)
-        if meta[0] == "d":
-            target.mkdir(parents=True, exist_ok=True)
-        else:
-            _refresh_asset_file(src / rel, target, old.get(rel), meta, rel in refresh)
-
-
-def _refresh_asset_file(source, destination, previous, current, refresh):
-    if refresh:
-        copy_asset_file(source, destination, expected=current)
-    elif previous != current:
-        if previous is not None and previous[:2] == current[:2] and previous[3:] == current[3:]:
-            update_asset_times(source, destination, current)
-        else:
-            copy_asset_file(source, destination, expected=current)
-
-
-def _prune_missing_assets(ctx: BuildCtx, dest: Path, cache: Optional[dict], before_mutation) -> None:
-    if ctx.dry_run:
-        logging.debug(f"[DRY RUN] Would remove stale assets output: {dest}")
-        return
-    if dest.exists():
-        if before_mutation is not None:
-            before_mutation()
-        _delete_asset_entry(dest, ctx.output_dir.resolve())
-        logging.info(f"Removed stale assets output: {dest}")
-    if cache is not None:
-        cache.pop(_ASSET_CACHE_KEY, None)
-
-
-def copy_assets(ctx: BuildCtx, cache: Optional[dict] = None, *, before_mutation=None) -> None:
-    """
-    Mirror ``ctx.assets_dir`` into ``<output_dir>/assets``.
-    If the source is missing, remove stale copied assets; honours dry-run.
-    """
-    apply = _plan_asset_mirror(ctx, cache)
-    if apply is not None:
-        apply(before_mutation)
-
-
-def _plan_asset_mirror(ctx, cache):
-    probe = memoize(_check_asset_component)
-    dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets", wanted=True, probe=probe)).path
-    destination_paths = _asset_destination_paths(dest, probe)
-    try:
-        ctx.assets_dir.lstat()
-    except FileNotFoundError:
-        logging.debug(f"Assets directory not present, skipping: {ctx.assets_dir}")
-        return partial(_prune_missing_assets, ctx, dest, cache)
-    return _plan_existing_assets(ctx, cache, dest, destination_paths, probe)
-
-
-def _plan_existing_assets(ctx, cache, dest, destination_paths, probe):
-    assert_disjoint_trees(ctx.assets_dir, dest)
-    manifest = _asset_manifest(ctx.assets_dir)
-    entry = _validated_asset_cache_entry(cache)
-    old_manifest = (entry or {}).get("manifest", {})
-    for rel in old_manifest.keys() | manifest.keys():
-        _asset_target(dest, rel, wanted=rel in manifest, probe=probe)
-    stale = destination_paths - manifest.keys()
-
-    if ctx.dry_run:
-        logging.debug(f"[DRY RUN] Would copy assets: {ctx.assets_dir} -> {dest}")
-        return None
-
-    mismatches = set(manifest) if ctx.force else _asset_output_mismatches(dest, manifest)
-    if not stale and dest.is_dir() and _assets_unchanged(entry, manifest, ctx, mismatches):
-        logging.debug("Skipping unchanged assets")
-        return None
-
-    return partial(_apply_asset_delta, ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale)
-
-
-def _apply_asset_delta(ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale, before_mutation):
-    if before_mutation is not None:
-        before_mutation()
-    _copy_asset_delta(ctx.assets_dir, dest, old_manifest, manifest, mismatches, stale)
-    _save_asset_manifest(cache, entry, manifest)
-    logging.info(f"Copied assets: {ctx.assets_dir} -> {dest}")
-
-
 
 def _article_url_builder(ctx: BuildCtx):
     """
@@ -650,28 +384,9 @@ class SearchSink(_JsonLinesSink):
         self.append(item)
 
 
-class SortedArticleBatch:
-    def __init__(self, chunks: list[tuple[Path, int]], count: int):
-        self._chunks = chunks
-        self._count = count
-
-    def __iter__(self):
-        yield from _merge_sorted_chunks(self._chunks)
-
-    def __len__(self) -> int:
-        return self._count
-
-    def __eq__(self, other) -> bool:
-        return self._count == 0 and other == []
-
-    def discard_chunks(self) -> None:
-        for path, _ in self._chunks:
-            path.unlink()
-
-
 @dataclass
 class _FilteredArticles:
-    articles: Collection
+    articles: SortedArticleBatch | _FilteredArticles
     count: int
     eligible: Callable
 
@@ -681,142 +396,6 @@ class _FilteredArticles:
 
     def __len__(self):
         return self.count
-
-
-def _write_sorted_article_chunk(workspace: TempWorkspace, articles: list) -> tuple[Path, int]:
-    articles.sort(key=attrgetter("datetime"), reverse=True)
-    with workspace.named_file("w+b") as f:
-        for art in articles:
-            pickle.dump(art, f)
-        return Path(f.name), len(articles)
-
-
-def _merge_sorted_chunks(chunks, *, key=attrgetter("datetime"), reverse=True):
-    with ExitStack() as cleanup:
-        streams = []
-        for path, count in chunks:
-            stream = _read_pickled_articles(path, count)
-            cleanup.callback(stream.close)
-            streams.append(stream)
-        yield from heapq.merge(*streams, key=key, reverse=reverse)
-
-
-def _merge_chunk_group(workspace: TempWorkspace, chunks, order) -> tuple[Path, int]:
-    with workspace.named_file("w+b") as output, closing(_merge_sorted_chunks(chunks, **order)) as articles:
-        for article in articles:
-            pickle.dump(article, output)
-        return Path(output.name), sum(count for _, count in chunks)
-
-
-def _consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=False, **order):
-    while len(chunks) > _SORT_MERGE_FAN_IN:
-        merged = [
-            _merge_chunk_group(workspace, chunks[start:start + _SORT_MERGE_FAN_IN], order)
-            for start in range(0, len(chunks), _SORT_MERGE_FAN_IN)
-        ]
-        if not keep_inputs:
-            for path, _ in chunks:
-                path.unlink()
-        keep_inputs = False
-        chunks = merged
-    return chunks
-
-
-@dataclass(frozen=True)
-class _ArticleSpool:
-    path: Path
-    count: int
-
-    def __iter__(self):
-        with closing(_read_pickled_articles(self.path, self.count)) as articles:
-            yield from articles
-
-    def __len__(self):
-        return self.count
-
-
-class ArticleStore:
-    def __init__(self, workspace: TempWorkspace, cache=None):
-        self._cache = cache
-        self._workspace = workspace
-        self._paths: dict[str, Path] = {}
-        self._files: OrderedDict[str, Any] = OrderedDict()
-        self._sources: Any = None
-        self.counts: dict[str, int] = {}
-
-    def _snapshot_article(self, art):
-        if not isinstance(art.source_xml, bytes):
-            return art
-        content = art.source_xml
-        fingerprint = hashlib.sha256(content).hexdigest()
-        key = f"article:{art.lang}:{art.slug}"
-        record = self._cache.get(key) if self._cache is not None else None
-        if isinstance(record, list) and record[:1] == [fingerprint]:
-            snapshot = ArticleSnapshot(art.source_path, 0, len(content), fingerprint, whole_file=True)
-            return replace(art, source_xml=snapshot)
-        if self._sources is None:
-            self._sources = self._workspace.named_file("w+b")
-        snapshot = ArticleSnapshot(
-            Path(self._sources.name), self._sources.tell(), len(content),
-            fingerprint,
-        )
-        self._sources.write(content)
-        return replace(art, source_xml=snapshot)
-
-    def _writer(self, lang):
-        active = self._files.get(lang)
-        if active is not None:
-            self._files.move_to_end(lang)
-            return active
-        if len(self._files) >= _ARTICLE_WRITER_LIMIT:
-            _, oldest = self._files.popitem(last=False)
-            oldest.close()
-        if lang in self._paths:
-            active = self._paths[lang].open("ab")
-        else:
-            active = self._workspace.named_file("w+b")
-            self._paths[lang] = Path(active.name)
-        self._files[lang] = active
-        return active
-
-    def append(self, lang: str, art) -> None:
-        pickle.dump(self._snapshot_article(art), self._writer(lang))
-        self.counts[lang] = self.counts.get(lang, 0) + 1
-
-    def _raw_spool(self, lang: str):
-        path = self._paths.get(lang)
-        if path is None:
-            return ()
-        if self._sources is not None:
-            self._sources.flush()
-        writer = self._files.get(lang)
-        if writer is not None:
-            writer.flush()
-        return _ArticleSpool(path, self.counts[lang])
-
-    def iter_lang(self, lang: str):
-        yield from self._raw_spool(lang)
-
-    def sorted(self, lang: str) -> SortedArticleBatch:
-        chunks: list[tuple[Path, int]] = []
-        chunk = []
-        for art in self.iter_lang(lang):
-            chunk.append(art)
-            if len(chunk) == _SORT_CHUNK_SIZE:
-                chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
-                chunk = []
-        if chunk:
-            chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
-        return SortedArticleBatch(
-            _consolidate_sorted_chunks(self._workspace, chunks), self.counts.get(lang, 0),
-        )
-
-    def close(self) -> None:
-        with ExitStack() as cleanup:
-            if self._sources is not None:
-                cleanup.callback(self._sources.close)
-            for spool in reversed(self._files.values()):
-                cleanup.callback(spool.close)
 
 
 class _OutputRecorder(Protocol):
@@ -897,12 +476,6 @@ class OutputManifest(dict):
         if self._route_store is None:
             return MappingProxyType(self._routes)
         return MappingProxyType({route.key: route for route in self._route_store})
-
-
-def _read_pickled_articles(path: Path, count: int):
-    with path.open("rb") as f:
-        for _ in range(count):
-            yield pickle.load(f)
 
 
 def _write_sitemap_model_file(
@@ -1012,149 +585,9 @@ def _build_robots(ctx: BuildCtx, cache, manifest) -> list:
 # Shared XSLT task plumbing
 # ================================================================
 
-@dataclass(frozen=True)
-class _TransformSpec:
-    xml_input: Path | bytes | ArticleSnapshot
-    xsl_path: Path
-    output_path: Path
-    cache_key: str
-    fingerprint: tuple
-    xml_base_uri: Optional[str] = None
-    parameters: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class _XsltTask:
-    spec: _TransformSpec
-    engine: TransformEngine
-    ctx: BuildCtx
-    cache: dict
-
-    def __call__(self) -> None:
-        timed(self.spec.cache_key, self._run)()
-
-    def _run(self) -> None:
-        revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.spec.fingerprint[1])
-        if self.ctx.dry_run:
-            self._transform(self.spec.xml_input if isinstance(self.spec.xml_input, Path) else b"", revision)
-            return
-        source, source_hash = self._model()
-        self._transform(source, revision)
-        fingerprint = (source_hash, revision, *self.spec.fingerprint[2:])
-        update_cache(self.cache, self.spec.cache_key, fingerprint)
-
-    def _transform(self, source, revision):
-        self.engine.run(
-            source,
-            self.spec.xsl_path,
-            self.spec.output_path,
-            dry_run=self.ctx.dry_run,
-            stylesheet_fingerprint=revision,
-            xml_base_uri=self.spec.xml_base_uri,
-            parameters=self.spec.parameters,
-        )
-
-    def _model(self):
-        source = self.spec.xml_input
-        if isinstance(source, ArticleSnapshot):
-            source = source.read_bytes()
-        if self.ctx.model_projection is None or not isinstance(source, bytes):
-            return source, self.spec.fingerprint[0]
-        model = ModelInput(source, _admit_output(self.ctx, self.spec.output_path).relative,
-                           self.spec.parameters)
-        source = self.ctx.model_projection(model)
-        if not isinstance(source, bytes):
-            raise ValueError('Model projection must return XML bytes')
-        return source, hashlib.sha256(source).hexdigest()
-
-
-def _input_bytes(source):
-    if isinstance(source, ArticleSnapshot):
-        return source.size
-    if isinstance(source, bytes):
-        return len(source)
-    return source.stat().st_size
-
-
-class _TaskQueue:
-    def __init__(self, ctx: BuildCtx, cache: dict):
-        self._ctx = ctx
-        self._cache = cache
-        self._engines: dict[int, TransformEngine] = {}
-        with ExitStack() as cleanup:
-            self._file = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
-            self._index = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
-            cleanup.pop_all()
-        self._count = 0
-
-    def append(self, task: _XsltTask) -> None:
-        key = id(task.engine)
-        self._engines[key] = task.engine
-        spec = task.spec
-        if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
-            spec = replace(spec, xml_input=b"")
-        start = self._file.tell()
-        pickle.dump((key, spec), self._file)
-        length = self._file.tell() - start
-        self._index.write(_TASK_FRAME.pack(length, length + _input_bytes(task.spec.xml_input)))
-        self._count += 1
-
-    def extend(self, tasks) -> None:
-        for task in tasks:
-            self.append(task)
-
-    def __len__(self) -> int:
-        return self._count
-
-    def _entry(self, stored):
-        key, spec = stored
-        return _XsltTask(spec, self._engines[key], self._ctx, self._cache)
-
-    def __iter__(self):
-        try:
-            self._file.seek(0)
-            for _ in range(self._count):
-                yield self._entry(pickle.load(self._file))
-        finally:
-            self.close()
-
-    def _run_at(self, offset, length):
-        descriptor = self._file.fileno()
-        payload = os.pread(descriptor, length, offset)
-        if len(payload) != length:
-            payload = _complete_task_payload(descriptor, payload, offset, length)
-        task = self._entry(pickle.loads(payload))
-        del payload
-        task()
-
-    def admitted(self):
-        self._file.flush()
-        self._index.seek(0)
-        offset = 0
-        for _ in range(self._count):
-            length, weight = _TASK_FRAME.unpack(self._index.read(_TASK_FRAME.size))
-            yield WeightedTask(weight, partial(self._run_at, offset, length))
-            offset += length
-
-    def close(self) -> None:
-        with ExitStack() as cleanup:
-            cleanup.callback(self._index.close)
-            cleanup.callback(self._file.close)
-
-
-def _complete_task_payload(descriptor, initial, offset, length):
-    result = bytearray(initial)
-    while len(result) < length:
-        chunk = os.pread(descriptor, length - len(result), offset + len(result))
-        if not chunk:
-            raise ValueError("Task spool truncated")
-        result.extend(chunk)
-    return result
-
-
 def _admitted_tasks(plan):
     for tasks in plan.values():
-        if isinstance(tasks, _TaskQueue):
+        if isinstance(tasks, TaskQueue):
             yield from tasks.admitted()
         else:
             yield from _weighted_direct_tasks(tasks)
@@ -1162,8 +595,8 @@ def _admitted_tasks(plan):
 
 def _weighted_direct_tasks(tasks):
     for task in tasks:
-        if isinstance(task, _XsltTask):
-            yield WeightedTask(_input_bytes(task.spec.xml_input), task)
+        if isinstance(task, XsltTask):
+            yield WeightedTask(input_bytes(task.spec.xml_input), task)
         else:
             yield task
 
@@ -1172,10 +605,10 @@ def _record_planned_output(
     manifest: Optional[_OutputRecorder],
     ctx: BuildCtx,
     cache_key: str,
-    output_path: Path | _AdmittedOutput,
+    output_path: Path | AdmittedOutput,
     route: Route | None = None,
-) -> _AdmittedOutput:
-    output = output_path if isinstance(output_path, _AdmittedOutput) else _admit_output(ctx, output_path)
+) -> AdmittedOutput:
+    output = output_path if isinstance(output_path, AdmittedOutput) else admit_output(ctx, output_path)
     if Path(output.relative).parts[:1] == ("assets",):
         raise ValueError(f"Generated output uses the reserved assets directory: {output.relative}")
     if route is not None and (route.key, route.output_path) != (cache_key, output.relative):
@@ -1216,7 +649,7 @@ def _make_xslt_task(
     xml_input: Path | bytes | ArticleSnapshot,
     xsl_path: Path,
     xsl_hash: str,        # PERF-01: caller hashes the section's XSL once
-    output_path: Path | _AdmittedOutput,
+    output_path: Path | AdmittedOutput,
     cache: dict,
     cache_key: str,
     engine: TransformEngine,
@@ -1225,7 +658,7 @@ def _make_xslt_task(
     xml_base_uri: Optional[str] = None,
     parameters: Optional[dict[str, str]] = None,
     route: Route | None = None,
-) -> Optional[_XsltTask]:
+) -> Optional[XsltTask]:
     """
     Return a transform task for an XSLT-driven section, or ``None`` if
     the cache says the output is up to date.
@@ -1250,8 +683,8 @@ def _make_xslt_task(
     if not projected and not _needs_output_rebuild(ctx, cache_key, cache, fingerprint, output_path):
         return None
 
-    spec = _TransformSpec(xml_input, xsl_path, output_path, cache_key, fingerprint, xml_base_uri, parameters or {})
-    return _XsltTask(spec, engine, ctx, cache)
+    spec = TransformSpec(xml_input, xsl_path, output_path, cache_key, fingerprint, xml_base_uri, parameters or {})
+    return XsltTask(spec, engine, ctx, cache)
 
 
 def _make_native_task(
@@ -1297,7 +730,7 @@ def _section_runtime(ctx: BuildCtx, section: str) -> tuple[Path, str, TransformE
     return xsl_path, engine.prepare_stylesheet(xsl_path), engine
 
 
-def _append_task(tasks: _TaskQueue, task: Optional[_XsltTask], skip_message: str) -> None:
+def _append_task(tasks: TaskQueue, task: Optional[XsltTask], skip_message: str) -> None:
     if task is None:
         logging.debug(skip_message)
         return
@@ -1346,13 +779,13 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
     """
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "articles")
     if tasks is None:
-        tasks = _TaskQueue(ctx, cache)
+        tasks = TaskQueue(ctx, cache)
 
     for art in lang_articles:
         relative_path = build_output_path_from_pattern(
             "articles", section_pattern(ctx, "articles", art.lang), lang=art.lang, slug=art.slug,
         )
-        output = _admit_output(ctx, ctx.output_dir / relative_path)
+        output = admit_output(ctx, ctx.output_dir / relative_path)
         source = art.source_xml
         task = _make_xslt_task(
             xml_input=source if isinstance(source, ArticleSnapshot) else _article_input(art),
@@ -1378,13 +811,13 @@ def build_index_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest
     """Build paginated index pages for one language."""
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "index")
     if tasks is None:
-        tasks = _TaskQueue(ctx, cache)
+        tasks = TaskQueue(ctx, cache)
 
     if pages is None:
         pages = build_index_models(lang_articles, lang, ctx)
     for page in pages:
         xml_bytes = _encode_xml(_index_doc(page, ctx.site_name))
-        output = _admit_output(ctx, ctx.output_dir / page.output_path)
+        output = admit_output(ctx, ctx.output_dir / page.output_path)
         cache_key = f"index:{page.lang}:{page.page}"
         task = _make_xslt_task(
             xml_input=xml_bytes,
@@ -1412,13 +845,13 @@ def build_tags_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest=
     """Build tag pages for one language."""
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "tags")
     if tasks is None:
-        tasks = _TaskQueue(ctx, cache)
+        tasks = TaskQueue(ctx, cache)
 
     if pages is None:
         pages = _iter_tag_pages(lang_articles, lang, ctx, paginate=ctx.paginate_tags)
     for page in pages:
         xml_bytes = _encode_xml(_tag_doc(page, ctx.site_name))
-        output = _admit_output(ctx, ctx.output_dir / page.output_path)
+        output = admit_output(ctx, ctx.output_dir / page.output_path)
         cache_key = _tag_cache_key(page)
         task = _make_xslt_task(
             xml_input=xml_bytes,
@@ -1711,6 +1144,14 @@ class BuildPlan(dict):
     def __init__(self, plan: dict, projection: StreamProjection):
         super().__init__(plan)
         self.projection = projection
+
+    def close(self):
+        _cleanup_plan(self, self.projection)
+
+    def render(self, ctx):
+        with ExitStack() as cleanup:
+            cleanup.callback(_cleanup_stream_projection, self.projection)
+            _run_plan(self, ctx)
 
 
 class _BuildSelection(NamedTuple):
@@ -2048,9 +1489,9 @@ def _sorted_store_articles(store: ArticleStore | None, lang: str):
     return store.sorted(lang)
 
 
-def _tasks_for(plan: dict, section: str, ctx: BuildCtx, cache) -> _TaskQueue:
+def _tasks_for(plan: dict, section: str, ctx: BuildCtx, cache) -> TaskQueue:
     if section not in plan:
-        plan[section] = _TaskQueue(ctx, cache)
+        plan[section] = TaskQueue(ctx, cache)
     return plan[section]
 
 
@@ -2098,7 +1539,7 @@ def _article_page_batch(projection, lang, manifest):
         return ()
     if projection.shared_listing_counts is not None or (manifest is not None and manifest.retains_route_order()):
         return store.sorted(lang)
-    return store._raw_spool(lang)
+    return store.raw_spool(lang) or ()
 
 
 def _plan_language(plan, articles, listings, lang, ctx, cache, want, manifest, records):
@@ -2203,7 +1644,7 @@ def _run_plan(plan: dict, ctx: BuildCtx) -> None:
 def _close_task_queues(plan: dict) -> None:
     with ExitStack() as cleanup:
         for tasks in reversed(plan.values()):
-            if isinstance(tasks, _TaskQueue):
+            if isinstance(tasks, TaskQueue):
                 cleanup.callback(tasks.close)
 
 
@@ -2383,24 +1824,6 @@ def _manifest_target(root: Path, relpath: str, checked: set[Path] | None = None)
     return root / rel
 
 
-def _remove_empty_parents(path: Path, stop: Path) -> None:
-    parent = path.parent
-    while parent != stop:
-        try:
-            parent.rmdir()
-        except OSError:
-            return
-        parent = parent.parent
-
-
-def _delete_asset_entry(path: Path, root: Path) -> None:
-    if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path)
-    else:
-        path.unlink(missing_ok=True)
-    _remove_empty_parents(path, root)
-
-
 def _delete_output_file(path: Path, root: Path) -> None:
     if path.is_dir() and not path.is_symlink():
         raise ValueError(f"Owned output file became a directory; refusing deletion: {path}")
@@ -2408,7 +1831,7 @@ def _delete_output_file(path: Path, root: Path) -> None:
         path.unlink(missing_ok=True)
     except NotADirectoryError:
         return
-    _remove_empty_parents(path, root)
+    remove_empty_parents(path, root)
 
 
 class _OutputPaths:
@@ -2483,7 +1906,7 @@ def _ownership_will_change(ctx, ownership: Ownership, next_paths, routes, plan) 
 
 
 def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) -> _OutputUpdate:
-    apply_assets = _plan_asset_mirror(ctx, cache)
+    apply_assets = plan_asset_mirror(ctx, cache)
     pending = False
     routes = current_manifest.route_values()
 

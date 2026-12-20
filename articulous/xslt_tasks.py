@@ -1,0 +1,170 @@
+"""XSLT render tasks and their bounded, weighted disk queue."""
+from contextlib import ExitStack
+from dataclasses import dataclass, field, replace
+from functools import partial
+import hashlib
+import os
+from pathlib import Path
+import pickle
+from struct import Struct
+import tempfile
+from typing import Optional, Protocol
+
+from .articles import ArticleSnapshot
+from .extensions import ModelInput, ModelProjection
+from .output_admission import OutputContext, admit_output
+from .runtime import WeightedTask, timed, update_cache
+from .transform_contracts import TransformEngine
+
+
+_TASK_FRAME = Struct(">QQ")
+
+
+class TransformContext(OutputContext, Protocol):
+    @property
+    def dry_run(self) -> bool:
+        ...
+
+    @property
+    def model_projection(self) -> ModelProjection | None:
+        ...
+
+
+@dataclass(frozen=True)
+class TransformSpec:
+    xml_input: Path | bytes | ArticleSnapshot
+    xsl_path: Path
+    output_path: Path
+    cache_key: str
+    fingerprint: tuple
+    xml_base_uri: Optional[str] = None
+    parameters: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class XsltTask:
+    spec: TransformSpec
+    engine: TransformEngine
+    ctx: TransformContext
+    cache: dict
+
+    def __call__(self) -> None:
+        timed(self.spec.cache_key, self._run)()
+
+    def _run(self) -> None:
+        revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.spec.fingerprint[1])
+        if self.ctx.dry_run:
+            self._transform(self.spec.xml_input if isinstance(self.spec.xml_input, Path) else b"", revision)
+            return
+        source, source_hash = self._model()
+        self._transform(source, revision)
+        fingerprint = (source_hash, revision, *self.spec.fingerprint[2:])
+        update_cache(self.cache, self.spec.cache_key, fingerprint)
+
+    def _transform(self, source, revision):
+        self.engine.run(
+            source,
+            self.spec.xsl_path,
+            self.spec.output_path,
+            dry_run=self.ctx.dry_run,
+            stylesheet_fingerprint=revision,
+            xml_base_uri=self.spec.xml_base_uri,
+            parameters=self.spec.parameters,
+        )
+
+    def _model(self):
+        source = self.spec.xml_input
+        if isinstance(source, ArticleSnapshot):
+            source = source.read_bytes()
+        if self.ctx.model_projection is None or not isinstance(source, bytes):
+            return source, self.spec.fingerprint[0]
+        model = ModelInput(source, admit_output(self.ctx, self.spec.output_path).relative,
+                           self.spec.parameters)
+        source = self.ctx.model_projection(model)
+        if not isinstance(source, bytes):
+            raise ValueError('Model projection must return XML bytes')
+        return source, hashlib.sha256(source).hexdigest()
+
+
+def input_bytes(source):
+    if isinstance(source, ArticleSnapshot):
+        return source.size
+    if isinstance(source, bytes):
+        return len(source)
+    return source.stat().st_size
+
+
+class TaskQueue:
+    def __init__(self, ctx: TransformContext, cache: dict):
+        self._ctx = ctx
+        self._cache = cache
+        self._engines: dict[int, TransformEngine] = {}
+        with ExitStack() as cleanup:
+            self._file = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
+            self._index = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
+            cleanup.pop_all()
+        self._count = 0
+
+    def append(self, task: XsltTask) -> None:
+        key = id(task.engine)
+        self._engines[key] = task.engine
+        spec = task.spec
+        if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
+            spec = replace(spec, xml_input=b"")
+        start = self._file.tell()
+        pickle.dump((key, spec), self._file)
+        length = self._file.tell() - start
+        self._index.write(_TASK_FRAME.pack(length, length + input_bytes(task.spec.xml_input)))
+        self._count += 1
+
+    def extend(self, tasks) -> None:
+        for task in tasks:
+            self.append(task)
+
+    def __len__(self) -> int:
+        return self._count
+
+    def _entry(self, stored):
+        key, spec = stored
+        return XsltTask(spec, self._engines[key], self._ctx, self._cache)
+
+    def __iter__(self):
+        try:
+            self._file.seek(0)
+            for _ in range(self._count):
+                yield self._entry(pickle.load(self._file))
+        finally:
+            self.close()
+
+    def _run_at(self, offset, length):
+        descriptor = self._file.fileno()
+        payload = os.pread(descriptor, length, offset)
+        if len(payload) != length:
+            payload = _complete_task_payload(descriptor, payload, offset, length)
+        task = self._entry(pickle.loads(payload))
+        del payload
+        task()
+
+    def admitted(self):
+        self._file.flush()
+        self._index.seek(0)
+        offset = 0
+        for _ in range(self._count):
+            length, weight = _TASK_FRAME.unpack(self._index.read(_TASK_FRAME.size))
+            yield WeightedTask(weight, partial(self._run_at, offset, length))
+            offset += length
+
+    def close(self) -> None:
+        with ExitStack() as cleanup:
+            cleanup.callback(self._index.close)
+            cleanup.callback(self._file.close)
+
+
+def _complete_task_payload(descriptor, initial, offset, length):
+    result = bytearray(initial)
+    while len(result) < length:
+        chunk = os.pread(descriptor, length - len(result), offset + len(result))
+        if not chunk:
+            raise ValueError("Task spool truncated")
+        result.extend(chunk)
+    return result

@@ -23,6 +23,7 @@ def test_asset_replaced_by_fifo_before_hashing_fails_promptly(site_root):
 from pathlib import Path
 import os
 import articulous.pipeline as pipeline
+from articulous import asset_mirror
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 root = Path.cwd()
@@ -30,13 +31,13 @@ cli = CliOptions(parse_cli_args([]))
 config = load_or_create_config(root / "config.json")
 apply_cli_overrides(config, cli, root)
 ctx = pipeline.build_ctx_from_config(config, False)
-original_hash = pipeline.file_hash
+original_hash = asset_mirror.file_hash
 def change_before_hash(path):
     path.unlink()
     os.mkfifo(path)
     return original_hash(path)
-pipeline.file_hash = change_before_hash
-pipeline.copy_assets(ctx, {})
+asset_mirror.file_hash = change_before_hash
+asset_mirror.copy_assets(ctx, {})
 '''
     environment = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
     result = subprocess.run([sys.executable, "-c", script], cwd=site_root, env=environment,
@@ -47,7 +48,7 @@ pipeline.copy_assets(ctx, {})
 
 
 def test_audit1121_22_asset_target_reads_each_component_once(tmp_path, monkeypatch):
-    from articulous.pipeline import _asset_target
+    from articulous.asset_mirror import _asset_target
     folder = tmp_path / 'icons'
     folder.mkdir()
     target = folder / 'symbol.png'

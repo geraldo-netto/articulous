@@ -530,3 +530,12 @@ class TempWorkspace:
 
     def __exit__(self, exc_type, exc, tb):
         self.cleanup()
+
+def remove_empty_parents(path: Path, stop: Path) -> None:
+    parent = path.parent
+    while parent != stop:
+        try:
+            parent.rmdir()
+        except OSError:
+            return
+        parent = parent.parent

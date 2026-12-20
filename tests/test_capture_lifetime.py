@@ -1,5 +1,5 @@
 """LIFE-001: retained child iterators cannot outlive captured-source ownership."""
-from articulous import pipeline
+from articulous import article_store
 from articulous.builds import prepare_build
 from articulous.extensions import BuildComposition
 from articulous.builds import capture_site
@@ -24,14 +24,14 @@ class RetainedReader:
 
 
 def _retain_spool_readers(monkeypatch, children, reader=RetainedReader):
-    original = pipeline._read_pickled_articles
+    original = article_store._read_pickled_articles
 
     def retained(path, count):
         child = reader(original(path, count))
         children.append(child)
         return child
 
-    monkeypatch.setattr(pipeline, '_read_pickled_articles', retained)
+    monkeypatch.setattr(article_store, '_read_pickled_articles', retained)
 
 
 def test_life001_snapshot_closes_every_retained_child_reader(site_root, seo_config, monkeypatch):
@@ -125,7 +125,7 @@ def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_ro
 
 def test_review011_sort_failure_settles_owned_files_on_context_exit(site_root, seo_config, monkeypatch):
     cli, config = seo_config
-    write = pipeline._write_sorted_article_chunk
+    write = article_store._write_sorted_article_chunk
     paths = []
 
     def fail(workspace, articles):
@@ -136,7 +136,7 @@ def test_review011_sort_failure_settles_owned_files_on_context_exit(site_root, s
     snapshot = None
     with pytest.raises(OSError, match='sort failure'):
         with capture_site(cli, config, site_root) as snapshot:
-            monkeypatch.setattr(pipeline, '_write_sorted_article_chunk', fail)
+            monkeypatch.setattr(article_store, '_write_sorted_article_chunk', fail)
             next(snapshot.articles())
     assert isinstance(snapshot, Snapshot)
     assert snapshot._active == set()
@@ -180,7 +180,7 @@ def test_multilingual_capture_stays_within_descriptor_budget(tmp_path, monkeypat
         return articles.__iter__
 
     monkeypatch.setattr("articulous.capture_adapter._article_stream_factory", article_factory)
-    monkeypatch.setattr(pipeline, "_SORT_CHUNK_SIZE", 1)
+    monkeypatch.setattr(article_store, "_SORT_CHUNK_SIZE", 1)
     expected = sorted(articles, key=_test_capture_order)
     limits = resource.getrlimit(resource.RLIMIT_NOFILE)
     resource.setrlimit(resource.RLIMIT_NOFILE, (min(32, limits[0]), limits[1]))

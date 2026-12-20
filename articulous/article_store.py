@@ -1,0 +1,181 @@
+"""Own source snapshots, per-language spools and bounded external article sorting."""
+from collections import OrderedDict
+from contextlib import ExitStack, closing
+from dataclasses import dataclass, replace
+import hashlib
+import heapq
+from operator import attrgetter
+from pathlib import Path
+import pickle
+from typing import Any
+
+from .articles import ArticleSnapshot
+from .filesystem import TempWorkspace
+
+
+_SORT_CHUNK_SIZE = 1024
+_SORT_MERGE_FAN_IN = 8
+_ARTICLE_WRITER_LIMIT = 4
+
+
+class SortedArticleBatch:
+    def __init__(self, chunks: list[tuple[Path, int]], count: int):
+        self._chunks = chunks
+        self._count = count
+
+    def __iter__(self):
+        yield from merge_sorted_chunks(self._chunks)
+
+    def __len__(self) -> int:
+        return self._count
+
+    def __eq__(self, other) -> bool:
+        return self._count == 0 and other == []
+
+    def discard_chunks(self) -> None:
+        for path, _ in self._chunks:
+            path.unlink()
+
+
+def _write_sorted_article_chunk(workspace: TempWorkspace, articles: list) -> tuple[Path, int]:
+    articles.sort(key=attrgetter("datetime"), reverse=True)
+    with workspace.named_file("w+b") as f:
+        for art in articles:
+            pickle.dump(art, f)
+        return Path(f.name), len(articles)
+
+
+def merge_sorted_chunks(chunks, *, key=attrgetter("datetime"), reverse=True):
+    with ExitStack() as cleanup:
+        streams = []
+        for path, count in chunks:
+            stream = _read_pickled_articles(path, count)
+            cleanup.callback(stream.close)
+            streams.append(stream)
+        yield from heapq.merge(*streams, key=key, reverse=reverse)
+
+
+def _merge_chunk_group(workspace: TempWorkspace, chunks, order) -> tuple[Path, int]:
+    with workspace.named_file("w+b") as output, closing(merge_sorted_chunks(chunks, **order)) as articles:
+        for article in articles:
+            pickle.dump(article, output)
+        return Path(output.name), sum(count for _, count in chunks)
+
+
+def consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=False, **order):
+    while len(chunks) > _SORT_MERGE_FAN_IN:
+        merged = [
+            _merge_chunk_group(workspace, chunks[start:start + _SORT_MERGE_FAN_IN], order)
+            for start in range(0, len(chunks), _SORT_MERGE_FAN_IN)
+        ]
+        if not keep_inputs:
+            for path, _ in chunks:
+                path.unlink()
+        keep_inputs = False
+        chunks = merged
+    return chunks
+
+
+@dataclass(frozen=True)
+class _ArticleSpool:
+    path: Path
+    count: int
+
+    def __iter__(self):
+        with closing(_read_pickled_articles(self.path, self.count)) as articles:
+            yield from articles
+
+    def __len__(self):
+        return self.count
+
+
+class ArticleStore:
+    def __init__(self, workspace: TempWorkspace, cache=None):
+        self._cache = cache
+        self._workspace = workspace
+        self._paths: dict[str, Path] = {}
+        self._files: OrderedDict[str, Any] = OrderedDict()
+        self._sources: Any = None
+        self.counts: dict[str, int] = {}
+
+    def _snapshot_article(self, art):
+        if not isinstance(art.source_xml, bytes):
+            return art
+        content = art.source_xml
+        fingerprint = hashlib.sha256(content).hexdigest()
+        key = f"article:{art.lang}:{art.slug}"
+        record = self._cache.get(key) if self._cache is not None else None
+        if isinstance(record, list) and record[:1] == [fingerprint]:
+            snapshot = ArticleSnapshot(art.source_path, 0, len(content), fingerprint, whole_file=True)
+            return replace(art, source_xml=snapshot)
+        if self._sources is None:
+            self._sources = self._workspace.named_file("w+b")
+        snapshot = ArticleSnapshot(
+            Path(self._sources.name), self._sources.tell(), len(content),
+            fingerprint,
+        )
+        self._sources.write(content)
+        return replace(art, source_xml=snapshot)
+
+    def _writer(self, lang):
+        active = self._files.get(lang)
+        if active is not None:
+            self._files.move_to_end(lang)
+            return active
+        if len(self._files) >= _ARTICLE_WRITER_LIMIT:
+            _, oldest = self._files.popitem(last=False)
+            oldest.close()
+        if lang in self._paths:
+            active = self._paths[lang].open("ab")
+        else:
+            active = self._workspace.named_file("w+b")
+            self._paths[lang] = Path(active.name)
+        self._files[lang] = active
+        return active
+
+    def append(self, lang: str, art) -> None:
+        pickle.dump(self._snapshot_article(art), self._writer(lang))
+        self.counts[lang] = self.counts.get(lang, 0) + 1
+
+    def raw_spool(self, lang: str) -> _ArticleSpool | None:
+        path = self._paths.get(lang)
+        if path is None:
+            return None
+        if self._sources is not None:
+            self._sources.flush()
+        writer = self._files.get(lang)
+        if writer is not None:
+            writer.flush()
+        return _ArticleSpool(path, self.counts[lang])
+
+    def iter_lang(self, lang: str):
+        spool = self.raw_spool(lang)
+        if spool is not None:
+            yield from spool
+
+    def sorted(self, lang: str) -> SortedArticleBatch:
+        chunks: list[tuple[Path, int]] = []
+        chunk = []
+        for art in self.iter_lang(lang):
+            chunk.append(art)
+            if len(chunk) == _SORT_CHUNK_SIZE:
+                chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
+                chunk = []
+        if chunk:
+            chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
+        return SortedArticleBatch(
+            consolidate_sorted_chunks(self._workspace, chunks), self.counts.get(lang, 0),
+        )
+
+    def close(self) -> None:
+        with ExitStack() as cleanup:
+            if self._sources is not None:
+                cleanup.callback(self._sources.close)
+            for spool in reversed(self._files.values()):
+                cleanup.callback(spool.close)
+
+
+def _read_pickled_articles(path: Path, count: int):
+    with path.open("rb") as f:
+        for _ in range(count):
+            yield pickle.load(f)

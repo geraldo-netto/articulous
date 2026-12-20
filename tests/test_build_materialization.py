@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from articulous import pipeline
+from articulous import article_store, asset_mirror, pipeline
 from articulous.builds import prepare_build, render_prepared, validate_generated
 from articulous.extensions import BuildComposition
 from test_publication import detached_input
@@ -18,14 +18,14 @@ def test_perf003_assets_copied_once(site_root, seo_config, monkeypatch, composed
     (site_root / 'assets/large.bin').write_bytes(payload)
     copies = []
     identities = {}
-    native_copy = pipeline.copy_asset_file
+    native_copy = asset_mirror.copy_asset_file
 
     def measured_copy(source, destination, *, expected=None):
         copies.append(source.stat().st_size)
         native_copy(source, destination, expected=expected)
         identities[destination.name] = destination.stat().st_ino
 
-    monkeypatch.setattr(pipeline, 'copy_asset_file', measured_copy)
+    monkeypatch.setattr(asset_mirror, 'copy_asset_file', measured_copy)
     expected = sum(path.stat().st_size for path in (site_root / 'assets').rglob('*') if path.is_file())
     composer = (lambda _: BuildComposition()) if composed else None
     started = time.perf_counter()
@@ -88,7 +88,7 @@ def test_composed_planning_reuses_captured_runs_and_filters_publication(site_roo
     first.write_text(first.read_text().replace("</article>", "<status>draft</status></article>"))
     expected = _projection_outputs(cli, config, site_root)
     calls = Counter()
-    sort = pipeline.ArticleStore.sorted
+    sort = article_store.ArticleStore.sorted
 
     def track_sort(store, lang):
         calls[lang] += 1
@@ -98,7 +98,7 @@ def test_composed_planning_reuses_captured_runs_and_filters_publication(site_roo
         assert len(list(snapshot.articles())) == 3
         return BuildComposition()
 
-    monkeypatch.setattr(pipeline.ArticleStore, "sorted", track_sort)
+    monkeypatch.setattr(article_store.ArticleStore, "sorted", track_sort)
     assert _projection_outputs(cli, config, site_root, compose) == expected
     assert calls == {"en": 1, "fr": 1}
 

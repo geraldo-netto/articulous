@@ -10,6 +10,7 @@ import pytest
 import subprocess
 
 import articulous.pipeline as pipeline
+from articulous import article_store
 from articulous.articles import ArticleSnapshot, parse_article_xml
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
@@ -149,7 +150,7 @@ def test_article_snapshot_spool_rejects_tampering(site_root):
     article = parse_article_xml(site_root / "content/en/first-post.xml")
     assert article is not None
     with TempWorkspace() as workspace:
-        store = pipeline.ArticleStore(workspace)
+        store = article_store.ArticleStore(workspace)
         try:
             store.append("en", article)
             stored = next(store.iter_lang("en"))
@@ -165,7 +166,7 @@ def test_sorting_article_snapshots_keeps_bodies_on_disk(site_root):
     article = parse_article_xml(site_root / "content/en/first-post.xml")
     assert article is not None
     with TempWorkspace() as workspace:
-        store = pipeline.ArticleStore(workspace)
+        store = article_store.ArticleStore(workspace)
         tracemalloc.start()
         try:
             for index in range(128):
@@ -195,7 +196,7 @@ def test_review28_18_cached_body_uses_verified_source_without_spooling(site_root
     cli, config = _site_config(site_root)
     pipeline.run_build(cli, config, site_root)
     observed = []
-    snapshot = pipeline.ArticleStore._snapshot_article
+    snapshot = article_store.ArticleStore._snapshot_article
 
     def observe(store, article):
         stored = snapshot(store, article)
@@ -203,7 +204,7 @@ def test_review28_18_cached_body_uses_verified_source_without_spooling(site_root
             observed.append(stored.source_xml.path == article.source_path)
         return stored
 
-    monkeypatch.setattr(pipeline.ArticleStore, '_snapshot_article', observe)
+    monkeypatch.setattr(article_store.ArticleStore, '_snapshot_article', observe)
     pipeline.run_build(cli, config, site_root)
     assert observed and all(observed)
 

@@ -678,3 +678,15 @@ def test_review28_66_report_paths_follow_root_for_measure_and_check(tmp_path, mo
     assert json.loads((root / relative).read_bytes()) == payload
     assert not (tmp_path / relative).exists()
     assert module.main(['check', *args]) == 0
+    _assert_report_capacity(module, root / relative, args, options, monkeypatch)
+
+
+def _assert_report_capacity(module, path, args, options, monkeypatch):
+    prior = path.read_bytes()
+    monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', len(prior))
+    assert module.main(['measure', *args, *options]) == 0
+    monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', len(prior) - 1)
+    path.write_bytes(b'{}')
+    with pytest.raises(ValueError, match='capacity exceeded'):
+        module.main(['measure', *args, *options])
+    assert path.read_bytes() == b'{}'

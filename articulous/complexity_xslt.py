@@ -2,7 +2,6 @@
 import argparse
 from dataclasses import asdict
 from functools import lru_cache
-import json
 from pathlib import Path
 import re
 
@@ -15,7 +14,6 @@ from .complexity_xslt_contracts import (
     MAX_STYLESHEET_BYTES, XSL, XSLT_METRIC, XPathCompiler, XPathDecisions,
 )
 from .engines import safe_xml_parser, safe_xslt_access_control
-from .filesystem import write_text_atomic
 from .tree_entries import tree_entries
 
 EVIDENCE = 'reviews/complexity/xslt.json'
@@ -198,7 +196,7 @@ def require_compiler_version(files, version):
 
 
 def main(argv=None):
-    from .complexity_gate import load_json
+    from .complexity_gate import load_json, write_report
     from .complexity_xpath import compile_xpath
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -209,7 +207,7 @@ def main(argv=None):
     report_path = args.root / args.report
     if args.mode == 'measure':
         report = measured_report(args.root, compile_xpath)
-        write_text_atomic(report_path, json.dumps(report, indent=2, sort_keys=True) + '\n')
+        write_report(report_path, report)
     count = check_report(args.root, load_json(report_path))
     print(f'{count} source-bound XSLT templates accepted by {XSLT_METRIC}')
     return 0

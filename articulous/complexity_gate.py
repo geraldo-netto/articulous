@@ -48,9 +48,19 @@ def upstream_files(root):
 def load_json(path):
     with path.open('rb') as source:
         payload = source.read(MAX_EVIDENCE_BYTES + 1)
-    if len(payload) > MAX_EVIDENCE_BYTES:
-        raise ValueError('Complexity evidence capacity exceeded')
+    _check_evidence_capacity(len(payload))
     return json.loads(payload)
+
+
+def _check_evidence_capacity(size):
+    if size > MAX_EVIDENCE_BYTES:
+        raise ValueError('Complexity evidence capacity exceeded')
+
+
+def write_report(path, report):
+    text = json.dumps(report, indent=2, sort_keys=True) + '\n'
+    _check_evidence_capacity(len(text.encode('utf-8')))
+    write_text_atomic(path, text)
 
 
 def baseline_data(root):
@@ -225,7 +235,7 @@ def main(argv=None):
         if args.eslint is None:
             parser.error('--eslint must name an installed ESLint package directory')
         report = measured_all(args.root, args.python_analyzer, args.eslint)
-        write_text_atomic(report_path, json.dumps(report, indent=2, sort_keys=True) + '\n')
+        write_report(report_path, report)
     count, templates = check_all(args.root, load_json(report_path))
     print(f'{count} source-bound functions and {templates} XSLT templates accepted; unchanged pre-policy identities remain explicit')
     return 0

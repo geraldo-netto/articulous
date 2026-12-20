@@ -10,6 +10,7 @@ import lxml.etree as etree
 from lxml import html
 
 from .tree_entries import tree_entries
+from .html_documents import parse_html
 
 
 class OutputMetrics(TypedDict):
@@ -40,7 +41,7 @@ def _class_metrics(document, metrics: OutputMetrics):
 
 def _html_document(raw):
     try:
-        return html.fromstring(raw)
+        return parse_html(raw)
     except etree.ParserError:
         return None
 

@@ -150,3 +150,16 @@ def test_audit1121_07_top_recipes_keep_first_seen_ties(tmp_path, capsys):
     report.class_weight(report.scan(tmp_path))
     lines = capsys.readouterr().out.splitlines()
     assert [line.split()[-1] for line in lines[-5:]] == [name * 40 + '...' for name in 'écaed']
+
+
+@pytest.mark.parametrize('encoding', ['utf-8', 'iso-8859-1'])
+def test_output_metrics_use_shared_html_encoding_policy(tmp_path, encoding):
+    declaration = '' if encoding == 'utf-8' else '<meta charset="iso-8859-1">'
+    classes = 'é' * 40
+    header = f'<header class="{classes}">café</header>'
+    page = (declaration + header).encode(encoding)
+    (tmp_path / 'page.html').write_bytes(page)
+    metrics = report.scan(tmp_path, regions=REGIONS)
+    assert metrics['raw'] == len(page)
+    assert metrics['regions']['header'] == len(header.encode('utf-8'))
+    assert metrics['class_bytes'] == len(classes.encode('utf-8'))

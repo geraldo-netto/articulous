@@ -144,9 +144,9 @@ def test_perf16_default_validators_use_one_validation_scan(site_root, seo_config
     calls = []
     actual = builds.tree_fingerprint
 
-    def count(root):
+    def count(root, **kwargs):
         calls.append(root)
-        return actual(root)
+        return actual(root, **kwargs)
     monkeypatch.setattr(builds, 'tree_fingerprint', count)
     with builds.prepare_build(cli, config, site_root) as prepared:
         stage = builds.render_prepared(prepared)
@@ -323,9 +323,9 @@ def test_review28_34_integrated_publish_only_hashes_render_and_install(site_root
     calls = []
     digest = builds.tree_fingerprint
 
-    def measured(root):
+    def measured(root, **kwargs):
         calls.append(root)
-        return digest(root)
+        return digest(root, **kwargs)
 
     monkeypatch.setattr(builds, 'tree_fingerprint', measured)
     cli, config = seo_config

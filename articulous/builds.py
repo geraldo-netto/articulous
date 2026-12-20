@@ -166,6 +166,7 @@ class _PreparedBuild:
 class _StagedBuild:
     _owner: _BuildState
     _fingerprint: str
+    _missing_artifact: str | None
 
     @property
     def root(self) -> Path:
@@ -379,14 +380,11 @@ def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     _run_plan(owner.plan, owner.context)
     _cleanup_stream_projection(owner.plan.projection)
     owner.workspace.cleanup()
-    staged = _StagedBuild(owner, tree_fingerprint(owner.context.output_dir))
+    missing = set(owner.manifest.values())
+    fingerprint = tree_fingerprint(owner.context.output_dir, expected_files=missing)
+    staged = _StagedBuild(owner, fingerprint, min(missing, default=None))
     owner.state = 'rendered'
     return staged
-
-def _validate_manifest(staged):
-    for route in staged.routes:
-        with staged.open_artifact(route.output_path):
-            pass
 
 
 def _validator_diagnostics(validator, staged):
@@ -437,7 +435,8 @@ def _validate_stage(handle, validators, *, fresh):
 def _check_staged_artifacts(handle, validators, fresh):
     if not fresh:
         handle.assert_unchanged()
-    _validate_manifest(handle)
+    if handle._missing_artifact is not None:
+        raise BuildError(f'Staged route is missing a regular artifact: {handle._missing_artifact}')
     diagnostics = []
     for validator in validators:
         diagnostics.extend(_validator_diagnostics(validator, handle))

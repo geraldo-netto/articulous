@@ -207,7 +207,7 @@ def test_review29_06_failed_fingerprint_leaves_failed_render(site_root, seo_conf
     from articulous import builds
     cli, config = seo_config
     with prepare_build(cli, config, site_root) as prepared:
-        def unreadable(_root):
+        def unreadable(_root, **_kwargs):
             raise OSError('unreadable staged file')
         monkeypatch.setattr(builds, 'tree_fingerprint', unreadable)
         with pytest.raises(OSError, match='unreadable staged file'):
@@ -272,3 +272,24 @@ def test_review30_053_completed_plan_releases_collision_index(site_root, seo_con
         assert len(owner.manifest) == count > 0
         publish_validated(validate_generated(render_prepared(prepared)))
         assert len(prepared.routes) == count
+
+
+@pytest.mark.parametrize('obstruction', ['missing', 'directory'])
+def test_review30_056_validation_checks_regular_artifact_membership_in_walk(site_root, seo_config, monkeypatch, obstruction):
+    from articulous import builds
+
+    cli, config = seo_config
+    run_plan = builds._run_plan
+
+    def omit_feed(plan, context):
+        run_plan(plan, context)
+        feed = context.output_dir / 'rss.xml'
+        feed.unlink()
+        if obstruction == 'directory':
+            feed.mkdir()
+
+    monkeypatch.setattr(builds, '_run_plan', omit_feed)
+    with prepare_build(cli, config, site_root) as prepared:
+        staged = render_prepared(prepared)
+        with pytest.raises(ValueError, match='missing a regular artifact: rss.xml'):
+            validate_generated(staged)

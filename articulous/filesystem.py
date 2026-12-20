@@ -356,14 +356,17 @@ def _require_directory_revision(fd, expected):
         raise ValueError('Staged directory changed during fingerprinting')
 
 
-def tree_fingerprint(root: Path) -> str:
+def tree_fingerprint(root: Path, *, expected_files: set[str] | None = None) -> str:
     validate_output_path(root)
     digest = hashlib.sha256()
     with _directory_handle(root) as directory:
         walk = _FingerprintWalk(os.dup(directory))
         try:
             for relative, kind, mode, content in walk.records():
-                record = json.dumps([relative.as_posix(), kind, mode, content], ensure_ascii=True)
+                path = relative.as_posix()
+                if expected_files is not None and kind == 'file':
+                    expected_files.discard(path)
+                record = json.dumps([path, kind, mode, content], ensure_ascii=True)
                 digest.update(record.encode() + b'\n')
         finally:
             os.close(walk.fd)

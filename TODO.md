@@ -109,7 +109,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-068 | open | medium | medium | Reliability — index capacity is enforced only while publishing. | `pipeline.py:_build_partitioned_sitemap` validates shard URLs but schedules `sitemaps.py:write_index` after installing shards. Count exact escaped index bytes and entries in planning so a deterministic oversize failure also fails dry run before mutation. Test scaled limits and the exact boundary. |
 | REVIEW30-070 | open | medium | small | Performance — native shard preparation reserializes every location as JSON. | `pipeline.py:SitemapSink` serializes JSON lines, then `sitemaps.py:_ShardBuilder.append` recreates the same bytes after parsing. Feed the original encoded line to the fingerprint or fingerprint final XML with versioned cache identity. Preserve shard integrity checks. |
 | REVIEW30-071 | open | low | small | Code duplication — sitemap limits live in two modules. | `pipeline.py:_SITEMAP_MAX_URLS,_SITEMAP_MAX_BYTES` and `sitemaps.py:MAX_URLS,MAX_BYTES` govern different writers. Share one limits object for shard, single-document and index paths and inject smaller test values explicitly. |
 

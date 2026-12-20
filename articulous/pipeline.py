@@ -96,7 +96,7 @@ from .sections import (
 )
 from .sitemaps import (
     SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
-    sitemap_entry as _sitemap_entry, write_document, write_index,
+    sitemap_entry as _sitemap_entry, validate_index, write_document, write_index,
 )
 from .tree_entries import tree_entries
 from .source_files import SOURCE_STAGE_PREFIX
@@ -1512,6 +1512,7 @@ def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest)
         )
     tasks = []
     index_source = _SitemapIndex(sitemap, tuple(shards))
+    validate_index(index_source)
     for index, shard in enumerate(shards, start=1):
         filename, url = index_source.entry(index, shard)
         validate_sitemap_location(url)

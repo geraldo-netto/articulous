@@ -38,25 +38,37 @@ def _validate_limits(max_urls, max_bytes):
         raise ValueError("Sitemap limits must be positive integers")
 
 
-def write_document(output, values, tag, render, max_urls, max_bytes) -> None:
+def _document_parts(values, tag, render, max_urls, max_bytes):
     _validate_limits(max_urls, max_bytes)
     header, footer = _envelope(tag)
     size = len((header + footer).encode("utf-8"))
     if size > max_bytes:
         raise ValueError("Sitemap exceeds the 50 MiB limit")
+    yield header
+    for count, value in enumerate(values, start=1):
+        entry = render(value)
+        size += len(entry.encode("utf-8"))
+        if count > max_urls or size > max_bytes:
+            raise ValueError("Sitemap exceeds the 50,000 URL or 50 MiB limit")
+        yield entry
+    yield footer
+
+
+def write_document(output, values, tag, render, max_urls, max_bytes) -> None:
+    parts = _document_parts(values, tag, render, max_urls, max_bytes)
+    header = next(parts)
     with output.open("w", encoding="utf-8") as out:
         out.write(header)
-        for count, value in enumerate(values, start=1):
-            entry = render(value)
-            size += len(entry.encode("utf-8"))
-            if count > max_urls or size > max_bytes:
-                raise ValueError("Sitemap exceeds the 50,000 URL or 50 MiB limit")
-            out.write(entry)
-        out.write(footer)
+        out.writelines(parts)
 
 
 def write_index(output, urls) -> None:
     write_document(output, urls, "sitemapindex", _index_entry, MAX_URLS, MAX_BYTES)
+
+
+def validate_index(urls) -> None:
+    for _ in _document_parts(urls, "sitemapindex", _index_entry, MAX_URLS, MAX_BYTES):
+        pass
 
 
 def _index_entry(url: str) -> str:

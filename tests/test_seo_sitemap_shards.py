@@ -187,3 +187,45 @@ def _assert_invalid_sitemap_limits(workspace, output, url, count, size):
         sitemaps.partition_sitemap(workspace, [url], count, size)
     with pytest.raises(ValueError, match="positive integers"):
         sitemaps.write_document(output, [url], "urlset", sitemaps.native_entry, count, size)
+
+
+@pytest.mark.parametrize("limit", ["MAX_URLS", "MAX_BYTES"])
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_sitemap_index_preflight_rejects_excess_before_mutation(site_root, seo_config, monkeypatch, limit, dry_run):
+    from articulous.ownership import ownership_path
+
+    cli, config = seo_config
+    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 1)
+    pipeline.run_build(cli, config, site_root)
+    root = site_root / "output"
+    index = root / "sitemap.xml"
+    before = {path: path.read_bytes() for path in [index, ownership_path(root), *_shard_files(site_root)]}
+    cli.dry_run = dry_run
+    exact = 3 if limit == "MAX_URLS" else len(before[index])
+    monkeypatch.setattr(sitemaps, limit, exact)
+    pipeline.run_build(cli, config, site_root)
+    monkeypatch.setattr(sitemaps, limit, exact - 1)
+    with pytest.raises(ValueError, match="50,000 URL or 50 MiB"):
+        pipeline.run_build(cli, config, site_root)
+    assert {path: path.read_bytes() for path in before} == before
+
+
+def test_sitemap_index_preflight_counts_xml_escape_and_utf8_bytes(tmp_path, monkeypatch):
+    url = "https://example.test/é?a=1&b=2"
+    output = tmp_path / "index.xml"
+    sitemaps.write_index(output, [url])
+    exact = output.stat().st_size
+    monkeypatch.setattr(sitemaps, "MAX_BYTES", exact)
+    sitemaps.validate_index([url])
+    monkeypatch.setattr(sitemaps, "MAX_BYTES", exact - 1)
+    with pytest.raises(ValueError, match="50 MiB"):
+        sitemaps.validate_index([url])
+
+
+def test_sitemap_invalid_envelope_preserves_existing_file(tmp_path):
+    output = tmp_path / "sitemap.xml"
+    output.write_bytes(b"keep")
+    for size in (0, 1):
+        with pytest.raises(ValueError):
+            sitemaps.write_document(output, [], "urlset", sitemaps.native_entry, 1, size)
+        assert output.read_bytes() == b"keep"

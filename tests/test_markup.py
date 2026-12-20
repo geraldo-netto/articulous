@@ -134,3 +134,13 @@ def test_i18n001_invalid_unicode_is_rejected_without_mutation(text):
     assert not markup.decode_block(block, text, encoded)
     assert block.text == 'Original'
     assert encoded.root is None
+
+
+def test_markup_policy_can_name_a_specific_namespace():
+    from dataclasses import replace
+
+    block = etree.fromstring('<p xmlns:a="urn:a" xmlns:b="urn:b"><a:item>keep</a:item><b:item>send</b:item></p>')
+    policy = replace(markup.DEFAULT_POLICY, opaque_tags=frozenset({'{urn:a}item'}))
+    encoded = markup.encode_block(block, policy)
+    assert encoded.text == '<z1/><z2>send</z2>'
+    assert markup.decode_block(block, '<z1/><z2>received</z2>', encoded, policy)

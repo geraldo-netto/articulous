@@ -427,3 +427,21 @@ def test_translation_job_aliases_fail_before_any_callback(tmp_path):
     distinct = TranslationJob(target, nested / 'item.xml', 'aa', 'bb', 'two')
     run_jobs([job, distinct], execute.append)
     assert execute == [job, distinct]
+
+
+def test_namespaced_markup_protects_opaque_subtrees(tmp_path):
+    source, target = tmp_path / 'original.xml', tmp_path / 'translated.xml'
+    source.write_text('''<entry><body xmlns:h="urn:html"><h:p>Visible <h:a href="/link">link</h:a>
+      <svg xmlns="urn:svg"><text title="protected">keep</text><a href="/keep">stay</a></svg>
+      </h:p><h:p title="title">More</h:p><h:pre><h:p>Opaque</h:p></h:pre></body></entry>''')
+    before = etree.parse(str(source))
+    ns = {'h': 'urn:html', 's': 'urn:svg'}
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with client() as translator, patch.object(translator, '_post', side_effect=echo) as sent:
+        mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log,
+                   rewrite_link=lambda href: '/rewritten' + href)
+    assert all('protected' not in call.args[1] and 'Opaque' not in call.args[1] for call in sent.call_args_list)
+    after = etree.parse(str(target))
+    assert after.find('.//h:a', ns).get('href') == '/rewritten/link'
+    assert etree.tostring(after.find('.//s:svg', ns), with_tail=False) == etree.tostring(before.find('.//s:svg', ns), with_tail=False)

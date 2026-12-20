@@ -10,8 +10,16 @@ PH_RE = re.compile(r'<' + PH + r'(\d+)\s*/>|<' + PH + r'(\d+)>|</' + PH + r'(\d+
 _PLACEHOLDERS_ONLY = re.compile(rf'(?:{PH_RE.pattern}|\s)*+')
 
 
+def policy_tag(element):
+    return element.tag.rsplit('}', 1)[-1].lower() if isinstance(element.tag, str) else ''
+
+
+def _policy_has(element, names):
+    return isinstance(element.tag, str) and (policy_tag(element) in names or element.tag.lower() in names)
+
+
 def opaque(element, policy=DEFAULT_POLICY):
-    return (not isinstance(element.tag, str) or element.tag.lower() in policy.opaque_tags
+    return (not isinstance(element.tag, str) or _policy_has(element, policy.opaque_tags)
             or element.get('translate') == 'no')
 
 
@@ -34,7 +42,7 @@ def markup_signature(element, policy=DEFAULT_POLICY, *, rewrite_link=None, links
     children, inline = [], []
     for child in element:
         signature = markup_signature(child, policy, rewrite_link=rewrite_link, links=links)
-        if isinstance(child.tag, str) and child.tag.lower() in policy.inline_tags:
+        if _policy_has(child, policy.inline_tags):
             inline.append(signature)
         else:
             children.extend(sorted(inline))
@@ -49,7 +57,7 @@ def escape(text):
 
 
 def atomic_slot(child, policy):
-    return (opaque(child, policy) or child.tag.lower() in policy.void_tags
+    return (opaque(child, policy) or _policy_has(child, policy.void_tags)
             or len(child) == 0 and not (child.text or '').strip())
 
 
@@ -134,7 +142,7 @@ def rebuild(source, target, slots, policy):
             for child in list(original):
                 original.remove(child)
             rebuild(node, original, slots, policy)
-        elif node.text and original.tag.lower() not in policy.opaque_tags and original.tag.lower() not in policy.void_tags:
+        elif node.text and policy_tag(original) not in policy.opaque_tags and policy_tag(original) not in policy.void_tags:
             original.text = node.text
         original.tail = node.tail
         target.append(original)
@@ -175,18 +183,13 @@ def decode_block(block, translated, encoded, policy=DEFAULT_POLICY):
 
 
 def in_skipped(element, policy=DEFAULT_POLICY):
-    if element.get('translate') == 'no':
-        return True
-    for ancestor in element.iterancestors():
-        if ancestor.tag.lower() in policy.opaque_tags or ancestor.get('translate') == 'no':
-            return True
-    return isinstance(element.tag, str) and element.tag.lower() in policy.opaque_tags
+    return opaque(element, policy) or any(opaque(ancestor, policy) for ancestor in element.iterancestors())
 
 
 def block_units(body, policy=DEFAULT_POLICY):
     chosen, selected = [], set()
     for element in body.iter():
-        if not isinstance(element.tag, str) or element.tag.lower() not in policy.block_tags:
+        if not _policy_has(element, policy.block_tags):
             continue
         if in_skipped(element, policy):
             continue
@@ -204,7 +207,7 @@ def _outside_blocks(node, blocks, policy):
 
 def _loose_text(element, blocks, policy):
     return (isinstance(element.tag, str) and _outside_blocks(element, blocks, policy)
-            and (element.text or '').strip() and element.tag.lower() not in policy.block_tags)
+            and (element.text or '').strip() and not _policy_has(element, policy.block_tags))
 
 
 def _loose_tail(element, blocks, policy):

@@ -2,7 +2,7 @@
 import io
 import lxml.etree as etree
 from .translation_client import Translator
-from .markup import block_units, encode_block, has_encoded_prose, try_decode, loose_text_nodes, in_skipped
+from .markup import block_units, encode_block, has_encoded_prose, try_decode, loose_text_nodes, in_skipped, policy_tag
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
@@ -111,7 +111,9 @@ def clear_hash(root, name):
 def translate_links(body, policy, rewrite):
     if rewrite is None:
         return
-    for link in body.iter('a'):
+    for link in body.iter():
+        if policy_tag(link) != 'a':
+            continue
         href = link.get('href')
         if href and not in_skipped(link, policy):
             link.set('href', rewrite(href))

@@ -67,10 +67,19 @@ def _recursive_documents(root, tail):
     while tail[first] == '**':
         first += 1
     tail = tail[first:]
+    if len(tail) == 1:
+        yield from _recursive_file_matches(root, tail[0])
+        return
     yield from _glob_documents(root, tail)
     for directory in tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX):
         if not directory.is_symlink() and directory.is_dir():
             yield from _glob_documents(directory, tail)
+
+
+def _recursive_file_matches(root, pattern):
+    for path in tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX):
+        if fnmatch(path.name, pattern) and path.is_file():
+            yield path
 
 
 def _document_paths(root, pattern):

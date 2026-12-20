@@ -339,7 +339,8 @@ def test_review29_19_adjacent_recursive_components_share_one_walk(tmp_path, repe
         directory.mkdir()
     pattern = '**/' * repetitions + '*.xml'
     with patch.object(taxonomy_editing, 'tree_entries', wraps=taxonomy_editing.tree_entries) as walk:
-        assert taxonomy_editing._document_paths(tmp_path, pattern) == sorted(expected)
+        with patch.object(Path, 'iterdir', side_effect=AssertionError('rescanned directory')):
+            assert taxonomy_editing._document_paths(tmp_path, pattern) == sorted(expected)
         walk.assert_called_once_with(tmp_path, skip_directory_prefix=taxonomy_editing.SOURCE_STAGE_PREFIX)
 
 
@@ -367,3 +368,12 @@ def test_mixed_content_provenance_rejects_batch(provenance_root):
     with pytest.raises(ValueError, match='source-hash.*text only'):
         apply_map(provenance_root, {'old': 'new'}, provenance_layout())
     assert path.read_bytes() == snapshot
+
+
+def test_nonrecursive_taxonomy_pattern_skips_matching_directories(tmp_path):
+    from articulous.taxonomy_editing import _document_paths
+
+    (tmp_path / 'folder.xml').mkdir()
+    file = tmp_path / 'file.xml'
+    file.touch()
+    assert _document_paths(tmp_path, '*.xml') == [file]

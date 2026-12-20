@@ -89,14 +89,17 @@ class LexicalBody(ast.NodeTransformer):
     def visit_Lambda(self, node):
         return ast.Tuple([*(self.visit(value) for value in definition_inputs(node)), ast.Constant(None)], ast.Load())
 
-    def visit_JoinedStr(self, node):
+    def _interpolated_string(self, node):
         return ast.Tuple([self.visit(value) for value in node.values], ast.Load())
 
-    def visit_FormattedValue(self, node):
+    def _interpolation(self, node):
         values = [self.visit(node.value)]
         if node.format_spec is not None:
             values.append(self.visit(node.format_spec))
         return ast.Tuple(values, ast.Load())
+
+    visit_TemplateStr = visit_JoinedStr = _interpolated_string
+    visit_Interpolation = visit_FormattedValue = _interpolation
 
 
 def projection(node):

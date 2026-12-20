@@ -54,8 +54,10 @@ defaults and decorators belong to the containing evaluation scope, as do
 class bases and statements executed while building a nested class.
 Own defaults/decorators/annotations are counted in each callable's projection, preserving
 header decisions conservatively even when they execute in an enclosing scope.
-Formatted-string values and format specifications are exposed as tuple expressions
-so Lizard can see their decisions rather than treating them as inert string text.
+Formatted strings and Python 3.14 template strings use the same tuple projection
+for interpolated values and nested format specifications. Only the expression
+tree contributes decisions. Template source text is inert. Regression tests
+compare both projections through the threshold of 9 and the first excess at 10.
 The projection is parsed, never executed, and its normalized AST hash is recorded
 to tolerate Python 3.11/3.12 unparse quoting differences. Original callable
 identities include both AST semantics and exact source text. Calibration covers

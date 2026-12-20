@@ -120,6 +120,17 @@ def test_cc003_formatted_string_decisions_are_visible_to_native_analyzer():
     assert sum(isinstance(item, ast.IfExp) for item in ast.walk(projected)) == 2
 
 
+@pytest.mark.skipif(not hasattr(ast, 'TemplateStr'), reason='Template strings require Python 3.14')
+@pytest.mark.parametrize('body', [
+    'literal if and or', '{x if x else y}', '{x and y}', '{x!r:{a if b else c}}',
+    '{(lambda: x or y)()}', '{x if x else y}' * 8, '{x if x else y}' * 9,
+])
+def test_template_string_projects_the_same_decisions_as_an_f_string(body):
+    template = f'def f():\n return t"{body}"\n'
+    formatted = f'def f():\n return f"{body}"\n'
+    assert worker.projection(ast.parse(template).body[0]) == worker.projection(ast.parse(formatted).body[0])
+
+
 def test_cc003_annotations_and_unsupported_syntax():
     source = 'def f(x: (1 if flag else 2)) -> (3 if flag else 4):\n return x\n'
     node = ast.parse(source).body[0]

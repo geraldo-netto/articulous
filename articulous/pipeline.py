@@ -696,6 +696,18 @@ def _consolidate_sorted_chunks(workspace: TempWorkspace, chunks):
     return chunks
 
 
+@dataclass(frozen=True)
+class _ArticleSpool:
+    path: Path
+    count: int
+
+    def __iter__(self):
+        return _read_pickled_articles(self.path, self.count)
+
+    def __len__(self):
+        return self.count
+
+
 class ArticleStore:
     def __init__(self, workspace: TempWorkspace, cache=None):
         self._cache = cache
@@ -731,15 +743,17 @@ class ArticleStore:
         pickle.dump(self._snapshot_article(art), f)
         self.counts[lang] = self.counts.get(lang, 0) + 1
 
-    def iter_lang(self, lang: str):
-        f = self._files.get(lang)
-        if f is None:
-            return
+    def _raw_spool(self, lang: str):
+        spool = self._files.get(lang)
+        if spool is None:
+            return ()
         if self._sources is not None:
             self._sources.flush()
-        f.flush()
-        path = Path(f.name)
-        yield from _read_pickled_articles(path, self.counts[lang])
+        spool.flush()
+        return _ArticleSpool(Path(spool.name), self.counts[lang])
+
+    def iter_lang(self, lang: str):
+        yield from self._raw_spool(lang)
 
     def sorted(self, lang: str) -> SortedArticleBatch:
         chunks: list[tuple[Path, int]] = []
@@ -833,6 +847,9 @@ class OutputManifest(dict):
             self._route_store.record(route)
         if self.catalog is not None:
             self.catalog.record(route)
+
+    def retains_route_order(self):
+        return self.catalog is not None or self._route_store is not None
 
     def route_values(self):
         if self._route_store is None:
@@ -1282,7 +1299,7 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
     """
     Build article pages for one language's article batch.
 
-    The planner supplies a sorted, filtered article batch for one
+    The planner supplies a filtered article batch for one
     language. The returned task queue is spooled to a temporary file.
     """
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "articles")
@@ -2011,9 +2028,18 @@ def _collect_per_lang_plan(
             continue
         records, articles = prepared.pop(lang) if prepared is not None else (None, None)
         if articles is None:
-            articles = _sorted_store_articles(projection.articles_by_lang, lang)
+            articles = _article_page_batch(projection, lang, manifest)
         listings = [] if records is not None else projection.listing_batch(lang, articles)
         _plan_language(plan, articles, listings, lang, ctx, cache, want, manifest, records)
+
+
+def _article_page_batch(projection, lang, manifest):
+    store = projection.articles_by_lang
+    if store is None:
+        return ()
+    if projection.shared_listing_counts is not None or (manifest is not None and manifest.retains_route_order()):
+        return store.sorted(lang)
+    return store._raw_spool(lang)
 
 
 def _plan_language(plan, articles, listings, lang, ctx, cache, want, manifest, records):

@@ -627,3 +627,25 @@ def test_task_index_preserves_frame_order_and_recovers_short_reads(site_root, se
             task.run()
         assert seen == records
         assert [task.spec.xml_input for task in queue] == records
+
+
+def test_article_only_without_route_catalog_avoids_external_sort(site_root, seo_config, monkeypatch):
+    from articulous.composition import RouteCatalog
+
+    cli, config = seo_config
+    cli.only_sections = ['articles', 'rss']
+    with RouteCatalog() as routes:
+        pipeline.run_build(cli, config, site_root, route_catalog=routes)
+        assert [route.key for route in routes if route.section == "articles"] == [
+            "article:en:second-post", "article:en:first-post", "article:fr:premier-article",
+        ]
+    root = site_root / "output"
+    before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+    def unexpected_sort(_store, _lang):
+        pytest.fail("unused article sort")
+
+    monkeypatch.setattr(pipeline.ArticleStore, "sorted", unexpected_sort)
+    cli.force_full_build = True
+    pipeline.run_build(cli, config, site_root)
+    assert {path: path.read_bytes() for path in before} == before

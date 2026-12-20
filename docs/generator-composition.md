@@ -708,6 +708,9 @@ configured publication prefix, decodes paths/fragments, follows redirect
 fragments, ignores inert templates and remote/outside-prefix URLs, and reads
 sitemap indexes without revisiting a shard. No language or theme paths are
 assumed. Sitemap XML disables entity resolution and networking.
+Set `require_search_client_rows=True` to validate the packaged SearchClient's
+required text fields and optional tags. Custom indexes can use URL-only rows.
+Set `require_canonicals=False` for relative-only output that omits canonical links.
 Redirect sources and intermediate hops need no generated stub files; only the
 terminal local target must exist. Validation also checks redirect chains that no
 HTML page links to, including their terminal fragments and any cycles.

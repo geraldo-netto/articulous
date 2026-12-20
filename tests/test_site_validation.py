@@ -391,3 +391,27 @@ def test_redirect_target_rejects_invalid_utf8_percent_encoding(tmp_path):
     redirects = {'/from': '/%FF.html'}
     check_link(tmp_path, '/from', base + '/', base, redirects, {}, failures, 'index')
     assert 'invalid UTF-8 percent encoding' in failures[0]
+
+
+def test_packaged_search_row_contract_is_explicit_and_checks_field_shapes(publication):
+    from dataclasses import replace
+    import random
+    from articulous.site_validation import validate_search
+
+    root, base, plan = publication
+    strict = replace(plan, require_search_client_rows=True)
+    path = root / plan.search_path
+    rng = random.Random(61)
+    valid = {'url': base + '/', 'title': '', 'description': 'description'}
+    for tags in (None, [], ['café']):
+        path.write_text(json.dumps([dict(valid, tags=tags)]))
+        assert validate_search(root, strict, []) == 1
+    invalid = [{}, {'title': None}, {'description': []}, {'tags': 'bad'}]
+    invalid.extend({'tags': [rng.randrange(100)]} for _ in range(32))
+    for fields in invalid:
+        row = dict(valid, **fields) if fields else {'url': base + '/'}
+        path.write_text(json.dumps([row]))
+        failures = []
+        assert validate_search(root, strict, failures) == 0
+        assert 'SearchClient row' in failures[0]
+        assert validate_search(root, plan, []) == 1

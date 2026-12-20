@@ -418,7 +418,7 @@ def _check_canonical(plan, filename, references, failures):
         failures.append(f'{filename}: {message}')
 
 
-def _search_urls(path):
+def _search_urls(path, require_search_client_rows=False):
     search = json.loads(path.read_text(encoding='utf-8'))
     if not isinstance(search, list):
         raise ValueError('Search index must be an array')
@@ -426,13 +426,23 @@ def _search_urls(path):
     for row in search:
         if not isinstance(row, dict) or not isinstance(row.get('url'), str):
             raise ValueError('Search entry must have a string URL')
+        if require_search_client_rows:
+            _validate_search_client_row(row)
         urls.append(row['url'])
     return urls
 
 
+def _validate_search_client_row(row):
+    if not row['url'].strip() or not all(isinstance(row.get(field), str) for field in ('title', 'description')):
+        raise ValueError('SearchClient rows require a nonempty URL and string title and description')
+    tags = row.get('tags')
+    if tags is not None and (not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags)):
+        raise ValueError('SearchClient row tags must be an array of strings')
+
+
 def validate_search(output, plan, failures):
     try:
-        urls = _search_urls(output / plan.search_path)
+        urls = _search_urls(output / plan.search_path, plan.require_search_client_rows)
     except (OSError, ValueError, RecursionError) as error:
         failures.append(f'{plan.search_path}: {error}')
         return 0

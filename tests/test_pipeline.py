@@ -2565,3 +2565,19 @@ def test_asset_source_lookup_failure_preserves_installed_mirror(tmp_path, monkey
         copy_assets(ctx, cache)
     assert (ctx.output_dir / "assets/style.css").read_bytes() == b"keep"
     assert cache == before
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+@pytest.mark.parametrize("target", ["assets", "assets/nested", "assets/nested/style.css"])
+def test_asset_preflight_rejects_special_destination(tmp_path, dry_run, target):
+    ctx = dataclasses.replace(_ctx_for(tmp_path), dry_run=dry_run)
+    source = ctx.assets_dir / "nested/style.css"
+    source.parent.mkdir()
+    source.write_bytes(b"style")
+    output = ctx.output_dir / target
+    output.parent.mkdir(parents=True, exist_ok=True)
+    os.mkfifo(output)
+
+    with pytest.raises(ValueError, match="Asset destination must be a regular file or directory"):
+        copy_assets(ctx, {})
+    assert output.is_fifo()

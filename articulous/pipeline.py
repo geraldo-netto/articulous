@@ -266,18 +266,21 @@ def _asset_cache_entry(manifest: dict) -> dict:
     return {"version": _ASSET_CACHE_VERSION, "manifest": manifest}
 
 
-def _check_asset_component(path: Path) -> None:
+def _check_asset_component(path: Path) -> int | None:
     try:
         state = path.lstat()
     except (FileNotFoundError, NotADirectoryError):
-        return
+        return None
     if stat.S_ISLNK(state.st_mode):
         raise ValueError(f"Asset destination contains a symlink: {path}")
     if stat.S_ISREG(state.st_mode) and state.st_nlink > 1:
         raise ValueError(f"Asset destination contains a hardlink: {path}")
 
 
-def _asset_target(root: Path, rel: str) -> Path:
+    return state.st_mode
+
+
+def _asset_target(root: Path, rel: str, *, wanted=False) -> Path:
     relative = Path(rel)
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
         raise ValueError(f"Invalid asset output path: {rel}")
@@ -285,7 +288,9 @@ def _asset_target(root: Path, rel: str) -> Path:
     _check_asset_component(target)
     for part in relative.parts:
         target /= part
-        _check_asset_component(target)
+        mode = _check_asset_component(target)
+        if wanted and mode is not None and not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+            raise ValueError(f"Asset destination must be a regular file or directory: {target}")
     return target
 
 
@@ -414,7 +419,7 @@ def copy_assets(ctx: BuildCtx, cache: Optional[dict] = None, *, before_mutation=
 
 
 def _plan_asset_mirror(ctx, cache):
-    dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets")).path
+    dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets", wanted=True)).path
     destination_paths = _asset_destination_paths(dest)
     try:
         ctx.assets_dir.lstat()
@@ -430,7 +435,7 @@ def _plan_existing_assets(ctx, cache, dest, destination_paths):
     entry = _validated_asset_cache_entry(cache)
     old_manifest = (entry or {}).get("manifest", {})
     for rel in old_manifest.keys() | manifest.keys():
-        _asset_target(dest, rel)
+        _asset_target(dest, rel, wanted=rel in manifest)
     stale = destination_paths - manifest.keys()
 
     if ctx.dry_run:

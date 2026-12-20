@@ -315,3 +315,16 @@ def test_fragment_directives_are_split_before_percent_decoding(tmp_path):
         for raw in (quote(literal, safe=''), quote(anchor, safe='') + ':~:text=world', ':~:text=world'):
             _check_fragment('page.html#' + raw, refs, raw, failures, 'page')
     assert failures == []
+
+
+def test_planned_html_is_discovered_independently_of_file_extension(publication):
+    root, base, plan = publication
+    for name in ('another.htm', 'case.HTML', 'extensionless'):
+        canonical = f'{base}/{name}'
+        plan.page_urls[name] = canonical
+        (root / name).write_text(html_page(canonical))
+    (root / 'not-planned.htm').write_text('ordinary non-page output')
+    assert validate_site(root, base, plan).html_pages == 5
+    (root / 'extensionless').unlink()
+    with pytest.raises(ValueError, match='extensionless: expected HTML page missing'):
+        validate_site(root, base, plan)

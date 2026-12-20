@@ -14,6 +14,7 @@ import re
 import lxml.etree as etree
 import lxml.html as html
 from .backends.cpu_capacity import available_cpus
+from .output_paths import validate_relative_output
 from .sections import url_origin
 from .tree_entries import tree_entries
 from .validation_contracts import PageReferences, ReferenceSource, ValidationPlan, ValidationResult
@@ -151,10 +152,20 @@ def _page_reads(root, paths, keep_source):
             yield from pending.popleft().result()
 
 
-def read_pages(output, failures, html_errors=None):
+def _output_pages(root, planned_paths):
+    paths = set(tree_entries(root, include=_html_candidate))
+    for filename in planned_paths:
+        validate_relative_output(filename, reserved=())
+        path = root / filename
+        if path.is_symlink() or _regular_html_alias(path):
+            paths.add(path)
+    return sorted(paths)
+
+
+def read_pages(output, failures, html_errors=None, *, planned_paths=()):
     pages = {}
     root = output.resolve()
-    paths = sorted(tree_entries(root, include=_html_candidate))
+    paths = _output_pages(root, planned_paths)
     with closing(_page_reads(root, paths, html_errors is not None)) as results:
         for path, page in zip(paths, results, strict=True):
             if page.source is not None and html_errors is not None:
@@ -491,7 +502,7 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     output = output.resolve()
     base = base.rstrip('/')
     failures = []
-    pages = read_pages(output, failures, html_errors)
+    pages = read_pages(output, failures, html_errors, planned_paths=plan.page_urls)
     resolved_paths = {}
     try:
         validate_pages(output, base, plan, pages, failures, resolved_paths)

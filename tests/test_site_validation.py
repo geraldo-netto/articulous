@@ -298,3 +298,20 @@ def test_audit1121_20_directory_index_alias_checks_target_fragments(tmp_path, ro
     for fragment in ('present', 'absent', '%70resent', 'absent%20anchor'):
         check_link(tmp_path, route + '#' + fragment, base + '/', base, {}, pages, failures, 'page')
     assert failures == [f'page: missing fragment {route}#absent', f'page: missing fragment {route}#absent%20anchor']
+
+
+def test_fragment_directives_are_split_before_percent_decoding(tmp_path):
+    import random
+    from urllib.parse import quote
+    from articulous.site_validation import _check_fragment
+    from articulous.validation_contracts import PageReferences
+
+    rng = random.Random(60)
+    failures = []
+    for _ in range(32):
+        anchor = 'id' + ''.join(rng.choices('é:z~?%=', k=7))
+        literal = anchor + ':~:text=world'
+        refs = PageReferences((), (), frozenset({anchor, literal}))
+        for raw in (quote(literal, safe=''), quote(anchor, safe='') + ':~:text=world', ':~:text=world'):
+            _check_fragment('page.html#' + raw, refs, raw, failures, 'page')
+    assert failures == []

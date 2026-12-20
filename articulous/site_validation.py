@@ -316,7 +316,7 @@ def check_link(output, value, page_url, base, redirects, pages, failures, label,
 
 
 def _check_fragment(resolved, document, value, failures, label):
-    fragment = unquote(urlsplit(resolved).fragment).split(':~:text=', 1)[0]
+    fragment = unquote(urlsplit(resolved).fragment.partition(':~:text=')[0])
     if not fragment:
         return
     if document is not None and fragment.lower() != 'top':

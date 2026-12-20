@@ -5,6 +5,7 @@ import operator
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -102,3 +103,40 @@ def test_review30_050_implicit_preparation_rejects_custom_lock_backend(site_root
         assert not backend.recovered and not backend.received
         publish_validated(checked)
         assert prepared.state == 'published'
+
+
+def test_review30_176_capability_flags_reject_false_like_values_before_lock(site_root, seo_config, monkeypatch):
+    from dataclasses import asdict
+    from random import Random
+    from types import SimpleNamespace
+    from articulous.publication import build_site
+
+    cli, config = seo_config
+    backend = IndependentBackend()
+    flags = asdict(backend.capabilities)
+    rng = Random(176)
+    for name in sorted(flags.keys() - {'platform'}):
+        for value in rng.sample(['false', 0, 1, None, [], {}, 0.0], 7):
+            monkeypatch.setattr(backend, 'capabilities', SimpleNamespace(**(flags | {name: value})))
+            with pytest.raises(ValueError, match='flags must be booleans'):
+                build_site(cli, config, site_root, backend=backend)
+            assert not backend.active and not backend.recovered
+    monkeypatch.setattr(backend, 'capabilities', SimpleNamespace(**flags))
+    with pytest.raises(ValueError, match='Atomic whole-site visibility is unsupported'):
+        build_site(cli, config, site_root, backend=backend, require_atomic=True)
+    build_site(cli, config, site_root, backend=backend)
+    assert len(backend.received) == 1
+
+
+
+def test_review30_176_prepare_rejects_bad_flags_before_lock(site_root, seo_config, monkeypatch):
+    from dataclasses import replace
+    from typing import cast
+
+    cli, config = seo_config
+    backend = IndependentBackend()
+    backend.capabilities = replace(backend.capabilities, journal_recovery=cast(bool, 'false'))
+    monkeypatch.setattr(backend, 'locked', Mock(side_effect=AssertionError('unexpected lock')))
+    with pytest.raises(ValueError, match='flags must be booleans'):
+        with prepare_build(cli, config, site_root, backend=backend):
+            pytest.fail('prepared backend with an invalid guarantee')

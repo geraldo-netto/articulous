@@ -20,6 +20,13 @@ class PublicationCapabilities:
     power_loss_durability: bool = False
 
 
+def require_capability_flags(capabilities):
+    names = ('available', 'staging', 'rollback', 'journal_recovery',
+             'atomic_visibility', 'power_loss_durability')
+    flags = tuple(getattr(capabilities, name, None) for name in names)
+    if any(type(flag) is not bool for flag in flags):
+        raise ValueError('Publication capability flags must be booleans')
+
 @dataclass(frozen=True)
 class PublicationInput:
     root: Path

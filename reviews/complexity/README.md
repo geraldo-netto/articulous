@@ -77,10 +77,10 @@ parser implementation digests are recorded and checked across measurement.
 
 The policy applies to new/changed functions. `baseline.json` pins exact callable
 identities from the preserved pre-policy revision
-`d879c1c3b8f5523fc41dc9ebf4e54a2934411ac3`. Two unchanged functions exceed 9:
-`ownership._published_paths` (10) and `publication._backend` (12).
-Any edit to those identities removes
-their baseline eligibility. This preserves the agreed scope without suppressions.
+`d879c1c3b8f5523fc41dc9ebf4e54a2934411ac3`. One unchanged function exceeds 9:
+`ownership._published_paths` (10).
+Any edit to that identity removes
+its baseline eligibility. This preserves the agreed scope without suppressions.
 
 Eight scoped violations were decomposed without changing their contracts:
 slot placement, loose-text eligibility, owned-entry validation, planning input

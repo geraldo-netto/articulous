@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 
-from .publication_contracts import PublicationBackend
+from .publication_contracts import PublicationBackend, require_capability_flags
 from .cache_store import lock_selected_cache
 from .config import normalize_configuration
 from .configuration_contracts import BuildOptions, ConfigurationInput
@@ -21,13 +21,22 @@ def _backend(backend, require_atomic, require_durable) -> PublicationBackend:
     if type(require_atomic) is not bool or type(require_durable) is not bool:
         raise ValueError('Publication requirements must be booleans')
     caps = backend.capabilities
-    if not (caps.available and caps.staging and caps.rollback and caps.journal_recovery):
+    require_capability_flags(caps)
+    _require_core_capabilities(caps)
+    _require_optional_guarantees(caps, require_atomic, require_durable)
+    return backend
+
+
+def _require_core_capabilities(caps):
+    if not all((caps.available, caps.staging, caps.rollback, caps.journal_recovery)):
         raise ValueError('Required publication capabilities are unsupported')
+
+
+def _require_optional_guarantees(caps, require_atomic, require_durable):
     if require_atomic and not caps.atomic_visibility:
         raise ValueError('Atomic whole-site visibility is unsupported by this backend')
     if require_durable and not caps.power_loss_durability:
         raise ValueError('Power-loss durability is unsupported by this backend')
-    return backend
 
 
 def _check_publication_lock(locked_backend, selected):

@@ -173,8 +173,20 @@ def apply_decoded(block, fragment, encoded, policy):
     return True
 
 
+def _borrowed_children(block, policy):
+    for child in block:
+        yield child
+        if not atomic_slot(child, policy):
+            yield from _borrowed_children(child, policy)
+
+
+def _same_borrow(block, encoded, policy):
+    return (encoded.root is block and etree.tostring(block) == encoded.snapshot
+            and tuple(_borrowed_children(block, policy)) == tuple(encoded.slots.values()))
+
+
 def try_decode(block, translated, encoded, policy):
-    if encoded.root is not block or etree.tostring(block) != encoded.snapshot:
+    if not _same_borrow(block, encoded, policy):
         return False
     try:
         fragment = parse_fragment(translated)

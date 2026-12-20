@@ -173,3 +173,23 @@ def test_void_slot_rejects_discarded_text(placeholder):
     assert markup.decode_block(block, f'Now{placeholder}then', encoded) is valid
     if not valid:
         assert block[0] is child and block.text == 'Before'
+
+
+@pytest.mark.parametrize('modified', ['clone', 'swap', 'none'])
+def test_encoded_borrow_checks_child_identity_and_order(modified):
+    from copy import deepcopy
+
+    block = etree.fromstring('<p>Before<b>same</b><b>same</b></p>')
+    encoded = markup.encode_block(block)
+    first, second = block
+    if modified == 'clone':
+        block.replace(first, deepcopy(first))
+        first.text = 'detached edit'
+    elif modified == 'swap':
+        block.insert(0, second)
+    original_nodes = tuple(block)
+    assert markup.decode_block(block, 'After<z1>un</z1><z2>deux</z2>', encoded) is (modified == 'none')
+    if modified != 'none':
+        assert tuple(block) == original_nodes
+        assert block.text == 'Before'
+    assert not encoded.slots and encoded.root is None

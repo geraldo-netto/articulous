@@ -6890,12 +6890,22 @@
             "projection_sha256": "142c5ce12ec2c896c8741f51bae03c72e5731320b60873661fe6eb322406c45e"
           },
           {
+            "body_sha256": "4c297fdd2be955ab0a8de5e6f92e8e976849d6834bf452af547f880d9f62b7c9",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 29,
+            "end_line": 51,
+            "line": 42,
+            "name": "_capture_image",
+            "projection_sha256": "d14590fd6f7ac3a74a7b7afc406ecfb3dd4bea38e4e9109d704f045f68d0b4e3"
+          },
+          {
             "body_sha256": "3df8838330144c7282d8ade8b0ebd0418108bc1ad4c51914fc9d0ace28b232d1",
             "column": 0,
             "complexity": 5,
             "end_column": 77,
-            "end_line": 49,
-            "line": 42,
+            "end_line": 61,
+            "line": 54,
             "name": "require_image",
             "projection_sha256": "58624ab8da2e13d61c977f63c5d31d54e08f1a6116d3a7cb5a0a4dfa3dcb5057"
           },
@@ -6904,8 +6914,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 63,
-            "end_line": 54,
-            "line": 52,
+            "end_line": 66,
+            "line": 64,
             "name": "image_lock_path",
             "projection_sha256": "8c3194f096925479fceff8271407159ae5f2548891f375a4a990020b861c7df0"
           },
@@ -6914,8 +6924,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 43,
-            "end_line": 62,
-            "line": 57,
+            "end_line": 74,
+            "line": 69,
             "name": "apply_image",
             "projection_sha256": "6e2ceaf35635bf5b564be06ea3178ae6ab242319b17228686d9cd686cc5dd53b"
           },
@@ -6924,25 +6934,25 @@
             "column": 8,
             "complexity": 1,
             "end_column": 51,
-            "end_line": 61,
-            "line": 59,
+            "end_line": 73,
+            "line": 71,
             "name": "apply_image.write_optimized",
             "projection_sha256": "0062833cf79a65f911acc0ead4180cfec8dc2512d18ef02eff2184179988f60d"
           },
           {
-            "body_sha256": "1ece9a5f6a84e52ea53e6b42c5d34df95367f0686bb637081f3b2682a1c5db73",
+            "body_sha256": "2c1275c24bce31fb936618318421964a8c617e68790ba69b578ca81589186a18",
             "column": 0,
             "complexity": 5,
             "end_column": 70,
-            "end_line": 85,
-            "line": 65,
+            "end_line": 95,
+            "line": 77,
             "name": "optimize",
-            "projection_sha256": "32145f57024af6e2a52e80b50eab509a579f24fc7f515795a82ed6fa71794486"
+            "projection_sha256": "5beff344db5001900437cec5b91b033ff2098d892671321272272b55e9aba87d"
           }
         ],
         "language": "python",
         "path": "articulous/image_optimization.py",
-        "sha256": "a1e5f7dd2d3ade26d03308c5153e637e96d0fee2ea65c3cfbd1efd55425d55ff"
+        "sha256": "331957a64b1bec49aaefdc98ed019664e8464f1c86c13eaab286239122ea99b7"
       },
       {
         "functions": [
@@ -22883,11 +22893,51 @@
             "line": 355,
             "name": "test_image_kind_selection_validates_before_workspace",
             "projection_sha256": "c5453775fac8bea615a3de59105b490db7cdad59169061db80833eb41ebe5a9f"
+          },
+          {
+            "body_sha256": "ab9228b230777fb5f3c2dcf1c9ddcb8a254ecc11763fe9015c7ff7d38769e92e",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 42,
+            "end_line": 390,
+            "line": 373,
+            "name": "test_image_admission_hashes_once_and_checks_generation",
+            "projection_sha256": "2e8839f8913890e2405438805ed6190686bce33a39f6d8f3318667c03c2df3e5"
+          },
+          {
+            "body_sha256": "6a12562ee4e31896470aba528ae906fe8cc65f805b9cd50f726b9d7128a859e4",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 21,
+            "end_line": 384,
+            "line": 381,
+            "name": "test_image_admission_hashes_once_and_checks_generation.change_during_capture",
+            "projection_sha256": "c62ec0cc19e7456715caa44f26989f59687fe243c2b5e92a72069b3662a7fb62"
+          },
+          {
+            "body_sha256": "b2f309c30a6481296df2a906ebe70f897c13bb7ade2d2784c4235762d399eb04",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 30,
+            "end_line": 406,
+            "line": 393,
+            "name": "test_image_deleted_between_admission_hash_and_stat",
+            "projection_sha256": "e6b435cf29a0d9eddf45aa0f9dd0a9d9c36886c9db4585a6bd5903ee143a06a1"
+          },
+          {
+            "body_sha256": "162adab133636b2560bde7b89434b5cf0da59798af3813bcf5994f0fc24e00a5",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 21,
+            "end_line": 401,
+            "line": 398,
+            "name": "test_image_deleted_between_admission_hash_and_stat.disappear",
+            "projection_sha256": "a39b7a1dd6a3e508d9ecf425dbb2416291a9eca741cc0fe098e723ea702ef50d"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "881e759eeea3ed27b4a885cc85f8181b6dabe3016aedfbde08e2a57257cae268"
+        "sha256": "af4d47b5c17bb0fe514588b3120c6115589fe04b2904adc6d3e92316621f5a16"
       },
       {
         "functions": [

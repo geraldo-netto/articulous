@@ -39,6 +39,18 @@ def image_generation(path):
                            metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns)
 
 
+def _capture_image(path):
+    generation = image_generation(path)
+    try:
+        digest = fingerprint(path)
+        unchanged = digest is not None and image_generation(path) == generation
+    except FileNotFoundError as error:
+        raise ValueError(f'Image source changed during optimization: {path}') from error
+    if not unchanged:
+        raise ValueError(f'Image source changed during optimization: {path}')
+    return generation, digest
+
+
 def require_image(path, generation, digest):
     try:
         unchanged = (image_generation(path) == generation and fingerprint(path) == digest
@@ -69,9 +81,7 @@ def optimize(root: Path, backend: ImageBackend, *, largest: int, quality: int,
     validate_kinds(kinds)
     with backend.workspace() as temporary:
         for path in _candidates(root, threshold, kinds):
-            generation = image_generation(path)
-            digest = fingerprint(path)
-            require_image(path, generation, digest)
+            generation, digest = _capture_image(path)
             width, height = backend.dimensions(path)
             target = temporary / ('converted' + path.suffix.lower())
             target.unlink(missing_ok=True)

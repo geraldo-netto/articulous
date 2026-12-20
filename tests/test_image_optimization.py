@@ -368,3 +368,39 @@ def test_image_kind_selection_validates_before_workspace(tmp_path):
         (tmp_path / name).write_bytes(b'data')
     assert list(candidates(tmp_path, 0, set())) == []
     assert list(candidates(tmp_path, 0, {'png'})) == [tmp_path / 'cover.png']
+
+
+def test_image_admission_hashes_once_and_checks_generation(tmp_path):
+    from articulous.image_optimization import fingerprint
+
+    root, source, backend = image_case(tmp_path)
+    with patch('articulous.image_optimization.fingerprint', wraps=fingerprint) as measured:
+        apply_images(root, backend)
+        assert [call.args for call in measured.call_args_list] == [(source,)] * 3
+
+    def change_during_capture(path):
+        digest = fingerprint(path)
+        path.write_bytes(b'changed generation')
+        return digest
+
+    with patch('articulous.image_optimization.fingerprint', side_effect=change_during_capture):
+        with patch.object(backend, 'dimensions') as dimensions:
+            with pytest.raises(ValueError, match='changed during optimization'):
+                apply_images(root, backend)
+            dimensions.assert_not_called()
+
+
+def test_image_deleted_between_admission_hash_and_stat(tmp_path):
+    from articulous.image_optimization import fingerprint
+
+    root, source, backend = image_case(tmp_path)
+
+    def disappear(path):
+        digest = fingerprint(path)
+        path.unlink()
+        return digest
+
+    with patch('articulous.image_optimization.fingerprint', side_effect=disappear):
+        with pytest.raises(ValueError, match='changed during optimization'):
+            apply_images(root, backend)
+    assert not source.exists()

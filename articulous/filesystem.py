@@ -276,6 +276,19 @@ def write_text_atomic(path: Path, text: str, encoding: str = "utf-8") -> None:
         tmp_path.write_text(text, encoding=encoding)
 
 
+def write_text_if_absent(path: Path, text: str) -> bool:
+    ensure_parent_dir(path)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent) as staged:
+        staged.write(text)
+        staged.flush()
+        os.fchmod(staged.fileno(), 0o644)
+        try:
+            os.link(staged.name, path)
+        except FileExistsError:
+            return False
+    return True
+
+
 def _entry_digest(directory, entry, metadata):
     if not stat.S_ISREG(metadata.st_mode):
         raise ValueError(f"Staged entry must be a regular file or directory: {entry.name}")

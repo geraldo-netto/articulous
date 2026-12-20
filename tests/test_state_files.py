@@ -146,3 +146,45 @@ def test_regular_reader_rejects_file_swapped_after_validation(tmp_path, monkeypa
     assert stat.S_ISFIFO(path.stat().st_mode)
     with pytest.raises(OSError):
         os.fstat(descriptors[0])
+
+
+@pytest.mark.parametrize('content', ['{"site": {"site_name": "Winner"}}', 'malformed'])
+def test_configuration_creation_preserves_concurrent_winner(tmp_path, monkeypatch, content):
+    path = tmp_path / 'config.json'
+    link = os.link
+
+    def publish(source, target):
+        assert json.loads(open_staged(source))
+        path.write_text(content)
+        link(source, target)
+
+    monkeypatch.setattr(os, 'link', publish)
+    if content == 'malformed':
+        with pytest.raises(ValueError, match='Invalid config JSON'):
+            load_or_create_config(path)
+    else:
+        assert load_or_create_config(path)['site']['site_name'] == 'Winner'
+    assert path.read_text() == content
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def open_staged(path):
+    from pathlib import Path
+    return Path(path).read_text()
+
+
+def test_configuration_stat_errors_do_not_create_defaults(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    path = tmp_path / 'config.json'
+    lstat = Path.lstat
+
+    def inaccessible(self):
+        if self == path:
+            raise OSError('injected stat failure')
+        return lstat(self)
+
+    monkeypatch.setattr(Path, 'lstat', inaccessible)
+    with pytest.raises(OSError, match='injected stat failure'):
+        load_or_create_config(path)
+    assert list(tmp_path.iterdir()) == []

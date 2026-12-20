@@ -19,7 +19,7 @@ from .configuration_contracts import (
 )
 from .filesystem import (
     assert_disjoint_trees, cache_lock_path, open_regular_file,
-    validate_path_length, validate_regular_file, validate_output_path, write_text_atomic,
+    validate_path_length, validate_regular_file, validate_output_path, write_text_if_absent,
 )
 from .sections import (
     PER_LANG_SECTIONS,
@@ -325,11 +325,16 @@ def load_or_create_config(path: Path) -> SiteConfiguration:
     Load config from JSON file. Missing config creates defaults;
     malformed existing config fails fast.
     """
-    if not path.exists():
+    try:
+        path.lstat()
+    except FileNotFoundError:
         cfg = admit_configuration(_default_config_copy())
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_text_atomic(path, json.dumps(cfg, indent=2))
-        return cfg
+        if write_text_if_absent(path, json.dumps(cfg, indent=2)):
+            return cfg
+    return _load_config(path)
+
+
+def _load_config(path):
 
     with open_regular_file(path.resolve()) as source:
         try:

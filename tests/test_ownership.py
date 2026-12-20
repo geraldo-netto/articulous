@@ -121,6 +121,7 @@ def test_matrix02_valid_current_object_preserves_ownership(tmp_path):
     output = tmp_path / 'output'
     state = current_manifest(output)
     state.update(paths={'rss.xml': 'rss'}, routes={'rss': {
-        'key': 'rss', 'output_path': 'rss.xml', 'url': '/rss.xml', 'section': 'rss'}})
+        'key': 'rss', 'output_path': 'rss.xml', 'url': '/rss.xml', 'section': 'rss',
+        'category': 'excluded', 'language': None, 'sitemap': True}})
     ownership_path(output).write_text(json.dumps(state))
     assert load_ownership(output).paths == {'rss.xml': 'rss'}

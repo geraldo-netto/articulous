@@ -54,11 +54,15 @@ def _valid_identity(identity) -> bool:
     )
 
 
-def _published_paths(output_dir: Path, paths: dict, existing) -> dict:
+def _validate_publication_identities(existing, paths):
     if not isinstance(existing, dict) or not all(
         path in paths and _valid_identity(identity) for path, identity in existing.items()
     ):
         raise ValueError("Invalid output ownership publication identities")
+
+
+def _published_paths(output_dir: Path, paths: dict, existing) -> dict:
+    _validate_publication_identities(existing, paths)
     untouched = {
         path for path, identity in existing.items()
         if identity is not None and _file_identity(output_dir / path) == identity
@@ -99,17 +103,26 @@ def _decode_routes(values, paths):
     return routes
 
 
+def _admitted_paths(output_dir, paths, existing, pending):
+    if pending:
+        return _published_paths(output_dir, paths, existing)
+    if existing != {}:
+        raise ValueError('Committed ownership must have empty publication identities')
+    return paths
+
+
 def _current_ownership(output_dir, data, paths):
-    published = _published_paths(output_dir, paths, data.get('existing'))
+    pending = data['pending']
+    published = _admitted_paths(output_dir, paths, data.get('existing'), pending)
     routes = _decode_routes(data.get('routes'), paths)
-    if not data['pending'] and len(routes) != len(paths):
-        raise ValueError('Incomplete output route metadata')
-    generation = _generation(data.get('generation', ...), data['pending'])
     retained = {key: route for key, route in routes.items() if route.output_path in published}
+    if not pending and len(retained) != len(published):
+        raise ValueError('Incomplete output route metadata')
+    generation = _generation(data.get('generation', ...), pending)
     translations = data.get('translations', ...)
-    if data['pending'] and translations is None:
+    if pending and translations is None:
         translations = {}
-    return Ownership(published, data['pending'], retained, generation, _translation_metadata(translations, published))
+    return Ownership(published, pending, retained, generation, _translation_metadata(translations, published))
 
 
 def _generation(value, pending):

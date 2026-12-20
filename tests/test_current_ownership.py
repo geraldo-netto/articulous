@@ -76,3 +76,28 @@ def test_review30_026_rejects_complete_route_with_invalid_eligibility(site_root,
     sidecar.write_text(json.dumps(data))
     with pytest.raises(ValueError, match='Invalid output route metadata'):
         run_build(cli, config, site_root)
+
+
+def test_review30_027_committed_ownership_cannot_filter_existing_paths(site_root, seo_config):
+    from random import Random
+    from test_composition import page
+    from articulous.ownership import load_ownership
+
+    cli, config = seo_config
+    extra = page(config)
+    run_build(cli, config, site_root, extra_pages=[extra])
+    output = site_root / 'output'
+    sidecar = ownership_path(output)
+    data = json.loads(sidecar.read_bytes())
+    relative = extra.route.output_path
+    metadata = (output / relative).stat()
+    matching = {relative: [metadata.st_dev, metadata.st_ino]}
+    invalid = [matching, {relative: None}, {relative: [0, -1]}, [], '', 0, False, None]
+    for identities in Random(27).sample(invalid, len(invalid)):
+        sidecar.write_text(json.dumps(data | {'existing': identities}))
+        with pytest.raises(ValueError, match='empty publication identities'):
+            load_ownership(output)
+    sidecar.write_text(json.dumps(data | {'pending': True, 'existing': matching}))
+    assert relative not in load_ownership(output).paths
+    sidecar.write_text(json.dumps(data))
+    assert load_ownership(output).paths[relative] == extra.route.key

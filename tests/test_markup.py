@@ -144,3 +144,21 @@ def test_markup_policy_can_name_a_specific_namespace():
     encoded = markup.encode_block(block, policy)
     assert encoded.text == '<z1/><z2>send</z2>'
     assert markup.decode_block(block, '<z1/><z2>received</z2>', encoded, policy)
+
+
+@pytest.mark.parametrize('missing', ['', ' ', '\n', '\t', '\u2003'])
+def test_nonempty_paired_slots_cannot_discard_prose(missing):
+    block = etree.fromstring('<p>ok<b>bold</b></p>')
+    encoded = markup.encode_block(block)
+    child = block[0]
+    assert not markup.decode_block(block, f'yes<z1>{missing}</z1>', encoded)
+    assert block[0] is child and child.text == 'bold'
+    assert encoded.root is None
+    encoded = markup.encode_block(block)
+    assert markup.decode_block(block, 'yes<z1>negrita</z1>', encoded)
+
+
+def test_paired_parent_with_no_direct_prose_can_keep_nested_slot():
+    block = etree.fromstring('<p><b><em>word</em></b></p>')
+    encoded = markup.encode_block(block)
+    assert markup.decode_block(block, '<z1><z2>mot</z2></z1>', encoded)

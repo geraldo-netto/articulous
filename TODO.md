@@ -208,7 +208,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-100 | open | medium | medium | Correctness — an empty translated slot can be reported as successfully translated. | `markup.py:rebuild` silently keeps the old text for an empty paired slot. Decoding `yes<z1></z1>` for `ok<b>bold</b>` succeeded with the original bold text. Reject lost nonempty prose slots or explicitly model omissions before caching and stamping a clean digest. |
 | REVIEW30-101 | open | medium | small | Correctness — direct decoding accepts discarded text in void slots. | `markup.py:_slot_placement` checks only opaque elements. `decode_block` accepted `<z1>translated</z1>` for a br and silently dropped its text. Apply atomic-slot constraints to direct decoding and retain valid empty placeholders. |
 | REVIEW30-102 | open | medium | small | Data integrity — clearing provenance loses surrounding text. | `translation_xml.py:clear_hash` removed the trailing word from `<x>left<hash>1</hash>right</x>` locally. Reuse tail-preserving removal logic from taxonomy edits and cover consecutive markers and absent markers. |
 | REVIEW30-103 | open | medium | small | Correctness — multiple original files for one claimed language silently replace one another. | `translation_jobs.py:select_original` overwrites a language entry in traversal order. Deduplicate identical resolved sources and reject conflicting originals for one language before generation. Test both input orders. |

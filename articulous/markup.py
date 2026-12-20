@@ -111,11 +111,21 @@ def usable_translation(text, wanted, markup):
                and not node.attrib for node in fragment.iterdescendants())
 
 
+def _has_direct_prose(element):
+    return bool((element.text or '').strip()) or any((child.tail or '').strip() for child in element)
+
+
+def _lost_slot_prose(node, original, policy):
+    return not atomic_slot(original, policy) and _has_direct_prose(original) and not _has_direct_prose(node)
+
+
 def _slot_placement(node, fragment, original, identities, names, policy):
     expected = identities.get(original.getparent())
     parent = node.getparent()
     actual = None if parent is fragment else names[parent.tag]
-    return actual == expected and not (opaque(original, policy) and (node.text or len(node)))
+    if actual != expected or opaque(original, policy) and (node.text or len(node)):
+        return False
+    return not _lost_slot_prose(node, original, policy)
 
 
 def valid_slots(fragment, slots, policy):

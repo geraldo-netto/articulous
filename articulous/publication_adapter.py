@@ -1,6 +1,7 @@
 """Project validated build state into an implementation-independent publication input."""
 from contextlib import closing
 import json
+import stat
 from types import MappingProxyType
 from uuid import uuid4
 
@@ -71,6 +72,31 @@ def _publish_current(checked, backend):
     native = _owned_validated(checked)
     native.require_current()
     owner = native._staged._owner
+    root = native.staged.root
+    identity = _staged_identity(root)
+    try:
+        _handoff(checked, backend, owner)
+    except BaseException:
+        if identity is None or _staged_identity(root) != identity:
+            owner.state = 'failed'
+        raise
+    owner.published(native._revision)
+    finish_cache_update(owner.cache_selection, owner.context.cache_retention_days,
+                        owner.context.partition_cache)
+
+
+
+def _staged_identity(root):
+    try:
+        metadata = root.lstat()
+    except OSError:
+        return None
+    if stat.S_ISDIR(metadata.st_mode):
+        return metadata.st_dev, metadata.st_ino
+    return None
+
+
+def _handoff(checked, backend, owner):
     owner.settle_readers()
     backend.recover(owner.destination, owner.cache_path)
     activity = CacheActivity(owner.cache_path, owner.cache_selection.base)
@@ -84,6 +110,3 @@ def _publish_current(checked, backend):
         source = publication_input(checked, activity)
         activity.prepare_retirement()
         publish(source)
-    owner.published(native._revision)
-    finish_cache_update(owner.cache_selection, owner.context.cache_retention_days,
-                        owner.context.partition_cache)

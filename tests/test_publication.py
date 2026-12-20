@@ -790,3 +790,51 @@ def test_review30_028_duplicate_journal_phase_preserves_transaction(tmp_path, ba
     assert snapshot(transaction) == before and not destination.exists()
     journal.write_text(valid)
     recover_publication(destination, cache)
+
+
+@pytest.mark.parametrize('phase', ['old_moved', 'installed'])
+def test_review30_052_consumed_stage_invalidates_handle_and_reader(site_root, seo_config, monkeypatch, phase):
+    cli, config = seo_config
+    backend = PosixPublicationBackend()
+    build_site(cli, config, site_root)
+    before = published(site_root)
+    set_phase = backend._set_phase
+
+    def interrupt(transaction, journal, pending):
+        set_phase(transaction, journal, pending)
+        if pending == phase:
+            raise OSError('handoff interrupted')
+
+    monkeypatch.setattr(backend, '_set_phase', interrupt)
+    with prepare_build(cli, config, site_root, backend=backend) as prepared:
+        staged = render_prepared(prepared)
+        checked = validate_generated(staged)
+        with staged.open_artifact('rss.xml') as reader:
+            with pytest.raises(OSError, match='handoff interrupted'):
+                publish_validated(checked)
+            assert reader.closed
+        assert prepared.state == 'failed' and published(site_root) == before
+        with pytest.raises(ValueError, match='state'):
+            checked.assert_unchanged()
+        with pytest.raises(ValueError, match='state'):
+            publish_validated(checked)
+
+
+def test_review30_052_regular_file_replacement_cannot_revalidate_consumed_stage(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    backend = PosixPublicationBackend()
+
+    def interrupt(source):
+        source.root.rename(source.root.parent / 'retained')
+        source.root.write_bytes(b'unknown replacement')
+        raise OSError('handoff interrupted')
+
+    monkeypatch.setattr(backend, 'publish', interrupt)
+    with prepare_build(cli, config, site_root, backend=backend) as prepared:
+        staged = render_prepared(prepared)
+        checked = validate_generated(staged)
+        with pytest.raises(OSError, match='handoff interrupted'):
+            publish_validated(checked)
+        assert prepared.state == 'failed' and staged.root.read_bytes() == b'unknown replacement'
+        with pytest.raises(ValueError, match='state'):
+            validate_generated(staged)

@@ -1696,7 +1696,9 @@ def test_prune_preserves_reassigned_paths_and_parents(tmp_path, old_path):
     page.parent.mkdir(parents=True)
     page.write_text("new index")
     cache = {"old": ["old hash"], "new": ["new hash"]}
-    _OutputPaths({old_path: "old"}, {"en/1/index.html": "new"}).prune(ctx, cache)
+    manifest = OutputManifest()
+    manifest.record("new", "en/1/index.html")
+    _OutputPaths({old_path: "old"}, {"en/1/index.html": "new"}, manifest).prune(ctx, cache)
     assert page.read_text() == "new index"
     assert cache == {"new": ["new hash"]}
 
@@ -1714,7 +1716,7 @@ def test_prune_stale_outputs_handles_manifest_edges(tmp_path, caplog):
         "bad": str(tmp_path.parent / "outside.txt"),
     }
     with caplog.at_level(logging.WARNING):
-        _OutputPaths({path: key for key, path in old.items()}, {}).prune(ctx, cache)
+        _OutputPaths({path: key for key, path in old.items()}, {}, OutputManifest()).prune(ctx, cache)
     assert not root_file.exists()
     assert cache == {}
     assert any("invalid output ownership" in r.message for r in caplog.records)
@@ -1745,7 +1747,7 @@ def test_prune_never_deletes_reserved_assets(tmp_path, old_path):
     asset.parent.mkdir()
     asset.write_text("current asset")
     cache = {"rss": ["old"]}
-    _OutputPaths({old_path: "rss"}, {}).prune(ctx, cache)
+    _OutputPaths({old_path: "rss"}, {}, OutputManifest()).prune(ctx, cache)
     assert asset.read_text() == "current asset"
     assert cache == {}
 
@@ -1782,7 +1784,7 @@ def test_pruning_rejects_symlink_ancestors(tmp_path, outside):
     (ctx.output_dir / "stale").symlink_to(manual, target_is_directory=True)
     cache = {"old": ["fingerprint"]}
     with pytest.raises(OSError, match="ancestor is a symlink"):
-        _OutputPaths({"stale/index.html": "old"}, {}).prune(ctx, cache)
+        _OutputPaths({"stale/index.html": "old"}, {}, OutputManifest()).prune(ctx, cache)
     assert victim.read_text() == "unowned"
     assert cache == {"old": ["fingerprint"]}
 

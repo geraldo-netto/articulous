@@ -102,7 +102,7 @@ def test_review28_14_shared_paths_verify_live_ancestors_without_building_differe
     paths = UnchangedPaths({"alias/current.html": "article:en:current"})
     (tmp_path / "alias").symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises(OSError, match="Manifest output ancestor"):
-        pipeline._OutputPaths(paths, paths).prune(ctx, {})
+        pipeline._OutputPaths(paths, paths, pipeline.OutputManifest()).prune(ctx, {})
 
 
 def test_review28_14_empty_selection_reconciles_replaced_cache_generation(site_root, seo_config):
@@ -174,3 +174,23 @@ def test_review30_030_partial_build_filters_retention_once(site_root, seo_config
     monkeypatch.setattr(pipeline, '_retained_outputs', track)
     pipeline.run_build(BuildRequest(only_sections=['sitemap']), config, site_root)
     assert len(calls) == 1 and calls[0] > 0
+
+
+def test_review30_031_prune_uses_current_paths_with_both_migration_directions(tmp_path):
+    ctx = pipeline.BuildCtx(tmp_path, tmp_path, tmp_path, tmp_path / 'assets')
+    current = {'file': 'owned-file', 'dir/child': 'owned-child'}
+    previous = {'file/old': 'old-child', 'dir': 'old-dir', 'other/old': 'stale'}
+    manifest = pipeline.OutputManifest()
+    for path, key in current.items():
+        manifest.record(key, path)
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(key)
+    stale = tmp_path / 'other/old'
+    stale.parent.mkdir()
+    stale.touch()
+    paths = pipeline._OutputPaths(previous, current, manifest)
+    assert paths.stale == ['other/old']
+    paths.prune(ctx, {})
+    assert not stale.exists()
+    assert all((tmp_path / path).read_text() == key for path, key in current.items())

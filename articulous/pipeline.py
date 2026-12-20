@@ -774,6 +774,16 @@ class OutputManifest(dict):
         self._route_store = route_store
         self._routes: dict[str, Route] = {}
 
+    def overlaps_path(self, relpath: str) -> bool:
+        node = self._owners
+        for part in Path(relpath).parts:
+            if node is None:
+                return True
+            if part not in node:
+                return False
+            node = node[part]
+        return True
+
     def release_path_index(self) -> None:
         self._owners.clear()
 
@@ -2241,59 +2251,42 @@ def _delete_output_file(path: Path, root: Path) -> None:
 
 
 class _OutputPaths:
-    def __init__(self, previous: dict, current: dict):
+    def __init__(self, previous: dict, current: dict, manifest: OutputManifest):
         self.current = current
         self.stale: list[str] = []
         self.retired_keys: set[str] = set()
         if previous is not current:
-            self.stale = sorted(previous.keys() - current.keys())
+            self.stale = sorted(path for path in previous.keys() - current.keys() if not manifest.overlaps_path(path))
             self.retired_keys = set(previous.values()) - set(current.values())
 
     def prune(self, ctx: BuildCtx, cache: dict, checked_parents: set[Path] | None = None) -> None:
         root = ctx.output_dir.resolve()
-        paths = _current_output_paths(root, self.current, checked_parents, collect=bool(self.stale))
+        _validate_current_parents(root, self.current, checked_parents)
         if self.stale:
-            _remove_stale_paths(root, self.stale, paths)
+            _remove_stale_paths(root, self.stale)
         for key in self.retired_keys:
             cache.pop(key, None)
 
 
-def _current_output_paths(root: Path, manifest: dict, checked_parents, *, collect: bool) -> set[Path]:
+def _validate_current_parents(root: Path, manifest: dict, checked_parents) -> None:
     if checked_parents is not None:
         for parent in checked_parents:
             _require_manifest_parent(root / parent)
-        return {root / relpath for relpath in manifest} if collect else set()
+        return
     checked: set[Path] = set()
-    paths: set[Path] = set()
     for relpath in manifest:
-        target = _manifest_target(root, relpath, checked)
-        if collect:
-            paths.add(target)
-    return paths
+        _manifest_target(root, relpath, checked)
 
 
-def _remove_stale_paths(root: Path, stale_paths: list[str], current_paths: set[Path]) -> None:
-    protected = {
-        ancestor
-        for path in current_paths
-        for ancestor in (path, *path.parents)
-    }
-    protected.add(root)
+def _remove_stale_paths(root: Path, stale_paths: list[str]) -> None:
     for relpath in stale_paths:
         try:
             target = _manifest_target(root, relpath)
         except ValueError as e:
             logging.warning(f"Skipping invalid output ownership entry: {e}")
         else:
-            if _can_delete_stale_target(target, root, protected, current_paths):
+            if not target.is_relative_to(root / "assets"):
                 _delete_output_file(target, root)
-
-
-def _can_delete_stale_target(target: Path, root: Path, protected: set, current_paths: set) -> bool:
-    return (
-        target not in protected and not target.is_relative_to(root / "assets")
-        and not any(parent in current_paths for parent in target.parents)
-    )
 
 
 def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
@@ -2352,7 +2345,7 @@ def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) 
     ctx.output_migrations.finish_planning()
     planned = routes.keys() if len(routes) == len(current_manifest) else frozenset(current_manifest)
     unchanged = ownership.source_generation if not pending and cache['__generation__'] == ownership.generation else None
-    return _OutputUpdate(ownership.generation, ownership.translations, _OutputPaths(ownership.paths, next_paths),
+    return _OutputUpdate(ownership.generation, ownership.translations, _OutputPaths(ownership.paths, next_paths, current_manifest),
                          routes, planned, unchanged)
 
 

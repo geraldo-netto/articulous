@@ -405,3 +405,25 @@ def test_audit1121_14_sorts_only_xml_variants(tmp_path, monkeypatch):
     monkeypatch.setattr(translation_jobs, 'sorted', observe, raising=False)
     assert list(collect_variants(tmp_path, ['en'])) == ['a.xml', 'b.xml']
     assert ordered_sizes == [2]
+
+
+def test_translation_job_aliases_fail_before_any_callback(tmp_path):
+    import random
+
+    target = tmp_path / 'item.xml'
+    nested = tmp_path / 'nested'
+    nested.mkdir()
+    alias = tmp_path / 'alias'
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    job = TranslationJob(target, target, 'aa', 'bb', 'one')
+    execute = []
+    rng = random.Random(30)
+    for count in range(1, 25):
+        parts = rng.choices(['nested/..', 'alias'], k=count)
+        duplicate = TranslationJob(target, tmp_path.joinpath(*parts, 'item.xml'), 'aa', 'bb', 'two')
+        with pytest.raises(ValueError, match='Duplicate translation target'):
+            run_jobs([job, duplicate], execute.append)
+    assert execute == []
+    distinct = TranslationJob(target, nested / 'item.xml', 'aa', 'bb', 'two')
+    run_jobs([job, distinct], execute.append)
+    assert execute == [job, distinct]

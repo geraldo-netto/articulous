@@ -76,10 +76,11 @@ def file_budget(jobs, limit):
 
 
 def run_jobs(jobs, execute):
-    snapshots = {job.target: fingerprint(job.target) for job in jobs}
-    if len(snapshots) != len(jobs):
+    destinations = [job.target.resolve() for job in jobs]
+    if len(set(destinations)) != len(destinations):
         raise ValueError('Duplicate translation target')
-    for job in jobs:
-        if fingerprint(job.target) != snapshots[job.target]:
+    snapshots = [fingerprint(job.target) for job in jobs]
+    for job, destination, snapshot in zip(jobs, destinations, snapshots, strict=True):
+        if job.target.resolve() != destination or fingerprint(job.target) != snapshot:
             raise ValueError(f'Translation target changed: {job.target}')
         execute(job)

@@ -13127,19 +13127,19 @@
             "projection_sha256": "7941859aa73ba03fa3c11bed24f2ccd97958038f0c91f4ea50433594595a5295"
           },
           {
-            "body_sha256": "c7220d57fbe4f5dba654bdc81fad970165fd8acc1c3b6c0e474c4a086f468836",
+            "body_sha256": "f6b4525cc7af976cc60a0f092bcdcd9ec9d0de94446aabc6eb054ed6d518e842",
             "column": 0,
-            "complexity": 5,
+            "complexity": 7,
             "end_column": 20,
-            "end_line": 85,
+            "end_line": 86,
             "line": 78,
             "name": "run_jobs",
-            "projection_sha256": "cf0a58230f98e0f1214251c634962fc6f0139f92a619a801181a34a2d2cff355"
+            "projection_sha256": "076f6e7ac2f29c1331f70d222290d141ccf80062d977566ccc641a24235bd472"
           }
         ],
         "language": "python",
         "path": "articulous/translation_jobs.py",
-        "sha256": "5ba12b7dbc22a6fdfa4382390ab018e48e393c36d6ccc359d25dab02add32687"
+        "sha256": "bbd5f40da79d669529403d7317bcace43d711d8b0a8af23d9baa7d01dbdc3f53"
       },
       {
         "functions": [
@@ -36001,11 +36001,21 @@
             "line": 401,
             "name": "test_audit1121_14_sorts_only_xml_variants.observe",
             "projection_sha256": "772c2d1b440fca59b79545d160840932a23f53578f56c82f316d613a824242a9"
+          },
+          {
+            "body_sha256": "1a6613d4f8b9bf69fc48ef5662e258194f88ace1cee58e6bc5505ec6bb0b6dae",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 37,
+            "end_line": 429,
+            "line": 410,
+            "name": "test_translation_job_aliases_fail_before_any_callback",
+            "projection_sha256": "4550fecadd769d0564c9a22cd1da577f7c324b221154031c93fd6d0a0cc50720"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "4ec491be3ab5410c8897e1b846314fdc60cf1f99510035dfe352b2b8de0dcf61"
+        "sha256": "126c7690a15871aa61b7eea3dc925e901d55d77c4f6473b898d6ee9c3518697c"
       },
       {
         "functions": [

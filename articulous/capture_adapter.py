@@ -16,6 +16,10 @@ def _capture_order(article):
     return _EPOCH - article.datetime, fsencode(article.source_path)
 
 
+def _discovery_order(article):
+    return fsencode(article.source_path)
+
+
 class Snapshot:
     def __init__(self, context, workspace):
         self._languages = tuple(context.languages)
@@ -71,9 +75,23 @@ class Snapshot:
                 batches.append(reader)
             yield from merge(*batches, key=_capture_order)
 
+    def _read_discovery(self):
+        with ExitStack() as cleanup:
+            batches = []
+            for lang in self.languages:
+                reader = self._store.iter_lang(lang)
+                cleanup.callback(reader.close)
+                batches.append(reader)
+            yield from merge(*batches, key=_discovery_order)
+
+    def discovery_articles(self):
+        return self._tracked_articles(self._read_discovery())
+
     def original_articles(self, language=None):
+        return self._tracked_articles(self._read_original(language))
+
+    def _tracked_articles(self, source):
         self._require_open()
-        source = self._read_original(language)
         self._active.add(source)
         try:
             while True:

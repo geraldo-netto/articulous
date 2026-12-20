@@ -55,3 +55,23 @@ def test_perf003_empty_and_missing_asset_handoff(site_root, seo_config, missing)
         validate_generated(staged)
         assert (staged.root / 'assets').exists() is not missing
     assert not staged.root.exists()
+
+
+def _projection_outputs(cli, config, root, composer=None):
+    with prepare_build(cli, config, root, composer=composer) as prepared:
+        output = render_prepared(prepared).root
+        return {path.name: path.read_bytes()
+                for path in [output / "rss.xml", output / "search.json", *output.glob("sitemap*.xml")]}
+
+
+def test_noop_composer_preserves_discovery_order_and_shard_bytes(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 2)
+    order = []
+
+    def compose(snapshot):
+        order.extend(article.title for article in snapshot.articles())
+        return BuildComposition()
+
+    assert _projection_outputs(cli, config, site_root) == _projection_outputs(cli, config, site_root, compose)
+    assert order == ["Premier article", "Second Post", "First Post"]

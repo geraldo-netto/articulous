@@ -327,7 +327,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     workspace = stack.enter_context(TempWorkspace())
     routes = stack.enter_context(RouteCatalog())
     manifest = OutputManifest(context, route_store=routes)
-    stream = snapshot.original_articles if snapshot is not None else _article_stream_factory(context, ArticleStats())
+    stream = snapshot.discovery_articles if snapshot is not None else _article_stream_factory(context, ArticleStats())
     plan = _collect_tasks(stream, cli, context,
                           cache, workspace, manifest)
     stack.callback(_cleanup_stream_projection, plan.projection)

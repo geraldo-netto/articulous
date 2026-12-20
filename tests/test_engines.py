@@ -778,3 +778,33 @@ def test_review30_044_saxon_admission_rejects_dependencies(tmp_path, instruction
         engine.run(b'<root/>', main, tmp_path / 'page.xml', dry_run=True)
     main.write_text(MINIMAL_XSLT)
     assert engine.prepare_stylesheet(main)
+
+
+def test_review30_045_saxon_diagnostics_omit_command_parameter_values(caplog, capsys, monkeypatch):
+    from articulous.engines import _invoke_saxon
+    opaque = 'private article description café'
+    run = mock.Mock(side_effect=subprocess.CalledProcessError(
+        7, ['Transform', f'description={opaque}'], stderr='Saxon diagnostic'))
+    monkeypatch.setattr('articulous.engines.run_transform_command', run)
+    with caplog.at_level(logging.DEBUG):
+        with pytest.raises(subprocess.CalledProcessError) as failed:
+            _invoke_saxon(['Transform'], {'description': opaque}, 15)
+    run.assert_called_once_with(['Transform', f'description={opaque}'], pass_fds=(15,))
+    assert opaque not in caplog.text and opaque not in str(failed.value)
+    assert 'description' in caplog.text and str(len(opaque)) in caplog.text
+    assert 'Saxon diagnostic' in capsys.readouterr().err and failed.value.returncode == 7
+
+
+@pytest.mark.parametrize('name,expanded', [
+    ('article:title', '{urn:example}title'),
+    ('xml:lang', '{http://www.w3.org/XML/1998/namespace}lang'),
+    ('missing:title', None),
+])
+def test_review30_045_parameter_names_use_declared_namespaces(name, expanded):
+    from articulous.engines import _saxon_parameter_name
+    root = etree.XML(b'<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:article="urn:example"/>')
+    if expanded is None:
+        with pytest.raises(ValueError, match='Undeclared transform parameter'):
+            _saxon_parameter_name(root, name)
+    else:
+        assert _saxon_parameter_name(root, name) == expanded

@@ -6075,22 +6075,32 @@
             "projection_sha256": "42ba5fbaacd23fa4bd283dca6783bc20b87dde3877a4d3c051b9543dd51fb8df"
           },
           {
-            "body_sha256": "7b5a8b3e4ed4416e9af91cf31ebacff357de5eb0cce723aed35cb968e779c69c",
+            "body_sha256": "633d520cea5e40c268f0aa6733094803e04ff142201012112ab896bb018db615",
             "column": 4,
-            "complexity": 6,
-            "end_column": 65,
-            "end_line": 530,
+            "complexity": 4,
+            "end_column": 59,
+            "end_line": 521,
             "line": 496,
             "name": "SaxonCEngine._run_saxon",
-            "projection_sha256": "083cf17bb873ed89f2015843d42271ce176ba5d4506d37746cd0bea4936dc618"
+            "projection_sha256": "57320eefb979ce05983ed0e69ab11a5ad09d7d41f037f99c9f2d708301a6a246"
+          },
+          {
+            "body_sha256": "180867212740362cf31564b230464c301d520dec033299a7a5286f5a5ccab636",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 57,
+            "end_line": 535,
+            "line": 524,
+            "name": "_invoke_saxon",
+            "projection_sha256": "a8e0de76897e21ee13a7f40ad570940d537384daae472aee00633ceb4b8226f3"
           },
           {
             "body_sha256": "e7c5808a0121cd6aeaa57f0dfa93629703f571a7e426455b7449a655f44233ec",
             "column": 0,
             "complexity": 5,
             "end_column": 24,
-            "end_line": 557,
-            "line": 537,
+            "end_line": 562,
+            "line": 542,
             "name": "configure_saxonc",
             "projection_sha256": "0002334fd323b00cd04bdca72ce123acf15567e41e4db06fb789001c787153ec"
           },
@@ -6099,8 +6109,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 23,
-            "end_line": 583,
-            "line": 560,
+            "end_line": 588,
+            "line": 565,
             "name": "make_engine",
             "projection_sha256": "ab2d6ef8f7ae9ddf34b35853998d2c45f18513e3d9430b1cb3482844d40e9345"
           },
@@ -6109,15 +6119,15 @@
             "column": 0,
             "complexity": 9,
             "end_column": 60,
-            "end_line": 626,
-            "line": 590,
+            "end_line": 631,
+            "line": 595,
             "name": "check_dependencies",
             "projection_sha256": "228e73dafa6e291d3f72fc86c0933d130aeb5f76b946ad877b10b018bd93e60b"
           }
         ],
         "language": "python",
         "path": "articulous/engines.py",
-        "sha256": "b243b4f677cfc4b6839dc36a0d47436e3082789761f20a0e223acf85bc45b10b"
+        "sha256": "af7929dcee8112f0628fc0f5ff14862f66f684656adcb550050d4292ff83c430"
       },
       {
         "functions": [
@@ -22004,11 +22014,31 @@
             "line": 766,
             "name": "test_review30_044_saxon_admission_rejects_dependencies",
             "projection_sha256": "f2843219dba70c7a2f529fa2d4fcb675ed757eb522fc7a9ba12c75a33625bd23"
+          },
+          {
+            "body_sha256": "a002f0542b1a842ef6aa9664e948dad7620c056fa3854604b325d5ec07382917",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 89,
+            "end_line": 795,
+            "line": 783,
+            "name": "test_review30_045_saxon_diagnostics_omit_command_parameter_values",
+            "projection_sha256": "2cb721d38eeb11cf3df6443b90dd3fa0d308f91570cfd69f4c3263bb2cc4e81e"
+          },
+          {
+            "body_sha256": "92fa182cd69db8c7e6af1ada2ac283ba8b99cf501d3f0f1bcff8d37a7aa3f62f",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 60,
+            "end_line": 810,
+            "line": 803,
+            "name": "test_review30_045_parameter_names_use_declared_namespaces",
+            "projection_sha256": "0f6a2e7cc06adc58f551274623988cdac799ed791414befeaa48758c43c00be3"
           }
         ],
         "language": "python",
         "path": "tests/test_engines.py",
-        "sha256": "ebf77b9c984c450d19c8a719cad7f864ac9716273849bac96ceb12f03a07913b"
+        "sha256": "8da7d4991cd758c3e36b5c578f85b38bd2326f8cb0d5d93d98a4766f535b41a2"
       },
       {
         "functions": [

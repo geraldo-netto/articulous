@@ -518,16 +518,21 @@ class SaxonCEngine(XsltEngine):
                 f"-xsl:{resolved['xsl']}",
                 f"-o:/dev/fd/{staged.fd}",
             ]
-            cmd.extend(f"{key}={value}" for key, value in (parameters or {}).items())
-            logging.debug(f"Running SaxonC: {' '.join(cmd)}")
-            try:
-                result = run_transform_command(cmd, pass_fds=(staged.fd,))
-            except subprocess.CalledProcessError as error:
-                _emit_native_output(error.stdout, error.stderr)
-                logging.exception("SaxonC transform failed")
-                raise
-            else:
-                _emit_native_output(result.stdout, result.stderr)
+            _invoke_saxon(cmd, parameters or {}, staged.fd)
+
+
+def _invoke_saxon(command, parameters, fd):
+    logging.debug("Running SaxonC: %s; parameter lengths: %s",
+                  ' '.join(command), {name: len(value) for name, value in parameters.items()})
+    arguments = [*command, *(f"{name}={value}" for name, value in parameters.items())]
+    try:
+        result = run_transform_command(arguments, pass_fds=(fd,))
+    except subprocess.CalledProcessError as error:
+        _emit_native_output(error.stdout, error.stderr)
+        logging.error("SaxonC transform failed (exit %s)", error.returncode)
+        raise subprocess.CalledProcessError(error.returncode, command, error.stdout, error.stderr) from None
+    else:
+        _emit_native_output(result.stdout, result.stderr)
 
 
 # ------------------------------------------------------------

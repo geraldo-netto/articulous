@@ -115,13 +115,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def not_found(self):
         target = self._file_target(self.not_found_route) if self.not_found_route else None
-        if target is None:
-            body = b'Not found\n'
-            self._error_headers('text/plain', len(body))
-            return io.BytesIO(body)
-        source = target.open('rb')
+        if target is not None:
+            fallback = self._custom_not_found(target)
+            if fallback is not None:
+                return fallback
+        body = b'Not found\n'
+        self._error_headers('text/plain', len(body))
+        return io.BytesIO(body)
+
+    def _custom_not_found(self, target):
         try:
-            self._error_headers('text/html', os.fstat(source.fileno()).st_size)
+            source = target.open('rb')
+        except OSError:
+            return None
+        try:
+            size = os.fstat(source.fileno()).st_size
+        except OSError:
+            source.close()
+            return None
+        try:
+            self._error_headers('text/html', size)
         except BaseException:
             source.close()
             raise

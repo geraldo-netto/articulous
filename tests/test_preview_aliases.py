@@ -150,3 +150,39 @@ def test_review28_63_preview_distinguishes_directory_and_file_urls(tmp_path):
             assert request(server, 'HEAD', route) == (404, b'', 'no-store')
         assert request(server, 'GET', '/dir/?v=1') == (200, b'index', 'no-store')
         assert request(server, 'GET', '/page.html?q=/') == (200, b'page', 'no-store')
+
+
+@pytest.mark.parametrize('method', ['GET', 'HEAD'])
+@pytest.mark.parametrize('failure', ['open', 'stat'])
+def test_unreadable_custom_fallback_sends_plain_404(tmp_path, monkeypatch, method, failure):
+    import io
+    from unittest.mock import Mock, patch
+
+    page = tmp_path / '404.html'
+    page.write_text('custom')
+    handler = object.__new__(Handler)
+    handler.root = tmp_path
+    handler.internal = frozenset()
+    handler.not_found_route = '/404.html'
+    handler.path = '/missing'
+    handler.request_version = 'HTTP/1.1'
+    setattr(handler, '_headers_buffer', [])
+    handler.wfile = io.BytesIO()
+    handler.send_response = Mock()
+    handler.send_header = Mock()
+    handler.flush_headers = Mock()
+
+    source = page.open('rb')
+    with source, patch.object(type(page), 'open') as opened, patch('articulous.preview.os.fstat') as stat:
+        if failure == 'open':
+            opened.side_effect = PermissionError('open')
+        else:
+            opened.return_value = source
+            stat.side_effect = OSError('stat')
+        getattr(handler, 'do_' + method)()
+        if failure == 'stat':
+            assert source.closed
+    handler.send_response.assert_called_once_with(404)
+    handler.send_header.assert_any_call('Cache-Control', 'no-store')
+    handler.send_header.assert_any_call('Content-Type', 'text/plain; charset=utf-8')
+    assert handler.wfile.getvalue() == (b'Not found\n' if method == 'GET' else b'')

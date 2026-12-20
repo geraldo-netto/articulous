@@ -571,3 +571,30 @@ def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_co
     cli.dry_run = False
     pipeline.run_build(cli, config, site_root)
     assert expected.is_file()
+
+
+def test_task_render_does_not_retain_serialized_payload(site_root, seo_config, monkeypatch):
+    import tracemalloc
+
+    from articulous.engines import LxmlEngine
+
+    cli, config = seo_config
+    ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
+    source = b"x" * (8 * 1024**2)
+    spec = pipeline._TransformSpec(source, site_root / "xsl", site_root / "out", "big", ())
+    queue = pipeline._TaskQueue(ctx, {})
+    recorded = []
+
+    def measure(task):
+        assert task.spec.xml_input == source
+        recorded.append(tracemalloc.get_traced_memory()[0])
+
+    monkeypatch.setattr(pipeline._XsltTask, "_run", measure)
+    try:
+        queue.append(pipeline._XsltTask(spec, LxmlEngine(), ctx, {}))
+        tracemalloc.start()
+        list(queue.admitted())[0].run()
+        assert recorded[0] < len(source) * 1.5
+    finally:
+        tracemalloc.stop()
+        queue.close()

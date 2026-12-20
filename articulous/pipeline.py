@@ -1066,7 +1066,9 @@ class _TaskQueue:
         payload = os.pread(descriptor, length, offset)
         if len(payload) != length:
             payload = _complete_task_payload(descriptor, payload, offset, length)
-        self._entry(pickle.loads(payload))()
+        task = self._entry(pickle.loads(payload))
+        del payload
+        task()
 
     def admitted(self):
         self._file.seek(0)

@@ -752,3 +752,29 @@ def test_check_dependencies_rejects_xsl_directory(tmp_path):
 def test_transform_engine_cannot_be_instantiated_directly():
     with pytest.raises(TypeError):
         TransformEngine()  # type: ignore[abstract]
+
+
+def test_review30_044_same_uri_cycle_is_rejected(tmp_path):
+    main = tmp_path / 'main.xsl'
+    main.write_text(_including_stylesheet('main.xsl'))
+    with pytest.raises(ValueError, match='Circular stylesheet dependency'):
+        LxmlEngine().prepare_stylesheet(main)
+
+
+@pytest.mark.parametrize('instruction', ['include', 'import'])
+@pytest.mark.parametrize('href', ['main.xsl', 'missing.xsl', 'other.xsl', None])
+def test_review30_044_saxon_admission_rejects_dependencies(tmp_path, instruction, href):
+    main = tmp_path / 'main.xsl'
+    directive = f' href="{href}"' if href is not None else ''
+    main.write_text(_including_stylesheet('dependency.xsl').replace(' href="dependency.xsl"', directive)
+                    .replace('xsl:include', f'xsl:{instruction}'))
+    (tmp_path / 'other.xsl').write_text(MINIMAL_XSLT)
+    if href is None:
+        assert LxmlEngine().prepare_stylesheet(main)
+    engine = SaxonCEngine(tmp_path / 'Transform')
+    with pytest.raises(ValueError, match='stylesheets must be standalone'):
+        engine.prepare_stylesheet(main)
+    with pytest.raises(ValueError, match='stylesheets must be standalone'):
+        engine.run(b'<root/>', main, tmp_path / 'page.xml', dry_run=True)
+    main.write_text(MINIMAL_XSLT)
+    assert engine.prepare_stylesheet(main)

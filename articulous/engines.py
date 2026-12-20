@@ -104,31 +104,32 @@ class _StylesheetSnapshot:
     fingerprint: str
 
 
-def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path]) -> None:
+def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path], *, standalone=False) -> None:
     logical = Path(os.path.abspath(path))
     uri = logical.as_uri()
-    if uri in documents:
-        return
     resolved = logical.resolve()
     if resolved in ancestors:
         raise ValueError(f"Circular stylesheet dependency: {logical}")
+    if uri in documents:
+        return
     with open_regular_file(resolved) as source:
         content = source.read()
     documents[uri] = content
     root = etree.fromstring(content, parser=safe_xml_parser(), base_url=uri)
     reject_entity_references(root)
-    nodes = root.xpath(
-        "//xsl:include[@href] | //xsl:import[@href]",
-        namespaces=_XSL_NAMESPACE,
-    )
+    nodes = root.xpath("//xsl:include | //xsl:import", namespaces=_XSL_NAMESPACE)
+    if standalone and nodes:
+        raise ValueError("SaxonC stylesheets must be standalone; includes/imports are not supported")
     for node in nodes:
-        dependency = _stylesheet_uri_path(urljoin(node.base, node.attrib["href"]))
-        _collect_stylesheets(dependency, documents, ancestors | {resolved})
+        href = node.get('href')
+        if href is not None:
+            dependency = _stylesheet_uri_path(urljoin(node.base, href))
+            _collect_stylesheets(dependency, documents, ancestors | {resolved})
 
 
-def _snapshot_stylesheet(path: Path) -> _StylesheetSnapshot:
+def _snapshot_stylesheet(path: Path, *, standalone=False) -> _StylesheetSnapshot:
     documents: dict[str, bytes] = {}
-    _collect_stylesheets(path, documents, frozenset())
+    _collect_stylesheets(path, documents, frozenset(), standalone=standalone)
     digest = hashlib.sha256()
     for uri, content in documents.items():
         for data in (uri.encode("utf-8"), content):
@@ -169,13 +170,14 @@ class XsltEngine(ABC):
     # ``name`` is the strategy-registry key (see :func:`make_engine`) and
     # also identifies the engine in the dry-run debug log.
     name: ClassVar[str]
+    _standalone_stylesheets = False
 
     def __init__(self):
         self._snapshots: dict[tuple[str, str], _StylesheetSnapshot] = {}
 
     def prepare_stylesheet(self, path: Path) -> str:
         try:
-            snapshot = _snapshot_stylesheet(path)
+            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
         except _ADAPTER_ERRORS as error:
             raise _transform_failure('prepare_stylesheet', error) from error
         self._snapshots[(snapshot.root_uri, snapshot.fingerprint)] = snapshot
@@ -188,7 +190,7 @@ class XsltEngine(ABC):
         uri = Path(os.path.abspath(path)).as_uri()
         snapshot = self._snapshots.get((uri, fingerprint or ""))
         if snapshot is None:
-            snapshot = _snapshot_stylesheet(path)
+            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
             if fingerprint is not None and fingerprint != snapshot.fingerprint:
                 raise ValueError(f"Stylesheet fingerprint changed since planning: {path}")
         return snapshot
@@ -231,6 +233,8 @@ class XsltEngine(ABC):
         )
 
         if dry_run:
+            if self._standalone_stylesheets:
+                self._stylesheet_snapshot(xsl_path, stylesheet_fingerprint)
             label = "<bytes>" if isinstance(normalised, bytes) else normalised
             logging.debug(f"[DRY RUN] {self.name}: {label} -> {output_path}")
             return
@@ -453,6 +457,7 @@ def _emit_native_output(stdout, stderr):
 
 class SaxonCEngine(XsltEngine):
     _atomic_writer = True
+    _standalone_stylesheets = True
     name = "saxonc"
 
     def __init__(self, saxonc_bin: Path):
@@ -474,8 +479,6 @@ class SaxonCEngine(XsltEngine):
         parameters=None,
     ):
         snapshot = self._stylesheet_snapshot(xsl_path, stylesheet_fingerprint)
-        if len(snapshot.documents) != 1:
-            raise ValueError("SaxonC stylesheets must be standalone; includes/imports are not supported")
         root = etree.fromstring(
             snapshot.documents[0][1], parser=safe_xml_parser(), base_url=snapshot.root_uri,
         )

@@ -52,11 +52,11 @@ export function collector(command, expectedFiles, socket) {
 }
 
 function sourceLines(source) {
-  let offset=0;
-  return source.split('\n').map(text=>{
-    const begin=offset;offset+=text.length+1;
-    return {text,begin};
-  });
+  const lines=[{begin:0}];
+  for (const match of source.matchAll(/\r\n|[\n\r\u2028\u2029]/g)) {
+    lines.push({begin:match.index+match[0].length});
+  }
+  return lines;
 }
 
 const nonExecutableTokens=new Set(['{','}','(',')','[',']',';',',','eof']);

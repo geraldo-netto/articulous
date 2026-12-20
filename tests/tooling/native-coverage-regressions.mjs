@@ -145,3 +145,16 @@ function checked(body,functions) {
  fn.ranges.push({startOffset,endOffset:startOffset+'work();'.length,count:0});
  assert.throws(()=>checked(body,[module,fn]),/below 80%/);
 }
+
+{
+ const fragment='function run(){\u2028 first();\u2029 second();\r\n third();\n}';
+ const body="void '🧪';\r"+fragment;
+ const module=counter(body,''), fn=counter(body,'run',fragment);
+ const measured=checked(body,[module,fn]).find(row=>row.function==='run');
+ assert.equal(measured.line,2);
+ assert.equal(measured.executable,4);
+ assert.equal(measured.covered,4);
+ const startOffset=body.indexOf('second();');
+ fn.ranges.push({startOffset,endOffset:startOffset+'second();'.length,count:0});
+ assert.throws(()=>checked(body,[module,fn]),/below 80%/);
+}

@@ -40069,24 +40069,14 @@
             "projection_sha256": "e7442d006de6bd696acea3b0bdece32639aabb9bfc065d4cc8954157e7f50759"
           },
           {
-            "body_sha256": "808edb9972ef9619a49884726f47ae5e61ea7a7394db410167c7ea3928db423e",
+            "body_sha256": "fd93af45e1b79bf865fbee7a000250d28c1eb46cf5b7bdb90fb660f6d32164fc",
             "column": 0,
-            "complexity": 1,
+            "complexity": 2,
             "end_column": 1,
             "end_line": 60,
             "line": 54,
             "name": "Function 'sourceLines'",
-            "projection_sha256": "808edb9972ef9619a49884726f47ae5e61ea7a7394db410167c7ea3928db423e"
-          },
-          {
-            "body_sha256": "b3ec7ab35d7d9912753b9e705b171a0dacb90b8ebf61d776cb77bfdd27941438",
-            "column": 32,
-            "complexity": 1,
-            "end_column": 3,
-            "end_line": 59,
-            "line": 56,
-            "name": "Arrow function",
-            "projection_sha256": "b3ec7ab35d7d9912753b9e705b171a0dacb90b8ebf61d776cb77bfdd27941438"
+            "projection_sha256": "fd93af45e1b79bf865fbee7a000250d28c1eb46cf5b7bdb90fb660f6d32164fc"
           },
           {
             "body_sha256": "171a0ddf660b174e64223bc3070ee2c6794963eaa7a596d58ff8acf55a24e806",
@@ -40361,7 +40351,7 @@
         ],
         "language": "javascript",
         "path": "articulous/tooling_assets/native-coverage.mjs",
-        "sha256": "5ff0503fb64339f3e911ebb7da5a93bc8c40f680e6923d8e447ed0f6b1e76da2"
+        "sha256": "a3eaa22c7ea607892657516f12ee6cee5b349537334cf0f06fb1597dc44aa413"
       },
       {
         "functions": [
@@ -41548,11 +41538,31 @@
             "line": 146,
             "name": "Arrow function",
             "projection_sha256": "32e00c424002c2e9a98ee17f438dd707745d0af1ce972bf9bb422b770177302d"
+          },
+          {
+            "body_sha256": "df569ce3a2680b163e7a8b2c46f94799a74ccf874e46fde3f5c94cd0a0d099a9",
+            "column": 47,
+            "complexity": 1,
+            "end_column": 72,
+            "end_line": 153,
+            "line": 153,
+            "name": "Arrow function",
+            "projection_sha256": "df569ce3a2680b163e7a8b2c46f94799a74ccf874e46fde3f5c94cd0a0d099a9"
+          },
+          {
+            "body_sha256": "32e00c424002c2e9a98ee17f438dd707745d0af1ce972bf9bb422b770177302d",
+            "column": 15,
+            "complexity": 1,
+            "end_column": 44,
+            "end_line": 159,
+            "line": 159,
+            "name": "Arrow function",
+            "projection_sha256": "32e00c424002c2e9a98ee17f438dd707745d0af1ce972bf9bb422b770177302d"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/native-coverage-regressions.mjs",
-        "sha256": "e92c4f17b3ed70de0e4355cbbb59ea7120f87288a4a1cc3f2fad767ecc7ecee6"
+        "sha256": "57ff1db827240dc4bae4423fe639bc626e7775ac21b972d85342a06e2afc6404"
       },
       {
         "functions": [

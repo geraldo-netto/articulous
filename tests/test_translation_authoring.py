@@ -485,3 +485,25 @@ def test_cached_provider_result_is_normalized_once_per_use():
         assert lower.translate('Original', 'aa', 'bb') == 'original!'
         assert upper.translate('Original', 'aa', 'bb') == 'ORIGINAL'
         assert (lower.calls, lower.cache_hits, upper.calls, upper.cache_hits) == (1, 1, 0, 1)
+
+
+def test_invalid_translation_force_flags_do_not_invoke_callbacks(tmp_path):
+    import random
+    from unittest.mock import Mock
+
+    jobs = [TranslationJob(tmp_path / 'source.xml', tmp_path / state, 'aa', 'bb', state)
+            for state in ('current', 'stale', 'handwritten')]
+    for job in jobs:
+        job.target.write_text(job.target.name)
+    observed = Mock(side_effect=generated)
+    checked = Mock(side_effect=current)
+    rng = random.Random(164)
+    invalid = ['false', '', None, 0, 1, [], {}]
+    invalid.extend(rng.randrange(-256, 256) for _ in range(32))
+    for value in invalid:
+        with pytest.raises(ValueError, match='force must be a boolean'):
+            pending_jobs(jobs, observed, checked, force=value)
+    observed.assert_not_called()
+    checked.assert_not_called()
+    assert pending_jobs(jobs, observed, checked, force=False) == [jobs[1]]
+    assert pending_jobs(jobs, observed, checked, force=True) == jobs[:2]

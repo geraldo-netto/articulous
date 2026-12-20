@@ -2,6 +2,7 @@
 import os
 
 from .languages import validate_languages
+from .source_files import require_edit_flag
 from .source_transactions import fingerprint
 
 
@@ -60,6 +61,7 @@ def select_original(variants, default_language, resolve):
 
 
 def pending_jobs(jobs, generated, current, *, force=False):
+    require_edit_flag(force, "force")
     pending = []
     for job in jobs:
         if job.target.exists():

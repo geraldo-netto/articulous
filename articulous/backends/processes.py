@@ -245,7 +245,8 @@ def complete_recovery(token, reservation):
 def recover_session(token):
     reservation = _RETAINED.pop(token)
     try:
-        finish_native(reservation.session, reservation.process)
+        if not native_settled(reservation.session, reservation.process):
+            finish_native(reservation.session, reservation.process)
     except BaseException:
         if native_settled(reservation.session, reservation.process):
             complete_recovery(token, reservation)

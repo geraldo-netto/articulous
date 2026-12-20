@@ -254,3 +254,55 @@ def test_review28_29_unknown_group_requires_stat(monkeypatch, error, expected):
         raise error()
     monkeypatch.setattr(os, 'getpgid', failed)
     assert possible_group_member(11, 42) is expected
+
+
+def test_review30_041_settled_recovery_retries_cleanup_without_signaling(tmp_path, monkeypatch):
+    from io import BytesIO
+    from unittest.mock import Mock
+    from articulous.process_contracts import RecoveryToken
+
+    scratch = tmp_path / 'native'
+    scratch.mkdir()
+    token = RecoveryToken(2131, str(scratch))
+    process = Mock(pid=token.pid, returncode=None, stdout=BytesIO(), stderr=BytesIO())
+    process.wait.side_effect = lambda: setattr(process, 'returncode', 0)
+    reservation = processes.NativeRecovery(None, process,
+        processes.WorkspaceReservation(scratch, processes.workspace_identity(scratch)))
+    monkeypatch.setitem(processes._RETAINED, token, reservation)
+    signal_group = Mock()
+    monkeypatch.setattr(processes.os, 'killpg', signal_group)
+    monkeypatch.setattr(processes, 'await_group_exit', Mock())
+    with patch.object(processes, 'cleanup_workspace', side_effect=OSError('cleanup failed')):
+        with pytest.raises(OSError, match='cleanup failed'):
+            processes.recover_session(token)
+    assert processes._RETAINED[token] is reservation
+    assert processes.native_settled(None, process)
+    processes.recover_session(token)
+    signal_group.assert_called_once_with(token.pid, processes.signal.SIGKILL)
+    process.wait.assert_called_once()
+    assert not scratch.exists() and token not in processes._RETAINED
+
+
+def test_review30_041_failed_final_wait_after_settlement_completes_recovery(tmp_path, monkeypatch):
+    from io import BytesIO
+    from unittest.mock import Mock
+    from articulous.process_contracts import RecoveryToken
+
+    scratch = tmp_path / 'native'
+    scratch.mkdir()
+    token = RecoveryToken(2132, str(scratch))
+    process = Mock(pid=token.pid, returncode=None, stdout=BytesIO(), stderr=BytesIO())
+
+    def wait():
+        process.returncode = 0
+        raise InterruptedError('wait completed before interruption')
+
+    process.wait.side_effect = wait
+    reservation = processes.NativeRecovery(None, process,
+        processes.WorkspaceReservation(scratch, processes.workspace_identity(scratch)))
+    monkeypatch.setitem(processes._RETAINED, token, reservation)
+    monkeypatch.setattr(processes.os, 'killpg', Mock())
+    monkeypatch.setattr(processes, 'await_group_exit', Mock())
+    with pytest.raises(InterruptedError, match='wait completed'):
+        processes.recover_session(token)
+    assert not scratch.exists() and token not in processes._RETAINED

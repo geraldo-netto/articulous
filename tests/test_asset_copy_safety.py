@@ -164,3 +164,50 @@ def test_source_replaced_during_copy_preserves_installed_asset(tmp_path, monkeyp
     with pytest.raises(ValueError, match="Asset source changed during copying"):
         copy_asset_file(source, destination)
     assert destination.read_bytes() == b"keep"
+
+
+def test_timestamp_only_asset_change_keeps_destination_inode(site_root):
+    cli = CliOptions(parse_cli_args([]))
+    config = load_or_create_config(site_root / "config.json")
+    apply_cli_overrides(config, cli, site_root)
+    run_build(cli, config, site_root)
+    source = site_root / "assets/style.css"
+    target = site_root / "output/assets/style.css"
+    data = target.read_bytes()
+    before = target.stat()
+    timestamp = before.st_mtime_ns + 10_000_000_000
+    os.utime(source, ns=(before.st_atime_ns, timestamp))
+    run_build(cli, config, site_root)
+    assert target.stat().st_ino == before.st_ino
+    assert target.stat().st_mtime_ns == timestamp
+    assert target.read_bytes() == data
+
+    cli.force_full_build = True
+    run_build(cli, config, site_root)
+    assert target.stat().st_ino != before.st_ino
+
+
+@pytest.mark.parametrize("changed", ["missing", "content"])
+def test_timestamp_update_rejects_replaced_or_changed_destination(tmp_path, monkeypatch, changed):
+    import hashlib
+    from articulous.filesystem import update_asset_times
+
+    source, destination = tmp_path / "source", tmp_path / "dest"
+    source.write_bytes(b"old")
+    destination.write_bytes(b"new")
+    state = destination.stat()
+    approved = hashlib.sha256(b"old").hexdigest()
+    expected = ["f", state.st_size, 0, approved, stat.S_IMODE(state.st_mode)]
+    real_digest = hashlib.file_digest
+
+    def digest_then_remove(target, algorithm):
+        digest = real_digest(target, algorithm)
+        destination.unlink()
+        return digest
+
+    if changed == "missing":
+        monkeypatch.setattr(hashlib, "file_digest", digest_then_remove)
+    with pytest.raises(ValueError, match="destination changed before updating times"):
+        update_asset_times(source, destination, expected)
+    if changed == "content":
+        assert destination.stat().st_mtime_ns == state.st_mtime_ns

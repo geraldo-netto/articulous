@@ -59,7 +59,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-038 | open | medium | small | Performance — a timestamp change alone causes a full file copy. | `pipeline.py:389,433–40` compares entire metadata lists after content, size and mode already matched. Update only times or metadata when safe and preserve forced copying. |
 | REVIEW30-039 | open | medium | medium | Performance, zero-copy — regular assets travel through Python during descriptor-to-descriptor copy. | `filesystem.py:copy_asset_file` uses `shutil.copyfileobj`. After REVIEW30-151 benchmark `copy_file_range` with short-transfer and filesystem fallback tests. Preserve staged replacement, mode, times and final identity checks. |
 | REVIEW30-040 | open | low | small | Scalability — multiple sorted copies of the manifest. | `pipeline.py:251,372,385` sorts discovery paths and twice sorts the same new entries. Preserve parent-before-child ordering once and reuse it across both mutation passes. Measure peak paths retained. |
 | REVIEW30-152 | open | low | small | Performance — directory mtime churn invalidates an otherwise identical asset mirror. | `pipeline._asset_manifest` stores directory mtime, but `_asset_output_matches` checks only directory existence and `_copy_asset_delta` never applies that time. A transient excluded lock can force full reconciliation. Define whether directory times matter and align comparison, copying and cache tests. |

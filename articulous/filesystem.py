@@ -170,10 +170,11 @@ def private_directory(parent: Path):
         _cleanup_private_directory(path, (metadata.st_dev, metadata.st_ino))
 
 
-def _validate_asset_copy_target(path: Path) -> None:
+def _validate_asset_copy_target(path: Path) -> os.stat_result | None:
     metadata = validate_regular_file(path)
     if metadata is not None and metadata.st_nlink > 1:
         raise ValueError(f"Asset destination contains a hardlink: {path}")
+    return metadata
 
 
 def _verify_asset_bytes(source, input_file, metadata, staged, expected):
@@ -188,6 +189,23 @@ def _verify_asset_bytes(source, input_file, metadata, staged, expected):
     actual = ["f", os.fstat(staged.fd).st_size, metadata.st_mtime_ns, digest, stat.S_IMODE(metadata.st_mode)]
     if actual != expected:
         raise ValueError(f"Asset source changed after planning: {source}")
+
+
+def update_asset_times(source: Path, destination: Path, expected: list) -> None:
+    with _asset_source(source) as source_file, _asset_source(destination) as target_file:
+        source_state = os.fstat(source_file.fileno())
+        target_state = os.fstat(target_file.fileno())
+        _validate_asset_time_target(destination, target_file, target_state, expected)
+        os.utime(target_file.fileno(), ns=(source_state.st_atime_ns, expected[2]))
+
+
+def _validate_asset_time_target(destination, target_file, state, expected):
+    digest = hashlib.file_digest(target_file, "sha256").hexdigest()
+    current = _validate_asset_copy_target(destination)
+    if current is None or file_generation(current) != file_generation(state):
+        raise ValueError(f"Asset destination changed before updating times: {destination}")
+    if [state.st_size, digest, stat.S_IMODE(state.st_mode)] != [expected[1], expected[3], expected[4]]:
+        raise ValueError(f"Asset destination changed before updating times: {destination}")
 
 
 def copy_asset_file(source: Path, destination: Path, *, expected: list | None = None) -> None:

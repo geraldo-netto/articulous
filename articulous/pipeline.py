@@ -56,6 +56,7 @@ from .filesystem import (
     StagedOutput, TempWorkspace, assert_disjoint_trees, atomic_output, cache_lock_path, copy_asset_file,
     lock_file, open_regular_file,
     validate_output_path, validate_path_length,
+    update_asset_times,
 )
 from .models import (
     IndexOptions,
@@ -401,8 +402,18 @@ def _copy_asset_delta(
         target = _asset_target(dest, rel)
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)
-        elif old.get(rel) != meta or rel in refresh:
-            copy_asset_file(src / rel, target, expected=meta)
+        else:
+            _refresh_asset_file(src / rel, target, old.get(rel), meta, rel in refresh)
+
+
+def _refresh_asset_file(source, destination, previous, current, refresh):
+    if refresh:
+        copy_asset_file(source, destination, expected=current)
+    elif previous != current:
+        if previous is not None and previous[:2] == current[:2] and previous[3:] == current[3:]:
+            update_asset_times(source, destination, current)
+        else:
+            copy_asset_file(source, destination, expected=current)
 
 
 def _prune_missing_assets(ctx: BuildCtx, dest: Path, cache: Optional[dict], before_mutation) -> None:

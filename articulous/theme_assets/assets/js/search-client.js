@@ -101,7 +101,9 @@ globalThis.SearchClient = (() => {
       if (closed) throw new Error('Search disposed');
       const prepared=await prepareLoaded(data);
       if (closed) throw new Error('Search disposed');
-      return select(prepared);
+      const selected=await select(prepared);
+      if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
+      return selected;
     }
 
     function startLoad() {

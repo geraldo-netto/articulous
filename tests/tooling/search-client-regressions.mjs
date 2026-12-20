@@ -278,3 +278,38 @@ console.log('THEME-002 neutral search consumer and lifecycle passed');
  assert.equal(scheduled,0);
  assert.equal(f.events.published.length,0);
 }
+
+{
+ const invalidSelections=[null,undefined,false,0,'selection',{},new Set()];
+ for(const invalid of invalidSelections){
+  let attempts=0,loads=0,matches=0;
+  const f=fixture({
+   load:async()=>{loads++;return rows.slice(0,1);},
+   select(items){attempts++;return attempts===1?invalid:items;},
+   match(items){matches++;return items;}
+  });
+  await f.controller.search('title');
+  assert.match(f.events.failed[0].message,/Search selection must return an array/);
+  assert.equal(matches,0);
+  await f.controller.search('title');
+  await f.controller.search('title');
+  assert.deepEqual([attempts,loads,matches],[2,2,2]);
+  assert.deepEqual(f.events.published.map(result=>result.count),[1,1]);
+  f.controller.dispose();
+ }
+}
+{
+ const f=fixture({load:async()=>rows.slice(0,1),select:()=>[]});
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[]);
+ assert.equal(f.events.published[0].count,0);
+ f.controller.dispose();
+}
+
+{
+ const f=fixture({load:async()=>rows.slice(0,1),select:async items=>items});
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[]);
+ assert.equal(f.events.published[0].count,1);
+ f.controller.dispose();
+}

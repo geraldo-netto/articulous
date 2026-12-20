@@ -6,21 +6,26 @@ export interface SearchRecord {
   readonly tags: readonly string[];
   readonly haystack: string;
 }
+export type PreparedSearchEntry<Metadata extends object> =
+  SearchRecord & Readonly<Omit<Metadata, keyof SearchRecord>>;
+
 export interface SearchRenderer<Entry, Container> {
   clear(): void;
   loading(): void;
   failed(error: unknown): void;
   create(): Container;
-  append(container: Container, entry: Entry): void;
+  append: (container: Container, entry: Entry) => void;
   publish(container: Container, count: number): void;
 }
-export interface SearchOptions<Entry extends SearchRecord, Container> {
+export interface SearchOptions<Metadata extends object, Container> {
   origin: string;
   load(signal: AbortSignal): Promise<unknown>;
-  prepare(raw: unknown, url: URL): object;
-  select(entries: readonly Entry[]): readonly Entry[];
-  match(entries: readonly Entry[], query: string): readonly Entry[];
-  renderer: SearchRenderer<Entry, Container>;
+  prepare(raw: SearchIndexRow, url: URL): Metadata;
+  select: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[]) =>
+    readonly PreparedSearchEntry<NoInfer<Metadata>>[];
+  match: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[], query: string) =>
+    readonly PreparedSearchEntry<NoInfer<Metadata>>[];
+  renderer: SearchRenderer<PreparedSearchEntry<NoInfer<Metadata>>, Container>;
   batchSize?: number;
   /** Yield between index preparation batches and between rendering batches. */
   schedule?(signal: AbortSignal): Promise<void>;
@@ -38,7 +43,11 @@ export interface SearchIndexRow {
   readonly [key: string]: unknown;
 }
 export interface SearchClientAPI {
-  create<Entry extends SearchRecord, Container>(options: SearchOptions<Entry, Container>): SearchController;
-  prepareIndex(data: unknown, origin: string, prepare: (row: SearchIndexRow, url: URL) => object): readonly SearchRecord[];
+  create<Metadata extends object, Container>(options: SearchOptions<Metadata, Container>): SearchController;
+  prepareIndex<Metadata extends object>(
+    data: unknown,
+    origin: string,
+    prepare: (row: SearchIndexRow, url: URL) => Metadata,
+  ): readonly PreparedSearchEntry<Metadata>[];
   normalizeSlug(name: string): string;
 }

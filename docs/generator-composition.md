@@ -1018,7 +1018,9 @@ including nested records and arrays. Other metadata values, such as URLs, dates,
 functions and class instances, retain their caller-owned identity. The controller
 snapshots the selection array's membership and order before caching it.
 Slug normalization shares the engine contract. Declarations are packaged under
-`theme_assets/contracts/search-client.d.ts`.
+`theme_assets/contracts/search-client.d.ts`. Check the declaration fixture with
+`tsc --strict --noEmit --target es2022 tests/tooling/search-client-types.ts`
+using TypeScript 5.4 or newer.
 
 A nonempty search admits the first load synchronously, preserving Morpha's
 existing request/reset contract. Reset advances a revision and retains reusable

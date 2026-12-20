@@ -549,3 +549,25 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
             pipeline._write_native_search(actual, sink)
         sink.close()
     assert actual.read_bytes() == expected.read_bytes()
+
+
+def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_config, monkeypatch, caplog):
+    import logging
+
+    cli, config = seo_config
+    cli.only_sections = ["articles"]
+    cli.only_slugs = ["first-post"]
+    cli.dry_run = True
+
+    def unexpected_read(_snapshot):
+        pytest.fail("dry run read article XML")
+
+    with monkeypatch.context() as patch, caplog.at_level(logging.DEBUG):
+        patch.setattr(pipeline.ArticleSnapshot, "read_bytes", unexpected_read)
+        pipeline.run_build(cli, config, site_root)
+    expected = site_root / "output/en/articles/first-post/index.html"
+    assert f"<bytes> -> {expected}" in caplog.text
+    assert not expected.exists()
+    cli.dry_run = False
+    pipeline.run_build(cli, config, site_root)
+    assert expected.is_file()

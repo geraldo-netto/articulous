@@ -976,8 +976,15 @@ class _XsltTask:
 
     def _run(self) -> None:
         revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.spec.fingerprint[1])
+        if self.ctx.dry_run:
+            self._transform(self.spec.xml_input if isinstance(self.spec.xml_input, Path) else b"", revision)
+            return
         source, source_hash = self._model()
+        self._transform(source, revision)
         fingerprint = (source_hash, revision, *self.spec.fingerprint[2:])
+        update_cache(self.cache, self.spec.cache_key, fingerprint)
+
+    def _transform(self, source, revision):
         self.engine.run(
             source,
             self.spec.xsl_path,
@@ -987,7 +994,6 @@ class _XsltTask:
             xml_base_uri=self.spec.xml_base_uri,
             parameters=self.spec.parameters,
         )
-        update_cache(self.cache, self.spec.cache_key, fingerprint)
 
     def _model(self):
         source = self.spec.xml_input
@@ -1022,9 +1028,12 @@ class _TaskQueue:
     def append(self, task: _XsltTask) -> None:
         key = id(task.engine)
         self._engines[key] = task.engine
+        spec = task.spec
+        if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
+            spec = replace(spec, xml_input=b"")
         start = self._file.tell()
         self._file.write(_TASK_FRAME.pack(0, 0))
-        pickle.dump((key, task.spec), self._file)
+        pickle.dump((key, spec), self._file)
         end = self._file.tell()
         length = end - start - _TASK_FRAME.size
         self._file.seek(start)

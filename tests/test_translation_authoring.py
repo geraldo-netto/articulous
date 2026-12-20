@@ -507,3 +507,24 @@ def test_invalid_translation_force_flags_do_not_invoke_callbacks(tmp_path):
     checked.assert_not_called()
     assert pending_jobs(jobs, observed, checked, force=False) == [jobs[1]]
     assert pending_jobs(jobs, observed, checked, force=True) == jobs[:2]
+
+
+def test_translation_reads_full_source_only_for_the_initial_snapshot(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    source, target = tmp_path / 'original.xml', tmp_path / 'translated.xml'
+    source.write_text('<entry><body><p>Text</p></body></entry>')
+    read = Path.read_bytes
+    observed = []
+
+    def observe(path):
+        observed.append(path)
+        return read(path)
+
+    monkeypatch.setattr(Path, 'read_bytes', observe)
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with client() as translator:
+        mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+    assert observed == [source]
+    assert etree.parse(str(target)).findtext('body/p') == 'TEXT'

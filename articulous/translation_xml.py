@@ -1,4 +1,5 @@
 """Optional XML mirror adapter; layouts, prompts and link policy are caller-owned."""
+import hashlib
 import io
 import lxml.etree as etree
 from .translation_client import Translator
@@ -126,12 +127,16 @@ def stamp_provenance(root, layout, source, model, digest):
         set_field(root, name, value, layout.provenance_attributes)
 
 
-def write_translation(tree, source, snapshot, target, expected):
+def _require_translation_source(source, expected):
+    if fingerprint(source.resolve()) != expected:
+        raise ValueError(f'Translation source changed: {source}')
+
+
+def write_translation(tree, source, source_digest, target, expected):
     target.parent.mkdir(parents=True, exist_ok=True)
     def write(path):
         tree.write(str(path), encoding='utf-8', xml_declaration=True)
-        if source.read_bytes() != snapshot:
-            raise ValueError(f'Translation source changed: {source}')
+        _require_translation_source(source, source_digest)
         if fingerprint(target) != expected:
             raise ValueError(f'Translation target changed: {target}')
     replace_file(target, write)
@@ -144,6 +149,7 @@ def mirror_xml(source_path, target_path, source_language, target_language, trans
     before = stats['failed']
     expected = fingerprint(target_path)
     snapshot = source_path.read_bytes()
+    source_digest = hashlib.sha256(snapshot).digest()
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     tree = etree.parse(io.BytesIO(snapshot), parser)
     root = tree.getroot()
@@ -155,8 +161,8 @@ def mirror_xml(source_path, target_path, source_language, target_language, trans
     if body is not None:
         translate_body(body, translator, source_language, target_language, stats, policy, log)
         translate_links(body, policy, rewrite_link)
-    if source_path.read_bytes() != snapshot:
-        raise ValueError(f'Translation source changed: {source_path}')
+    _require_translation_source(source_path, source_digest)
     digest = layout.digest(snapshot) if stats['failed'] == before else None
     stamp_provenance(root, layout, source_language, translator.model, digest)
-    write_translation(tree, source_path, snapshot, target_path, expected)
+    del snapshot
+    write_translation(tree, source_path, source_digest, target_path, expected)

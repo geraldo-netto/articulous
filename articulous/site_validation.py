@@ -17,6 +17,7 @@ from .backends.cpu_capacity import available_cpus
 from .html_documents import parse_html
 from .json_array import search_rows
 from .output_paths import validate_relative_output
+from .search_destination import check_search_destination, has_search_href
 from .sections import decode_url_component, decode_web_url_path, url_origin
 from .tree_entries import tree_entries
 from .validation_contracts import PageReferences, ReferenceSource, ValidationPlan, ValidationResult
@@ -428,29 +429,34 @@ def _check_canonical(plan, filename, references, failures):
         failures.append(f'{filename}: {message}')
 
 
-def _search_urls(path, require_search_client_rows=False):
+def _search_urls(path, require_search_client_rows=False, base=''):
+    base_scheme = (urlsplit(base).scheme or 'https') if require_search_client_rows else ''
     with path.open(encoding='utf-8') as source:
         for row in search_rows(source):
             if not isinstance(row.get('url'), str):
                 raise ValueError('Search entry must have a string URL')
             if require_search_client_rows:
-                _validate_search_client_row(row)
+                _validate_search_client_row(row, base_scheme)
             yield row['url']
 
 
-def _validate_search_client_row(row):
-    if not row['url'].strip() or not all(isinstance(row.get(field), str) for field in ('title', 'description')):
+def _validate_search_client_row(row, base_scheme='https'):
+    if not has_search_href(row['url']) or not all(isinstance(row.get(field), str) for field in ('title', 'description')):
         raise ValueError('SearchClient rows require a nonempty URL and string title and description')
     tags = row.get('tags')
     if tags is not None and (not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags)):
         raise ValueError('SearchClient row tags must be an array of strings')
+    try:
+        check_search_destination(row['url'], base_scheme)
+    except ValueError as error:
+        raise ValueError(f'SearchClient row URL is not a valid HTTP(S) destination: {error}') from error
 
 
-def validate_search(output, plan, failures):
+def validate_search(output, plan, failures, base=''):
     count = 0
     urls = set()
     try:
-        for url in _search_urls(output / plan.search_path, plan.require_search_client_rows):
+        for url in _search_urls(output / plan.search_path, plan.require_search_client_rows, base):
             urls.add(url)
             count += 1
     except (OSError, ValueError, RecursionError) as error:
@@ -565,7 +571,7 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     resolved_paths = {}
     try:
         validate_pages(output, base, plan, pages, failures, resolved_paths)
-        search = validate_search(output, plan, failures)
+        search = validate_search(output, plan, failures, base)
         sitemap = validate_sitemap(output, base, plan, failures, resolved_paths)
         if failures:
             raise ValueError('\n'.join(failures))

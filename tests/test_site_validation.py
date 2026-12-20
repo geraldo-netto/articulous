@@ -417,6 +417,99 @@ def test_packaged_search_row_contract_is_explicit_and_checks_field_shapes(public
         assert validate_search(root, plan, []) == 1
 
 
+_SEARCH_WEB_URLS = (
+    'article.html', '../article.html', '/article.html', '?q=café', '#section',
+    '//example.test/article.html', 'https://other.test/a b', 'http://example.test/a',
+    'https://user:pass@example.test:0/a', 'http://[::1]:65535/a',
+    'https://example.test:0000065535/a', 'https://example.test:/a',
+    'https://127.1/a', 'https://0x7f.1/a', 'https://café.example/a',
+    'https:section.html', 'https:', r'//example.test\article.html',
+    'https://１２７。１/a', 'https://﷽.test/a',
+)
+
+
+@pytest.mark.parametrize('url', _SEARCH_WEB_URLS)
+def test_packaged_search_accepts_web_destinations_at_publication_base(publication, url):
+    from dataclasses import replace
+
+    root, base, plan = publication
+    strict = replace(plan, require_search_client_rows=True, search_urls=frozenset({url}))
+    (root / plan.search_path).write_text(json.dumps([{'url': url, 'title': '', 'description': ''}]))
+    assert validate_site(root, base, strict).search_entries == 1
+
+
+_SEARCH_BAD_URLS = (
+    'ftp://example.test/a', 'data:text/plain,x', 'mailto:x@example.test',
+    'blob:https://example.test/id', 'javascript:example()', 'http://[xyz',
+    '//[::1]suffix/a', 'http://[fe80::a%25en0]/a', '//', 'http:',
+    'http://example.test:a/a', 'https://example.test:-1/a',
+    'https://example.test:65536/a', 'https://example.test:9999999999999999/a',
+    'http://@/a', 'http://[v1.a]/a', 'https://127.0.0.256/a',
+    'https://1.2.3.09/a', 'https://1.2.3.4.5/a', 'https://example.9/a',
+    'https://bad%ff.example/a', 'https://b\ud800.example/a',
+    'https://bad%00.example/a', 'https://bad%2f.example/a', '\ufeff',
+    'https://99999999999999/a', 'https://\u00ad/a', 'https://bad＠.test/a',
+)
+
+
+@pytest.mark.parametrize('url', _SEARCH_BAD_URLS)
+def test_packaged_search_rejects_bad_destinations_but_custom_indexes_admit_them(publication, url):
+    from dataclasses import replace
+
+    root, base, plan = publication
+    custom = replace(plan, search_urls=frozenset({url}))
+    strict = replace(custom, require_search_client_rows=True)
+    (root / plan.search_path).write_text(json.dumps([{'url': url, 'title': '', 'description': ''}]))
+    with pytest.raises(ValueError, match='SearchClient row.*URL'):
+        validate_site(root, base, strict)
+    assert validate_site(root, base, custom).search_entries == 1
+
+
+def test_packaged_search_cases_match_the_native_client(publication):
+    from pathlib import Path
+
+    from articulous.browser_process import run_owned
+
+    _, base, _ = publication
+    client = Path(__file__).resolve().parents[1] / 'articulous/theme_assets/assets/js/search-client.js'
+    probe = """
+        require(process.argv[1]);
+        const [base, urls] = JSON.parse(process.argv[2]);
+        const accepted = urls.map(url => {
+          try {
+            SearchClient.prepareIndex([{url, title: '', description: ''}], base, () => ({}));
+            return true;
+          } catch {
+            return false;
+          }
+        });
+        process.stdout.write(JSON.stringify(accepted));
+    """
+    urls = _SEARCH_WEB_URLS + _SEARCH_BAD_URLS
+    result = run_owned(['node', '-e', probe, str(client), json.dumps([base + '/', urls])])
+    assert json.loads(result.stdout) == [True] * len(_SEARCH_WEB_URLS) + [False] * len(_SEARCH_BAD_URLS)
+
+
+def test_packaged_search_authority_seeded_boundary_fuzz(publication):
+    from dataclasses import replace
+    import random
+
+    from articulous.site_validation import validate_search
+
+    root, base, plan = publication
+    rng = random.Random(101)
+    cases = [(f'https://example.test:{port}/', int(port <= 65535))
+             for port in rng.sample(range(65472, 65600), 64)]
+    cases.extend((f'https://bad%{byte:02X}.test/', 0)
+                 for byte in rng.sample(range(0x80, 0xC0), 16))
+    for url, expected in cases:
+        strict = replace(plan, require_search_client_rows=True, search_urls=frozenset({url}))
+        (root / plan.search_path).write_text(json.dumps([{'url': url, 'title': '', 'description': ''}]))
+        failures = []
+        assert validate_search(root, strict, failures) == expected
+        assert bool(failures) != bool(expected)
+
+
 def test_sitemap_validation_streams_completed_entries_without_a_document_tree(publication, monkeypatch):
     from articulous import site_validation
 

@@ -786,7 +786,9 @@ language or route scheme is embedded. Morpha adds its `site-value` and
 An `Encoded` object owns placeholder text/snapshot bytes and borrows the original
 tree through its root/slots. Decode requires that exact, unchanged root and
 consumes the borrow on success, rejection or exception. `close()` explicitly
-settles an unused borrow. Candidate reconstruction happens on a detached tree;
+settles an unused borrow. Source prose in a block or paired slot must remain
+nonblank in that unit. Translated prose can move between leading text and
+child tails within the unit. Candidate reconstruction happens on a detached tree;
 rejection preserves original node identities as well as bytes. On success the
 root remains, while its children are replaced by the validated candidate. No
 slot may be reused after consumption. Callers retain selected block/loose-node

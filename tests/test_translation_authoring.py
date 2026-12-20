@@ -551,3 +551,22 @@ def test_mirror_parses_translated_fragment_once_per_candidate(tmp_path):
 def test_translation_markup_validation_retries_after_invalid_candidates():
     with client() as translator, patch.object(translator, '_post', side_effect=['bad<ordinary/>', 'first', 'second']):
         assert translator.translate('input', 'aa', 'bb', accept=lambda value: value == 'second') == 'second'
+
+
+@pytest.mark.parametrize('returned,expected,failures', [
+    ('<z1/>', b'<p>Keep this<br/></p>', 1),
+    ('<z1/>A', b'<p><br/>A</p>', 0),
+])
+def test_review31_075_mirror_stamps_only_preserved_root_prose(tmp_path, returned, expected, failures):
+    source, target = tmp_path / 'original.xml', tmp_path / 'translated.xml'
+    source.write_text('<entry><body><p>Keep this<br/></p></body></entry>')
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with client() as translator, patch.object(translator, '_post', return_value=returned):
+        translator._store(translator._key('Keep this<z1/>', 'aa', 'bb'), '<z1/>')
+        mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+        assert translator.cache_hits == 0
+    root = etree.parse(str(target))
+    assert etree.tostring(root.find('body/p')) == expected
+    assert root.findtext('source-hash') == (None if failures else digest(source.read_bytes()))
+    assert stats == {'units': 1, 'failed': failures}

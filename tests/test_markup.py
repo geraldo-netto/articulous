@@ -208,3 +208,24 @@ def test_rebuild_copies_only_atomic_subtrees_with_comments_and_namespaces():
         b'<p xmlns:a="urn:a">New<a:b a:key="v"><a:em>new</a:em>suffix</a:b>'
         b'<code><!--keep--><a:i>protected</a:i></code>end</p>'
     )
+
+
+@pytest.mark.parametrize('source,slots', [
+    ('<p>K<br/></p>', '<z1/>'),
+    ('<p><b>Word</b>K</p>', '<z1>Mot</z1>'),
+    ('<p>K<br/>eep</p>', '<z1/>'),
+])
+def test_review31_075_root_prose_survives_whitespace_fuzz(source, slots):
+    rng = random.Random(31075)
+    for size in (0, 1, 16, 512):
+        before, after = (''.join(rng.choices(' \t\n\u2003', k=size)) for _ in range(2))
+        block = etree.fromstring(source)
+        child = block[0]
+        assert not markup.decode_block(block, before + slots + after, markup.encode_block(block))
+        assert etree.tostring(block) == source.encode()
+        assert block[0] is child
+
+    for translated in ('é' + slots, slots + 'é'):
+        block = etree.fromstring(source)
+        assert markup.decode_block(block, translated, markup.encode_block(block))
+        assert ''.join([block.text or '', block[0].tail or '']) == 'é'

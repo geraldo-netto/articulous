@@ -119,17 +119,19 @@ def _has_direct_prose(element):
     return bool((element.text or '').strip()) or any((child.tail or '').strip() for child in element)
 
 
-def _lost_slot_prose(node, original, policy):
-    return not atomic_slot(original, policy) and _has_direct_prose(original) and not _has_direct_prose(node)
+def _lost_direct_prose(node, original):
+    return _has_direct_prose(original) and not _has_direct_prose(node)
 
 
 def _slot_placement(node, fragment, original, identities, names, policy):
     expected = identities.get(original.getparent())
     parent = node.getparent()
     actual = None if parent is fragment else names[parent.tag]
-    if actual != expected or atomic_slot(original, policy) and (node.text or len(node)):
+    if actual != expected:
         return False
-    return not _lost_slot_prose(node, original, policy)
+    if atomic_slot(original, policy):
+        return not (node.text or len(node))
+    return not _lost_direct_prose(node, original)
 
 
 def valid_slots(fragment, slots, policy):
@@ -191,7 +193,7 @@ def _same_borrow(block, encoded, policy):
 
 
 def _apply_valid_slots(block, fragment, encoded, policy):
-    if not valid_slots(fragment, encoded.slots, policy):
+    if _lost_direct_prose(fragment, block) or not valid_slots(fragment, encoded.slots, policy):
         return False
     return apply_decoded(block, fragment, encoded, policy)
 

@@ -3,7 +3,7 @@ import json
 import os
 import re
 import stat
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from .tree_entries import tree_entries
@@ -79,11 +79,16 @@ def _decode_ownership(output_dir: Path, data) -> Ownership:
     return _current_ownership(output_dir, data, paths)
 
 
+_ROUTE_FIELDS = frozenset(item.name for item in fields(Route))
+
+
 def _decode_routes(values, paths):
     if not isinstance(values, dict):
         raise ValueError('Invalid output route metadata')
     routes = {}
     for key, value in values.items():
+        if not isinstance(value, dict) or value.keys() != _ROUTE_FIELDS:
+            raise ValueError('Invalid output route metadata')
         try:
             route = Route(**value)
         except (TypeError, ValueError) as error:

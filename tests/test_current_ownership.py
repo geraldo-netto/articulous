@@ -39,3 +39,40 @@ def _damage_ownership(data, defect):
         del data["routes"]["article:en:first-post"]
     else:
         del data[defect]
+
+
+def test_review30_026_rejects_missing_route_policy(site_root, seo_config):
+    from random import Random
+    from test_composition import page
+    from articulous.ownership import load_ownership
+
+    cli, config = seo_config
+    extra = page(config, category='excluded')
+    run_build(cli, config, site_root, extra_pages=[extra])
+    output = site_root / 'output'
+    sidecar = ownership_path(output)
+    valid = sidecar.read_bytes()
+    before = snapshot(output)
+    assert load_ownership(output).routes[extra.route.key] == extra.route
+    rng = Random(260)
+    for count in range(1, 8):
+        data = json.loads(valid)
+        route = data['routes'][extra.route.key]
+        for field in rng.sample(sorted(route), count):
+            del route[field]
+        sidecar.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match='Invalid output route metadata'):
+            run_build(cli, config, site_root, extra_pages=[extra])
+        assert snapshot(output) == before
+
+
+def test_review30_026_rejects_complete_route_with_invalid_eligibility(site_root, seo_config):
+    cli, config = seo_config
+    run_build(cli, config, site_root)
+    output = site_root / 'output'
+    sidecar = ownership_path(output)
+    data = json.loads(sidecar.read_text())
+    data['routes']['article:en:first-post']['sitemap'] = 'false'
+    sidecar.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match='Invalid output route metadata'):
+        run_build(cli, config, site_root)

@@ -32,7 +32,7 @@ class Translator:
     def _key(self, text, source, target, keep_placeholders=True, *, system=None):
         if system is None:
             system = self._system(source, target, keep_placeholders)
-        value = [self.provider.identity, system, source, target, text, keep_placeholders]
+        value = [2, self.provider.identity, system, source, target, text, keep_placeholders]
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
     def _cached(self, key):
@@ -48,11 +48,18 @@ class Translator:
         return (isinstance(value, str) and xml_text_valid(value) and usable_translation(value, wanted, markup)
                 and (accept is None or accept(value)))
 
-    def _cache_hit(self, key, wanted, markup, accept):
-        value = self._cached(key)
-        if value is None:
+    def _normalize_valid(self, candidate, wanted, markup, accept):
+        if not isinstance(candidate, str):
             return None
-        if self._valid(value, wanted, markup, accept):
+        value = self.normalize(candidate)
+        return value if self._valid(value, wanted, markup, accept) else None
+
+    def _cache_hit(self, key, wanted, markup, accept):
+        candidate = self._cached(key)
+        if candidate is None:
+            return None
+        value = self._normalize_valid(candidate, wanted, markup, accept)
+        if value is not None:
             self.cache_hits += 1
             return value
         self.cache.delete(key)
@@ -72,10 +79,9 @@ class Translator:
         except (urllib.error.URLError, KeyError, TimeoutError, ConnectionError, http.client.HTTPException) as error:
             self._report_failure(f'endpoint error ({error})', attempt, backoff=True)
             return None
-        if isinstance(candidate, str):
-            candidate = self.normalize(candidate)
-        if self._valid(candidate, wanted, markup, accept):
-            return candidate
+        value = self._normalize_valid(candidate, wanted, markup, accept)
+        if value is not None:
+            return candidate, value
         self._report_failure('empty translation or placeholder mismatch', attempt)
         return None
 
@@ -89,8 +95,9 @@ class Translator:
         if hit is not None:
             return hit
         for attempt in range(self.retries + 1):
-            candidate = self._attempt(system, text, wanted, keep_placeholders, attempt, accept)
-            if candidate is not None:
+            result = self._attempt(system, text, wanted, keep_placeholders, attempt, accept)
+            if result is not None:
+                candidate, value = result
                 self._store(key, candidate)
-                return candidate
+                return value
         return None

@@ -475,3 +475,13 @@ def test_original_selection_rejects_conflicts_and_deduplicates_aliases(tmp_path,
     with pytest.raises(ValueError, match='Conflicting.*en'):
         select_original(dict(en=paths[0], fr=paths[1]), 'en', resolve)
     assert select_original(dict(en=first, fr=alias), 'en', resolve) == ('en', first)
+
+
+def test_cached_provider_result_is_normalized_once_per_use():
+    with open_cache(':memory:') as cache:
+        lower = Translator(Provider(), cache, prompt, lambda value: value.lower() + '!', record_log)
+        upper = Translator(Provider(), cache, prompt, str.upper, record_log)
+        assert lower.translate('Original', 'aa', 'bb') == 'original!'
+        assert lower.translate('Original', 'aa', 'bb') == 'original!'
+        assert upper.translate('Original', 'aa', 'bb') == 'ORIGINAL'
+        assert (lower.calls, lower.cache_hits, upper.calls, upper.cache_hits) == (1, 1, 0, 1)

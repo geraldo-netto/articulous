@@ -98,17 +98,21 @@ def parse_fragment(text):
     return etree.fromstring(f'<root>{text}</root>', parser)
 
 
-def usable_translation(text, wanted, markup):
-    if not text.strip() or placeholder_signature(text) != wanted:
-        return False
-    if not markup:
-        return True
+def validated_fragment(text):
     try:
         fragment = parse_fragment(text)
     except etree.XMLSyntaxError:
+        return None
+    if all(isinstance(node.tag, str) and re.fullmatch(r'z[0-9]+', node.tag)
+           and not node.attrib for node in fragment.iterdescendants()):
+        return fragment
+    return None
+
+
+def usable_translation(text, wanted, markup):
+    if not text.strip() or placeholder_signature(text) != wanted:
         return False
-    return all(isinstance(node.tag, str) and re.fullmatch(r'z[0-9]+', node.tag)
-               and not node.attrib for node in fragment.iterdescendants())
+    return not markup or validated_fragment(text) is not None
 
 
 def _has_direct_prose(element):
@@ -185,6 +189,16 @@ def _same_borrow(block, encoded, policy):
             and tuple(_borrowed_children(block, policy)) == tuple(encoded.slots.values()))
 
 
+def _apply_valid_slots(block, fragment, encoded, policy):
+    if not valid_slots(fragment, encoded.slots, policy):
+        return False
+    return apply_decoded(block, fragment, encoded, policy)
+
+
+def try_decode_fragment(block, fragment, encoded, policy):
+    return _same_borrow(block, encoded, policy) and _apply_valid_slots(block, fragment, encoded, policy)
+
+
 def try_decode(block, translated, encoded, policy):
     if not _same_borrow(block, encoded, policy):
         return False
@@ -192,9 +206,7 @@ def try_decode(block, translated, encoded, policy):
         fragment = parse_fragment(translated)
     except etree.XMLSyntaxError:
         return False
-    if not valid_slots(fragment, encoded.slots, policy):
-        return False
-    return apply_decoded(block, fragment, encoded, policy)
+    return _apply_valid_slots(block, fragment, encoded, policy)
 
 
 def decode_block(block, translated, encoded, policy=DEFAULT_POLICY):

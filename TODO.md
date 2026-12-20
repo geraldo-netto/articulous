@@ -208,7 +208,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-104 | open | medium | small | Performance — accepted translated markup is parsed twice. | `translation_client.py:_valid` invokes `markup.usable_translation` and `translation_xml.py:_translate_block` then calls `try_decode` on the same text. Share a validated fragment for this path while retaining independent public decode checks and failed-candidate isolation. |
 | REVIEW30-105 | open | medium | small | Performance — nested markup rebuild deep-copies overlapping subtrees. | `markup.py:apply_decoded,rebuild` copy the block and every descendant slot, discarding many copied children. Build shallow element shells for non-atomic slots and copy protected subtrees once. Verify namespace, comments, tails and original identities on rejection. |
 | REVIEW30-107 | open | low | small | Performance — translation cache commits every unit separately. | `translation_cache.py:put,delete` call `commit` on each operation. Benchmark explicit per-document transactions or bounded batches, defining failure and cancellation behavior and retaining invalid-value eviction. |
 | REVIEW30-165 | open | low | small | Performance — translation job budgets copy the selected list twice. | `translation_jobs.file_budget` wraps `jobs[:limit]` in `list`. Use one bounded materialization for positive limits and preserve the tested unlimited zero and None cases. Document sequence requirements alongside `run_jobs`. |

@@ -3,7 +3,7 @@ import hashlib
 import io
 import lxml.etree as etree
 from .translation_client import Translator
-from .markup import block_units, encode_block, has_encoded_prose, try_decode, loose_text_nodes, in_skipped, policy_tag
+from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, in_skipped, policy_tag
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
@@ -11,12 +11,12 @@ from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
 
 
 def _translate_block(block, encoded, translator, source, target, policy):
-    def accept(result):
-        return try_decode(block, result, encoded, policy)
     if isinstance(translator, Translator):
-        return translator.translate(encoded.text, source, target, accept=accept) is not None
+        def accept(fragment):
+            return try_decode_fragment(block, fragment, encoded, policy)
+        return translator.translate(encoded.text, source, target, accept_fragment=accept) is not None
     result = translator.translate(encoded.text, source, target)
-    return result is not None and accept(result)
+    return result is not None and try_decode(block, result, encoded, policy)
 
 
 def translate_blocks(blocks, translator, source, target, stats, policy, log):

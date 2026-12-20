@@ -528,3 +528,26 @@ def test_translation_reads_full_source_only_for_the_initial_snapshot(tmp_path, m
         mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
     assert observed == [source]
     assert etree.parse(str(target)).findtext('body/p') == 'TEXT'
+
+
+def test_mirror_parses_translated_fragment_once_per_candidate(tmp_path):
+    from articulous import markup
+
+    source = tmp_path / 'original.xml'
+    source.write_text('<entry><body><p>Text <b>word</b></p></body></entry>')
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    bad = 'Other <z1></z1>'
+    good = 'Other <z1>good</z1>'
+    with client() as translator, patch.object(markup, 'parse_fragment', wraps=markup.parse_fragment) as parsed:
+        with patch.object(translator, '_post', side_effect=[bad, good]):
+            for name in ('generated.xml', 'cached.xml'):
+                mirror_xml(source, tmp_path / name, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+                assert etree.parse(str(tmp_path / name)).findtext('body/p/b') == 'good'
+        assert [call.args[0] for call in parsed.call_args_list] == [bad, good, good]
+    assert stats == {'units': 2, 'failed': 0}
+
+
+def test_translation_markup_validation_retries_after_invalid_candidates():
+    with client() as translator, patch.object(translator, '_post', side_effect=['bad<ordinary/>', 'first', 'second']):
+        assert translator.translate('input', 'aa', 'bb', accept=lambda value: value == 'second') == 'second'

@@ -1,6 +1,7 @@
 """Unit tests for articulous.pipeline."""
 import copy
 import dataclasses
+import errno
 import json
 import logging
 import os
@@ -2543,3 +2544,24 @@ def test_planned_output_rejects_reserved_assets_independently(seo_config):
     output = _AdmittedOutput(Path('output/assets/generated/index.html'), 'assets/generated/index.html')
     with pytest.raises(ValueError, match='reserved assets'):
         _record_planned_output(None, context, 'article:generated', output)
+
+
+@pytest.mark.parametrize("error_number", [errno.EACCES, errno.EIO, errno.ENOTDIR])
+def test_asset_source_lookup_failure_preserves_installed_mirror(tmp_path, monkeypatch, error_number):
+    ctx = _ctx_for(tmp_path)
+    (ctx.assets_dir / "style.css").write_bytes(b"keep")
+    cache = {}
+    copy_assets(ctx, cache)
+    before = dict(cache)
+    lstat = Path.lstat
+
+    def unavailable(path, *args, **kwargs):
+        if path == ctx.assets_dir:
+            raise OSError(error_number, "source unavailable")
+        return lstat(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", unavailable)
+    with pytest.raises(OSError, match="source unavailable"):
+        copy_assets(ctx, cache)
+    assert (ctx.output_dir / "assets/style.css").read_bytes() == b"keep"
+    assert cache == before

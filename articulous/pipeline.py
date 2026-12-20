@@ -416,7 +416,9 @@ def copy_assets(ctx: BuildCtx, cache: Optional[dict] = None, *, before_mutation=
 def _plan_asset_mirror(ctx, cache):
     dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets")).path
     destination_paths = _asset_destination_paths(dest)
-    if not ctx.assets_dir.exists():
+    try:
+        ctx.assets_dir.lstat()
+    except FileNotFoundError:
         logging.debug(f"Assets directory not present, skipping: {ctx.assets_dir}")
         return partial(_prune_missing_assets, ctx, dest, cache)
     return _plan_existing_assets(ctx, cache, dest, destination_paths)

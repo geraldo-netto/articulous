@@ -1,9 +1,11 @@
 """PERF-004: explicit helper admission and linear checkpoint diagnostics."""
 import os
 import random
+import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import SupportsIndex, cast
 
 import pytest
@@ -186,3 +188,33 @@ def test_review30_043_large_final_diagnostics_decode_once():
         assert session.stop() is result
         assert session.communicate() is result
         assert not session._buffers
+
+
+@pytest.mark.parametrize('checkpoint', [False, True])
+@pytest.mark.parametrize('finish', [.0005, .001, .0015])
+def test_review30_174_short_deadlines_cap_poll_and_check_drained_exit(monkeypatch, checkpoint, finish):
+    waits = []
+    clock = [0.]
+    session = object.__new__(processes.LinuxSession)
+    session._process = cast('subprocess.Popen[str]', SimpleNamespace(args=['fake']))
+    session._options = SessionOptions(checkpoint_output=checkpoint)
+    session._drained = False
+    session._checkpoint_scanned = session._checkpoint_emitted = 0
+    session._buffers = {'stdout': bytearray(b'output'), 'stderr': bytearray(b'line\npart')}
+    monkeypatch.setattr(processes.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(session, '_streams_finished', lambda: True)
+
+    def poll(seconds):
+        waits.append(seconds)
+        clock[0] = finish
+
+    monkeypatch.setattr(session, '_read_ready', poll)
+    if finish < .001:
+        session._collect(.001)
+        assert session._drained
+    else:
+        with pytest.raises(subprocess.TimeoutExpired) as expired:
+            session._collect(.001)
+        assert expired.value.stderr == (b'line\n' if checkpoint else b'line\npart')
+        assert not session._drained
+    assert waits == [.001]

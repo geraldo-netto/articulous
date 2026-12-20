@@ -131,15 +131,26 @@ class LinuxSession:
         seconds = deadline_seconds(timeout) if timeout is not None else None
         deadline = time.monotonic() + seconds if seconds is not None else None
         while not self._drained:
-            self._read_ready(.01)
-            if self._observe_exit() is not None:
-                if self._options.seal_on_exit:
-                    self._seal_exited_group()
-                if not self._selector.get_map():
-                    self._drained = True
-                    return
-            if deadline is not None and time.monotonic() >= deadline:
-                raise self._timeout(seconds)
+            remaining = self._remaining(deadline, seconds)
+            self._read_ready(min(.01, remaining))
+            complete = self._streams_finished()
+            self._remaining(deadline, seconds)
+            self._drained = complete
+
+    def _remaining(self, deadline, seconds):
+        if deadline is None:
+            return .01
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise self._timeout(seconds)
+        return remaining
+
+    def _streams_finished(self):
+        if self._observe_exit() is None:
+            return False
+        if self._options.seal_on_exit:
+            self._seal_exited_group()
+        return not self._selector.get_map()
 
     def _seal_exited_group(self):
         if not self._quiet:

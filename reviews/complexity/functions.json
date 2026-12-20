@@ -7858,22 +7858,32 @@
       {
         "functions": [
           {
-            "body_sha256": "90b7de082ce2b07a8346ac2dee13163e9acc6aae1b9e87285bdd23739c659386",
+            "body_sha256": "9e2fc4348d99cdf47b021a3ee08bd3e8d562180f707659b4ac526d20b113446d",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 53,
+            "end_line": 11,
+            "line": 10,
+            "name": "_reject_constant",
+            "projection_sha256": "50f40ef782cb5d577eadb704e595070c53a2bfca682bc4a0b638cd64efb9bb6c"
+          },
+          {
+            "body_sha256": "24c99d811dc8351e2ea098df419788b6f038010c98748637a66a17bbd764e102",
             "column": 4,
             "complexity": 1,
             "end_column": 25,
-            "end_line": 15,
-            "line": 11,
+            "end_line": 19,
+            "line": 15,
             "name": "_ArrayReader.__init__",
-            "projection_sha256": "0a5922231f406be675aeb010941f543b7e34ca88ff8cde26665962b48dd23191"
+            "projection_sha256": "054cfe9cd47712c4844564d2731774f9b8c8bd605b0b8aa8febda10e0b835f61"
           },
           {
             "body_sha256": "fcb2f8e4c73ecb0a80920d69335d213bf1e78f8cadccf02af49c1084c6f8f4a7",
             "column": 4,
             "complexity": 2,
             "end_column": 19,
-            "end_line": 23,
-            "line": 17,
+            "end_line": 27,
+            "line": 21,
             "name": "_ArrayReader._refill",
             "projection_sha256": "751a3e9664867daa21d4c7fc3a055b450877ffdff2ade9aa642e0a5bd352cfe1"
           },
@@ -7882,8 +7892,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 25,
-            "end_line": 33,
-            "line": 25,
+            "end_line": 37,
+            "line": 29,
             "name": "_ArrayReader.character",
             "projection_sha256": "29c6cb0b2e936d9c89ceec0b4256b6a2431e6b9c11a49c85b602dc9df3a6d696"
           },
@@ -7892,8 +7902,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 26,
-            "end_line": 36,
-            "line": 35,
+            "end_line": 40,
+            "line": 39,
             "name": "_ArrayReader.consume",
             "projection_sha256": "cb93a925d9575832426e2d0ee1497c404d82792fa49181a046225ff19e70c35c"
           },
@@ -7902,8 +7912,8 @@
             "column": 4,
             "complexity": 5,
             "end_column": 30,
-            "end_line": 49,
-            "line": 38,
+            "end_line": 53,
+            "line": 42,
             "name": "_ArrayReader.object_value",
             "projection_sha256": "1a1b0eeb6c591a30a0df03e46e44f14d787b051a58947a4d985838d3663d7d99"
           },
@@ -7912,8 +7922,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 62,
-            "end_line": 61,
-            "line": 52,
+            "end_line": 65,
+            "line": 56,
             "name": "search_rows",
             "projection_sha256": "bbf361d1680544830db783378529fc2fbc0d334701a6eba32fe2e7f52f823bb4"
           },
@@ -7922,15 +7932,15 @@
             "column": 0,
             "complexity": 4,
             "end_column": 24,
-            "end_line": 72,
-            "line": 64,
+            "end_line": 76,
+            "line": 68,
             "name": "_search_values",
             "projection_sha256": "bc05a29c0c4fb1fcda8ccee0018bf2ff6fc54569933efb6f33379b88fa356e43"
           }
         ],
         "language": "python",
         "path": "articulous/json_array.py",
-        "sha256": "f246333657a263ac6d7ee41f8a28ab3d14b8b050032b5ce8840e07ed8bbbf1ab"
+        "sha256": "e796958bb5c11ffd9e063f2749c7c59e46c35d5f0aba236573ea64678725f3c8"
       },
       {
         "functions": [
@@ -24848,6 +24858,23 @@
         "language": "python",
         "path": "tests/test_index_roots.py",
         "sha256": "f1bc1072204763f2ab4a04cb3e5385ffbb97cf3005d748bb577db4c4fdaedae6"
+      },
+      {
+        "functions": [
+          {
+            "body_sha256": "7c5fec8bc1e5dc9b8aeb790a3b6f2f51f9926763cf65b4837652a15c7ea0a6d7",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 37,
+            "end_line": 31,
+            "line": 13,
+            "name": "test_search_numeric_tokens_across_chunk_boundaries",
+            "projection_sha256": "93118da0af53a103398e6a81a21f77620ba698516028a29277f261142333f5a1"
+          }
+        ],
+        "language": "python",
+        "path": "tests/test_json_array.py",
+        "sha256": "b6784eab3efe25048822e85774b9cedbac3b9fd34641ab53099c4c99d0008fed"
       },
       {
         "functions": [

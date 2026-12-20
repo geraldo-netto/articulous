@@ -7,10 +7,14 @@ _CHUNK_SIZE = 64 * 1024
 _WHITESPACE = re.compile(r'[ \t\r\n]*')
 
 
+def _reject_constant(token):
+    raise ValueError(f'Invalid JSON number: {token}')
+
+
 class _ArrayReader:
     def __init__(self, source):
         self.source = source
-        self.decoder = json.JSONDecoder()
+        self.decoder = json.JSONDecoder(parse_constant=_reject_constant)
         self.buffer = ''
         self.position = 0
 

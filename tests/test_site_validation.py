@@ -456,3 +456,37 @@ def test_sitemap_locations_discards_entries_from_malformed_document(publication)
     failures = []
     assert sitemap_locations(root, base, path, failures) == []
     assert 'Unexpected sitemap entry' in failures[0]
+
+
+def test_search_rows_stream_across_unicode_and_json_syntax_boundaries(publication, monkeypatch):
+    from articulous import json_array, site_validation
+
+    root, base, plan = publication
+    monkeypatch.setattr(json_array, '_CHUNK_SIZE', 2)
+    raw = json.dumps([{'url': base + '/', 'description': 'café雪 \\ "} [ ]'}], ensure_ascii=False)
+    path = root / plan.search_path
+    path.write_text(' \r\n' + raw + '\t', encoding='utf-8')
+    failures = []
+    assert site_validation.validate_search(root, plan, failures) == 1
+    assert failures == []
+    path.write_text(raw[:-1] + ',' + raw[1:])
+    assert site_validation.validate_search(root, plan, failures) == 2
+    assert failures == ['Search article set does not match publication policies']
+
+
+def test_search_stream_rejects_seeded_malformed_array_framing(publication, monkeypatch):
+    import random
+    from articulous import json_array, site_validation
+
+    root, base, plan = publication
+    rng = random.Random(65)
+    path = root / plan.search_path
+    row = json.dumps({'url': base + '/'})
+    for _ in range(32):
+        monkeypatch.setattr(json_array, '_CHUNK_SIZE', rng.randrange(1, 25))
+        raw = rng.choice([f'[{row},]', f'[{row} {row}]', f'[{row}]x', f'[{row}',
+                          f'[{row[:-2]}]', '[null]', '[{"url": 5}]'])
+        path.write_text(raw)
+        failures = []
+        assert site_validation.validate_search(root, plan, failures) == 0
+        assert failures and failures[0].startswith(plan.search_path)

@@ -7,7 +7,6 @@ from typing import NamedTuple
 from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
-import json
 import os
 import stat
 import re
@@ -16,6 +15,7 @@ import lxml.etree as etree
 import lxml.html as html
 from .backends.cpu_capacity import available_cpus
 from .html_documents import parse_html
+from .json_array import search_rows
 from .output_paths import validate_relative_output
 from .sections import decode_url_component, decode_web_url_path, url_origin
 from .tree_entries import tree_entries
@@ -429,17 +429,13 @@ def _check_canonical(plan, filename, references, failures):
 
 
 def _search_urls(path, require_search_client_rows=False):
-    search = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(search, list):
-        raise ValueError('Search index must be an array')
-    urls = []
-    for row in search:
-        if not isinstance(row, dict) or not isinstance(row.get('url'), str):
-            raise ValueError('Search entry must have a string URL')
-        if require_search_client_rows:
-            _validate_search_client_row(row)
-        urls.append(row['url'])
-    return urls
+    with path.open(encoding='utf-8') as source:
+        for row in search_rows(source):
+            if not isinstance(row.get('url'), str):
+                raise ValueError('Search entry must have a string URL')
+            if require_search_client_rows:
+                _validate_search_client_row(row)
+            yield row['url']
 
 
 def _validate_search_client_row(row):
@@ -451,14 +447,18 @@ def _validate_search_client_row(row):
 
 
 def validate_search(output, plan, failures):
+    count = 0
+    urls = set()
     try:
-        urls = _search_urls(output / plan.search_path, plan.require_search_client_rows)
+        for url in _search_urls(output / plan.search_path, plan.require_search_client_rows):
+            urls.add(url)
+            count += 1
     except (OSError, ValueError, RecursionError) as error:
         failures.append(f'{plan.search_path}: {error}')
         return 0
-    if len(urls) != len(plan.search_urls) or set(urls) != plan.search_urls:
+    if count != len(plan.search_urls) or urls != plan.search_urls:
         failures.append('Search article set does not match publication policies')
-    return len(urls)
+    return count
 
 
 _SITEMAP_NAMESPACE = '{http://www.sitemaps.org/schemas/sitemap/0.9}'

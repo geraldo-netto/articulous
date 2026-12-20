@@ -217,7 +217,8 @@ def test_stream_projections_rss_items_zero(tmp_path):
     arts = [_art("a"), _art("b")]
     projection = _stream_projections(
         lambda: iter(arts), _no_filter_cli(), cast(Any, _model_ctx(rss_items=0, sitemap_listings=False,
-                                                             extra_pages=(), retained_page_routes=())),
+                                                             extra_pages=(), retained_page_routes=(),
+                                                             captured_batches=None)),
     )
     assert projection.rss_heap == []
     assert projection.total == 2

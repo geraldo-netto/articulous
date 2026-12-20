@@ -75,3 +75,42 @@ def test_noop_composer_preserves_discovery_order_and_shard_bytes(site_root, seo_
 
     assert _projection_outputs(cli, config, site_root) == _projection_outputs(cli, config, site_root, compose)
     assert order == ["Premier article", "Second Post", "First Post"]
+
+
+def test_composed_planning_reuses_captured_runs_and_filters_publication(site_root, seo_config, monkeypatch):
+    from collections import Counter
+
+    cli, config = seo_config
+    config["sitemap"]["include_listings"] = True
+    second = site_root / "content/en/second-post.xml"
+    second.write_text(second.read_text().replace("</article>", "<status>unlisted</status></article>"))
+    first = site_root / "content/en/first-post.xml"
+    first.write_text(first.read_text().replace("</article>", "<status>draft</status></article>"))
+    expected = _projection_outputs(cli, config, site_root)
+    calls = Counter()
+    sort = pipeline.ArticleStore.sorted
+
+    def track_sort(store, lang):
+        calls[lang] += 1
+        return sort(store, lang)
+
+    def compose(snapshot):
+        assert len(list(snapshot.articles())) == 3
+        return BuildComposition()
+
+    monkeypatch.setattr(pipeline.ArticleStore, "sorted", track_sort)
+    assert _projection_outputs(cli, config, site_root, compose) == expected
+    assert calls == {"en": 1, "fr": 1}
+
+
+def test_composed_planning_handles_a_language_with_no_public_pages(site_root, seo_config):
+    cli, config = seo_config
+    config["sitemap"]["include_listings"] = True
+    french = site_root / "content/fr/premier.xml"
+    french.write_text(french.read_text().replace("</article>", "<status>draft</status></article>"))
+    expected = _projection_outputs(cli, config, site_root)
+    assert _projection_outputs(cli, config, site_root, _empty_composition) == expected
+
+
+def _empty_composition(_snapshot):
+    return BuildComposition()

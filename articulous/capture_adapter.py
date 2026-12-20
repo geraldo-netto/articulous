@@ -59,7 +59,8 @@ class Snapshot:
         if self._closed:
             raise ValueError('Captured site is closed')
 
-    def _sorted_batch(self, language):
+    def sorted_batch(self, language):
+        self._require_open()
         if language not in self._batches:
             self._batches[language] = self._store.sorted(language)
         return self._batches[language]
@@ -75,10 +76,10 @@ class Snapshot:
         if language is not None:
             if language not in self.languages:
                 raise ValueError('Captured language is disabled')
-            with closing(iter(self._sorted_batch(language))) as articles:
+            with closing(iter(self.sorted_batch(language))) as articles:
                 yield from articles
             return
-        runs = (run for lang in self.languages for run in self._sorted_batch(lang)._chunks)
+        runs = (run for lang in self.languages for run in self.sorted_batch(lang)._chunks)
         yield from self._read_ordered(_capture_order, runs)
 
     def _read_discovery(self):

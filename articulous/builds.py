@@ -286,7 +286,8 @@ def _composition_context(stack, context, composer, original):
         raise ValueError('Build composer must return BuildComposition')
     pages = context.extra_pages + composition.pages
     mapped = tuple(_overlay_page(page, original.xsl_dir, overlay) for page in pages)
-    return replace(context, extra_pages=mapped, model_projection=composition.project_model), snapshot, composition
+    return replace(context, extra_pages=mapped, model_projection=composition.project_model,
+                   captured_batches=snapshot.sorted_batch), snapshot, composition
 
 
 def _overlay_page(page, source, overlay):

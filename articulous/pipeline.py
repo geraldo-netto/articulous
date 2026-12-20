@@ -165,6 +165,7 @@ class BuildCtx:
     retained_page_routes: tuple[Route, ...] = ()
     stylesheet_capture: StylesheetCapture | None = None
     model_projection: ModelProjection | None = None
+    captured_batches: Callable[[str], SortedArticleBatch] | None = None
     cache_retention_days: int = DEFAULT_CACHE_RETENTION_DAYS
     partition_cache: bool = False
 
@@ -650,13 +651,14 @@ class SortedArticleBatch:
 
 
 @dataclass
-class _ListedArticles:
-    articles: SortedArticleBatch
+class _FilteredArticles:
+    articles: Collection
     count: int
+    eligible: Callable
 
     def __iter__(self):
         with closing(iter(self.articles)) as articles:
-            yield from filter(attrgetter("policy.listing"), articles)
+            yield from filter(self.eligible, articles)
 
     def __len__(self):
         return self.count
@@ -1666,6 +1668,16 @@ class StreamProjection:
     sitemap_listings: bool = False
     translations: Optional[TranslationStore] = None
     shared_listing_counts: dict[str, int] | None = None
+    article_counts: dict[str, int] = field(default_factory=dict)
+    captured_batches: Callable[[str], SortedArticleBatch] | None = None
+
+    def sorted_article_batch(self, lang):
+        if self.captured_batches is None:
+            return _sorted_store_articles(self.articles_by_lang, lang)
+        count = self.article_counts.get(lang, 0)
+        if count == 0:
+            return ()
+        return _FilteredArticles(self.captured_batches(lang), count, attrgetter("policy.page"))
 
     def listing_batch(self, lang, articles):
         if self.shared_listing_counts is None:
@@ -1673,7 +1685,7 @@ class StreamProjection:
         count = self.shared_listing_counts.get(lang, 0)
         if not count:
             return []
-        return articles if len(articles) == count else _ListedArticles(articles, count)
+        return articles if len(articles) == count else _FilteredArticles(articles, count, attrgetter("policy.listing"))
 
 
 class BuildPlan(dict):
@@ -1710,12 +1722,16 @@ def _projection_sections(cli, collect_cross: bool, collect_articles: bool) -> fr
     return frozenset(enabled.intersection(cli.only_sections or SECTION_NAMES))
 
 
-def _listing_storage(workspace, sections, sitemap_listings, article_store, cli):
+def _listing_storage(workspace, sections, sitemap_listings, cli):
     if not (sitemap_listings or sections.intersection({"index", "tags"})):
         return None, None
-    if article_store is not None and not (cli.only_langs or cli.only_slugs):
+    if "articles" in sections and not (cli.only_langs or cli.only_slugs):
         return None, {}
     return ArticleStore(workspace), None
+
+
+def _spool_article_pages(ctx, sections):
+    return "articles" in sections and ctx.captured_batches is None
 
 
 def _stream_projections(
@@ -1738,14 +1754,15 @@ def _stream_projections(
     """
     workspace = workspace or TempWorkspace()
     sections = _projection_sections(cli, collect_cross, collect_articles)
-    article_store = ArticleStore(workspace, cache) if "articles" in sections else None
+    article_store = ArticleStore(workspace, cache) if _spool_article_pages(ctx, sections) else None
     sitemap_listings = ctx.sitemap_listings and "sitemap" in sections
-    listing_store, listing_counts = _listing_storage(workspace, sections, sitemap_listings, article_store, cli)
+    listing_store, listing_counts = _listing_storage(workspace, sections, sitemap_listings, cli)
     projection = StreamProjection(
         SitemapSink(workspace), SearchSink(workspace), [], 0,
         articles_by_lang=article_store,
         listings_by_lang=listing_store,
         shared_listing_counts=listing_counts,
+        captured_batches=ctx.captured_batches,
         sections=sections,
         sitemap_listings=sitemap_listings,
         translations=TranslationStore() if "articles" in sections else None,
@@ -1828,9 +1845,7 @@ def _observed_listings(pages, projection, check_route):
 
 
 def _has_language_work(projection, lang, listings, ctx):
-    articles = projection.articles_by_lang
-    count = articles.counts.get(lang, 0) if articles is not None else 0
-    return bool(count or listings or ctx.index_options.include_empty)
+    return bool(projection.article_counts.get(lang, 0) or listings or ctx.index_options.include_empty)
 
 
 def _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, selected, want, check_route):
@@ -1859,7 +1874,7 @@ def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_rout
     for lang in ctx.languages:
         articles = None
         if projection.shared_listing_counts is not None:
-            articles = _sorted_store_articles(projection.articles_by_lang, lang)
+            articles = projection.sorted_article_batch(lang)
         listings = projection.listing_batch(lang, articles)
         selected = not cli.only_langs or lang in cli.only_langs
         selected = selected and _has_language_work(projection, lang, listings, ctx)
@@ -1911,7 +1926,7 @@ def _article_route_used(projection, art, cli):
     sections = projection.sections
     return (("sitemap" in sections and art.policy.sitemap)
             or ("search" in sections and art.policy.search)
-            or (projection.articles_by_lang is not None and _passes_cli_filters(art, cli))
+            or ("articles" in sections and _passes_cli_filters(art, cli))
             or _listing_uses_article(projection, art, cli))
 
 
@@ -1933,6 +1948,8 @@ def _record_skipped_publication(projection: StreamProjection, art) -> None:
 def _record_projection_article(projection: StreamProjection, art, cli):
     if _passes_cli_filters(art, cli):
         projection.total += 1
+        counts = projection.article_counts
+        counts[art.lang] = counts.get(art.lang, 0) + 1
         if projection.articles_by_lang is not None:
             projection.articles_by_lang.append(art.lang, art)
     art = replace(art, source_xml=None)
@@ -2055,6 +2072,8 @@ def _collect_per_lang_plan(
 
 
 def _article_page_batch(projection, lang, manifest):
+    if projection.captured_batches is not None:
+        return projection.sorted_article_batch(lang)
     store = projection.articles_by_lang
     if store is None:
         return ()

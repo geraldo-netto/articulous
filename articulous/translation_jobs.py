@@ -50,7 +50,9 @@ def select_original(variants, default_language, resolve):
         original = resolve(path)
         if original is not None:
             language, source = original
-            originals[language] = source
+            previous = originals.setdefault(language, source)
+            if previous.resolve() != source.resolve():
+                raise ValueError(f'Conflicting translation originals for language: {language}')
     if not originals:
         raise ValueError('Translation original unavailable (missing or cyclic provenance)')
     language = default_language if default_language in originals else sorted(originals)[0]

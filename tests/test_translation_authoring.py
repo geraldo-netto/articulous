@@ -458,3 +458,20 @@ def test_clearing_translation_hash_preserves_surrounding_text(contents, expected
     root = etree.fromstring(f'<x hash="old">{contents}</x>')
     clear_hash(root, 'hash')
     assert etree.tostring(root, encoding='unicode') == expected
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_original_selection_rejects_conflicts_and_deduplicates_aliases(tmp_path, reverse):
+    first, second = tmp_path / 'first.xml', tmp_path / 'second.xml'
+    first.touch()
+    second.touch()
+    alias = tmp_path / 'alias.xml'
+    alias.symlink_to(first)
+    paths = [first, second]
+    if reverse:
+        paths.reverse()
+    def resolve(path):
+        return 'en', path
+    with pytest.raises(ValueError, match='Conflicting.*en'):
+        select_original(dict(en=paths[0], fr=paths[1]), 'en', resolve)
+    assert select_original(dict(en=first, fr=alias), 'en', resolve) == ('en', first)

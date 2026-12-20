@@ -436,7 +436,7 @@ def _directory_entries(directory: bytes):
 
 
 def _spool_article_paths(database, content_dir: Path) -> None:
-    database.execute("CREATE TABLE paths (path BLOB PRIMARY KEY, directory INTEGER)")
+    database.execute("CREATE TABLE paths (path BLOB PRIMARY KEY, directory INTEGER) WITHOUT ROWID")
     database.execute("CREATE INDEX directories ON paths(path) WHERE directory = 1")
     database.execute("INSERT INTO paths VALUES (?, 1)", (os.fsencode(content_dir),))
     while row := database.execute("SELECT path FROM paths WHERE directory = 1 LIMIT 1").fetchone():

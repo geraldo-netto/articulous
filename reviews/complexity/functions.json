@@ -459,14 +459,14 @@
             "projection_sha256": "131e73511da623932a7f9018a3317937253dc5e9592f15bd11926d34379e8c40"
           },
           {
-            "body_sha256": "d8560fb3ff15890ac10fdf1ef42993c5291202857f6d1534b3dbabbf1f68da41",
+            "body_sha256": "e588bafec464bf0eb2d81ec6c31fbe56a920f69996d9767846894d83a079c1c5",
             "column": 0,
             "complexity": 2,
             "end_column": 91,
             "end_line": 444,
             "line": 438,
             "name": "_spool_article_paths",
-            "projection_sha256": "12c96f8f7cdef0b1130cabde4522a29b094f48e1059dea852482a9230907a14b"
+            "projection_sha256": "e564f158ca244a1b95f02eb27bd62fa686db6ff89d0b684442a20c6e5eb9eaf3"
           },
           {
             "body_sha256": "4c0b346c2a79c9b6ecfb60b6893406fbbad59061cfac2b2c31d61fc2968b9e67",
@@ -491,7 +491,7 @@
         ],
         "language": "python",
         "path": "articulous/articles.py",
-        "sha256": "eac65591782809ce0d67fcd19ae6df19d8aa85c6a899aa000492755efed64a4d"
+        "sha256": "bbf4d7d4d025675eb595ec4436f91bb836c8c02a389977034155c57131e57805"
       },
       {
         "functions": [

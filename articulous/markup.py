@@ -148,24 +148,25 @@ def valid_slots(fragment, slots, policy):
     return seen == set(slots)
 
 
+def _element_shell(original):
+    return original.makeelement(original.tag, attrib=original.attrib, nsmap=original.nsmap)
+
+
 def rebuild(source, target, slots, policy):
     target.text = source.text
     for node in source:
-        original = deepcopy(slots[int(node.tag[1:])])
-        if len(node):
-            for child in list(original):
-                original.remove(child)
-            rebuild(node, original, slots, policy)
-        elif node.text and policy_tag(original) not in policy.opaque_tags and policy_tag(original) not in policy.void_tags:
-            original.text = node.text
-        original.tail = node.tail
-        target.append(original)
+        original = slots[int(node.tag[1:])]
+        if atomic_slot(original, policy):
+            replacement = deepcopy(original)
+        else:
+            replacement = _element_shell(original)
+            rebuild(node, replacement, slots, policy)
+        replacement.tail = node.tail
+        target.append(replacement)
 
 
 def apply_decoded(block, fragment, encoded, policy):
-    candidate = deepcopy(block)
-    for child in list(candidate):
-        candidate.remove(child)
+    candidate = _element_shell(block)
     rebuild(fragment, candidate, encoded.slots, policy)
     if markup_signature(candidate, policy) != markup_signature(block, policy):
         return False

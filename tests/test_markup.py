@@ -193,3 +193,18 @@ def test_encoded_borrow_checks_child_identity_and_order(modified):
         assert tuple(block) == original_nodes
         assert block.text == 'Before'
     assert not encoded.slots and encoded.root is None
+
+
+def test_rebuild_copies_only_atomic_subtrees_with_comments_and_namespaces():
+    from unittest.mock import patch
+
+    block = etree.fromstring('<p xmlns:a="urn:a">Text<a:b a:key="v"><a:em>old</a:em>tail</a:b>'
+                             '<code><!--keep--><a:i>protected</a:i></code>end</p>')
+    encoded = markup.encode_block(block)
+    with patch.object(markup, 'deepcopy', wraps=markup.deepcopy) as copied:
+        assert markup.decode_block(block, 'New<z1><z2>new</z2>suffix</z1><z3/>end', encoded)
+        assert [call.args[0].tag for call in copied.call_args_list] == ['code']
+    assert etree.tostring(block) == (
+        b'<p xmlns:a="urn:a">New<a:b a:key="v"><a:em>new</a:em>suffix</a:b>'
+        b'<code><!--keep--><a:i>protected</a:i></code>end</p>'
+    )

@@ -1,4 +1,5 @@
 """Persistent output ownership, independent of disposable fingerprints."""
+import hashlib
 import json
 import os
 import re
@@ -8,7 +9,11 @@ from pathlib import Path
 
 from .json_objects import unique_object
 from .tree_entries import tree_entries
-from .filesystem import file_generation, open_regular_file, write_text_atomic, validate_output_path, validate_regular_file
+from .filesystem import (
+    ensure_parent_dir, file_generation, open_regular_file, private_directory,
+    validate_output_path, validate_regular_file,
+)
+from .publication_json import ObjectMembers, stage_json
 from .composition_contracts import Route
 
 
@@ -189,17 +194,26 @@ def ownership_payload(output_dir, paths, route_data, *, generation, translations
 
 def save_ownership(output_dir: Path, paths: dict, *, routes, generation, translations, pending: bool = False, existing=None) -> None:
     path = ownership_path(output_dir)
-    route_data = {key: asdict(route) for key, route in routes.items()}
+    route_data = ObjectMembers((key, asdict(routes[key])) for key in sorted(routes))
     data = ownership_payload(output_dir, paths, route_data, pending=pending, existing=existing,
                              generation=generation, translations=translations)
-    text = json.dumps(data, indent=2, sort_keys=True)
+    ensure_parent_dir(path)
+    with private_directory(path.parent) as directory:
+        staged = stage_json(directory / path.name, data, sorted_keys=True)
+        mode = _ownership_replacement_mode(path, staged.digest)
+        if mode is not None:
+            staged.path.chmod(mode)
+            staged.path.replace(path)
+
+
+def _ownership_replacement_mode(path, digest):
     try:
         with open_regular_file(path) as source:
-            if source.read() == text.encode("utf-8"):
-                return
+            if hashlib.file_digest(source, 'sha256').hexdigest() == digest:
+                return None
+            return stat.S_IMODE(os.fstat(source.fileno()).st_mode)
     except FileNotFoundError:
-        pass
-    write_text_atomic(path, text)
+        return 0o644
 
 
 def journal_ownership(output_dir: Path, previous: dict, planned: dict, *, routes) -> None:

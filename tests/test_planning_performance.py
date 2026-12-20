@@ -192,7 +192,7 @@ def test_perf13_clean_build_avoids_ownership_replacements(site_root, monkeypatch
 
     def unexpected(*_args):
         pytest.fail('settled no-op must not replace durable ownership')
-    monkeypatch.setattr(ownership, 'write_text_atomic', unexpected)
+    monkeypatch.setattr(ownership, 'stage_json', unexpected)
     pipeline.run_build(BuildRequest(), config, site_root)
 
 

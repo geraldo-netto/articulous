@@ -2153,10 +2153,10 @@ def test_interrupted_build_requires_full_recovery(site_root, monkeypatch, option
 def test_journal_write_failure_prevents_publication(site_root, monkeypatch):
     config = _site_config(site_root)
 
-    def fail_write(*_args):
+    def fail_write(*_args, **_kwargs):
         raise OSError("ownership unavailable")
 
-    monkeypatch.setattr("articulous.ownership.write_text_atomic", fail_write)
+    monkeypatch.setattr("articulous.ownership.stage_json", fail_write)
     with pytest.raises(OSError, match="ownership unavailable"):
         run_build(_CLI(), config, site_root)
     assert not (site_root / "output").exists()

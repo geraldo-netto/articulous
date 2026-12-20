@@ -125,3 +125,21 @@ def test_matrix02_valid_current_object_preserves_ownership(tmp_path):
         'category': 'excluded', 'language': None, 'sitemap': True}})
     ownership_path(output).write_text(json.dumps(state))
     assert load_ownership(output).paths == {'rss.xml': 'rss'}
+
+
+def test_review30_029_streamed_ownership_preserves_bytes_and_mode(tmp_path):
+    from dataclasses import asdict
+    from articulous.ownership import ownership_payload
+
+    output = tmp_path / 'output'
+    route = Route('résumé', 'pages', '/resume/', 'résumé/index.html', category='static')
+    owners = {route.output_path: route.key}
+    path = ownership_path(output)
+    for generation in ('a' * 32, 'f' * 32):
+        save_ownership(output, owners, routes={route.key: route}, generation=generation, translations={})
+        expected = ownership_payload(output, owners, {route.key: asdict(route)},
+                                     generation=generation, translations={})
+        assert path.read_text() == json.dumps(expected, indent=2, sort_keys=True)
+        if generation.startswith('a'):
+            path.chmod(0o600)
+        assert path.stat().st_mode & 0o777 == 0o600

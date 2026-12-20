@@ -649,3 +649,24 @@ def test_article_only_without_route_catalog_avoids_external_sort(site_root, seo_
     cli.force_full_build = True
     pipeline.run_build(cli, config, site_root)
     assert {path: path.read_bytes() for path in before} == before
+
+
+def test_warm_asset_preflight_shares_component_checks(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    directory = site_root / "assets/shared/nested"
+    directory.mkdir(parents=True)
+    for index in range(10):
+        (directory / f"{index}.txt").write_text("unchanged")
+    pipeline.run_build(cli, config, site_root)
+    checks = Counter()
+    real_check = pipeline._check_asset_component
+
+    def track_check(path):
+        checks[path] += 1
+        return real_check(path)
+
+    monkeypatch.setattr(pipeline, "_check_asset_component", track_check)
+    pipeline.run_build(cli, config, site_root)
+    assert checks
+    assert set(checks.values()) == {1}
+    assert site_root / "output/assets/shared/nested" in checks

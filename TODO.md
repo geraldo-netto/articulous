@@ -59,7 +59,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-037 | open | medium | small | Performance — repeated component walks during mirror reconciliation. | `pipeline.py:357–89,425–40` probes destination chains during enumeration, cache validation, conflict removal and copying. A warm fixture build checked `output/assets` three times and `style.css` twice. Reuse ancestor results within read-only preflight, retain checks across mutations and count calls on shared directories. |
 | REVIEW30-038 | open | medium | small | Performance — a timestamp change alone causes a full file copy. | `pipeline.py:389,433–40` compares entire metadata lists after content, size and mode already matched. Update only times or metadata when safe and preserve forced copying. |
 | REVIEW30-039 | open | medium | medium | Performance, zero-copy — regular assets travel through Python during descriptor-to-descriptor copy. | `filesystem.py:copy_asset_file` uses `shutil.copyfileobj`. After REVIEW30-151 benchmark `copy_file_range` with short-transfer and filesystem fallback tests. Preserve staged replacement, mode, times and final identity checks. |
 | REVIEW30-040 | open | low | small | Scalability — multiple sorted copies of the manifest. | `pipeline.py:251,372,385` sorts discovery paths and twice sorts the same new entries. Preserve parent-before-child ordering once and reuse it across both mutation passes. Measure peak paths retained. |

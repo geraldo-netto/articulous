@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from contextlib import ExitStack, closing, contextmanager
 from collections import OrderedDict
 from collections.abc import Collection, Mapping
-from functools import partial
+from functools import cache as memoize, partial
 from itertools import chain
 from pathlib import Path
 
@@ -283,17 +283,23 @@ def _check_asset_component(path: Path) -> int | None:
     return state.st_mode
 
 
-def _asset_target(root: Path, rel: str, *, wanted=False) -> Path:
+def _check_wanted_asset_type(mode, target):
+    if mode is not None and not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+        raise ValueError(f"Asset destination must be a regular file or directory: {target}")
+
+
+def _asset_target(root: Path, rel: str, *, wanted=False, probe=None) -> Path:
     relative = Path(rel)
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
         raise ValueError(f"Invalid asset output path: {rel}")
     target = root
-    _check_asset_component(target)
+    probe = probe or _check_asset_component
+    probe(target)
     for part in relative.parts:
         target /= part
-        mode = _check_asset_component(target)
-        if wanted and mode is not None and not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
-            raise ValueError(f"Asset destination must be a regular file or directory: {target}")
+        mode = probe(target)
+        if wanted:
+            _check_wanted_asset_type(mode, target)
     return target
 
 
@@ -362,11 +368,11 @@ def _save_asset_manifest(cache: Optional[dict], previous: Optional[dict], manife
     cache[_ASSET_CACHE_KEY] = _asset_cache_entry(manifest)
 
 
-def _asset_destination_paths(dest: Path) -> set[str]:
+def _asset_destination_paths(dest: Path, probe) -> set[str]:
     paths = set()
     for path in tree_entries(dest) if dest.is_dir() else ():
         rel = path.relative_to(dest).as_posix()
-        _asset_target(dest, rel)
+        _asset_target(dest, rel, probe=probe)
         paths.add(rel)
     return paths
 
@@ -384,6 +390,7 @@ def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
 def _copy_asset_delta(
     src: Path, dest: Path, old: dict, new: dict, refresh: set[str], stale: set[str],
 ) -> None:
+    _check_wanted_asset_type(_check_asset_component(dest), dest)
     _prepare_asset_type(dest, True, dest.parent)
     dest.mkdir(parents=True, exist_ok=True)
     for rel in sorted(stale, reverse=True):
@@ -422,23 +429,24 @@ def copy_assets(ctx: BuildCtx, cache: Optional[dict] = None, *, before_mutation=
 
 
 def _plan_asset_mirror(ctx, cache):
-    dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets", wanted=True)).path
-    destination_paths = _asset_destination_paths(dest)
+    probe = memoize(_check_asset_component)
+    dest = _admit_output(ctx, _asset_target(ctx.output_dir, "assets", wanted=True, probe=probe)).path
+    destination_paths = _asset_destination_paths(dest, probe)
     try:
         ctx.assets_dir.lstat()
     except FileNotFoundError:
         logging.debug(f"Assets directory not present, skipping: {ctx.assets_dir}")
         return partial(_prune_missing_assets, ctx, dest, cache)
-    return _plan_existing_assets(ctx, cache, dest, destination_paths)
+    return _plan_existing_assets(ctx, cache, dest, destination_paths, probe)
 
 
-def _plan_existing_assets(ctx, cache, dest, destination_paths):
+def _plan_existing_assets(ctx, cache, dest, destination_paths, probe):
     assert_disjoint_trees(ctx.assets_dir, dest)
     manifest = _asset_manifest(ctx.assets_dir)
     entry = _validated_asset_cache_entry(cache)
     old_manifest = (entry or {}).get("manifest", {})
     for rel in old_manifest.keys() | manifest.keys():
-        _asset_target(dest, rel, wanted=rel in manifest)
+        _asset_target(dest, rel, wanted=rel in manifest, probe=probe)
     stale = destination_paths - manifest.keys()
 
     if ctx.dry_run:

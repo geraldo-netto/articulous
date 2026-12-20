@@ -228,3 +228,17 @@ def test_cc005_bounded_pointer_lifecycle_model(monkeypatch, fault):
             worker.compile_trace('a')
     assert not active
     assert events[::2] == [('allocate', pointer) for _, pointer in events[1::2]]
+
+
+def test_review30_115_uses_next_supported_abi_when_preferred_symbol_is_missing(monkeypatch):
+    admitted = object()
+    binder = Mock(side_effect=[AttributeError('xmlXPathDebugDumpCompExpr'), admitted])
+    monkeypatch.setattr(worker, '_bind_xml', binder)
+    assert worker._xml_library() is admitted
+    assert [call.args for call in binder.call_args_list] == [('libxml2.so.2',), ('libxml2.so.16',)]
+
+
+def test_review30_115_unavailable_runtime_names_required_xpath_debug_support(monkeypatch):
+    monkeypatch.setattr(worker, '_bind_xml', Mock(side_effect=OSError('unavailable')))
+    with pytest.raises(ValueError, match=r'XPath debug build.*libxml2.so.2.*libxml2.so.16'):
+        worker._xml_library()

@@ -25,12 +25,30 @@ def bind(library, name, arguments, result):
     function.argtypes, function.restype = arguments, result
 
 
-def libraries():
-    xml, libc = ctypes.CDLL('libxml2.so.2'), ctypes.CDLL(None, use_errno=True)
+def _bind_xml(name):
+    xml = ctypes.CDLL(name)
     pointer = ctypes.c_void_p
     bind(xml, 'xmlXPathCompile', [ctypes.c_char_p], pointer)
     bind(xml, 'xmlXPathFreeCompExpr', [pointer], None)
     bind(xml, 'xmlXPathDebugDumpCompExpr', [pointer, pointer, ctypes.c_int], None)
+    ctypes.c_char_p.in_dll(xml, 'xmlParserVersion')
+    return xml
+
+
+def _xml_library():
+    failures = []
+    for name in ('libxml2.so.2', 'libxml2.so.16'):
+        try:
+            return _bind_xml(name)
+        except (OSError, AttributeError, ValueError) as error:
+            failures.append(f'{name}: {error}')
+    raise ValueError('Unsupported native XPath runtime; a libxml2 XPath debug build is required ('
+                     + '; '.join(failures) + ')')
+
+
+def libraries():
+    xml, libc = _xml_library(), ctypes.CDLL(None, use_errno=True)
+    pointer = ctypes.c_void_p
     bind(libc, 'fdopen', [ctypes.c_int, ctypes.c_char_p], pointer)
     bind(libc, 'fflush', [pointer], ctypes.c_int)
     bind(libc, 'fclose', [pointer], ctypes.c_int)

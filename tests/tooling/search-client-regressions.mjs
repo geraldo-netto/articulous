@@ -313,3 +313,55 @@ console.log('THEME-002 neutral search consumer and lifecycle passed');
  assert.equal(f.events.published[0].count,1);
  f.controller.dispose();
 }
+
+{
+ const row=rows[0], links=['one'], meta=Object.create(null);
+ meta.links=links;meta.alias=links;meta.self=meta;
+ const f=fixture({
+  load:async()=>[row],
+  prepare:()=>({meta}),
+  match(items){
+   assert.ok(Object.isFrozen(items));
+   return items;
+  }
+ });
+ await f.controller.search('title');
+ const first=f.events.published[0].container[0];
+ links.push('two');meta.owner='mutated';
+ await f.controller.search('title');
+ const second=f.events.published[1].container[0];
+ assert.equal(first,second);
+ assert.deepEqual(second.meta.links,['one']);assert.equal(second.meta.links,second.meta.alias);
+ assert.equal(second.meta.self,second.meta);assert.equal(second.meta.owner,undefined);
+ assert.ok(Object.isFrozen(second.meta));assert.ok(Object.isFrozen(second.meta.links));
+ f.controller.dispose();
+}
+
+{
+ let retained;
+ const f=fixture({load:async()=>rows.slice(0,2),
+  select(items){retained=items.slice();return retained;}
+ });
+ await f.controller.search('title');
+ retained.reverse();retained.pop();
+ await f.controller.search('title');
+ assert.deepEqual(f.events.published.map(item=>item.container.map(entry=>entry.title)),[
+  ['Title 0','Title 1'],['Title 0','Title 1']
+ ]);
+ f.controller.dispose();
+}
+
+{
+ const metadata=[undefined,1,'immutable',null,Symbol('atom')];
+ delete metadata[1];
+ const [entry]=api.prepareIndex([rows[0]],'https://example.test',()=>({metadata}));
+ assert.ok(Object.isFrozen(entry.metadata));
+ assert.ok(!(1 in entry.metadata));
+ assert.notEqual(entry.metadata,metadata);
+ class CustomList extends Array {}
+ for(const borrowed of [new Date(0),new Map(),new Set(),new URL('/item','https://example.test'),()=>{},new CustomList()]){
+  const [record]=api.prepareIndex([rows[0]],'https://example.test',()=>({borrowed}));
+  assert.equal(record.borrowed,borrowed);
+  assert.equal(Object.isFrozen(borrowed),false);
+ }
+}

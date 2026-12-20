@@ -178,7 +178,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-086 | open | medium | small | Contracts, contradictions — immutable search ownership stops at a shallow freeze. | `docs/generator-composition.md` promises immutable prepared data. `prepareRow` shares nested metadata and `loadEntries` keeps the selector’s array by reference. Define ownership of nested values and snapshot mutable selections. Test mutation after first publication. |
 | REVIEW30-087 | open | medium | small | Correctness — selection metadata types are disconnected from preparation. | `search-client.d.ts` allows any `object` from `prepare` but consumers choose an arbitrary extended `Entry` for `select` and `match`. Derive the entry type from prepared metadata and test valid custom properties and missing ones. |
 | REVIEW30-088 | open | low | small | Correctness — loading exceptions skip the failure callback. | `search-client.js:search` calls `renderer.loading()` outside the try that handles matching and rendering. Define a consistent callback failure channel and test a throwing loader indicator, reset and recovery. |
 | REVIEW30-089 | open | low | small | Performance, zero-copy — rendering slices the matches array for every batch. | `search-client.js:renderMatches` allocates a temporary array per `appendBatch`. Iterate by bounded index with revision checks before each append. Verify reset mid-batch and disposal during scheduling. |

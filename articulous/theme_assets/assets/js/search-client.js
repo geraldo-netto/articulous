@@ -15,6 +15,42 @@ globalThis.SearchClient = (() => {
     }
   }
 
+  function snapshotValue(value, seen) {
+    if (value === null || typeof value !== 'object') return value;
+    if (seen.has(value)) return seen.get(value);
+    const prototype = Object.getPrototypeOf(value);
+    const array = Array.isArray(value);
+    if (array ? prototype !== Array.prototype : prototype !== null && prototype !== Object.prototype) {
+      return value;
+    }
+    const result = array ? new Array(value.length) : Object.create(prototype);
+    seen.set(value, result);
+    copyProperties(value, result, seen, array);
+    return Object.freeze(result);
+  }
+
+  function copyProperties(source, target, seen, array) {
+    for (const key of Reflect.ownKeys(source)) {
+      if (array && key === 'length') continue;
+      const {enumerable} = Object.getOwnPropertyDescriptor(source, key);
+      Object.defineProperty(target, key, {enumerable, value:snapshotValue(source[key], seen)});
+    }
+  }
+
+  function freezeEntry(record, tags) {
+    const seen = new WeakMap([[tags, tags]]);
+    for (const key of Reflect.ownKeys(record)) record[key] = snapshotValue(record[key], seen);
+    return Object.freeze(record);
+  }
+
+  function snapshotSelection(items) {
+    const snapshot = new Array(items.length);
+    for (let index=0;index<items.length;index++) {
+      if (index in items) snapshot[index] = items[index];
+    }
+    return Object.freeze(snapshot);
+  }
+
   function prepareRow(item, origin, prepare) {
     const {url, title, description, tags:rawTags} = item ?? {};
     validateRow(url, title, description);
@@ -22,8 +58,8 @@ globalThis.SearchClient = (() => {
     const destination = new URL(url, origin);
     if (destination.protocol !== 'http:' && destination.protocol !== 'https:') throw new Error('Invalid search URL');
     const metadata = prepare(item, destination);
-    return Object.freeze({...metadata, url, title, description, tags,
-      haystack:[title, description, ...tags].join(' ').toLowerCase()});
+    return freezeEntry({...metadata, url, title, description, tags,
+      haystack:[title, description, ...tags].join(' ').toLowerCase()}, tags);
   }
 
   function prepareIndex(data, origin, prepare) {
@@ -103,7 +139,7 @@ globalThis.SearchClient = (() => {
       if (closed) throw new Error('Search disposed');
       const selected=await select(prepared);
       if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
-      return selected;
+      return snapshotSelection(selected);
     }
 
     function startLoad() {

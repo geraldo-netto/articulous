@@ -59,10 +59,21 @@ function sourceLines(source) {
   });
 }
 
-function executablePosition(line, outer) {
-  if (line.begin+line.text.length<=outer.startOffset || line.begin>=outer.endOffset) return null;
-  if (!line.text.trim() || /^\s*(\/\/|\/\*|\*|[{}()[\];,]+\s*$)/.test(line.text)) return null;
-  return Math.max(outer.startOffset,line.begin+line.text.search(/\S/));
+const nonExecutableTokens=new Set(['{','}','(',')','[',']',';',',','eof']);
+
+function indexExecutableTokens(lines,tokens,children) {
+  const regionAt=intervalCursor(children.toSorted(compareRegions));
+  for (const token of tokens) {
+    if (nonExecutableTokens.has(token.type.label)) continue;
+    const line=lines[sourceLine(lines,token.start)-1];
+    (line.positions ??= []).push({offset:token.start,owner:regionAt(token.start)});
+  }
+}
+
+function executablePosition(line,outer) {
+  return line.positions?.find(({offset,owner}) =>
+    offset>=outer.startOffset && offset<outer.endOffset && !childOwns(owner,outer,offset)
+  )?.offset;
 }
 
 function compareRegions(left,right) {
@@ -86,25 +97,20 @@ function intervalCursor(regions) {
   };
 }
 
-function lineOwners(lines,children) {
-  const regionAt=intervalCursor(children.toSorted(compareRegions));
-  return lines.map(line=>regionAt(line.begin+line.text.search(/\S/)));
-}
-
 function childOwns(child,outer,position) {
   return child && child.startOffset>=outer.startOffset && child.endOffset<=outer.endOffset
     && (child.startOffset!==outer.startOffset || child.endOffset!==outer.endOffset)
     && child.startOffset<=position;
 }
 
-function measureFunction(measured,fn,lines,owners) {
+function measureFunction(measured,fn,lines) {
   const outer=fn.ranges[0];
   measured.called ||= outer.count>0;
   const rangeAt=intervalCursor(fn.ranges);
   const end=sourceLine(lines,outer.endOffset-1);
   for (let index=sourceLine(lines,outer.startOffset)-1;index<end;index++) {
     const position=executablePosition(lines[index],outer);
-    if (position===null || childOwns(owners[index],outer,position)) continue;
+    if (position===undefined) continue;
     const range=rangeAt(position) || outer;
     measured.executable.add(index);
     if (range.count>0) measured.covered.add(index);
@@ -121,11 +127,11 @@ function sourceLine(lines, offset) {
   return low;
 }
 
-function recordFunction(file,fn,functions,lines,owners,identity) {
+function recordFunction(file,fn,functions,lines,identity) {
   const outer=fn.ranges[0],key=`${file}:${identity}`;
   if (!functions.has(key)) functions.set(key,{file,function:fn.functionName || '(module/callback)',
     line:sourceLine(lines,outer.startOffset),executable:new Set(),covered:new Set(),called:false});
-  measureFunction(functions.get(key),fn,lines,owners);
+  measureFunction(functions.get(key),fn,lines);
 }
 
 function functionRow(fn) {
@@ -137,10 +143,11 @@ export function coverageRows(files) {
   const functions=new Map();
   for (const [file,{source,runs}] of files) {
     const lines=sourceLines(source);
-    const children=sourceFunctions(source);
+    const {tree,tokens}=parseJavaScript(source);
+    const children=sourceFunctions(tree,tokens);
     const counters=completeCounters(source,runs,children);
-    const owners=lineOwners(lines,children);
-    for (const {fn,identity} of counters) recordFunction(file,fn,functions,lines,owners,identity);
+    indexExecutableTokens(lines,tokens,children);
+    for (const {fn,identity} of counters) recordFunction(file,fn,functions,lines,identity);
   }
   const coverage=[...functions.values()].map(functionRow);
   for (const fn of coverage) assert.ok(fn.percent>=80,`Per-function coverage below 80%: ${JSON.stringify(fn)}`);
@@ -155,8 +162,8 @@ function methodStart(node,parent,tokens) {
   return node.start;
 }
 
-function sourceFunctions(source) {
-  const {tree,tokens}=parseJavaScript(source), pending=[[tree,null]], functions=[];
+function sourceFunctions(tree,tokens) {
+  const pending=[[tree,null]], functions=[];
   while (pending.length) {
     const [node,parent]=pending.pop();
     assert.ok(!['PropertyDefinition','StaticBlock'].includes(node.type),'Native coverage for implicit class scopes is unsupported');

@@ -134,3 +134,14 @@ function checked(body,functions) {
  mod.ranges.push({startOffset:body.indexOf('void 0;',fn.length),endOffset:body.length,count:0});
  assert.throws(()=>checked(body,[mod,counter(body,'first',fn)]),/below 80/); // REVIEW28-64
 }
+
+{
+ const body='function run(){\n /* comment */ work();\n /* start\n prose without an asterisk\n end */\n return 0;\n}';
+ const module=counter(body,''), fn=counter(body,'run');
+ const measured=checked(body,[module,fn]).find(row=>row.function==='run');
+ assert.equal(measured.executable,3);
+ assert.equal(measured.covered,3);
+ const startOffset=body.indexOf('work();');
+ fn.ranges.push({startOffset,endOffset:startOffset+'work();'.length,count:0});
+ assert.throws(()=>checked(body,[module,fn]),/below 80%/);
+}

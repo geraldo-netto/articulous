@@ -208,13 +208,35 @@ def _validate_asset_time_target(destination, target_file, state, expected):
         raise ValueError(f"Asset destination changed before updating times: {destination}")
 
 
+_RANGE_COPY_FALLBACK = {errno.EXDEV, errno.ENOSYS, errno.EINVAL, errno.EOPNOTSUPP, errno.EPERM}
+
+
+def _copy_asset_contents(source, output, size):
+    transfer = getattr(os, "copy_file_range", None)
+    if transfer is None:
+        shutil.copyfileobj(source, output)
+        return
+    while size > 0:
+        try:
+            copied = transfer(source.fileno(), output.fileno(), min(size, 16 * 1024**2))
+        except OSError as error:
+            if error.errno not in _RANGE_COPY_FALLBACK:
+                raise
+            break
+        if copied == 0:
+            break
+        size -= copied
+    if size > 0:
+        shutil.copyfileobj(source, output)
+
+
 def copy_asset_file(source: Path, destination: Path, *, expected: list | None = None) -> None:
     with _asset_source(source) as input_file:
         metadata = os.fstat(input_file.fileno())
         _validate_asset_copy_target(destination)
         with _generated_output(destination, permissions=stat.S_IMODE(metadata.st_mode)) as staged:
             with staged.open("wb") as output:
-                shutil.copyfileobj(input_file, output)
+                _copy_asset_contents(input_file, output, metadata.st_size)
             _verify_asset_bytes(source, input_file, metadata, staged, expected)
             os.utime(staged.fd, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
             _validate_asset_copy_target(destination)

@@ -1,4 +1,5 @@
 """Asset copies reject unsafe paths at the actual I/O boundary."""
+import errno
 import os
 import random
 import stat
@@ -60,12 +61,13 @@ def test_destination_swapped_during_copy_preserves_victim(tmp_path, monkeypatch,
     source, destination, victim = (tmp_path / name for name in ("source", "dest", "manual"))
     source.write_text("asset")
     victim.write_text("keep")
-    import shutil
-    original = shutil.copyfileobj
-    def swap(input_file, output):
+    from articulous.filesystem import _copy_asset_contents
+
+    def swap(input_file, output, size):
         _replace(destination, victim, kind)
-        original(input_file, output)
-    monkeypatch.setattr("articulous.filesystem.shutil.copyfileobj", swap)
+        _copy_asset_contents(input_file, output, size)
+
+    monkeypatch.setattr("articulous.filesystem._copy_asset_contents", swap)
     with pytest.raises((OSError, ValueError)):
         copy_asset_file(source, destination)
     assert victim.read_text() == "keep"
@@ -148,19 +150,17 @@ def test_same_size_source_change_after_manifest_preserves_installed_asset(site_r
 
 
 def test_source_replaced_during_copy_preserves_installed_asset(tmp_path, monkeypatch):
-    import shutil
+    from articulous.filesystem import _copy_asset_contents
 
     source, destination, replacement = (tmp_path / name for name in ("source", "dest", "replacement"))
     source.write_bytes(b"old")
     replacement.write_bytes(b"new")
     destination.write_bytes(b"keep")
-    original = shutil.copyfileobj
-
-    def replace_source(input_file, output):
+    def replace_source(input_file, output, size):
         replacement.replace(source)
-        original(input_file, output)
+        _copy_asset_contents(input_file, output, size)
 
-    monkeypatch.setattr(shutil, "copyfileobj", replace_source)
+    monkeypatch.setattr("articulous.filesystem._copy_asset_contents", replace_source)
     with pytest.raises(ValueError, match="Asset source changed during copying"):
         copy_asset_file(source, destination)
     assert destination.read_bytes() == b"keep"
@@ -211,3 +211,42 @@ def test_timestamp_update_rejects_replaced_or_changed_destination(tmp_path, monk
         update_asset_times(source, destination, expected)
     if changed == "content":
         assert destination.stat().st_mtime_ns == state.st_mtime_ns
+
+
+@pytest.mark.parametrize("fallback", [None, "unsupported", "early_eof", "unavailable", "io_error"])
+def test_descriptor_copy_handles_short_transfers_and_fallback(tmp_path, monkeypatch, fallback):
+    source, destination = tmp_path / "source", tmp_path / "dest"
+    payload = b"abc" * 7
+    source.write_bytes(payload)
+    destination.write_bytes(b"keep")
+    calls = []
+
+    def transfer(src, dst, size):
+        calls.append(size)
+        return _simulate_range_transfer(fallback, calls, src, dst, size)
+
+    if fallback == "unavailable":
+        monkeypatch.delattr(os, "copy_file_range", raising=False)
+    else:
+        monkeypatch.setattr(os, "copy_file_range", transfer, raising=False)
+
+    if fallback == "io_error":
+        with pytest.raises(OSError, match="copy failed"):
+            copy_asset_file(source, destination)
+        assert destination.read_bytes() == b"keep"
+    else:
+        copy_asset_file(source, destination)
+        assert destination.read_bytes() == payload
+    if fallback is None:
+        assert calls == list(range(len(payload), 0, -3))
+
+
+def _simulate_range_transfer(fallback, calls, src, dst, size):
+    if len(calls) > 1:
+        if fallback == "early_eof":
+            return 0
+        if fallback == "unsupported":
+            raise OSError(errno.EXDEV, "not on same filesystem")
+        if fallback == "io_error":
+            raise OSError(errno.EIO, "copy failed")
+    return os.write(dst, os.read(src, min(3, size)))

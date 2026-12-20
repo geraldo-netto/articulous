@@ -40,7 +40,12 @@ def _provenance_fields(tree, provenance):
     if provenance is None:
         return None, None
     root = tree.getroot()
-    return root.findtext(provenance.source_element), root.findtext(provenance.hash_element)
+    return _optional_scalar(root, provenance.source_element), _optional_scalar(root, provenance.hash_element)
+
+
+def _optional_scalar(root, name):
+    node = root.find(name)
+    return None if node is None else scalar_text(node)
 
 
 def _glob_documents(root, parts):
@@ -156,9 +161,9 @@ def _refresh_document(transaction, relative, source_relative, provenance):
     path, expected = _staged_generation(transaction, relative)
     tree = _read_document(path, expected)
     node = tree.getroot().find(provenance.hash_element)
-    if node.text == fresh:
+    if scalar_text(node) == fresh:
         return False
-    node.text = fresh
+    set_scalar_text(node, fresh)
     stage_document(transaction, relative, tree)
     return True
 

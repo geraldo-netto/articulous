@@ -341,3 +341,29 @@ def test_review29_19_adjacent_recursive_components_share_one_walk(tmp_path, repe
     with patch.object(taxonomy_editing, 'tree_entries', wraps=taxonomy_editing.tree_entries) as walk:
         assert taxonomy_editing._document_paths(tmp_path, pattern) == sorted(expected)
         walk.assert_called_once_with(tmp_path, skip_directory_prefix=taxonomy_editing.SOURCE_STAGE_PREFIX)
+
+
+def test_comment_split_provenance_fields_read_and_refresh(provenance_root):
+    root = provenance_root
+    original = provenance_document(root, 'en')
+    recorded = source_hash(original)
+    split = recorded[:3] + '<!--hash-->' + recorded[3:]
+    current = provenance_document(root, 'fr', 'e<!--language-->n', split)
+    stale = provenance_document(root, 'it', 'e<!--language-->n', 'bad<!--hash-->digest')
+    for path in (current, stale):
+        path.write_text(path.read_text().replace('&lt;!--', '<!--').replace('--&gt;', '-->'))
+    result = apply_map(root, {'old': 'new'}, provenance_layout())
+    assert result.refreshed == 1
+    refreshed = etree.parse(str(current)).find('source-hash')
+    assert ''.join(refreshed.itertext()) == source_hash(original)
+    assert refreshed[0].tail is None
+    assert b'bad<!--hash-->digest' in stale.read_bytes()
+
+
+def test_mixed_content_provenance_rejects_batch(provenance_root):
+    path = provenance_document(provenance_root, 'en', 'fr', 'initial')
+    path.write_text(path.read_text().replace('initial', 'bad<b/>digest'))
+    snapshot = path.read_bytes()
+    with pytest.raises(ValueError, match='source-hash.*text only'):
+        apply_map(provenance_root, {'old': 'new'}, provenance_layout())
+    assert path.read_bytes() == snapshot

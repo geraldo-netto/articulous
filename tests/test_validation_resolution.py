@@ -261,3 +261,22 @@ def test_html_encoding_declaration_probe_handles_processing_instructions_and_mal
     assert not _declares_encoding(b'<?other instruction?><meta name="viewport" content="width=device-width">')
     with patch.object(_EncodingDeclaration, 'feed', side_effect=AssertionError('malformed declaration')):
         assert _declares_encoding(b'<meta name="viewport" content="width=device-width">')
+
+
+def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
+    base = 'https://example.test'
+    path_cache = {}
+    redirects = validation._RedirectResolver(tmp_path, base, {}, path_cache)
+    failures = []
+    limit = validation._MAX_LINK_CACHE_ENTRIES
+    for index in range(limit + 3):
+        name = f'/{index}.html'
+        redirects.link(base + name + '#x', failures, 'index')
+        assert len(redirects.links) <= limit and len(path_cache) <= limit
+    assert (len(redirects.links), len(path_cache)) == (3, 3)
+    target = tmp_path / 'last.html'
+    target.touch()
+    refs = validation.PageReferences((), (), frozenset({'yes'}))
+    for fragment in ('yes', 'no', 'yes'):
+        validation.check_link(tmp_path, f'/last.html#{fragment}', base, base, redirects, {target: refs}, failures, 'index')
+    assert failures == ['index: missing fragment /last.html#no']

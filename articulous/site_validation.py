@@ -64,13 +64,22 @@ def local_path(output, value, base):
     return target
 
 
+_MAX_LINK_CACHE_ENTRIES = 4096
+
+
+def _remember_link_resolution(cache, key, value):
+    if len(cache) >= _MAX_LINK_CACHE_ENTRIES:
+        cache.clear()
+    cache[key] = value
+
+
 def resolved_path(output, value, base, resolved_paths):
     if resolved_paths is None:
         return local_path(output, value, base)
     parsed = urlsplit(urljoin(base.rstrip('/') + '/', value))
     key = output, base, parsed.scheme, parsed.netloc, parsed.path
     if key not in resolved_paths:
-        resolved_paths[key] = local_path(output, value, base)
+        _remember_link_resolution(resolved_paths, key, local_path(output, value, base))
     return resolved_paths[key]
 
 
@@ -322,7 +331,7 @@ class _RedirectResolver:
             result = self._link_target(url, failures, label)
             if result[0] is None:
                 return result
-            self.links[key] = result
+            _remember_link_resolution(self.links, key, result)
         target, final, exists = self.links[key]
         return target, final if '#' in final else resolved, exists
 

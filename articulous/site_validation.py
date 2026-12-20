@@ -2,6 +2,7 @@
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from itertools import chain
 from typing import NamedTuple
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -460,20 +461,32 @@ def validate_search(output, plan, failures):
     return len(urls)
 
 
+_SITEMAP_NAMESPACE = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+_SITEMAP_ENTRIES = {_SITEMAP_NAMESPACE + 'urlset': 'url', _SITEMAP_NAMESPACE + 'sitemapindex': 'sitemap'}
+
+
 def sitemap_document(path):
-    parser = etree.XMLParser(resolve_entities=False, no_network=True)
-    document = etree.parse(str(path), parser)
-    namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
-    root = document.getroot()
-    entries = {namespace + 'urlset': 'url', namespace + 'sitemapindex': 'sitemap'}
-    if root.tag not in entries:
-        raise ValueError(f'Unsupported sitemap document: {root.tag}')
-    locations = []
-    for entry in root.iterchildren(tag=etree.Element):
-        if entry.tag != namespace + entries[root.tag]:
-            raise ValueError('Unexpected sitemap entry')
-        locations.append(_sitemap_location(entry, namespace))
-    return etree.QName(root).localname, tuple(locations)
+    with closing(_sitemap_entries(path)) as values:
+        kind = next(values)
+        return kind, tuple(values)
+
+
+def _sitemap_entries(path):
+    with Path(path).open('rb') as source:
+        events = iter(etree.iterparse(source, events=('end',), resolve_entities=False, no_network=True))
+        first = next(events)
+        root = first[1].getroottree().getroot()
+        if root.tag not in _SITEMAP_ENTRIES:
+            raise ValueError(f'Unsupported sitemap document: {root.tag}')
+        yield etree.QName(root).localname
+        expected = _SITEMAP_NAMESPACE + _SITEMAP_ENTRIES[root.tag]
+        for _, entry in chain((first,), events):
+            if entry.getparent() is root:
+                if entry.tag != expected:
+                    raise ValueError('Unexpected sitemap entry')
+                value = _sitemap_location(entry, _SITEMAP_NAMESPACE)
+                root.remove(entry)
+                yield value
 
 
 def _sitemap_location(entry, namespace):
@@ -500,37 +513,47 @@ def sitemap_index_targets(output, base, values, failures, resolved_paths=None):
 
 
 def sitemap_locations(output, base, path, failures, resolved_paths=None):
-    pending, seen, urls = [_physical_path(path)], set(), []
+    return list(_sitemap_urls(output, base, path, failures, resolved_paths, complete=True))
+
+
+def _sitemap_urls(output, base, path, failures, resolved_paths, *, complete=False):
+    pending, seen = [_physical_path(path)], set()
     while pending:
         current = pending.pop()
         if current in seen:
             failures.append(f'Duplicate or cyclic sitemap index target: {current}')
             continue
         seen.add(current)
+        initial = len(pending)
         try:
-            kind, values = sitemap_document(current)
+            with closing(_sitemap_entries(current)) as values:
+                if next(values) == 'sitemapindex':
+                    pending.extend(sitemap_index_targets(output, base, values, failures, resolved_paths))
+                else:
+                    yield from tuple(values) if complete else values
         except (OSError, ValueError, etree.XMLSyntaxError) as error:
+            del pending[initial:]
             failures.append(f'{current}: {error}')
-            continue
-        if kind == 'sitemapindex':
-            pending.extend(sitemap_index_targets(output, base, values, failures, resolved_paths))
-        else:
-            urls.extend(values)
-    return urls
 
 
 def validate_sitemap(output, base, plan, failures, resolved_paths=None):
-    urls = sitemap_locations(output, base, output / plan.sitemap_path, failures, resolved_paths)
-    if len(urls) != len(set(urls)):
-        failures.append('Duplicate sitemap URLs')
-    if set(urls) != plan.sitemap_urls:
-        failures.append('Sitemap URL set does not match publication plan')
+    urls = _sitemap_urls(output, base, output / plan.sitemap_path, failures, resolved_paths)
     canonicals = {(_physical_path(output / name), url) for name, url in plan.page_urls.items()}
+    seen = set()
+    invalid_targets = []
+    count = 0
     for url in urls:
+        count += 1
+        seen.add(url)
         target = _sitemap_target(output, url, base, resolved_paths)
         if (target, url) not in canonicals:
-            failures.append(f'Sitemap target missing or noncanonical: {url}')
-    return len(urls)
+            invalid_targets.append(f'Sitemap target missing or noncanonical: {url}')
+    if count != len(seen):
+        failures.append('Duplicate sitemap URLs')
+    if seen != plan.sitemap_urls:
+        failures.append('Sitemap URL set does not match publication plan')
+    failures.extend(invalid_targets)
+    return count
 
 
 def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):

@@ -415,3 +415,44 @@ def test_packaged_search_row_contract_is_explicit_and_checks_field_shapes(public
         assert validate_search(root, strict, failures) == 0
         assert 'SearchClient row' in failures[0]
         assert validate_search(root, plan, []) == 1
+
+
+def test_sitemap_validation_streams_completed_entries_without_a_document_tree(publication, monkeypatch):
+    from articulous import site_validation
+
+    root, base, plan = publication
+    expected = base + '/'
+    entries = f'<url><loc>{expected}</loc></url>' * 4097
+    path = root / plan.sitemap_path
+    path.write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>')
+
+    def blocked(*args):
+        pytest.fail('must stream entries directly')
+
+    monkeypatch.setattr(site_validation, 'sitemap_document', blocked)
+    failures = []
+    assert site_validation.validate_sitemap(root, base, plan, failures, {}) == 4097
+    assert failures == ['Duplicate sitemap URLs']
+    path.write_text(path.read_text().replace('</urlset>', '<unexpected/></urlset>'))
+    assert site_validation.validate_sitemap(root, base, plan, failures, {}) == 4097
+    assert any('Unexpected sitemap entry' in failure for failure in failures)
+
+
+def test_sitemap_document_reader_retains_order_and_supports_string_path(publication):
+    from articulous.site_validation import sitemap_document
+
+    root, base, plan = publication
+    path = root / plan.sitemap_path
+    assert sitemap_document(str(path)) == ('urlset', (base + '/',))
+
+
+def test_sitemap_locations_discards_entries_from_malformed_document(publication):
+    from articulous.site_validation import sitemap_locations
+
+    root, base, plan = publication
+    path = root / plan.sitemap_path
+    path.write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                    f'<url><loc>{base}/</loc></url><unexpected/></urlset>')
+    failures = []
+    assert sitemap_locations(root, base, path, failures) == []
+    assert 'Unexpected sitemap entry' in failures[0]

@@ -2583,3 +2583,18 @@ def test_asset_preflight_rejects_special_destination(tmp_path, dry_run, target):
     with pytest.raises(ValueError, match="Asset destination must be a regular file or directory"):
         copy_assets(ctx, {})
     assert output.is_fifo()
+
+
+def test_plan_cleanup_continues_after_a_close_failure():
+    from unittest.mock import Mock
+    from articulous import pipeline
+
+    first, second = [Mock(spec=pipeline._TaskQueue) for _ in range(2)]
+    resources = [Mock() for _ in range(5)]
+    first.close.side_effect = OSError("first close failed")
+    projection = pipeline.StreamProjection(resources[0], resources[1], [], 0, articles_by_lang=resources[2],
+                                           listings_by_lang=resources[3], translations=resources[4])
+    with pytest.raises(OSError, match="first close failed"):
+        pipeline._cleanup_plan({"first": first, "second": second}, projection)
+    for resource in [first, second, *resources]:
+        resource.close.assert_called_once_with()

@@ -24,7 +24,7 @@ from struct import Struct
 import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from collections.abc import Collection, Mapping
 from functools import partial
 from itertools import chain
@@ -746,10 +746,11 @@ class ArticleStore:
         )
 
     def close(self) -> None:
-        for f in self._files.values():
-            f.close()
-        if self._sources is not None:
-            self._sources.close()
+        with ExitStack() as cleanup:
+            if self._sources is not None:
+                cleanup.callback(self._sources.close)
+            for spool in reversed(self._files.values()):
+                cleanup.callback(spool.close)
 
 
 class _OutputRecorder(Protocol):
@@ -2038,8 +2039,7 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
             )
         _collect_explicit_outputs(plan, ctx, cache, manifest)
     except BaseException:
-        _close_task_queues(plan)
-        _cleanup_stream_projection(projection)
+        _cleanup_plan(plan, projection)
         raise
     sections = (*CROSS_LANG_SECTIONS, *PER_LANG_SECTIONS, "pages", "artifacts")
     return BuildPlan({section: plan[section] for section in sections if section in plan}, projection)
@@ -2073,9 +2073,16 @@ def _run_plan(plan: dict, ctx: BuildCtx) -> None:
 
 
 def _close_task_queues(plan: dict) -> None:
-    for tasks in plan.values():
-        if isinstance(tasks, _TaskQueue):
-            tasks.close()
+    with ExitStack() as cleanup:
+        for tasks in reversed(plan.values()):
+            if isinstance(tasks, _TaskQueue):
+                cleanup.callback(tasks.close)
+
+
+def _cleanup_plan(plan, projection):
+    with ExitStack() as cleanup:
+        cleanup.callback(_cleanup_stream_projection, projection)
+        cleanup.callback(_close_task_queues, plan)
 
 
 def _execute_plan(plan: dict, ctx: BuildCtx) -> None:
@@ -2318,14 +2325,12 @@ def _remove_stale_paths(root: Path, stale_paths: list[str]) -> None:
 def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
     if projection is None:
         return
-    for sink in (projection.sitemap_urls, projection.search_items):
-        sink.close()
-    if projection.articles_by_lang is not None:
-        projection.articles_by_lang.close()
-    if projection.listings_by_lang is not None:
-        projection.listings_by_lang.close()
-    if projection.translations is not None:
-        projection.translations.close()
+    resources = (projection.sitemap_urls, projection.search_items, projection.articles_by_lang,
+                 projection.listings_by_lang, projection.translations)
+    with ExitStack() as cleanup:
+        for resource in reversed(resources):
+            if resource is not None:
+                cleanup.callback(resource.close)
 
 
 # ================================================================
@@ -2441,7 +2446,6 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                 if not cli.dry_run:
                     _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents)
             finally:
-                _close_task_queues(plan)
-                _cleanup_stream_projection(projection)
+                _cleanup_plan(plan, projection)
 
     logging.info("Build complete.")

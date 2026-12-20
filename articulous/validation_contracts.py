@@ -25,6 +25,7 @@ class ValidationPlan:
     search_path: str
     sitemap_path: str
     redirects: dict[str, str]
+    require_canonicals: bool = True
 
 
 @dataclass(frozen=True)

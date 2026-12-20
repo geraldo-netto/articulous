@@ -38,3 +38,23 @@ def test_review017_seeded_paths_and_escape_boundaries(tmp_path, base):
         assert local_path(tmp_path, url, base) == tmp_path / name / 'index.html'
     with pytest.raises(ValueError, match='escapes'):
         local_path(tmp_path, base + '/%2e%2e/escape', base)
+
+
+def test_relative_only_validation_accepts_absent_canonicals_and_checks_links(tmp_path):
+    from dataclasses import replace
+    from articulous.site_validation import read_pages, validate_pages
+
+    base = '/blog'
+    path = tmp_path / 'index.html'
+    path.write_text('<html><body><a href="#present" id="present">link</a></body></html>')
+    strict = ValidationPlan({'index.html': base + '/'}, frozenset(), frozenset(), '', '', {})
+    relative = replace(strict, require_canonicals=False)
+    failures = []
+    validate_pages(tmp_path, base, relative, read_pages(tmp_path, failures), failures)
+    assert failures == []
+    validate_pages(tmp_path, base, strict, read_pages(tmp_path, failures), failures)
+    assert failures == ['index.html: canonical must be /blog/']
+    path.write_text('<link rel="canonical" href="/blog/"><a href="#absent">broken</a>')
+    failures.clear()
+    validate_pages(tmp_path, base, relative, read_pages(tmp_path, failures), failures)
+    assert failures == ['index.html: canonical must be absent', 'index.html: missing fragment #absent']

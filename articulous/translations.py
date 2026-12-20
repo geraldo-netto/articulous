@@ -3,6 +3,8 @@ import re
 import sqlite3
 from contextlib import closing
 from html import escape
+from itertools import groupby
+from operator import itemgetter
 
 from .locale_data import LANGUAGES, REGIONS, SCRIPTS
 
@@ -73,22 +75,24 @@ class TranslationStore:
         self._database.executemany("INSERT INTO previous VALUES (?, ?, ?, ?)", (
             (key, group, markup, selected(key)) for key, (group, markup) in history.items()
         ))
-        rows = self._database.execute(
-            "WITH affected AS (SELECT group_id FROM pages WHERE selected = 1 UNION SELECT group_id FROM previous WHERE selected = 1) "
-            "SELECT id FROM pages WHERE selected = 0 AND group_id IN affected "
-            "UNION SELECT id FROM previous WHERE selected = 0 AND group_id IN affected"
-        )
-        for (key,) in rows:
-            if self._current_markup(key) != self._previous_markup(key):
-                raise ValueError("A full build is required to update reciprocal translation links")
-
-    def _current_markup(self, key: str) -> str:
-        row = self._database.execute("SELECT group_id FROM pages WHERE id = ? AND eligible = 1", (key,)).fetchone()
-        return self.markup(row[0]) if row else ""
-
-    def _previous_markup(self, key: str) -> str:
-        row = self._database.execute("SELECT markup FROM previous WHERE id = ?", (key,)).fetchone()
-        return row[0] if row else ""
+        with closing(self._database.execute("""
+            WITH affected AS (
+                SELECT group_id FROM pages WHERE selected = 1
+                UNION SELECT group_id FROM previous WHERE selected = 1
+            ), retained AS (
+                SELECT id FROM pages WHERE selected = 0 AND group_id IN affected
+                UNION SELECT id FROM previous WHERE selected = 0 AND group_id IN affected
+            )
+            SELECT pages.group_id, coalesce(previous.markup, '')
+            FROM retained
+            LEFT JOIN pages ON retained.id = pages.id AND pages.eligible = 1
+            LEFT JOIN previous ON retained.id = previous.id
+            ORDER BY pages.group_id
+        """)) as rows:
+            for group, retained in groupby(rows, key=itemgetter(0)):
+                markup = self.markup(group) if group is not None else ""
+                if any(previous != markup for _, previous in retained):
+                    raise ValueError("A full build is required to update reciprocal translation links")
 
     def close(self) -> None:
         self._database.close()

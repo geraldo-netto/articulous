@@ -269,3 +269,26 @@ def test_review28_45_mixed_case_scheme_preserves_generated_metadata(site_root, s
     cli.force_full_build = True
     run_build(cli, config, site_root)
     assert page.read_bytes() == rendered
+
+
+def test_filter_validation_reuses_markup_for_retained_group_members():
+    from contextlib import closing
+    from types import SimpleNamespace
+    from articulous.translations import TranslationStore
+
+    with closing(TranslationStore()) as store:
+        for index, lang in enumerate(("en", "fr", "it", "de")):
+            article = SimpleNamespace(translation="group", policy=SimpleNamespace(page=True),
+                                      lang=lang, slug="post", indexable=True,
+                                      url=f"https://example.test/{lang}/post")
+            store.add(article, index == 0)
+        markup = store.markup("group")
+        history = {f"article:{lang}:post": ("group", markup) for lang in ("en", "fr", "it", "de")}
+        queries = []
+        store._database.set_trace_callback(queries.append)
+        store.validate_filters(history, _select_english_translation)
+    assert sum(query.startswith("SELECT locale, url") for query in queries) == 1
+
+
+def _select_english_translation(key):
+    return key.startswith("article:en:")

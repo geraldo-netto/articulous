@@ -255,7 +255,7 @@ def test_review28_58_uncaptured_stage_file_rejects_entire_batch(tmp_path, existi
     assert target.exists() is existing
     if existing:
         assert target.read_bytes() == b'owner'
-    assert not list(tmp_path.glob(".articulous-edit-*"))
+    assert not list(tmp_path.glob(".articulous-source-stage-*"))
 
 
 def test_review28_58_captured_direct_stage_preserves_initial_generation(tmp_path):
@@ -270,3 +270,22 @@ def test_review28_58_captured_direct_stage_preserves_initial_generation(tmp_path
             (transaction.stage / target.name).write_bytes(b'staged')
             target.write_bytes(b'concurrent')
     assert target.read_bytes() == b'concurrent'
+
+
+@pytest.mark.parametrize('prefix', ['', 'custom-'])
+def test_unpublished_transaction_is_hidden_from_discovery(tmp_path, prefix):
+    from articulous.articles import _discover_article_files
+    from articulous.image_optimization import candidates
+    from articulous.pipeline import _asset_manifest
+    from articulous.taxonomy_editing import _document_paths
+
+    with pytest.raises(RuntimeError, match='rollback'):
+        with source_transaction(tmp_path / 'en', prefix=prefix) as transaction:
+            transaction.write('draft.xml', b'<article/>')
+            transaction.write('cover.png', b'cover')
+            assert list(_discover_article_files(tmp_path)) == []
+            assert not _asset_manifest(tmp_path)
+            assert list(candidates(tmp_path, 0, {'png'})) == []
+            assert _document_paths(tmp_path, '**/*.xml') == []
+            raise RuntimeError('rollback')
+    assert list(tmp_path.iterdir()) == []

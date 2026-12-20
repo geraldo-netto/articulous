@@ -301,7 +301,7 @@ def test_review002_dependency_order_refreshes_final_source_bytes(provenance_root
     assert etree.parse(str(leaf)).findtext('source-hash') == source_hash(translated)
     assert etree.parse(str(translated)).findtext('source-hash') == source_hash(source)
     assert etree.parse(str(stale)).findtext('source-hash') == 'stale-hash'
-    assert not list(tmp_path.parent.glob('.articulous-edit-*'))
+    assert not list(tmp_path.parent.glob('.articulous-source-stage-*'))
 
 
 @pytest.mark.parametrize('links', [{'a': 'a'}, {'a': 'b', 'b': 'a'}])
@@ -313,7 +313,7 @@ def test_review002_cycles_reject_without_publication(provenance_root, links):
     with pytest.raises(ValueError, match='cycle'):
         apply_map(tmp_path, {'old': 'new'}, provenance_layout(lambda _: 'current'))
     assert {path: path.read_bytes() for path in before} == before
-    assert not list(tmp_path.parent.glob('.articulous-edit-*'))
+    assert not list(tmp_path.parent.glob('.articulous-source-stage-*'))
 
 
 def test_perf25_document_read_is_bound_to_captured_generation(tmp_path):

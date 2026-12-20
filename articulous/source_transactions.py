@@ -8,7 +8,7 @@ import tempfile
 
 from .tree_entries import tree_entries
 from .filesystem import open_regular_file
-from .source_files import cleanup_workspace, require_workspace, workspace_identity
+from .source_files import SOURCE_STAGE_PREFIX, cleanup_workspace, require_workspace, workspace_identity
 
 
 @dataclass(frozen=True)
@@ -173,12 +173,12 @@ def make_parents(directory, created):
 
 
 @contextmanager
-def source_transaction(output, *, final_paths=(), prefix='.articulous-edit-'):
+def source_transaction(output, *, final_paths=(), prefix=''):
     output = Path(output).resolve()
     parent = output.parent
     while not parent.exists():
         parent = parent.parent
-    workspace = Path(tempfile.mkdtemp(prefix=prefix, dir=parent))
+    workspace = Path(tempfile.mkdtemp(prefix=SOURCE_STAGE_PREFIX + prefix, dir=parent))
     identity = workspace_identity(workspace)
     transaction = None
     try:

@@ -147,7 +147,7 @@ def test_rev072_rev073_source_and_target_changes_preserve_target(tmp_path, chang
             with patch.object(translator, '_post', side_effect=changed), pytest.raises(ValueError, match='changed'):
                 mirror_xml(source, target, 'aa', 'bb', translator, {'units': 0, 'failed': 0}, layout, MarkupPolicy(), record_log)
     assert target.read_bytes() == (b'owner edit' if change == 'target' else b'original')
-    assert not list(tmp_path.glob('.articulous-edit-*'))
+    assert not list(tmp_path.glob('.articulous-source-stage-*'))
 
 
 def test_i18n002_neutral_missing_fields_and_language(tmp_path):

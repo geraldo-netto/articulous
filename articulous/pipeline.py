@@ -774,6 +774,9 @@ class OutputManifest(dict):
         self._route_store = route_store
         self._routes: dict[str, Route] = {}
 
+    def release_path_index(self) -> None:
+        self._owners.clear()
+
     def reserve_path(self, relpath: str) -> None:
         _record_output_path(self._owners, relpath)
 

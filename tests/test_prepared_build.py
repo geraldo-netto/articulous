@@ -259,3 +259,16 @@ def test_review30_049_reentrant_validation_cannot_publish(site_root, seo_config)
         assert not (site_root / 'output').exists()
         publish_validated(validate_generated(staged))
         assert (site_root / 'output/rss.xml').is_file()
+
+
+def test_review30_053_completed_plan_releases_collision_index(site_root, seo_config):
+    from articulous.builds import _owned_prepared
+
+    cli, config = seo_config
+    with prepare_build(cli, config, site_root) as prepared:
+        owner = _owned_prepared(prepared)
+        assert not owner.manifest._owners
+        count = len(prepared.routes)
+        assert len(owner.manifest) == count > 0
+        publish_validated(validate_generated(render_prepared(prepared)))
+        assert len(prepared.routes) == count

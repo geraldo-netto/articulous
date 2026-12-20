@@ -337,6 +337,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     view = _RouteView(owner)
     _finish_artifacts(context, snapshot, composition, view, manifest, plan, cache)
     _finish_composition(context, snapshot, composition, view)
+    manifest.release_path_index()
     return _PreparedBuild(owner)
 
 

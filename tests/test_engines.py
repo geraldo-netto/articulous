@@ -808,3 +808,34 @@ def test_review30_045_parameter_names_use_declared_namespaces(name, expanded):
             _saxon_parameter_name(root, name)
     else:
         assert _saxon_parameter_name(root, name) == expanded
+
+
+@pytest.mark.parametrize('replace_during_run', [False, True])
+def test_review30_046_saxon_binary_revision_is_bound_once_and_rechecked(tmp_path, monkeypatch, replace_during_run):
+    binary = tmp_path / 'Transform'
+    binary.write_bytes(b'old')
+    engine = SaxonCEngine(binary)
+    observed = mock.Mock(wraps=engine._current_binary)
+    monkeypatch.setattr(engine, '_current_binary', observed)
+    fingerprint = engine.cache_identity
+    assert engine.cache_identity == fingerprint
+    observed.assert_called_once()
+    xsl = tmp_path / 'main.xsl'
+    xsl.write_text(MINIMAL_XSLT)
+    output = tmp_path / 'out.html'
+    output.write_bytes(b'keep')
+
+    def replace_binary(*args, **kwargs):
+        replacement = tmp_path / 'new'
+        replacement.write_bytes(b'new')
+        replacement.replace(binary)
+        return subprocess.CompletedProcess(args, 0, '', '')
+
+    run = mock.Mock(side_effect=replace_binary)
+    monkeypatch.setattr('articulous.engines.run_transform_command', run)
+    if not replace_during_run:
+        replace_binary()
+    with pytest.raises(ValueError, match='executable changed since planning'):
+        engine.run(b'<root/>', xsl, output)
+    assert run.call_count == int(replace_during_run)
+    assert output.read_bytes() == b'keep'

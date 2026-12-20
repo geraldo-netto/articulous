@@ -27,7 +27,7 @@ from urllib.request import url2pathname
 
 from lxml import etree  # type: ignore[attr-defined]
 
-from .filesystem import StagedOutput, atomic_output, open_regular_file, validate_output_path
+from .filesystem import StagedOutput, atomic_output, file_generation, open_regular_file, validate_output_path
 from .backends.saxon import run_transform_command
 from .backends.lxml_output import serialized_result
 from .native_workspace import native_workspace
@@ -503,16 +503,33 @@ class SaxonCEngine(XsltEngine):
     def __init__(self, saxonc_bin: Path):
         super().__init__()
         self.saxonc_bin = saxonc_bin
+        self._binary_revision = None
 
     @property
     def cache_identity(self) -> str:
+        binary, revision = self._bound_binary()
+        return f"{self.name}:{binary}:{revision}:ext=off:xi=off:protocols=none:owned-inputs=v2"
+
+    def _current_binary(self):
         binary = self.saxonc_bin.resolve()
         try:
-            stat = binary.stat()
-            revision = f"{stat.st_size}:{stat.st_mtime_ns}"
+            revision = ':'.join(str(part) for part in file_generation(binary.stat()))
         except OSError:
             revision = "missing"
-        return f"{self.name}:{binary}:{revision}:ext=off:xi=off:protocols=none:owned-inputs=v2"
+        return binary, revision
+
+    def _bound_binary(self):
+        if self._binary_revision is None:
+            self._binary_revision = self._current_binary()
+        return self._binary_revision
+
+    def _require_bound_binary(self):
+        current = self._current_binary()
+        if self._binary_revision is None:
+            self._binary_revision = current
+        if current != self._binary_revision:
+            raise ValueError(f'SaxonC executable changed since planning: {self.saxonc_bin}')
+        return current[0]
 
     def _do_transform(
         self, xml_input, xsl_path, output_path, stylesheet_fingerprint=None, xml_base_uri=None,
@@ -550,7 +567,7 @@ class SaxonCEngine(XsltEngine):
             assert isinstance(staged, StagedOutput)
             configuration = _saxon_configuration(workspace)
             cmd = [
-                str(self.saxonc_bin),
+                str(self._require_bound_binary()),
                 "-ext:off",
                 "-xi:off",
                 f"-config:{configuration}",
@@ -559,6 +576,7 @@ class SaxonCEngine(XsltEngine):
                 f"-o:/dev/fd/{staged.fd}",
             ]
             _invoke_saxon(cmd, parameters or {}, staged.fd)
+            self._require_bound_binary()
 
 
 def _invoke_saxon(command, parameters, fd):

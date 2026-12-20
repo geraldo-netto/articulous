@@ -75,3 +75,30 @@ def test_review013_independent_backend_receives_narrow_borrow(site_root, seo_con
     with pytest.raises(ValueError):
         backend.received[0].verify()
     assert len(backend.recovered) == 2
+
+
+def test_review30_050_publication_uses_owner_of_preparation_locks(site_root, seo_config):
+    cli, config = seo_config
+    backend = IndependentBackend()
+    other = IndependentBackend()
+    with prepare_build(cli, config, site_root, backend=backend) as prepared:
+        checked = validate_generated(render_prepared(prepared))
+        with pytest.raises(ValueError, match='does not own'):
+            publish_validated(checked, backend=other)
+        assert not other.recovered and not other.received
+        publish_validated(checked)
+        assert prepared.state == 'published'
+        assert len(backend.received) == 1
+        assert len(backend.recovered) == 2
+
+
+def test_review30_050_implicit_preparation_rejects_custom_lock_backend(site_root, seo_config):
+    cli, config = seo_config
+    backend = IndependentBackend()
+    with prepare_build(cli, config, site_root) as prepared:
+        checked = validate_generated(render_prepared(prepared))
+        with pytest.raises(ValueError, match='does not own'):
+            publish_validated(checked, backend=backend)
+        assert not backend.recovered and not backend.received
+        publish_validated(checked)
+        assert prepared.state == 'published'

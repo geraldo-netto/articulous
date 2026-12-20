@@ -11,7 +11,7 @@ from .filesystem import validate_output_path
 from .publication_adapter import _publish_current, publish_generation
 from .build_contracts import ValidatedBuild, ValidationReport
 from .builds import (
-    prepare_build, _render_validated,
+    prepare_build, _render_validated, _owned_validated,
 )
 
 
@@ -30,9 +30,25 @@ def _backend(backend, require_atomic, require_durable) -> PublicationBackend:
     return backend
 
 
+def _check_publication_lock(locked_backend, selected):
+    if selected is locked_backend:
+        return
+    if locked_backend is None:
+        from .backends.posix import PosixPublicationBackend
+        if type(selected) is PosixPublicationBackend and getattr(
+            selected.locked, '__func__', None
+        ) is PosixPublicationBackend.locked:
+            return
+    raise ValueError('Publication backend does not own the prepared build locks')
+
+
 def publish_validated(checked: ValidatedBuild, *, backend=None,
                       require_atomic=False, require_durable=False) -> None:
-    selected = _backend(backend, require_atomic, require_durable)
+    native = _owned_validated(checked)
+    native.require_current()
+    locked_backend = native._staged._owner.backend
+    selected = _backend(backend if backend is not None else locked_backend, require_atomic, require_durable)
+    _check_publication_lock(locked_backend, selected)
     if backend is None:
         _publish_current(checked, selected)
     else:

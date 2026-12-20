@@ -46,6 +46,7 @@ class _BuildState:
     plan: BuildPlan
     cache: dict
     workspace: TempWorkspace
+    backend: PublicationBackend | None = None
     state: str = 'prepared'
     validation_revision: int = 0
     validating: bool = False
@@ -318,7 +319,7 @@ def _finish_artifacts(context, snapshot, composition, routes, manifest, plan, ca
     plan.setdefault('artifacts', []).extend(tasks)
 
 
-def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=()):
+def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
     cache = {}
     context = _capture_context(stack, original, pages, cache, artifacts)
     context, snapshot, composition = _composition_context(stack, context, composer, original)
@@ -331,7 +332,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     stack.callback(_cleanup_stream_projection, plan.projection)
     stack.callback(_close_task_queues, plan)
     owner = _BuildState(context, original.output_dir, selected,
-                        routes, manifest, plan, cache, workspace)
+                        routes, manifest, plan, cache, workspace, backend)
     stack.callback(owner.close)
     view = _RouteView(owner)
     _finish_artifacts(context, snapshot, composition, view, manifest, plan, cache)
@@ -362,7 +363,7 @@ def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: P
     validate_output_path(original.output_dir)
     with ExitStack() as stack:
         selected = stack.enter_context(_preparation_lock(original, project_root, backend))
-        yield _prepare_locked(stack, cli, original, selected, pages, composer, artifacts)
+        yield _prepare_locked(stack, cli, original, selected, pages, composer, artifacts, backend=backend)
 
 
 def render_prepared(prepared: PreparedBuild) -> StagedBuild:

@@ -404,3 +404,20 @@ def test_configured_route_literals_match_generated_output_syntax():
     config['urls']['article'] = '/assets/{lang}/{slug}/'
     with pytest.raises(ValueError, match='reserved assets'):
         validate_config(config)
+
+
+def test_site_name_requires_xml_representability():
+    import random
+
+    config = copy.deepcopy(DEFAULT_CONFIG)
+    for code in (9, 10, 13, 32, 0xD7FF, 0xE000, 0xFFFD, 0x10000, 0x10FFFF):
+        config['site']['site_name'] = 'Site' + chr(code)
+        validate_config(config)
+    rng = random.Random(74)
+    invalid_controls = list(set(range(32)) - {9, 10, 13})
+    invalid = invalid_controls + [0xFFFE, 0xFFFF, 0xD800, 0xDFFF]
+    invalid.extend(rng.randrange(0xD800, 0xE000) for _ in range(32))
+    for code in invalid:
+        config['site']['site_name'] = 'Site' + chr(code)
+        with pytest.raises(ValueError, match='site_name contains text invalid in XML'):
+            validate_config(config)

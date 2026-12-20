@@ -1,5 +1,14 @@
 """Read or replace one scalar field in a caller-owned XML tree."""
+import re
+
 import lxml.etree as etree
+
+
+_INVALID_XML = re.compile(r'[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]')
+
+
+def xml_text_valid(value):
+    return _INVALID_XML.search(value) is None
 
 
 def _require_scalar(element):

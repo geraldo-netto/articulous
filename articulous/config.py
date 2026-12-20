@@ -33,6 +33,7 @@ from .sections import (
 )
 from .languages import validate_languages
 from .ownership import ownership_path
+from .xml_fields import xml_text_valid
 from .publication_paths import validate_publication_paths
 
 
@@ -179,9 +180,15 @@ def _require_languages(languages, default_language) -> None:
         )
 
 
+def _validate_site_name(value):
+    name = _require_string(value, "site.site_name")
+    if not xml_text_valid(name):
+        raise ValueError("config site.site_name contains text invalid in XML")
+
+
 def _validate_site(config: dict) -> None:
     site = _require_block(config, "site")
-    _require_string(site["site_name"], "site.site_name")
+    _validate_site_name(site["site_name"])
     _require_string(site["base_url"], "site.base_url")
     _validate_site_base_url(site["base_url"])
     _require_languages(site["languages"], site["default_language"])

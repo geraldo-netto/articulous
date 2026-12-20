@@ -39,8 +39,7 @@ Current interoperability contracts and explicitly retained site behavior still a
   SonarQube or an equivalent installed local analyzer is acceptable. Record
   per-function measurements, analyzer/version, counting conventions and syntax
   support; validate analyzer gaps rather than treating missing results as passes.
-  Track unavailable measurement in TODO.md. Do not
-  download an analyzer on the metered connection without owner authorization.
+  Track unavailable measurement in TODO.md.
 - Owner decision 2026-11-21 (REVIEW28-68): the XSLT complexity inventory covers
   maintained packaged templates. The six site fixture stylesheets under
   `tests/fixtures/site/xsl/pages/` are outside that inventory.

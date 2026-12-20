@@ -320,3 +320,17 @@ def test_audit1121_05_discovers_only_selected_image_files(tmp_path, monkeypatch)
     monkeypatch.setattr(source_type, 'is_file', observe)
     assert [p.name for p in candidates(tmp_path, 5, {'jpeg'})] == ['a.jpg', 'z.jpg']
     assert sorted(checked) == ['a.jpg', 'z.jpg']
+
+
+def test_invalid_apply_flags_never_open_workspace(tmp_path):
+    import random
+
+    rng = random.Random(30)
+    backend = FakeImages(tmp_path, b'new')
+    invalid = [None, [], {}, object(), 'false', 0, 1, 0.0]
+    invalid.extend(rng.randrange(-1000, 1000) for _ in range(32))
+    with patch.object(backend, 'workspace') as workspace:
+        for value in invalid:
+            with pytest.raises(ValueError, match='apply must be a boolean'):
+                list(optimize(tmp_path, backend, largest=1, quality=82, threshold=0, kinds={'png'}, apply=value))
+        workspace.assert_not_called()

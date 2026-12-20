@@ -8,6 +8,11 @@ import sys
 SOURCE_STAGE_PREFIX = '.articulous-source-stage-'
 
 
+def require_edit_flag(value, name):
+    if type(value) is not bool:
+        raise ValueError(f'{name} must be a boolean')
+
+
 def workspace_identity(path):
     metadata = path.lstat()
     return metadata.st_dev, metadata.st_ino, metadata.st_mode

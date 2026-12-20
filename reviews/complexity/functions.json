@@ -6880,19 +6880,19 @@
             "projection_sha256": "0062833cf79a65f911acc0ead4180cfec8dc2512d18ef02eff2184179988f60d"
           },
           {
-            "body_sha256": "46c58a162da4f2a28d661bb7ad50ae088f12fdf2d64d2b4e7b60a0f99cf4d420",
+            "body_sha256": "a5a917d517cff49d4a6a473588ce4463c7d164e4d87cda529ad343cfb0cdebf4",
             "column": 0,
             "complexity": 5,
             "end_column": 70,
-            "end_line": 64,
+            "end_line": 65,
             "line": 46,
             "name": "optimize",
-            "projection_sha256": "59e8f771c189619a163c280e0e3c399ab1247fb7d5c5cc4df3268594e3677138"
+            "projection_sha256": "efd0fef258147cf55cbc57579fe3adf7b01ec965c19cac65771b560111eeb638"
           }
         ],
         "language": "python",
         "path": "articulous/image_optimization.py",
-        "sha256": "ab8d1491b6fd514e70f49f9484b51f9c2034be392479ed4b86fa7ab9fdedcd05"
+        "sha256": "bf1527fd355e91a13ee4b1be9465c4bd8a338d8f3b3b1364e9248444b2910ac5"
       },
       {
         "functions": [
@@ -11820,12 +11820,22 @@
       {
         "functions": [
           {
+            "body_sha256": "9905920677f97e103274af6b5a627a0654ccbcd93905265b99dfbafd0fef21d7",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 53,
+            "end_line": 13,
+            "line": 11,
+            "name": "require_edit_flag",
+            "projection_sha256": "edfecfa8dfa9c21afe3a4c4a3b8fe799ee52d379affc0ff3bbab9d5eaca8f671"
+          },
+          {
             "body_sha256": "881ff9cc32123840ad658c6c7484c6c074c1a0e5b320d8ce0583e4dd097fb7e9",
             "column": 0,
             "complexity": 1,
             "end_column": 61,
-            "end_line": 13,
-            "line": 11,
+            "end_line": 18,
+            "line": 16,
             "name": "workspace_identity",
             "projection_sha256": "8228ccbe7174602a7f35c67ff8408f6be7ca3db993870161357ebf2d9eb3e95d"
           },
@@ -11834,8 +11844,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 95,
-            "end_line": 18,
-            "line": 16,
+            "end_line": 23,
+            "line": 21,
             "name": "require_workspace",
             "projection_sha256": "78da6ddd5716adf4ca0f7e7a79392fb136a95196e5b869442db9cdce29b1eaf5"
           },
@@ -11844,8 +11854,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 98,
-            "end_line": 26,
-            "line": 21,
+            "end_line": 31,
+            "line": 26,
             "name": "cleanup_workspace",
             "projection_sha256": "1d1844c4a0d60eae133dcfbc41fac9b8ceb158a697ebcc4f68c07fca1597cf79"
           },
@@ -11854,15 +11864,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 46,
-            "end_line": 42,
-            "line": 29,
+            "end_line": 47,
+            "line": 34,
             "name": "replace_file",
             "projection_sha256": "285e82d2036714f83dbbe9836fc45ed2fe3b342219aec9c7dc04582d97bfacc5"
           }
         ],
         "language": "python",
         "path": "articulous/source_files.py",
-        "sha256": "dc79731ff7e3149c83b2c94d50267b48f60d6bf713c86aa559b3d4b7890cdacc"
+        "sha256": "e91fb6f04977d07ee0d536a0720403fdd5c3e6f059db69632e3c21b849d56126"
       },
       {
         "functions": [
@@ -22783,11 +22793,21 @@
             "line": 316,
             "name": "test_audit1121_05_discovers_only_selected_image_files.observe",
             "projection_sha256": "21778c1bf266696a5577bb8717c5b52a1f42ef3d5b40160a0cc22612831a317b"
+          },
+          {
+            "body_sha256": "a18adfccc0c5693ef038a49fd2f6fcb75e435091708b5ad95f7ce005708a4d1b",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 37,
+            "end_line": 336,
+            "line": 325,
+            "name": "test_invalid_apply_flags_never_open_workspace",
+            "projection_sha256": "5e38bd79b5c72243dd8670ed1b4447caf85fdfde46156667d48f71a389af41e2"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "fd79b61db7bfa0432eeeaca4ae61f89bcd1660b11ba293d8b0d8982bb5f2e0b9"
+        "sha256": "df5cf489b553e0fca6a2065b679934d645a160513a324cfb8499478ac6735933"
       },
       {
         "functions": [

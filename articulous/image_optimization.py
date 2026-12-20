@@ -5,7 +5,7 @@ import stat
 
 from .tree_entries import tree_entries
 from .image_contracts import ImageBackend, ImageGeneration, ImageResult, KINDS, validate_options
-from .source_files import SOURCE_STAGE_PREFIX, replace_file
+from .source_files import SOURCE_STAGE_PREFIX, replace_file, require_edit_flag
 from .source_transactions import fingerprint
 from .resource_locks import resource_lock
 
@@ -45,6 +45,7 @@ def apply_image(path, target, generation, digest):
 
 def optimize(root: Path, backend: ImageBackend, *, largest: int, quality: int,
              threshold: int, kinds: set[str], apply: bool = False):
+    require_edit_flag(apply, "apply")
     validate_options(largest, quality, threshold)
     with backend.workspace() as temporary:
         for path in candidates(root, threshold, kinds):

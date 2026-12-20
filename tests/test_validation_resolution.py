@@ -263,6 +263,39 @@ def test_html_encoding_declaration_probe_handles_processing_instructions_and_mal
         assert _declares_encoding(b'<meta name="viewport" content="width=device-width">')
 
 
+@pytest.mark.parametrize('declaration', [
+    b'<meta charset="utf-8">', b'<?xml version="1.0" encoding="utf-8"?>',
+    b'<META HTTP-EQUIV="Content-Type" content="text/html; charset=UTF-8">',
+])
+def test_encoding_probe_stops_at_declaration_before_large_body(declaration, monkeypatch):
+    from articulous import html_documents
+
+    sizes = []
+    feed = html_documents._EncodingDeclaration.feed
+
+    def observe(parser, data):
+        sizes.append(len(data))
+        return feed(parser, data)
+
+    monkeypatch.setattr(html_documents._EncodingDeclaration, 'feed', observe)
+    body = '<p>café</p>'.encode() * 20000
+    assert not html_documents._use_utf8_fallback(declaration + body)
+    assert 0 < sum(sizes) <= 4096
+
+
+def test_encoding_probe_preserves_context_at_feed_boundaries():
+    from articulous.html_documents import _declares_encoding
+
+    meta = b'<meta charset="iso-8859-1">'
+    for boundary in (1024, 2048, 4096, 8192):
+        for offset in range(-len(meta) - 5, 2):
+            padding = b' ' * (boundary + offset)
+            assert _declares_encoding(padding + meta)
+            assert not _declares_encoding(padding + b'<!--' + meta + b'-->')
+            assert not _declares_encoding(padding + b'<script>' + meta + b'</script>')
+            assert not _declares_encoding(padding + meta[:-1])
+
+
 def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
     base = 'https://example.test'
     path_cache = {}

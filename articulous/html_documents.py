@@ -37,7 +37,12 @@ def _declares_encoding(raw):
         return False
     declaration = _EncodingDeclaration()
     try:
-        declaration.feed(raw.decode('latin-1'))
+        start, stop = 0, 1024
+        while start < len(raw):
+            declaration.feed(raw[start:stop].decode('latin-1'))
+            if declaration.found:
+                return True
+            start, stop = stop, stop * 2
         declaration.close()
     except AssertionError:
         return True
@@ -47,11 +52,13 @@ def _declares_encoding(raw):
 def _use_utf8_fallback(raw):
     if raw.isascii() or raw.startswith((BOM_UTF8, BOM_UTF16_LE, BOM_UTF16_BE, b'<\0', b'\0<')):
         return False
+    if _declares_encoding(raw):
+        return False
     try:
         raw.decode('utf-8')
     except UnicodeDecodeError:
         return False
-    return not _declares_encoding(raw)
+    return True
 
 
 def parse_html(raw, parser=None):

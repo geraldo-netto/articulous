@@ -73,3 +73,29 @@ def test_review026_uncontended_new_target_is_removed(tmp_path):
     assert transaction is not None
     assert not transaction.workspace.exists()
     assert not (tmp_path / 'source').exists()
+
+
+def test_rollback_retains_workspace_when_moved_original_is_missing(tmp_path, monkeypatch):
+    root = tmp_path / 'source'
+    root.mkdir()
+    target = root / 'a'
+    target.write_bytes(b'old')
+    replace = Path.replace
+    transaction = None
+
+    def lose_backup(path, destination):
+        if path.name == 'b':
+            assert transaction is not None
+            (transaction.workspace / 'previous' / 'a').unlink()
+            raise OSError('later installation failed')
+        return replace(path, destination)
+
+    monkeypatch.setattr(Path, 'replace', lose_backup)
+    with pytest.raises(RuntimeError, match='retained workspace') as error:
+        with source_transaction(root) as transaction:
+            transaction.write('a', b'new', force=True)
+            transaction.write('b', b'new')
+    assert 'backup missing' in str(error.value.__cause__)
+    assert transaction is not None
+    assert transaction.workspace.is_dir()
+    assert target.read_bytes() == b'new'

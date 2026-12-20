@@ -19,13 +19,14 @@ class SourceVersion:
     digest: bytes
 
 
-@dataclass(frozen=True)
+@dataclass
 class SourceChange:
     target: Path
     backup: Path
     staged: Path
     existed: bool
     version: SourceVersion | None
+    moved: bool = False
 
 
 def source_version(path):
@@ -40,6 +41,8 @@ def source_version(path):
 
 def restore_source(change):
     if change.existed and not change.backup.exists():
+        if change.moved:
+            raise ValueError(f'Import rollback backup missing: {change.backup}')
         return
     expected = None if change.staged.exists() else change.version
     if source_version(change.target) != expected:
@@ -137,10 +140,12 @@ class SourceTransaction:
                 staged = self.stage / relative
                 if self.expected[relative] is not None:
                     staged.chmod(target.stat().st_mode)
-                journal.append(SourceChange(target, backup, staged, self.expected[relative] is not None,
-                                            source_version(staged)))
-                if self.expected[relative] is not None:
+                change = SourceChange(target, backup, staged, self.expected[relative] is not None,
+                                      source_version(staged))
+                journal.append(change)
+                if change.existed:
                     target.replace(backup)
+                    change.moved = True
                 staged.replace(target)
         except BaseException:
             self.rollback(journal, directories)

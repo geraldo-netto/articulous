@@ -191,3 +191,30 @@ def test_asset_preflight_leaves_ownership_and_route_obstruction_unchanged(site_r
     assert old.read_bytes() == before
     assert ownership_path(output).read_bytes() == ownership
     assert not load_ownership(output).pending
+
+
+@pytest.mark.parametrize("stage", ["admission", "removals"])
+def test_migration_propagates_partial_walk_failure(tmp_path, monkeypatch, stage):
+    root = tmp_path / "feed"
+    root.mkdir()
+    original = root / "old.xml"
+    original.write_bytes(b"keep")
+    other = root / "other.xml"
+    other.write_bytes(b"keep this too")
+    plan = OutputMigrations(tmp_path, {"feed/old.xml": "rss", "feed/other.xml": "rss"}, {})
+    if stage == "removals":
+        assert plan.requires_rebuild(root)
+
+    def interrupted(path):
+        assert path == root
+        yield original
+        raise OSError("directory read interrupted")
+
+    monkeypatch.setattr("articulous.migrations.tree_entries", interrupted)
+    with pytest.raises(OSError, match="directory read interrupted"):
+        if stage == "admission":
+            plan.requires_rebuild(root)
+        else:
+            plan.removals()
+    assert original.read_bytes() == b"keep"
+    assert other.read_bytes() == b"keep this too"

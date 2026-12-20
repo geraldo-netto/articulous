@@ -3,6 +3,7 @@ import stat
 from pathlib import Path
 
 from .filesystem import validate_output_path, validate_regular_file
+from .tree_entries import tree_entries
 
 
 class OutputMigrations:
@@ -45,7 +46,7 @@ class OutputMigrations:
             raise ValueError(f"Path must be a regular file: {path}")
         files = set()
         directories = {path}
-        for entry in path.rglob("*"):
+        for entry in tree_entries(path):
             validate_output_path(entry)
             if entry.is_dir():
                 directories.add(entry)

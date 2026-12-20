@@ -16,7 +16,7 @@ from .filesystem import (
     validate_output_path, validate_regular_file, write_text_atomic,
 )
 from .output_cache import CACHE_ROOTS_KEY, LAST_USED_KEY, cutoff_for, last_used, output_cache_roots
-from .publication_paths import transaction_path
+from .publication_paths import is_journal_directory, transaction_path
 from .runtime import load_cache
 
 _LAYOUT_MARKER = 'layout-v1'
@@ -123,7 +123,7 @@ def _has_pending_journal(base: Path, project: Path) -> bool:
 
     for folder, dirs, _ in os.walk(project, onerror=failed):
         for name in tuple(dirs):
-            if name.startswith('.') and name.endswith(('.articulous-transaction', '.articulous-transaction-retired')):
+            if name.startswith('.') and is_journal_directory(Path(folder) / name):
                 dirs.remove(name)
                 if _pending_journal(Path(folder) / name, base):
                     return True

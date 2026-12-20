@@ -498,7 +498,10 @@ must keep other writers from modifying the output while a build is running.
 
 The journal lives beside output at `.<output-name>.articulous-transaction/`.
 The sibling directory with suffix `-retired` holds the final journal during
-cleanup. The backend removes backups before retiring the journal, records a
+cleanup. If that name exceeds the filesystem limit, the backend uses
+`.<output-name>.articulous-retired/` so existing long names can still recover.
+Admission checks the ownership, backup and journal paths before publication.
+The backend removes backups before retiring the journal, records a
 completed rollback before discarding its backups, and retries interrupted
 directory removal during recovery. Incremental builds refuse to run while the
 active whole-site transaction exists.

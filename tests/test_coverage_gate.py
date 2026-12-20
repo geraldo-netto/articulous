@@ -194,3 +194,9 @@ def test_review30_116_requires_digests_even_without_named_functions(tmp_path):
     assert errors == [f'{name}: missing or stale source digest' for name in sorted(modules)]
     report = {'files': {name: {'source_sha256': sha256(source).hexdigest()} for name, source in modules.items()}}
     assert check_report(tmp_path, ['articulous'], report) == (0, [])
+
+
+def test_review30_117_reports_empty_directory_beside_populated_selection(evidence):
+    root, report, _ = evidence
+    (root / 'empty').mkdir()
+    assert check_report(root, ['code', 'empty'], report) == (1, ['Empty coverage source directory: empty'])

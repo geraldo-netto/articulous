@@ -115,7 +115,11 @@ def check_report(root: Path, directories, report):
         if not source.is_dir():
             failures.append(f'Missing coverage source directory: {directory}')
             continue
-        for path in _coverage_sources(root, source):
+        paths = _coverage_sources(root, source)
+        if not paths:
+            failures.append(f'Empty coverage source directory: {directory}')
+            continue
+        for path in paths:
             try:
                 measured, errors = check_file(path, root, report)
             except (SyntaxError, ValueError) as error:

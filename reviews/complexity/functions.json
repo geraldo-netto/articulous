@@ -5618,29 +5618,29 @@
             "projection_sha256": "f3c6cb5efbb183979377d6f213ea1a536f59c58caa62a42ef875c26fc86df3ab"
           },
           {
-            "body_sha256": "2649264f50b690a4154c620c2cf4e136c728b0f7cb5ced7c3aa0925a8aba5144",
+            "body_sha256": "ab5157cc591aa26140027015db458ff504443e5cb8bc801c07e1e0722229f30c",
             "column": 0,
-            "complexity": 5,
+            "complexity": 6,
             "end_column": 26,
-            "end_line": 126,
+            "end_line": 130,
             "line": 109,
             "name": "check_report",
-            "projection_sha256": "abfa6685c77454937178e45e903d919762a85ae845365a13aad0ecb16abe7cf0"
+            "projection_sha256": "638fa9383f1e47299a22154a169bd0f44e72c3c56799dde3aedd7750b3f92291"
           },
           {
             "body_sha256": "83294bb976d9b9f14c3cff79a0f8448d99f87ae1125e60efca17ec371a47406b",
             "column": 0,
             "complexity": 2,
             "end_column": 12,
-            "end_line": 139,
-            "line": 129,
+            "end_line": 143,
+            "line": 133,
             "name": "main",
             "projection_sha256": "bbc282a9c80bb436fceaf56b1f3732862bf3f1ffc175cc4f1bb801c81239b223"
           }
         ],
         "language": "python",
         "path": "articulous/coverage_gate.py",
-        "sha256": "9ee4314deb5abacc1678d6fb40bca678824a341844f24439362f18e447a67b0b"
+        "sha256": "34b1a629875d8f2f8caa1abeaec6d91ebd4e3a1fe416b5a600f88c972856508a"
       },
       {
         "functions": [
@@ -20557,11 +20557,21 @@
             "line": 185,
             "name": "test_review30_116_requires_digests_even_without_named_functions",
             "projection_sha256": "2667d89c3897845b46e8dee4d12eb6493553db65c06afd63ea8e8a9aebb6c59e"
+          },
+          {
+            "body_sha256": "8a67786eab1c0252998dcdc99a8557de31a01095c744489f9be5655998ec9157",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 107,
+            "end_line": 202,
+            "line": 199,
+            "name": "test_review30_117_reports_empty_directory_beside_populated_selection",
+            "projection_sha256": "4e4b9a347df04289a411d2b3130dd3a0b89709b86fdb144b75518aa59c8e8219"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "b668857a9cc025f74bb05b2830eaacc8bfdcbe5935337ad68f074e7965da07e7"
+        "sha256": "40fb54aa68c11de5f8f037369c2e1010e29a2ebf9b48af3ccaee7367a24ca83b"
       },
       {
         "functions": [

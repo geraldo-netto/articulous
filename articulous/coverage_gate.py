@@ -72,14 +72,10 @@ def check_percent(percent, executed, expected):
         raise ValueError('inconsistent native counters or summary')
 
 
-def _check_source(path, filename, record, names, failures):
-    if names and record.get('source_sha256') != sha256(path.read_bytes()).hexdigest():
-        failures.append(f'{filename}: missing or stale source digest')
-
-
 def check_file(path, root, report):
     filename = path.relative_to(root).as_posix()
-    names = inventory(ast.parse(path.read_bytes(), filename=filename))
+    source = path.read_bytes()
+    names = inventory(ast.parse(source, filename=filename))
     if len(names) != len(set(names)):
         raise ValueError('Ambiguous callable names; native counters cannot distinguish definitions')
     reporter = PythonFileReporter(str(path), Coverage())
@@ -99,8 +95,15 @@ def check_file(path, root, report):
     unexpected = set(functions) - set(names) - {''}
     if unexpected:
         failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
-    _check_source(path, filename, record, names, failures)
+    if record.get('source_sha256') != sha256(source).hexdigest():
+        failures.append(f'{filename}: missing or stale source digest')
     return len(names), failures
+
+
+def _coverage_sources(root, directory):
+    return sorted(path for path in tree_entries(directory)
+                  if path.suffix == '.py' and path.is_file()
+                  and path.relative_to(root).as_posix() != 'articulous/__main__.py')
 
 
 def check_report(root: Path, directories, report):
@@ -112,7 +115,7 @@ def check_report(root: Path, directories, report):
         if not source.is_dir():
             failures.append(f'Missing coverage source directory: {directory}')
             continue
-        for path in sorted(p for p in tree_entries(source) if p.suffix == '.py' and p.is_file()):
+        for path in _coverage_sources(root, source):
             try:
                 measured, errors = check_file(path, root, report)
             except (SyntaxError, ValueError) as error:

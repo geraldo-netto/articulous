@@ -5598,49 +5598,49 @@
             "projection_sha256": "8acb3e9b2f0b77fca387ed95b72b70cefbade15eefe5b70e65a45ca9bfa9c646"
           },
           {
-            "body_sha256": "e90bb7575388a4a2fd7ea1720eb0601765769adf0dc388061a935106ff59aab9",
+            "body_sha256": "b33a622fb1299e24ad484fb1f92a7199cd379eedc3a5d51a7f06cfeda258fcb6",
             "column": 0,
-            "complexity": 3,
-            "end_column": 70,
-            "end_line": 77,
-            "line": 75,
-            "name": "_check_source",
-            "projection_sha256": "c7a5e3971f85ddedf90a9c1c079b222dfbf25eaf244aa4e864708999522a00ec"
-          },
-          {
-            "body_sha256": "1c90b90c174f88fb6bdcbe0d1f2e862cb91a28b94f56df24a185324ec87994f3",
-            "column": 0,
-            "complexity": 8,
+            "complexity": 9,
             "end_column": 31,
-            "end_line": 103,
-            "line": 80,
+            "end_line": 100,
+            "line": 75,
             "name": "check_file",
-            "projection_sha256": "4185c1817afd388f06042dbee580a4065f9632cb28339e60f339e919c91165c4"
+            "projection_sha256": "4a0ecdefd10de92f34a431a6f2d21a118a0a9f8e69c43d2f0b8f0ff50961f0c9"
           },
           {
-            "body_sha256": "e4179e781431d04ab03db7944b892abe3fddda3774669984469efec1a1b33c52",
+            "body_sha256": "e06d7b0b92ec099c3fd0399d9ce76738394d0b6d1dc100c8bd47ed0be2f9e71b",
             "column": 0,
-            "complexity": 8,
+            "complexity": 5,
+            "end_column": 84,
+            "end_line": 106,
+            "line": 103,
+            "name": "_coverage_sources",
+            "projection_sha256": "f3c6cb5efbb183979377d6f213ea1a536f59c58caa62a42ef875c26fc86df3ab"
+          },
+          {
+            "body_sha256": "2649264f50b690a4154c620c2cf4e136c728b0f7cb5ced7c3aa0925a8aba5144",
+            "column": 0,
+            "complexity": 5,
             "end_column": 26,
-            "end_line": 123,
-            "line": 106,
+            "end_line": 126,
+            "line": 109,
             "name": "check_report",
-            "projection_sha256": "419e1592e599c25555a304a1f677908b8537ccb352851201c7f66d2472e479ce"
+            "projection_sha256": "abfa6685c77454937178e45e903d919762a85ae845365a13aad0ecb16abe7cf0"
           },
           {
             "body_sha256": "83294bb976d9b9f14c3cff79a0f8448d99f87ae1125e60efca17ec371a47406b",
             "column": 0,
             "complexity": 2,
             "end_column": 12,
-            "end_line": 136,
-            "line": 126,
+            "end_line": 139,
+            "line": 129,
             "name": "main",
             "projection_sha256": "bbc282a9c80bb436fceaf56b1f3732862bf3f1ffc175cc4f1bb801c81239b223"
           }
         ],
         "language": "python",
         "path": "articulous/coverage_gate.py",
-        "sha256": "68e491ffba603515b373882cf58d362332f92360d74922a6a79c77816c458b2a"
+        "sha256": "9ee4314deb5abacc1678d6fb40bca678824a341844f24439362f18e447a67b0b"
       },
       {
         "functions": [
@@ -20547,11 +20547,21 @@
             "line": 159,
             "name": "test_matrix06_configured_tracer_observes_exception_only_cleanup_exit",
             "projection_sha256": "334ee89c84e73abe375c4fbf53d387f12877d079fafb291ac0cb03cbbdcf956c"
+          },
+          {
+            "body_sha256": "d6e52a0a26a659e831e3dbd01499ec261a27eefff9c4e2016ea6aef5c2277981",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 68,
+            "end_line": 196,
+            "line": 185,
+            "name": "test_review30_116_requires_digests_even_without_named_functions",
+            "projection_sha256": "2667d89c3897845b46e8dee4d12eb6493553db65c06afd63ea8e8a9aebb6c59e"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "054bd5f60ca3b1a0d1851d2cbca3c766ac14f59134f9befceb2628819590e8f4"
+        "sha256": "b668857a9cc025f74bb05b2830eaacc8bfdcbe5935337ad68f074e7965da07e7"
       },
       {
         "functions": [

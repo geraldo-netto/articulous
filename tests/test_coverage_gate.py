@@ -180,3 +180,17 @@ assert cleaned == [True]
     function = entry['functions']['finish']
     assert function['missing_branches'] == []
     assert [6, -1] in function['executed_branches']
+
+
+def test_review30_116_requires_digests_even_without_named_functions(tmp_path):
+    package = tmp_path / 'articulous'
+    package.mkdir()
+    (package / '__main__.py').write_text('raise SystemExit(0)\n')
+    modules = {'articulous/empty.py': b'', 'articulous/constants.py': b'VALUE = 1\n'}
+    for name, source in modules.items():
+        (tmp_path / name).write_bytes(source)
+    count, errors = check_report(tmp_path, ['articulous'], {})
+    assert count == 0
+    assert errors == [f'{name}: missing or stale source digest' for name in sorted(modules)]
+    report = {'files': {name: {'source_sha256': sha256(source).hexdigest()} for name, source in modules.items()}}
+    assert check_report(tmp_path, ['articulous'], report) == (0, [])

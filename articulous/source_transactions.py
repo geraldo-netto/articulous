@@ -8,7 +8,7 @@ import tempfile
 
 from .tree_entries import tree_entries
 from .filesystem import open_regular_file
-from .source_files import SOURCE_STAGE_PREFIX, cleanup_workspace, require_workspace, workspace_identity
+from .source_files import SOURCE_STAGE_PREFIX, cleanup_workspace, require_edit_flag, require_workspace, workspace_identity
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,7 @@ def fingerprint(path):
 
 
 def check_overwrite(path, previous, content, force):
+    require_edit_flag(force, "force")
     if previous is not None and previous != hashlib.sha256(content).digest() and not force:
         raise ValueError(f'Refusing to overwrite edited source: {path}; review and use --force deliberately')
 
@@ -99,6 +100,7 @@ class SourceTransaction:
         return self.expected[relative]
 
     def write(self, relative, content, force=False):
+        require_edit_flag(force, "force")
         previous = self.capture(relative)
         check_overwrite(self.destination(relative), previous, content, force)
         write_import(self.stage / relative, content, force)

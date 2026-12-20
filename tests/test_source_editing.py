@@ -289,3 +289,30 @@ def test_unpublished_transaction_is_hidden_from_discovery(tmp_path, prefix):
             assert _document_paths(tmp_path, '**/*.xml') == []
             raise RuntimeError('rollback')
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize('previous', [None, b'replacement', b'edited'])
+def test_invalid_force_flags_leave_source_and_stage_unchanged(tmp_path, previous):
+    import random
+
+    root = tmp_path / 'sources'
+    target = root / 'article.xml'
+    if previous is not None:
+        root.mkdir()
+        target.write_bytes(previous)
+    rng = random.Random(31)
+    invalid = ['false', '', None, [], {}, 0, 1]
+    invalid.extend(rng.randint(-1000, 1000) for _ in range(32))
+    with source_transaction(root) as transaction:
+        for value in invalid:
+            with pytest.raises(ValueError, match='force must be a boolean'):
+                transaction.write('article.xml', b'replacement', force=value)
+        assert not transaction.expected
+        assert list(transaction.stage.iterdir()) == []
+        if previous == b'edited':
+            with pytest.raises(ValueError, match='Refusing to overwrite'):
+                transaction.write('article.xml', b'replacement', force=False)
+        else:
+            transaction.write('article.xml', b'replacement', force=False)
+        transaction.write('article.xml', b'replacement', force=True)
+    assert target.read_bytes() == b'replacement'

@@ -526,3 +526,26 @@ def test_review30_054_rejects_directory_replacement_during_descent(tmp_path, mon
     monkeypatch.setattr(filesystem, '_open_directory_at', substituted)
     with pytest.raises(ValueError, match='directory changed'):
         filesystem.tree_fingerprint(tmp_path)
+
+
+@pytest.mark.parametrize("rows", [[], [{"title": "Caffè", "description": "one\ntwo"}, {"tags": ["世界"]}]])
+def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
+    import hashlib
+
+    from articulous.filesystem import TempWorkspace
+
+    expected = tmp_path / "expected.json"
+    pipeline._write_native_search(expected, rows)
+    with TempWorkspace() as workspace:
+        sink = pipeline.SearchSink(workspace)
+        for row in rows:
+            sink.append_item(row)
+        digest = hashlib.sha256(b"".join(sink.encoded_lines())).hexdigest()
+        assert pipeline._source_hash(sink) == digest
+        with monkeypatch.context() as patch:
+            patch.setattr(pipeline.json, "loads", lambda *args, **kwargs: pytest.fail("row parsed again"))
+            patch.setattr(pipeline.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
+            actual = tmp_path / "actual.json"
+            pipeline._write_native_search(actual, sink)
+        sink.close()
+    assert actual.read_bytes() == expected.read_bytes()

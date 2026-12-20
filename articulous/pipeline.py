@@ -573,10 +573,11 @@ class _JsonLinesSink:
         self._workspace = workspace
         self._file: Any = None
         self.count = 0
+        self._digest = hashlib.sha256()
 
     def _open_file(self):
         if self._file is None:
-            self._file = self._workspace.named_file("w+", encoding="utf-8")
+            self._file = self._workspace.named_file("w+b")
         return self._file
 
     @property
@@ -584,14 +585,23 @@ class _JsonLinesSink:
         return Path(self._open_file().name)
 
     def append(self, value) -> None:
-        self._open_file().write(json.dumps(value, ensure_ascii=False) + "\n")
+        line = (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
+        self._open_file().write(line)
+        self._digest.update(line)
         self.count += 1
 
-    def values(self):
+    def encoded_lines(self):
         self.flush()
-        with self.path.open(encoding="utf-8") as source:
-            for line in source:
-                yield json.loads(line)
+        if self._file is not None:
+            with self.path.open("rb") as source:
+                yield from source
+
+    def values(self):
+        with closing(self.encoded_lines()) as lines:
+            yield from map(json.loads, lines)
+
+    def fingerprint(self) -> str:
+        return self._digest.hexdigest()
 
     def flush(self) -> None:
         if self._file is not None:
@@ -881,8 +891,7 @@ def _source_hash(source) -> str:
     if isinstance(source, SitemapSlice):
         return source.fingerprint
     if isinstance(source, _JsonLinesSink):
-        source.flush()
-        return file_hash(source.path)
+        return source.fingerprint()
     digest = hashlib.sha256()
     for value in source:
         encoded = json.dumps(
@@ -903,14 +912,24 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
     )
 
 
+def _search_rows(source):
+    if isinstance(source, SearchSink):
+        with closing(source.encoded_lines()) as lines:
+            for line in lines:
+                yield line.removesuffix(b"\n")
+        return
+    for item in _source_values(source):
+        yield json.dumps(item, ensure_ascii=False).encode("utf-8")
+
+
 def _write_native_search(output_path: Path | StagedOutput, source) -> None:
-    with output_path.open("w", encoding="utf-8") as out:
-        out.write("[\n")
-        for index, item in enumerate(_source_values(source)):
+    with output_path.open("wb") as out, closing(_search_rows(source)) as rows:
+        out.write(b"[\n")
+        for index, row in enumerate(rows):
             if index:
-                out.write(",\n")
-            out.write(json.dumps(item, ensure_ascii=False))
-        out.write("\n]")
+                out.write(b",\n")
+            out.write(row)
+        out.write(b"\n]")
 
 
 def _write_robots(output_path: Path | StagedOutput, source) -> None:

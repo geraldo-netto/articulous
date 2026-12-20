@@ -1,11 +1,13 @@
 """Prepared whole-site builds with validation before publication."""
 from __future__ import annotations
 
+from _thread import LockType
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
+from threading import Lock
 from typing import BinaryIO
 import logging
 import os
@@ -52,6 +54,8 @@ class _BuildState:
     validation_revision: int = 0
     validating: bool = False
     committed: bool = False
+    lifecycle: LockType = field(default_factory=Lock)
+    publication_token: object | None = None
     readers: set[_ArtifactReader] = field(default_factory=set)
 
     @property
@@ -68,39 +72,49 @@ class _BuildState:
             raise BuildError(f'Invalid prepared build state: {self.state}')
 
     def open_reader(self, path):
-        self.require_state('rendered', 'validated')
-        cleanup = ExitStack()
-        try:
-            source = cleanup.enter_context(open_regular_file(path))
-            reader = _ArtifactReader(self, source, cleanup, os.fstat(source.fileno()).st_size)
-            self.readers.add(reader)
-        except BaseException:
-            cleanup.close()
-            raise
+        with self.lifecycle:
+            self.require_state('rendered', 'validated')
+            cleanup = ExitStack()
+            try:
+                source = cleanup.enter_context(open_regular_file(path))
+                reader = _ArtifactReader(self, source, cleanup, os.fstat(source.fileno()).st_size)
+                self.readers.add(reader)
+            except BaseException:
+                cleanup.close()
+                raise
         return reader
 
     def release_reader(self, reader):
-        if reader in self.readers:
-            reader._cleanup.close()
-            if not reader._source.closed:
-                reader._source.close()
-            self.readers.remove(reader)
+        with self.lifecycle:
+            if reader in self.readers:
+                reader._cleanup.close()
+                if not reader._source.closed:
+                    reader._source.close()
+                self.readers.remove(reader)
 
     def settle_readers(self):
-        for reader in tuple(self.readers):
+        with self.lifecycle:
+            readers = tuple(self.readers)
+        for reader in readers:
             self.release_reader(reader)
 
     def close(self):
-        self.state = 'closed'
+        with self.lifecycle:
+            if self.state == 'publishing':
+                raise BuildError('Invalid prepared build state: publishing')
+            self.state = 'closed'
         self.settle_readers()
         self.routes.close()
 
-    def published(self, revision):
-        self.require_state('validated')
-        if revision != self.validation_revision:
-            raise BuildError('Validation handle has been superseded')
-        self.state = 'published'
-        self.committed = True
+    def expire_publication_verification(self):
+        with self.lifecycle:
+            self.publication_token = None
+
+    def finish_publication(self, state):
+        with self.lifecycle:
+            self.publication_token = None
+            self.state = state
+            self.committed = state == 'published'
 
 
 @dataclass(frozen=True, eq=False)
@@ -181,6 +195,9 @@ class _StagedBuild:
 
     def assert_unchanged(self):
         self._owner.require_state('rendered', 'validated')
+        self._verify_fingerprint()
+
+    def _verify_fingerprint(self):
         if tree_fingerprint(self.root) != self._fingerprint:
             raise BuildError('Staged artifacts changed after rendering or validation')
 
@@ -222,6 +239,23 @@ class _ValidatedBuild:
         self._staged._owner.require_state('validated')
         if self._revision != self._staged._owner.validation_revision:
             raise BuildError('Validation handle has been superseded')
+
+    def reserve_publication(self) -> Callable[[], None]:
+        owner = self._staged._owner
+        token = object()
+        with owner.lifecycle:
+            self.require_current()
+            owner.state = 'publishing'
+            owner.publication_token = token
+        return partial(self._verify_publication, token)
+
+    def _verify_publication(self, token):
+        owner = self._staged._owner
+        with owner.lifecycle:
+            owner.require_live()
+            if token is not owner.publication_token:
+                raise BuildError('Backend publication verification callback expired')
+        self._staged._verify_fingerprint()
 
 
 def _owned_prepared(value: PreparedBuild) -> _BuildState:
@@ -440,19 +474,24 @@ def _raise_validator_errors(diagnostics):
 
 def _validate_stage(handle, validators, *, fresh):
     owner = handle._owner
-    owner.require_state('rendered', 'validated')
-    if owner.validating:
-        raise BuildError('Staged validation is already in progress')
-    owner.state = 'rendered'
-    owner.validation_revision += 1
-    owner.validating = True
+    with owner.lifecycle:
+        owner.require_state('rendered', 'validated')
+        if owner.validating:
+            raise BuildError('Staged validation is already in progress')
+        owner.state = 'rendered'
+        owner.validation_revision += 1
+        owner.validating = True
     try:
         diagnostics = _check_staged_artifacts(handle, validators, fresh)
+    except BaseException:
+        with owner.lifecycle:
+            owner.validating = False
+        raise
+    with owner.lifecycle:
+        owner.validating = False
         owner.require_state('rendered')
         owner.state = 'validated'
         return _ValidatedBuild(handle, tuple(diagnostics), owner.validation_revision)
-    finally:
-        owner.validating = False
 
 
 def _check_staged_artifacts(handle, validators, fresh):

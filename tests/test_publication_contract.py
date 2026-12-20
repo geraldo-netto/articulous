@@ -1,4 +1,5 @@
 """REVIEW-013: independent publication inputs and borrowed validation lifetime."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
 import operator
@@ -9,6 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from articulous.backends.posix import PosixPublicationBackend
 from articulous.builds import prepare_build, render_prepared, validate_generated
 from articulous.publication import publish_validated
 from articulous.publication_contracts import PublicationCapabilities
@@ -140,3 +142,77 @@ def test_review30_176_prepare_rejects_bad_flags_before_lock(site_root, seo_confi
     with pytest.raises(ValueError, match='flags must be booleans'):
         with prepare_build(cli, config, site_root, backend=backend):
             pytest.fail('prepared backend with an invalid guarantee')
+
+
+@pytest.mark.parametrize('concurrent', [False, True])
+@pytest.mark.parametrize('native', [False, True])
+def test_review31_121_reserves_handoff(site_root, seo_config, monkeypatch, concurrent, native):
+    cli, config = seo_config
+    backend = PosixPublicationBackend() if native else IndependentBackend()
+    attempts = []
+
+    def during_handoff(original, source, *args):
+        attempts.append(source)
+        if len(attempts) == 1:
+            _assert_handoff_unavailable(prepared, checked, concurrent)
+        original(source, *args)
+
+    if native:
+        name = '_verify_handoff'
+    else:
+        name = 'publish'
+    original = getattr(backend, name)
+    monkeypatch.setattr(backend, name, lambda source, *args: during_handoff(original, source, *args))
+    with prepare_build(cli, config, site_root, backend=backend) as prepared:
+        checked = validate_generated(render_prepared(prepared))
+        publish_validated(checked)
+        assert prepared.state == 'published'
+        assert len(attempts) == 1
+        with pytest.raises(ValueError, match='publication.*expired'):
+            attempts[0].verify()
+    with pytest.raises(ValueError, match='closed'):
+        attempts[0].verify()
+
+
+def _assert_handoff_unavailable(prepared, checked, concurrent):
+    with pytest.raises(ValueError, match='state: publishing'):
+        if concurrent:
+            pool = ThreadPoolExecutor(max_workers=1)
+            try:
+                pool.submit(publish_validated, checked).result(timeout=5)
+            finally:
+                pool.shutdown(wait=False)
+        else:
+            publish_validated(checked)
+    with pytest.raises(ValueError, match='state: publishing'):
+        checked.assert_unchanged()
+    with pytest.raises(ValueError, match='state: publishing'):
+        validate_generated(checked.staged)
+    with pytest.raises(ValueError, match='state: publishing'):
+        prepared.close()
+
+
+def test_review31_121_retry_rejects_previous_backend_callback(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    backend = IndependentBackend()
+    callbacks = []
+    original = backend.publish
+
+    def publish(source):
+        if not callbacks:
+            source.verify()
+            callbacks.append(source.verify)
+            raise OSError('retry before handoff')
+        with pytest.raises(ValueError, match='publication.*expired'):
+            callbacks[0]()
+        original(source)
+
+    monkeypatch.setattr(backend, 'publish', publish)
+    with prepare_build(cli, config, site_root, backend=backend) as prepared:
+        checked = validate_generated(render_prepared(prepared))
+        with pytest.raises(OSError, match='retry before handoff'):
+            publish_validated(checked)
+        assert prepared.state == 'validated'
+        publish_validated(checked)
+        assert prepared.state == 'published'
+        assert len(backend.received) == 1

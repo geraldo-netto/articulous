@@ -1,4 +1,5 @@
 """Project validated build state into an implementation-independent publication input."""
+from collections.abc import Callable
 from contextlib import closing
 import json
 import stat
@@ -27,7 +28,8 @@ def _cache_payload(prepared, generation, activity):
     return cache_payload(selected, roots)
 
 
-def publication_input(checked: ValidatedBuild, activity: CacheActivity) -> PublicationInput:
+def publication_input(checked: ValidatedBuild, activity: CacheActivity,
+                      verify: Callable[[], None] | None = None) -> PublicationInput:
     native = _owned_validated(checked)
     prepared = native._staged._owner
     routes = prepared.manifest.route_values()
@@ -37,7 +39,7 @@ def publication_input(checked: ValidatedBuild, activity: CacheActivity) -> Publi
         json.dumps(_cache_payload(prepared, generation, activity), indent=2),
         MappingProxyType({path: key for key, path in prepared.manifest.items()}),
         routes,
-        checked.assert_unchanged, generation,
+        checked.assert_unchanged if verify is None else verify, generation,
         MappingProxyType(dict(translation_history(prepared.cache, prepared.manifest))),
     )
 
@@ -47,7 +49,7 @@ def _ordered_translations(prepared):
         yield from translation_history(prepared.cache, (key for key, _ in rows))
 
 
-def _stage_publication(checked, prepared, directory, activity):
+def _stage_publication(checked, prepared, directory, activity, verify):
     catalog = prepared.routes
     generation = uuid4().hex
     cache = _cache_payload(prepared, generation, activity)
@@ -58,7 +60,7 @@ def _stage_publication(checked, prepared, directory, activity):
                                translations=translations)
     ownership_file = stage_json(directory / 'ownership.json', owners, sorted_keys=True)
     return StagedPublicationInput(checked.staged.root, prepared.destination, prepared.cache_path,
-                                  cache_file, ownership_file, checked.assert_unchanged)
+                                  cache_file, ownership_file, verify)
 
 
 def publish_generation(checked: ValidatedBuild, backend: PublicationBackend) -> None:
@@ -67,22 +69,22 @@ def publish_generation(checked: ValidatedBuild, backend: PublicationBackend) -> 
     _publish_current(native, backend)
 
 
-def _publish_current(checked, backend):
+def _publish_current(checked: ValidatedBuild, backend: PublicationBackend):
     native = _owned_validated(checked)
-    native.require_current()
     owner = native._staged._owner
     root = native.staged.root
-    identity = _staged_identity(root)
+    identity = None
+    verify = native.reserve_publication()
     try:
-        _handoff(checked, backend, owner)
+        identity = _staged_identity(root)
+        _handoff(checked, backend, owner, verify)
     except BaseException:
-        if identity is None or _staged_identity(root) != identity:
-            owner.state = 'failed'
+        retryable = identity is not None and _staged_identity(root) == identity
+        owner.finish_publication('validated' if retryable else 'failed')
         raise
-    owner.published(native._revision)
+    owner.finish_publication('published')
     finish_cache_update(owner.cache_selection, owner.context.cache_retention_days,
                         owner.context.partition_cache)
-
 
 
 def _staged_identity(root):
@@ -95,27 +97,34 @@ def _staged_identity(root):
     return None
 
 
-def _handoff(checked, backend, owner):
+def _handoff(checked, backend, owner, verify):
     owner.settle_readers()
     backend.recover(owner.destination, owner.cache_path)
     activity = CacheActivity(owner.cache_path, owner.cache_selection.base)
     publish = backend.publish
     if uses_staged_publication(publish):
-        _handoff_serialized(checked, owner, activity, publish)
+        _handoff_serialized(checked, owner, activity, publish, verify)
     else:
-        source = publication_input(checked, activity)
+        source = publication_input(checked, activity, verify)
         activity.prepare_retirement()
-        publish(source)
+        _invoke_backend(owner, publish, source)
 
 
-def _handoff_serialized(checked, owner, activity, publish):
+def _handoff_serialized(checked, owner, activity, publish, verify):
     completed = False
 
     def committed():
         return completed
 
     with _publication_workspace(checked.staged.root.parent, committed) as directory:
-        source = _stage_publication(checked, owner, directory, activity)
+        source = _stage_publication(checked, owner, directory, activity, verify)
         activity.prepare_retirement()
-        publish(source)
+        _invoke_backend(owner, publish, source)
         completed = True
+
+
+def _invoke_backend(owner, publish, source):
+    try:
+        publish(source)
+    finally:
+        owner.expire_publication_verification()

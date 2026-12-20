@@ -435,9 +435,12 @@ backends borrow the serialized data and verification callback. Native operations
 route serialization, models and validation hooks remain shared.
 
 The preparation context owns the staged tree and validation capability. The
-backend borrows them only for the synchronous publication call under the retained
-site locks, verifies immediately before native handoff, and must settle native
-work before returning or raising. It must not retain the input or callback.
+adapter reserves the validated generation before backend recovery or handoff.
+A second publication attempt using the same build is rejected during that
+reservation. The backend borrows the staged tree and verification callback for
+the synchronous publication call under the retained site locks. It verifies
+immediately before native handoff and settles native work before returning or
+raising. The callback expires when the backend returns or raises.
 Serialized metadata is an immutable call-scoped snapshot bounded by the admitted
 cache and output inventory. Success advances the authoritative build lifecycle to
 published; failure preserves its existing rollback/recovery ownership. A saved

@@ -321,8 +321,8 @@ def test_api001_native_settlement_rejects_wrong_validation_identity(site_root, s
     with builds.prepare_build(cli, config, site_root) as prepared:
         staged = builds.render_prepared(prepared)
         checked = builds.validate_generated(staged)
-        native = builds._owned_validated(checked)
+        current = builds.validate_generated(staged)
         with pytest.raises(BuildError, match='superseded'):
-            native._staged._owner.published(-1)
-        checked.assert_unchanged()
+            publish_validated(checked)
+        current.assert_unchanged()
         assert prepared.state == 'validated'

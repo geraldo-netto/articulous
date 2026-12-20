@@ -65,6 +65,16 @@ CI runs only on manual dispatch. In GitHub Actions, select
 ## Offline tools
 
 For offline checks, reuse installed dependencies and skip installation commands.
+The full Linux test suite needs the project's locked Python test dependencies,
+Node with the locked Acorn parser, Chromium, ImageMagick `identify` and `convert`
+with JPEG, PNG and WebP support, OptiPNG, and a system libxml2 exporting the XPath
+debug dump function. Check native image and XPath tools before running pytest.
+
+```sh
+command -v identify convert optipng
+python -m articulous.backends.xpath -- 'a[b and c]'
+```
+
 `PYRIGHT_PYTHON_IGNORE_WARNINGS=1` disables the Python launcher's registry query
 for update warnings; use its already installed bundled engine. Do not request
 `latest` or install missing tools on a metered connection without authorization.

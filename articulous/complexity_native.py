@@ -26,6 +26,16 @@ def python_measurements(root, files, interpreter):
     return result
 
 
+def active_javascript_parser():
+    module = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
+    script = ("import {createRequire} from 'node:module';"
+              "const require=createRequire(process.argv[1]);"
+              "const name=process.env.ARTICULOUS_ACORN||'acorn';"
+              "process.stdout.write(JSON.stringify([require(name).version, require.resolve(name)]));")
+    version, source = json.loads(command(['node', '--input-type=module', '-e', script, module.as_uri()]))
+    return version, digest(Path(source).read_bytes())
+
+
 def javascript_tree(path):
     parser = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
     script = ("import {readFileSync} from 'node:fs';"

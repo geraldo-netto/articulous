@@ -153,22 +153,57 @@ def check_file(root, entry, baseline):
     return check_functions(entry, baseline.get(name, {}), content, tree=tree)
 
 
+def _valid_version(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def check_python_calibration(python):
-    if python['analyzer'] != 'Lizard' or not python['version'] or not python['calibration']:
+    if not isinstance(python, dict) or python.get('analyzer') != 'Lizard' or not _valid_version(python.get('version')):
         raise ValueError('Missing Python analyzer provenance')
-    for row in python['calibration']:
-        if row['expected'] != row['actual']:
-            raise ValueError('Failed Python analyzer calibration')
+    _check_python_calibration_rows(python.get('calibration'))
+    adapter = python.get('adapter_sha256')
+    require_digest(adapter)
+    if adapter != digest(Path(native.__file__).with_name('complexity_python.py').read_bytes()):
+        raise ValueError('Python analyzer adapter provenance mismatch')
+
+
+def _check_python_calibration_rows(rows):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Missing Python analyzer calibration')
+    if any(not isinstance(row, dict) or row.get('expected') != row.get('actual') for row in rows):
+        raise ValueError('Failed Python analyzer calibration')
     expected = [{'name': name, 'source': source, 'expected': values, 'actual': values}
                 for name, source, values in CALIBRATIONS]
-    if python['calibration'] != expected:
+    if rows != expected:
         raise ValueError('Incomplete Python analyzer calibration')
 
 
-def check_javascript_calibration(report):
-    js = report['analyzers']['javascript']
-    if js['analyzer'] != 'ESLint' or not js['version'] or js['parser'] != 'Acorn':
+def _check_javascript_provenance(root, js):
+    if not isinstance(js, dict) or js.get('analyzer') != 'ESLint' or not _valid_version(js.get('version')) or js.get('parser') != 'Acorn':
         raise ValueError('Missing JavaScript analyzer provenance')
+    if not _valid_version(js.get('parser_version')):
+        raise ValueError('Missing JavaScript parser provenance')
+    rule = js.get('rule_sha256')
+    parser = js.get('parser_sha256')
+    require_digest(rule)
+    require_digest(parser)
+    if (js['parser_version'], parser) != native.active_javascript_parser():
+        raise ValueError('JavaScript parser provenance mismatch')
+    _check_local_eslint(root, js)
+
+
+def _check_local_eslint(root, js):
+    eslint = root / 'node_modules/eslint'
+    package = eslint / 'package.json'
+    if package.is_file():
+        version = json.loads(package.read_bytes())['version']
+        compiler = digest((eslint / 'lib/rules/complexity.js').read_bytes())
+        if (js['version'], js['rule_sha256']) != (version, compiler):
+            raise ValueError('JavaScript analyzer rule provenance mismatch')
+
+
+def check_javascript_calibration(root, report):
+    _check_javascript_provenance(root, report['analyzers']['javascript'])
     actual = [(row['name'], row['complexity']) for entry in report['files']
               if entry['path'] == JS_CALIBRATION for row in entry['functions']]
     if sorted(actual) != sorted(JS_EXPECTED):
@@ -179,7 +214,7 @@ def check_report(root, report):
     if report['schema'] != 1 or report['baseline'] != BASELINE:
         raise ValueError('Invalid complexity evidence version or baseline')
     check_python_calibration(report['analyzers']['python'])
-    check_javascript_calibration(report)
+    check_javascript_calibration(root, report)
     baseline = baseline_data(root)
     upstream = upstream_files(root)
     if report['upstream'] != upstream:

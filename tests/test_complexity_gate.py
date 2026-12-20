@@ -169,13 +169,15 @@ def test_cc003_calibration_controls(monkeypatch):
 
     monkeypatch.setattr(worker, 'measure_source', measured)
     rows = worker.calibrate(None)
-    gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows})
+    gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows,
+                                   'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes())})
     expected[worker.CALIBRATIONS[0][1]] = [2]
     with pytest.raises(ValueError, match='calibration failed'):
         worker.calibrate(None)
     rows[0]['actual'] = [2]
     with pytest.raises(ValueError, match='Failed Python'):
-        gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows})
+        gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows,
+                                   'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes())})
 
 
 @pytest.mark.parametrize('metadata', [
@@ -338,11 +340,15 @@ def test_cc003_javascript_inventory_lifetime(tmp_path, monkeypatch, fault):
 def evidence(tmp_path, record):
     (tmp_path / gate.xslt.DIRECTORY).mkdir(parents=True)
     (tmp_path / 'articulous/a.py').write_text('def f(value):\n return value\n')
+    parser_version, parser_digest = native.active_javascript_parser()
     report = {'schema': 1, 'baseline': worker.BASELINE, 'upstream': {},
               'analyzers': {'python': {'analyzer': 'Lizard', 'version': '1.23.0',
+                  'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes()),
                   'calibration': [{'name': name, 'source': source, 'expected': values, 'actual': values}
                                   for name, source, values in worker.CALIBRATIONS]},
-                  'javascript': {'analyzer': 'ESLint', 'version': '10.8.1', 'parser': 'Acorn'}},
+                  'javascript': {'analyzer': 'ESLint', 'version': '10.8.1', 'parser': 'Acorn',
+                                 'parser_version': parser_version, 'parser_sha256': parser_digest,
+                                 'rule_sha256': 'a' * 64}},
               'files': [{'path': 'articulous/a.py', 'language': 'python',
                          'sha256': worker.digest((tmp_path / 'articulous/a.py').read_bytes()),
                          'functions': [record]}]}
@@ -690,3 +696,47 @@ def _assert_report_capacity(module, path, args, options, monkeypatch):
     with pytest.raises(ValueError, match='capacity exceeded'):
         module.main(['measure', *args, *options])
     assert path.read_bytes() == b'{}'
+
+
+@pytest.mark.parametrize('analyzer,field', [
+    ('python', 'adapter_sha256'), ('javascript', 'rule_sha256'),
+    ('javascript', 'parser_version'), ('javascript', 'parser_sha256'),
+])
+@pytest.mark.parametrize('value', [None, 42, False, [], 'invalid'])
+def test_review30_120_required_provenance_metadata(evidence, analyzer, field, value):
+    root, report = evidence
+    metadata = report['analyzers'][analyzer]
+    if value is None:
+        del metadata[field]
+    else:
+        metadata[field] = value
+    with pytest.raises(ValueError, match='provenance|digest'):
+        gate.check_report(root, report)
+
+
+def test_review30_120_installed_eslint_rule_identity(evidence):
+    root, report = evidence
+    rule = root / 'node_modules/eslint/lib/rules/complexity.js'
+    rule.parent.mkdir(parents=True)
+    rule.write_bytes(b'local ESLint complexity rule')
+    (rule.parents[2] / 'package.json').write_text('{"version":"10.8.1"}')
+    with pytest.raises(ValueError, match='rule provenance mismatch'):
+        gate.check_report(root, report)
+    report['analyzers']['javascript']['rule_sha256'] = worker.digest(rule.read_bytes())
+    assert gate.check_report(root, report) == 14
+
+
+def test_review30_120_matching_digest_shape_does_not_replace_adapter_identity(evidence):
+    root, report = evidence
+    report['analyzers']['python']['adapter_sha256'] = 'f' * 64
+    with pytest.raises(ValueError, match='adapter provenance mismatch'):
+        gate.check_report(root, report)
+
+
+@pytest.mark.parametrize('analyzer', ['python', 'javascript'])
+@pytest.mark.parametrize('record', [None, [], 42])
+def test_review30_120_bad_provenance_record_type_is_rejected(evidence, analyzer, record):
+    root, report = evidence
+    report['analyzers'][analyzer] = record
+    with pytest.raises(ValueError, match='provenance'):
+        gate.check_report(root, report)

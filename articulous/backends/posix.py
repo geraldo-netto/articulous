@@ -12,6 +12,7 @@ from ..filesystem import (
     _directory_handle, cache_lock_path, lock_file, open_regular_file,
     private_directory, validate_output_path, write_text_atomic,
 )
+from ..json_objects import unique_object
 from ..ownership import ownership_path, save_ownership, validate_owned_output
 from . import publication_capabilities
 from . import publication_snapshots as snapshots
@@ -200,7 +201,7 @@ class PosixPublicationBackend:
     def _read_journal(self, transaction, destination, cache, *, retired=False):
         try:
             with open_regular_file(transaction / 'journal.json') as source:
-                data = json.load(source)
+                data = json.load(source, object_pairs_hook=unique_object)
             if retired:
                 cache = _retired_cache_identity(data, destination, cache)
             self._validate_journal(data, destination, cache)

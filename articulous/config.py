@@ -31,6 +31,7 @@ from .sections import (
     validate_url_pattern,
     validate_index_first_pattern,
 )
+from .json_objects import unique_object
 from .languages import validate_languages
 from .ownership import ownership_path
 from .xml_fields import xml_text_valid
@@ -321,15 +322,6 @@ def admit_configuration(value: ConfigurationInput) -> SiteConfiguration:
     return admitted
 
 
-def _config_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ConfigurationError(f"duplicate key {key!r}")
-        result[key] = value
-    return result
-
-
 def load_or_create_config(path: Path) -> SiteConfiguration:
     """
     Load config from JSON file. Missing config creates defaults;
@@ -348,7 +340,7 @@ def _load_config(path):
 
     with open_regular_file(path.resolve()) as source:
         try:
-            data = json.loads(source.read().decode("utf-8"), object_pairs_hook=_config_object)
+            data = json.loads(source.read().decode("utf-8"), object_pairs_hook=unique_object)
         except (ValueError, RecursionError) as e:
             raise ConfigurationError(f"Invalid config JSON at {path}: {e}") from e
 

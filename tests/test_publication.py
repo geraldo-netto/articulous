@@ -770,3 +770,23 @@ def test_review28_39_streamed_json_preserves_serialized_bytes(tmp_path, sorted_k
         assert staged.digest == sha256(expected).hexdigest()
     with pytest.raises(TypeError, match='keys must be strings'):
         stage_json(tmp_path / 'invalid', {2: None})
+
+
+@pytest.mark.parametrize('bad_phase', [None, False, -1, [], {}, 'installing', 'committed'])
+def test_review30_028_duplicate_journal_phase_preserves_transaction(tmp_path, bad_phase):
+    destination, cache = tmp_path / 'output', tmp_path / 'cache.json'
+    transaction = tmp_path / '.output.articulous-transaction'
+    previous, stage = transaction / 'previous', tmp_path / '.articulous-stage-duplicate'
+    previous.mkdir(parents=True)
+    (previous / 'index.html').write_bytes(b'last good generation')
+    stage.mkdir()
+    data = api007_journal(destination, cache, previous, stage, 'prepared')
+    journal = transaction / 'journal.json'
+    valid = json.dumps(data)
+    journal.write_text(valid.replace('"phase":', '"phase": ' + json.dumps(bad_phase) + ', "phase":'))
+    before = snapshot(transaction)
+    with pytest.raises(ValueError, match='journal'):
+        recover_publication(destination, cache)
+    assert snapshot(transaction) == before and not destination.exists()
+    journal.write_text(valid)
+    recover_publication(destination, cache)

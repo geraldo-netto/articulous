@@ -101,3 +101,25 @@ def test_review30_027_committed_ownership_cannot_filter_existing_paths(site_root
     assert relative not in load_ownership(output).paths
     sidecar.write_text(json.dumps(data))
     assert load_ownership(output).paths[relative] == extra.route.key
+
+
+def test_review30_028_nested_duplicate_paths_preserve_output(site_root, seo_config):
+    from random import Random
+
+    cli, config = seo_config
+    run_build(cli, config, site_root)
+    output = site_root / 'output'
+    sidecar = ownership_path(output)
+    valid = sidecar.read_text()
+    before = snapshot(output)
+    paths = sorted(json.loads(valid)['paths'])
+    for path in Random(28).sample(paths, len(paths)):
+        key = json.dumps(path)
+        invalid = valid.replace(key + ':', key + ': "corrupt", ' + key + ':', 1)
+        sidecar.write_text(invalid)
+        with pytest.raises(ValueError, match='Invalid output ownership'):
+            run_build(cli, config, site_root)
+        assert snapshot(output) == before
+    sidecar.write_text(valid)
+    run_build(cli, config, site_root)
+    assert snapshot(output) == before

@@ -6,6 +6,7 @@ import stat
 from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
+from .json_objects import unique_object
 from .tree_entries import tree_entries
 from .filesystem import file_generation, open_regular_file, write_text_atomic, validate_output_path, validate_regular_file
 from .composition_contracts import Route
@@ -158,7 +159,7 @@ def load_ownership(output_dir: Path, *, allow_pending: bool = True) -> Ownership
             raise ValueError("Output ownership unavailable; restore ownership or use an empty output tree")
         return Ownership({})
     try:
-        data = json.loads(payload.decode("utf-8"))
+        data = json.loads(payload.decode("utf-8"), object_pairs_hook=unique_object)
     except (ValueError, RecursionError) as error:
         raise ValueError(f"Invalid output ownership at {path}; restore it before building") from error
     try:

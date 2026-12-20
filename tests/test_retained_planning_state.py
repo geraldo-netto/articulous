@@ -43,12 +43,12 @@ def test_review28_14_releases_planning_state_before_render(site_root, seo_config
 
 
 def test_review28_14_unchanged_ownership_reuses_its_path_map(tmp_path):
-    ctx = pipeline.BuildCtx(tmp_path, tmp_path, tmp_path, tmp_path / "assets")
     previous = {"rss.xml": "rss", "search.json": "search"}
     selected = {"rss": "rss.xml"}
     request = BuildRequest(only_sections=["rss"])
-    assert pipeline._next_output_paths(request, ctx, previous, selected) is previous
-    moved = pipeline._next_output_paths(request, ctx, previous, {"rss": "new.xml"})
+    retained = pipeline._retained_outputs(request, previous)
+    assert pipeline._next_output_paths(previous, selected, retained.copy()) is previous
+    moved = pipeline._next_output_paths(previous, {"rss": "new.xml"}, retained)
     assert moved == {"new.xml": "rss", "search.json": "search"}
     assert previous == {"rss.xml": "rss", "search.json": "search"}
 
@@ -158,3 +158,19 @@ def test_review28_14_route_rename_retains_only_pending_deletions(site_root, seo_
     pipeline.run_build(cli, config, site_root)
     assert (site_root / "output/new.xml").is_file()
     assert not (site_root / "output/rss.xml").exists()
+
+
+def test_review30_030_partial_build_filters_retention_once(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    pipeline.run_build(cli, config, site_root)
+    calls = []
+    original = pipeline._retained_outputs
+
+    def track(*args):
+        result = original(*args)
+        calls.append(len(result))
+        return result
+
+    monkeypatch.setattr(pipeline, '_retained_outputs', track)
+    pipeline.run_build(BuildRequest(only_sections=['sitemap']), config, site_root)
+    assert len(calls) == 1 and calls[0] > 0

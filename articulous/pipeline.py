@@ -2093,8 +2093,7 @@ def _retained_outputs(cli, old_manifest: dict, extra_keys=()) -> dict:
     }
 
 
-def _validate_retained_outputs(cli, ctx: BuildCtx, old_manifest, current_manifest) -> set[Path] | None:
-    retained = _retained_outputs(cli, old_manifest, _extra_output_keys(ctx))
+def _validate_retained_outputs(ctx: BuildCtx, retained, current_manifest) -> set[Path] | None:
     if not retained:
         return None
     root = ctx.output_dir.resolve()
@@ -2106,8 +2105,7 @@ def _validate_retained_outputs(cli, ctx: BuildCtx, old_manifest, current_manifes
     return checked
 
 
-def _next_output_paths(cli, ctx, old_manifest, current_manifest):
-    retained = _retained_outputs(cli, old_manifest, _extra_output_keys(ctx))
+def _next_output_paths(old_manifest, current_manifest, retained):
     retained.update((path, key) for key, path in current_manifest.items())
     return old_manifest if old_manifest == retained else retained
 
@@ -2358,15 +2356,14 @@ def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) 
                          routes, planned, unchanged)
 
 
-def _retained_page_routes(cli, ctx, ownership):
+def _retained_page_routes(cli, ownership, retained):
     if 'sitemap' not in (cli.only_sections or SECTION_NAMES):
         return ()
-    retained = _retained_outputs(cli, ownership.paths, _extra_output_keys(ctx))
     return tuple(ownership.routes[key] for key in retained.values() if key.startswith('page:'))
 
 
-def _record_retained_routes(cli, ctx, ownership, manifest):
-    for key in _retained_outputs(cli, ownership.paths, _extra_output_keys(ctx)).values():
+def _record_retained_routes(ownership, manifest, retained):
+    for key in retained.values():
         manifest.record_route(ownership.routes[key])
 
 
@@ -2401,9 +2398,10 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                 cache, roots, ownership = _incremental_state(selection, ctx, selected)
                 old_manifest = ownership.paths
                 ctx = replace(ctx, force=ctx.force or ownership.pending, previous_translations=ownership.translations)
+                retained = _retained_outputs(selection, old_manifest, _extra_output_keys(ctx))
                 ctx = replace(ctx, output_migrations=OutputMigrations(
-                    ctx.output_dir, old_manifest, _retained_outputs(selection, old_manifest, _extra_output_keys(ctx)),
-                ), retained_page_routes=_retained_page_routes(selection, ctx, ownership))
+                    ctx.output_dir, old_manifest, retained,
+                ), retained_page_routes=_retained_page_routes(selection, ownership, retained))
                 stats = ArticleStats()
                 stream_factory = _article_stream_factory(ctx, stats)
                 current_manifest = OutputManifest(ctx, route_catalog)
@@ -2411,9 +2409,10 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                     stream_factory, selection, ctx, cache, workspace, current_manifest,
                 )
                 projection = plan.projection
-                checked_parents = _validate_retained_outputs(selection, ctx, old_manifest, current_manifest)
-                _record_retained_routes(selection, ctx, ownership, current_manifest)
-                next_paths = _next_output_paths(selection, ctx, old_manifest, current_manifest)
+                checked_parents = _validate_retained_outputs(ctx, retained, current_manifest)
+                _record_retained_routes(ownership, current_manifest, retained)
+                next_paths = _next_output_paths(old_manifest, current_manifest, retained)
+                del retained
                 outputs = _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan)
                 del current_manifest, old_manifest, ownership
                 _run_plan(plan, ctx)

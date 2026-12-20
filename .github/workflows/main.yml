@@ -76,14 +76,14 @@ jobs:
       - name: Install pinned SaxonC executable
         shell: bash
         run: |
-          saxonc_archive="$RUNNER_TEMP/SaxonCHE-linux-x86_64-12-10-0.zip"
+          saxonc_archive="$RUNNER_TEMP/SaxonCHE-linux-x86_64-12-10-1.zip"
           curl --fail --location --retry 3 --output "$saxonc_archive" \
-            'https://downloads.saxonica.com/SaxonC/HE/12/SaxonCHE-linux-x86_64-12-10-0.zip'
+            'https://downloads.saxonica.com/SaxonC/HE/12/SaxonCHE-linux-x86_64-12-10-1.zip'
           printf '%s  %s\n' \
-            '8db496a54568fac34950d4e581e832087c82dd0924545f67a5c56031c003d9ce' \
+            '13916bde13ec3e13e8dd81816a413f82248400a7899bcca25debf2eead74f65b' \
             "$saxonc_archive" | sha256sum --check
           unzip -q "$saxonc_archive" -d "$RUNNER_TEMP/saxonc"
-          saxonc_root="$RUNNER_TEMP/saxonc/SaxonCHE-linux-x86_64-12-10-0"
+          saxonc_root="$RUNNER_TEMP/saxonc/SaxonCHE-linux-x86_64-12-10-1"
           printf 'ARTICULOUS_SAXONC_HOME=%s/SaxonCHE\n' "$saxonc_root" >> "$GITHUB_ENV"
           printf 'LD_LIBRARY_PATH=%s/SaxonCCoreHE/lib:%s/SaxonCHE/lib\n' \
             "$saxonc_root" "$saxonc_root" >> "$GITHUB_ENV"

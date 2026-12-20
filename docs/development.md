@@ -148,7 +148,7 @@ the integration checks rather than falling back to lxml.
 To reproduce with the extracted Linux 12.10 archive:
 
 ```sh
-saxonc_root=/path/to/SaxonCHE-linux-x86_64-12-10-0
+saxonc_root=/path/to/SaxonCHE-linux-x86_64-12-10-1
 ARTICULOUS_SAXONC_HOME="$saxonc_root/SaxonCHE" \
 LD_LIBRARY_PATH="$saxonc_root/SaxonCCoreHE/lib:$saxonc_root/SaxonCHE/lib" \
 .venv/bin/pytest --no-cov tests/test_saxonc_integration.py

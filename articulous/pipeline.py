@@ -25,6 +25,7 @@ import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from contextlib import ExitStack, closing, contextmanager
+from collections import OrderedDict
 from collections.abc import Collection, Mapping
 from functools import partial
 from itertools import chain
@@ -109,7 +110,8 @@ from .structured_data import article_jsonld
 _ASSET_CACHE_KEY = "assets"
 _ASSET_CACHE_VERSION = 1
 _SORT_CHUNK_SIZE = 1024
-_SORT_MERGE_FAN_IN = 32
+_SORT_MERGE_FAN_IN = 8
+_ARTICLE_WRITER_LIMIT = 4
 _SITEMAP_MAX_URLS = 50_000
 _SITEMAP_MAX_BYTES = 52_428_800
 _RENDER_INPUT_BUDGET = 64 * 1024 * 1024
@@ -668,30 +670,33 @@ def _write_sorted_article_chunk(workspace: TempWorkspace, articles: list) -> tup
         return Path(f.name), len(articles)
 
 
-def _merge_sorted_chunks(chunks):
-    streams = [_read_pickled_articles(path, count) for path, count in chunks]
-    try:
-        yield from heapq.merge(*streams, key=attrgetter("datetime"), reverse=True)
-    finally:
-        for stream in streams:
-            stream.close()
+def _merge_sorted_chunks(chunks, *, key=attrgetter("datetime"), reverse=True):
+    with ExitStack() as cleanup:
+        streams = []
+        for path, count in chunks:
+            stream = _read_pickled_articles(path, count)
+            cleanup.callback(stream.close)
+            streams.append(stream)
+        yield from heapq.merge(*streams, key=key, reverse=reverse)
 
 
-def _merge_chunk_group(workspace: TempWorkspace, chunks) -> tuple[Path, int]:
-    with workspace.named_file("w+b") as output:
-        for article in _merge_sorted_chunks(chunks):
+def _merge_chunk_group(workspace: TempWorkspace, chunks, order) -> tuple[Path, int]:
+    with workspace.named_file("w+b") as output, closing(_merge_sorted_chunks(chunks, **order)) as articles:
+        for article in articles:
             pickle.dump(article, output)
         return Path(output.name), sum(count for _, count in chunks)
 
 
-def _consolidate_sorted_chunks(workspace: TempWorkspace, chunks):
+def _consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=False, **order):
     while len(chunks) > _SORT_MERGE_FAN_IN:
         merged = [
-            _merge_chunk_group(workspace, chunks[start:start + _SORT_MERGE_FAN_IN])
+            _merge_chunk_group(workspace, chunks[start:start + _SORT_MERGE_FAN_IN], order)
             for start in range(0, len(chunks), _SORT_MERGE_FAN_IN)
         ]
-        for path, _ in chunks:
-            path.unlink()
+        if not keep_inputs:
+            for path, _ in chunks:
+                path.unlink()
+        keep_inputs = False
         chunks = merged
     return chunks
 
@@ -702,7 +707,8 @@ class _ArticleSpool:
     count: int
 
     def __iter__(self):
-        return _read_pickled_articles(self.path, self.count)
+        with closing(_read_pickled_articles(self.path, self.count)) as articles:
+            yield from articles
 
     def __len__(self):
         return self.count
@@ -712,7 +718,8 @@ class ArticleStore:
     def __init__(self, workspace: TempWorkspace, cache=None):
         self._cache = cache
         self._workspace = workspace
-        self._files: dict[str, Any] = {}
+        self._paths: dict[str, Path] = {}
+        self._files: OrderedDict[str, Any] = OrderedDict()
         self._sources: Any = None
         self.counts: dict[str, int] = {}
 
@@ -735,22 +742,36 @@ class ArticleStore:
         self._sources.write(content)
         return replace(art, source_xml=snapshot)
 
+    def _writer(self, lang):
+        active = self._files.get(lang)
+        if active is not None:
+            self._files.move_to_end(lang)
+            return active
+        if len(self._files) >= _ARTICLE_WRITER_LIMIT:
+            _, oldest = self._files.popitem(last=False)
+            oldest.close()
+        if lang in self._paths:
+            active = self._paths[lang].open("ab")
+        else:
+            active = self._workspace.named_file("w+b")
+            self._paths[lang] = Path(active.name)
+        self._files[lang] = active
+        return active
+
     def append(self, lang: str, art) -> None:
-        f = self._files.get(lang)
-        if f is None:
-            f = self._workspace.named_file("w+b")
-            self._files[lang] = f
-        pickle.dump(self._snapshot_article(art), f)
+        pickle.dump(self._snapshot_article(art), self._writer(lang))
         self.counts[lang] = self.counts.get(lang, 0) + 1
 
     def _raw_spool(self, lang: str):
-        spool = self._files.get(lang)
-        if spool is None:
+        path = self._paths.get(lang)
+        if path is None:
             return ()
         if self._sources is not None:
             self._sources.flush()
-        spool.flush()
-        return _ArticleSpool(Path(spool.name), self.counts[lang])
+        writer = self._files.get(lang)
+        if writer is not None:
+            writer.flush()
+        return _ArticleSpool(path, self.counts[lang])
 
     def iter_lang(self, lang: str):
         yield from self._raw_spool(lang)

@@ -1,12 +1,13 @@
 """Translate private article spools into lifetime-scoped public snapshots."""
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from datetime import datetime, timezone
-from heapq import merge
 from os import fsencode
 
 from .articles import ArticleStats
 from .extensions import CapturedArticle
-from .pipeline import ArticleStore, _article_input, _article_stream_factory
+from .pipeline import (
+    ArticleStore, _article_input, _article_stream_factory, _consolidate_sorted_chunks, _merge_sorted_chunks,
+)
 
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -27,6 +28,7 @@ class Snapshot:
         self._invalid_articles = 0
         self._store = ArticleStore(workspace)
         self._batches = {}
+        self._ordered_runs = {}
         self._active = set()
         self._closed = False
         self._capture(context)
@@ -62,27 +64,32 @@ class Snapshot:
             self._batches[language] = self._store.sorted(language)
         return self._batches[language]
 
+    def _read_ordered(self, key, runs):
+        if key not in self._ordered_runs:
+            self._ordered_runs[key] = _consolidate_sorted_chunks(
+                self._store._workspace, list(runs), keep_inputs=True, key=key, reverse=False,
+            )
+        yield from _merge_sorted_chunks(self._ordered_runs[key], key=key, reverse=False)
+
     def _read_original(self, language):
-        self._require_open()
-        if language is not None and language not in self.languages:
-            raise ValueError('Captured language is disabled')
-        languages = (language,) if language is not None else sorted(self.languages)
-        with ExitStack() as cleanup:
-            batches = []
-            for lang in languages:
-                reader = iter(self._sorted_batch(lang))
-                cleanup.callback(reader.close)
-                batches.append(reader)
-            yield from merge(*batches, key=_capture_order)
+        if language is not None:
+            if language not in self.languages:
+                raise ValueError('Captured language is disabled')
+            with closing(iter(self._sorted_batch(language))) as articles:
+                yield from articles
+            return
+        runs = (run for lang in self.languages for run in self._sorted_batch(lang)._chunks)
+        yield from self._read_ordered(_capture_order, runs)
 
     def _read_discovery(self):
-        with ExitStack() as cleanup:
-            batches = []
-            for lang in self.languages:
-                reader = self._store.iter_lang(lang)
-                cleanup.callback(reader.close)
-                batches.append(reader)
-            yield from merge(*batches, key=_discovery_order)
+        runs = self._discovery_runs()
+        yield from self._read_ordered(_discovery_order, runs)
+
+    def _discovery_runs(self):
+        for lang in self.languages:
+            spool = self._store._raw_spool(lang)
+            if spool:
+                yield spool.path, spool.count
 
     def discovery_articles(self):
         return self._tracked_articles(self._read_discovery())
@@ -119,6 +126,7 @@ class Snapshot:
         with ExitStack() as cleanup:
             cleanup.callback(self._store.close)
             cleanup.callback(self._batches.clear)
+            cleanup.callback(self._ordered_runs.clear)
             cleanup.callback(self._active.clear)
             for source in tuple(self._active):
                 cleanup.callback(source.close)

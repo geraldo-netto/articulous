@@ -1,4 +1,5 @@
 """LIFE-001: retained child iterators cannot outlive captured-source ownership."""
+from articulous import pipeline
 from articulous.builds import prepare_build
 from articulous.extensions import BuildComposition
 from articulous.builds import capture_site
@@ -22,14 +23,15 @@ class RetainedReader:
         self.closed = True
 
 
-class RetainedBatch:
-    def __init__(self, batch, children, reader=RetainedReader):
-        self.batch, self.children, self.reader = batch, children, reader
+def _retain_spool_readers(monkeypatch, children, reader=RetainedReader):
+    original = pipeline._read_pickled_articles
 
-    def __iter__(self):
-        child = self.reader(self.batch)
-        self.children.append(child)
+    def retained(path, count):
+        child = reader(original(path, count))
+        children.append(child)
         return child
+
+    monkeypatch.setattr(pipeline, '_read_pickled_articles', retained)
 
 
 def test_life001_snapshot_closes_every_retained_child_reader(site_root, seo_config, monkeypatch):
@@ -39,10 +41,7 @@ def test_life001_snapshot_closes_every_retained_child_reader(site_root, seo_conf
     readers = []
     def compose(snapshot):
         snapshots.append(snapshot)
-        original = snapshot._store.sorted
-        def retained(language):
-            return RetainedBatch(original(language), children)
-        monkeypatch.setattr(snapshot._store, 'sorted', retained)
+        _retain_spool_readers(monkeypatch, children)
         readers.append(snapshot.articles())
         next(readers[0])
         return BuildComposition()
@@ -67,10 +66,7 @@ def test_life001_child_close_failure_still_settles_all_spools(site_root, seo_con
                 raise OSError('child close failed after settlement')
     def compose(snapshot):
         snapshots.append(snapshot)
-        original = snapshot._store.sorted
-        def retained(language):
-            return RetainedBatch(original(language), children, FaultyReader)
-        monkeypatch.setattr(snapshot._store, 'sorted', retained)
+        _retain_spool_readers(monkeypatch, children, FaultyReader)
         readers.append(snapshot.articles())
         next(readers[0])
         return BuildComposition()
@@ -128,7 +124,6 @@ def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_ro
 
 
 def test_review011_sort_failure_settles_owned_files_on_context_exit(site_root, seo_config, monkeypatch):
-    from articulous import pipeline
     cli, config = seo_config
     write = pipeline._write_sorted_article_chunk
     paths = []
@@ -164,3 +159,43 @@ def test_review28_38_global_capture_ties_follow_source_path_order(site_root, seo
         assert [article.slug for article in captured.articles()] == [
             'premier-article', 'first-post', 'second-post']
         assert [article.slug for article in captured.articles('en')] == ['first-post', 'second-post']
+
+
+def test_multilingual_capture_stays_within_descriptor_budget(tmp_path, monkeypatch):
+    import resource
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from articulous.filesystem import TempWorkspace
+
+    languages = tuple(f"x{index:02}" for index in range(40))
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    articles = [
+        SimpleNamespace(lang=languages[index % len(languages)], source_xml=None,
+                        source_path=tmp_path / f"{index:04}.xml",
+                        datetime=start + timedelta(days=index % 3))
+        for index in range(120)
+    ]
+
+    def article_factory(*_args):
+        return articles.__iter__
+
+    monkeypatch.setattr("articulous.capture_adapter._article_stream_factory", article_factory)
+    monkeypatch.setattr(pipeline, "_SORT_CHUNK_SIZE", 1)
+    expected = sorted(articles, key=_test_capture_order)
+    limits = resource.getrlimit(resource.RLIMIT_NOFILE)
+    resource.setrlimit(resource.RLIMIT_NOFILE, (min(32, limits[0]), limits[1]))
+    try:
+        with TempWorkspace() as workspace:
+            snapshot = Snapshot(SimpleNamespace(languages=(*languages, "empty")), workspace)
+            try:
+                assert list(snapshot.discovery_articles()) == articles
+                assert list(snapshot.original_articles()) == expected
+                assert list(snapshot.original_articles()) == expected
+            finally:
+                snapshot.close()
+    finally:
+        resource.setrlimit(resource.RLIMIT_NOFILE, limits)
+
+
+def _test_capture_order(article):
+    return -article.datetime.timestamp(), article.source_path

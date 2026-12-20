@@ -365,6 +365,11 @@ def _paths_alias(left: Path, right: Path) -> bool:
     )
 
 
+def _paths_nested(left, right):
+    left, right = left.resolve(), right.resolve()
+    return left.is_relative_to(right) or right.is_relative_to(left)
+
+
 def _validate_state_path(path: Path, root: Path, source: Path, trees) -> None:
     resolved = path.resolve()
     if not resolved.is_relative_to(root):
@@ -374,7 +379,9 @@ def _validate_state_path(path: Path, root: Path, source: Path, trees) -> None:
     metadata = validate_regular_file(path)
     if metadata is not None and metadata.st_nlink > 1:
         raise ValueError(f"Build state path contains multiple hardlinks: {path}")
-    if any(resolved.is_relative_to(tree) for tree in trees):
+    if _paths_nested(path, source):
+        raise ValueError(f"Build state path overlaps the configuration input: {path}")
+    if any(_paths_nested(resolved, tree) for tree in trees):
         raise ValueError(f"Build state path overlaps a source or output tree: {path}")
 
 
@@ -412,8 +419,15 @@ def validate_state_paths(config: Mapping[str, Any], cli: ConfigurationOptions, p
     _validate_partition_paths(config["build"], cache.resolve(), output, [source, *state, *trees])
     for index, path in enumerate(state):
         _validate_state_path(path, root, source, trees)
-        if any(_paths_alias(path, previous) for previous in state[:index]):
+        _validate_distinct_state_paths(path, state[:index])
+
+
+def _validate_distinct_state_paths(path, previous_paths):
+    for previous in previous_paths:
+        if _paths_alias(path, previous):
             raise ValueError(f"Build state paths must not alias each other: {path}")
+        if _paths_nested(path, previous):
+            raise ValueError(f"Build state paths must not overlap each other: {path}")
 
 
 def apply_cli_overrides(config: SiteConfiguration | dict, cli: ConfigurationOptions, project_root: Path) -> None:

@@ -363,3 +363,27 @@ def test_review29_17_distinct_objects_can_repeat_a_key(tmp_path):
     config = load_or_create_config(path)
     assert config['engines']['rss'] == 'lxml'
     assert config['urls']['rss'] == '/feed.xml'
+
+
+@pytest.mark.parametrize('state', ['tree_nested', 'state_nested', 'source_nested'])
+def test_build_state_file_ancestors_are_rejected(tmp_path, state):
+    import random
+    from articulous.config import validate_state_paths
+
+    rng = random.Random(72)
+    for index in range(24):
+        name = f'{index}-{rng.randrange(1000)}.txt'
+        config = copy.deepcopy(DEFAULT_CONFIG)
+        options = FakeCLI()
+        config['logging']['file'] = name
+        if state == 'tree_nested':
+            config['paths']['content_dir'] = name + '/articles'
+        elif state == 'state_nested':
+            config['logging']['file'] = config['build']['cache_file'] + '/child.log'
+        else:
+            options.config_path = Path(name) / "config.json"
+        with pytest.raises(ValueError, match='overlap'):
+            validate_state_paths(config, options, tmp_path)
+        config['logging']['file'] = 'valid.log'
+        validate_state_paths(config, options, tmp_path)
+        assert list(tmp_path.iterdir()) == []

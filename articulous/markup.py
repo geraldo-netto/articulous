@@ -123,7 +123,7 @@ def _slot_placement(node, fragment, original, identities, names, policy):
     expected = identities.get(original.getparent())
     parent = node.getparent()
     actual = None if parent is fragment else names[parent.tag]
-    if actual != expected or opaque(original, policy) and (node.text or len(node)):
+    if actual != expected or atomic_slot(original, policy) and (node.text or len(node)):
         return False
     return not _lost_slot_prose(node, original, policy)
 

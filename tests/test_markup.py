@@ -162,3 +162,14 @@ def test_paired_parent_with_no_direct_prose_can_keep_nested_slot():
     block = etree.fromstring('<p><b><em>word</em></b></p>')
     encoded = markup.encode_block(block)
     assert markup.decode_block(block, '<z1><z2>mot</z2></z1>', encoded)
+
+
+@pytest.mark.parametrize('placeholder', ['<z1>text</z1>', '<z1> </z1>', '<z1/>', '<z1></z1>'])
+def test_void_slot_rejects_discarded_text(placeholder):
+    block = etree.fromstring('<p>Before<br/>after</p>')
+    encoded = markup.encode_block(block)
+    child = block[0]
+    valid = placeholder in ('<z1/>', '<z1></z1>')
+    assert markup.decode_block(block, f'Now{placeholder}then', encoded) is valid
+    if not valid:
+        assert block[0] is child and block.text == 'Before'

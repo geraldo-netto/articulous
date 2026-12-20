@@ -7146,14 +7146,14 @@
             "projection_sha256": "dadaa2760dcefcb160dabc21c6dbf9234ed23b92035bd41695d1251fe0314460"
           },
           {
-            "body_sha256": "067b77d4f4fdcfa3b13f9b4b551cfb7c91b3c1ce0ef308318c3a14fd5199acb9",
+            "body_sha256": "a790c220fd913d3c78ec2b2b7c0a798f42bce6bec97c772b9d4bf31ac30f5ae2",
             "column": 0,
             "complexity": 6,
             "end_column": 55,
             "end_line": 128,
             "line": 122,
             "name": "_slot_placement",
-            "projection_sha256": "f4854879bb8f91bc63e5086cb61cdc60beea103a8395093c425a101d5a006258"
+            "projection_sha256": "203d7aa1296254d6b55128d06ce6b222c141eead60c22e8d1c82904928178d6b"
           },
           {
             "body_sha256": "4ee22585bb85643c32e644664672daf1f446bdec1c8bfe13a91ceebc1553169b",
@@ -7268,7 +7268,7 @@
         ],
         "language": "python",
         "path": "articulous/markup.py",
-        "sha256": "addecb15e1b37f53bd61eb84ac949c8acd9ebaa8cf219755a253d14dba2f30fc"
+        "sha256": "bf7ea4bb0bbc7247c69000758b3d3ef461d4e19e99f9f9dc38f69b3a764f6088"
       },
       {
         "functions": [
@@ -23579,11 +23579,21 @@
             "line": 161,
             "name": "test_paired_parent_with_no_direct_prose_can_keep_nested_slot",
             "projection_sha256": "eec41fbb3f6816dab4e7ad88d22d015c6c645124fa87f728853596f6746a7c5a"
+          },
+          {
+            "body_sha256": "a58f9dc1fd58907641fb65876f3aa03210f432b4d3e417483ad2caa3c0fb562d",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 59,
+            "end_line": 175,
+            "line": 168,
+            "name": "test_void_slot_rejects_discarded_text",
+            "projection_sha256": "43b604701d14ec71f2de0b6e44a943d5e718c670b8bc52484edbebb3782debff"
           }
         ],
         "language": "python",
         "path": "tests/test_markup.py",
-        "sha256": "bd16ded770646e914c9d75d01648b7575c8c7897c10fa235f945ef02bb2e25d6"
+        "sha256": "a98996513765661489cf888e8286aec9f0dd26e5d8734f94b55f93055c62cb6c"
       },
       {
         "functions": [

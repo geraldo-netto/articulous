@@ -98,7 +98,8 @@ class LinuxSession:
                 self._selector.unregister(key.fileobj)
 
     def _output(self):
-        return bytes(self._buffers['stdout']).decode(), bytes(self._buffers['stderr']).decode()
+        return (bytes(self._buffers['stdout']).decode('utf-8', errors='replace'),
+                bytes(self._buffers['stderr']).decode('utf-8', errors='replace'))
 
     def _checkpoint_stderr(self):
         buffer = self._buffers['stderr']

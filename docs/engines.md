@@ -20,7 +20,7 @@ the build; it does not trigger fallback.
 Ordinary engine preparation/render failures use
 `transform_contracts.TransformFailure`, with operation, detail and optional native
 return code. Uncertain native cleanup raises `process_contracts.NativeCleanupError`
-and retains private input copies for recovery. See [native recovery](generator-composition.md#transformation-boundary).
+and retains private input copies for recovery. Completed native streams decode as UTF-8 with replacement characters for malformed bytes. Timeout exceptions retain raw partial diagnostics. See [native recovery](generator-composition.md#transformation-boundary).
 Concrete adapter exceptions remain chained for diagnostics.
 
 ## Execution restrictions and snapshots

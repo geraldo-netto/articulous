@@ -115,17 +115,29 @@ def test_test002_missing_pipe_and_completion_evidence_fail_closed():
         browser_process.completed_session(['fake'], Mock(returncode=None), '', '')
 
 
-def test_test002_invalid_utf8_diagnostics_do_not_retain_native_resources():
+@pytest.mark.parametrize('status', [0, 7])
+def test_review30_042_invalid_utf8_diagnostics_preserve_command_outcome(status):
     before = set(processes._RETAINED)
-    try:
-        with pytest.raises(UnicodeDecodeError):
-            browser_process.run_owned([sys.executable, '-c', 'import os;os.write(1,bytes([255]))'])
-        assert set(processes._RETAINED) == before
-    finally:
-        # Faulty-control cleanup sponsors any lease retained by the pre-fix decoder.
-        with patch.object(LinuxSession, '_output', return_value=('', '')):
-            for pid in set(processes._RETAINED) - before:
-                processes.recover_session(pid)
+    command = [sys.executable, '-c', f'import os;os.write(1,b"x\\xff");os.write(2,b"y\\xfe");raise SystemExit({status})']
+    if status:
+        with pytest.raises(processes.subprocess.CalledProcessError) as failed:
+            browser_process.run_owned(command)
+        result = failed.value
+    else:
+        result = browser_process.run_owned(command)
+    assert (result.returncode, result.stdout, result.stderr) == (status, 'x�', 'y�')
+    assert set(processes._RETAINED) == before
+
+
+def test_review30_042_timeout_retains_raw_partial_diagnostics():
+    before = set(processes._RETAINED)
+    command = [sys.executable, '-c', 'import os,time;os.write(2,b"\\xff\\n");time.sleep(60)']
+    with open_session(command) as session:
+        with pytest.raises(processes.subprocess.TimeoutExpired) as expired:
+            session.communicate(timeout=0.25)
+        assert expired.value.stderr == b'\xff\n'
+        assert session.stop()[1] == '�\n'
+    assert set(processes._RETAINED) == before
 
 
 def test_test002_interruption_after_reap_settles_known_resources():
@@ -185,7 +197,7 @@ def test_test002_retry_failure_preserves_exact_recovery_token():
             processes.recover_session(token)
 
 
-def test_test002_recovery_settles_closed_native_state_despite_decode_error():
+def test_review30_042_recovery_settles_native_state_with_invalid_diagnostics():
     before = set(processes._RETAINED)
     try:
         with patch.object(processes, 'await_group_exit', side_effect=TimeoutError('fence')):
@@ -193,8 +205,7 @@ def test_test002_recovery_settles_closed_native_state_despite_decode_error():
                 with open_session([sys.executable, '-c', 'import os;os.write(1,bytes([255]))']) as session:
                     session.communicate()
         token = (set(processes._RETAINED) - before).pop()
-        with pytest.raises(UnicodeDecodeError):
-            processes.recover_session(token)
+        processes.recover_session(token)
         assert token not in processes._RETAINED
     finally:
         for token in set(processes._RETAINED) - before:

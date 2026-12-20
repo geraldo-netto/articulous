@@ -176,13 +176,28 @@ def _validate_asset_copy_target(path: Path) -> None:
         raise ValueError(f"Asset destination contains a hardlink: {path}")
 
 
-def copy_asset_file(source: Path, destination: Path) -> None:
+def _verify_asset_bytes(source, input_file, metadata, staged, expected):
+    current = os.fstat(input_file.fileno())
+    if not os.path.samestat(current, source.lstat()) or metadata.st_ctime_ns != current.st_ctime_ns:
+        raise ValueError(f"Asset source changed during copying: {source}")
+    if expected is None:
+        return
+    os.lseek(staged.fd, 0, os.SEEK_SET)
+    with os.fdopen(os.dup(staged.fd), "rb") as staged_input:
+        digest = hashlib.file_digest(staged_input, "sha256").hexdigest()
+    actual = ["f", os.fstat(staged.fd).st_size, metadata.st_mtime_ns, digest, stat.S_IMODE(metadata.st_mode)]
+    if actual != expected:
+        raise ValueError(f"Asset source changed after planning: {source}")
+
+
+def copy_asset_file(source: Path, destination: Path, *, expected: list | None = None) -> None:
     with _asset_source(source) as input_file:
         metadata = os.fstat(input_file.fileno())
         _validate_asset_copy_target(destination)
         with _generated_output(destination, permissions=stat.S_IMODE(metadata.st_mode)) as staged:
             with staged.open("wb") as output:
                 shutil.copyfileobj(input_file, output)
+            _verify_asset_bytes(source, input_file, metadata, staged, expected)
             os.utime(staged.fd, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
             _validate_asset_copy_target(destination)
 

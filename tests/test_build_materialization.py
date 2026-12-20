@@ -20,9 +20,9 @@ def test_perf003_assets_copied_once(site_root, seo_config, monkeypatch, composed
     identities = {}
     native_copy = pipeline.copy_asset_file
 
-    def measured_copy(source, destination):
+    def measured_copy(source, destination, *, expected=None):
         copies.append(source.stat().st_size)
-        native_copy(source, destination)
+        native_copy(source, destination, expected=expected)
         identities[destination.name] = destination.stat().st_ino
 
     monkeypatch.setattr(pipeline, 'copy_asset_file', measured_copy)

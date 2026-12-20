@@ -42,9 +42,9 @@ def test_fuzz_copy_source_swaps_after_hashing(site_root, monkeypatch, seed):
 
 
 def _swapped_copy(victim, kind):
-    def copy(source, destination):
+    def copy(source, destination, *, expected=None):
         _replace(source, victim, kind)
-        copy_asset_file(source, destination)
+        copy_asset_file(source, destination, expected=expected)
     return copy
 
 
@@ -117,3 +117,50 @@ def test_source_ancestor_swapped_while_opening_is_rejected(tmp_path, monkeypatch
     with pytest.raises(OSError):
         copy_asset_file(parent / "file", tmp_path / "dest")
     assert not (tmp_path / "dest").exists()
+
+
+def test_same_size_source_change_after_manifest_preserves_installed_asset(site_root, monkeypatch):
+    from articulous import pipeline
+
+    cli = CliOptions(parse_cli_args([]))
+    config = load_or_create_config(site_root / "config.json")
+    apply_cli_overrides(config, cli, site_root)
+    run_build(cli, config, site_root)
+    source = site_root / "assets/style.css"
+    target = site_root / "output/assets/style.css"
+    before = target.read_bytes()
+    source.write_bytes(b"new")
+    before_cache = (site_root / ".build-cache.json").read_bytes()
+    manifest = pipeline._asset_manifest
+
+    def change_after_admission(root):
+        result = manifest(root)
+        state = source.stat()
+        source.write_bytes(b"bad")
+        os.utime(source, ns=(state.st_atime_ns, state.st_mtime_ns))
+        return result
+
+    monkeypatch.setattr(pipeline, "_asset_manifest", change_after_admission)
+    with pytest.raises(ValueError, match="Asset source changed after planning"):
+        run_build(cli, config, site_root)
+    assert target.read_bytes() == before
+    assert (site_root / ".build-cache.json").read_bytes() == before_cache
+
+
+def test_source_replaced_during_copy_preserves_installed_asset(tmp_path, monkeypatch):
+    import shutil
+
+    source, destination, replacement = (tmp_path / name for name in ("source", "dest", "replacement"))
+    source.write_bytes(b"old")
+    replacement.write_bytes(b"new")
+    destination.write_bytes(b"keep")
+    original = shutil.copyfileobj
+
+    def replace_source(input_file, output):
+        replacement.replace(source)
+        original(input_file, output)
+
+    monkeypatch.setattr(shutil, "copyfileobj", replace_source)
+    with pytest.raises(ValueError, match="Asset source changed during copying"):
+        copy_asset_file(source, destination)
+    assert destination.read_bytes() == b"keep"

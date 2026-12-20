@@ -444,11 +444,13 @@ def test_copy_assets_hashes_unchanged_files(tmp_path, monkeypatch):
 
     calls = []
 
-    def fail_hash(path):
-        calls.append(path)
-        return "same"
+    from articulous.runtime import file_hash
 
-    monkeypatch.setattr("articulous.pipeline.file_hash", fail_hash)
+    def track_hash(path):
+        calls.append(path)
+        return file_hash(path)
+
+    monkeypatch.setattr("articulous.pipeline.file_hash", track_hash)
     copy_assets(ctx, cache)
     assert calls == [src, tmp_path / "output" / "assets" / "x.txt"]
 
@@ -536,9 +538,9 @@ def test_copy_assets_refreshes_only_mismatched_file(tmp_path, monkeypatch):
     from articulous.filesystem import copy_asset_file
     real_copy = copy_asset_file
 
-    def track_copy(source, destination):
+    def track_copy(source, destination, *, expected=None):
         copied.append(source)
-        return real_copy(source, destination)
+        return real_copy(source, destination, expected=expected)
 
     monkeypatch.setattr("articulous.pipeline.copy_asset_file", track_copy)
     copy_assets(ctx, cache)

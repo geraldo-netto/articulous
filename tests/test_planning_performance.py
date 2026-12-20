@@ -206,10 +206,10 @@ def test_perf13_asset_delta_journals_before_mutation(site_root, monkeypatch):
     original = pipeline.copy_asset_file
     calls = []
 
-    def check_pending(src, destination):
+    def check_pending(src, destination, *, expected=None):
         assert load_ownership(site_root / 'output').pending
         calls.append(destination)
-        return original(src, destination)
+        return original(src, destination, expected=expected)
     monkeypatch.setattr(pipeline, 'copy_asset_file', check_pending)
     pipeline.run_build(BuildRequest(), config, site_root)
     assert calls == [site_root / 'output/assets/style.css']

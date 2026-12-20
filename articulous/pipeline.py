@@ -392,7 +392,7 @@ def _copy_asset_delta(
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)
         elif old.get(rel) != meta or rel in refresh:
-            copy_asset_file(src / rel, target)
+            copy_asset_file(src / rel, target, expected=meta)
 
 
 def _prune_missing_assets(ctx: BuildCtx, dest: Path, cache: Optional[dict], before_mutation) -> None:

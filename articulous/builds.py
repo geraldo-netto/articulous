@@ -20,7 +20,7 @@ from .build_contracts import (
 )
 from .publication_contracts import PublicationBackend, require_capability_flags
 from .extensions import CapturedSite
-from .engines import StylesheetCapture
+from .engines import StylesheetCapture, StylesheetOverlay
 from .extensions import BuildComposition, TemplateInput
 from .config import normalize_configuration
 from .configuration_contracts import BuildOptions, ConfigurationInput
@@ -275,7 +275,7 @@ def _composition_context(stack, context, composer, original):
         raise ValueError('Build composer must be callable')
     overlay = context.output_dir.parent / 'inputs/xsl'
     shutil.copytree(original.xsl_dir, overlay, symlinks=True)
-    capture = StylesheetCapture()
+    capture = StylesheetCapture(StylesheetOverlay(original.xsl_dir, overlay))
     context = replace(context, xsl_dir=overlay, stylesheet_capture=capture,
                       engines={name: capture.wrap(engine) for name, engine in context.engines.items()})
     snapshot = Snapshot(context, stack.enter_context(TempWorkspace()))

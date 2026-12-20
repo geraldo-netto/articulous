@@ -104,10 +104,38 @@ class _StylesheetSnapshot:
     fingerprint: str
 
 
-def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path], *, standalone=False) -> None:
+@dataclass(frozen=True)
+class StylesheetOverlay:
+    source: Path
+    private: Path
+
+    def logical_path(self, path):
+        if path.is_relative_to(self.private):
+            return self.source / path.relative_to(self.private)
+        return path
+
+    def resolve(self, logical, seen=frozenset()):
+        if not logical.is_relative_to(self.source):
+            return logical.resolve()
+        current = self.private
+        parts = logical.relative_to(self.source).parts
+        for index, part in enumerate(parts):
+            current /= part
+            if current.is_symlink():
+                return self._follow_link(current, parts[index + 1:], seen)
+        return current
+
+    def _follow_link(self, path, tail, seen):
+        if path in seen:
+            raise ValueError(f'Circular stylesheet dependency: {self.logical_path(path)}')
+        target = self.logical_path(path.parent) / path.readlink()
+        return self.resolve(Path(os.path.abspath(target.joinpath(*tail))), seen | {path})
+
+
+def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path], *, standalone=False, overlay=None) -> None:
     logical = Path(os.path.abspath(path))
     uri = logical.as_uri()
-    resolved = logical.resolve()
+    resolved = overlay.resolve(logical) if overlay is not None else logical.resolve()
     if resolved in ancestors:
         raise ValueError(f"Circular stylesheet dependency: {logical}")
     if uri in documents:
@@ -124,12 +152,14 @@ def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path]
         href = node.get('href')
         if href is not None:
             dependency = _stylesheet_uri_path(urljoin(node.base, href))
-            _collect_stylesheets(dependency, documents, ancestors | {resolved})
+            _collect_stylesheets(dependency, documents, ancestors | {resolved}, overlay=overlay)
 
 
-def _snapshot_stylesheet(path: Path, *, standalone=False) -> _StylesheetSnapshot:
+def _snapshot_stylesheet(path: Path, *, standalone=False, overlay=None) -> _StylesheetSnapshot:
+    if overlay is not None:
+        path = overlay.logical_path(Path(os.path.abspath(path)))
     documents: dict[str, bytes] = {}
-    _collect_stylesheets(path, documents, frozenset(), standalone=standalone)
+    _collect_stylesheets(path, documents, frozenset(), standalone=standalone, overlay=overlay)
     digest = hashlib.sha256()
     for uri, content in documents.items():
         for data in (uri.encode("utf-8"), content):
@@ -176,11 +206,14 @@ class XsltEngine(ABC):
         self._snapshots: dict[tuple[str, str], _StylesheetSnapshot] = {}
 
     def prepare_stylesheet(self, path: Path) -> str:
+        return self._prepare_stylesheet(path, None)
+
+    def _prepare_stylesheet(self, path, overlay):
         try:
-            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
+            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets, overlay=overlay)
         except _ADAPTER_ERRORS as error:
             raise _transform_failure('prepare_stylesheet', error) from error
-        self._snapshots[(snapshot.root_uri, snapshot.fingerprint)] = snapshot
+        self._snapshots[(Path(os.path.abspath(path)).as_uri(), snapshot.fingerprint)] = snapshot
         return snapshot.fingerprint
 
     def resolve_stylesheet_fingerprint(self, path: Path, fingerprint: str) -> str:
@@ -268,13 +301,14 @@ class NativeEngine:
 
 
 class StylesheetCapture:
-    def __init__(self):
+    def __init__(self, overlay=None):
         self._engines = []
+        self._overlay = overlay
 
     def wrap(self, engine):
         if not isinstance(engine, TransformEngine):
             return engine
-        captured = _DeferredEngine(engine)
+        captured = _DeferredEngine(engine, self._overlay)
         self._engines.append(captured)
         return captured
 
@@ -286,9 +320,10 @@ class StylesheetCapture:
 class _DeferredEngine(XsltEngine):
     name = 'captured'
 
-    def __init__(self, engine):
+    def __init__(self, engine, overlay):
         super().__init__()
         self._engine = engine
+        self._overlay = overlay
         self._paths = {}
         self._frozen = False
 
@@ -305,8 +340,13 @@ class _DeferredEngine(XsltEngine):
 
     def freeze(self):
         for path in self._paths:
-            self._paths[path] = self._engine.prepare_stylesheet(path)
+            self._paths[path] = self._prepare_captured_stylesheet(path)
         self._frozen = True
+
+    def _prepare_captured_stylesheet(self, path):
+        if isinstance(self._engine, XsltEngine):
+            return self._engine._prepare_stylesheet(path, self._overlay)
+        return self._engine.prepare_stylesheet(path)
 
     def resolve_stylesheet_fingerprint(self, path, fingerprint):
         if not self._frozen:

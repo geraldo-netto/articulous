@@ -173,3 +173,34 @@ def test_arch009_readonly_source_capture_needs_no_render_or_publication(site_roo
     assert not (site_root / '.build-cache.json').exists()
     with pytest.raises(ValueError, match='closed'):
         list(snapshot.articles())
+
+
+@pytest.mark.parametrize('link', [False, True])
+def test_review30_051_composition_keeps_external_dependency_base(site_root, seo_config, link):
+    cli, config = seo_config
+    stylesheet = site_root / 'xsl/pages/external.xsl'
+    shared = site_root / 'external-template.xsl'
+    shared.write_bytes(b'<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">'
+                       b'<xsl:variable name="title">external</xsl:variable></xsl:stylesheet>')
+    if link:
+        (stylesheet.parent / 'linked.xsl').symlink_to('../../external-template.xsl')
+    dependency = b'linked.xsl' if link else b'../../external-template.xsl'
+    stylesheet.write_bytes(STYLE.replace(b'../generated.xsl', dependency))
+    route = Route('page:external', 'pages', config['site']['base_url'] + '/external/', 'external/index.html')
+    page = ExtraPage(route, b'<external/>', stylesheet)
+    output = []
+    for composer in (None, lambda _: BuildComposition()):
+        with prepare_build(cli, config, site_root, extra_pages=[page], composer=composer) as prepared:
+            with render_prepared(prepared).open_artifact(route.output_path) as artifact:
+                output.append(artifact.read())
+    assert output[0] == output[1] and b'external' in output[0]
+
+
+def test_review30_051_overlay_refuses_circular_symlinks(tmp_path):
+    from articulous.engines import StylesheetOverlay
+
+    logical, overlay = tmp_path / 'original', tmp_path / 'private'
+    overlay.mkdir()
+    (overlay / 'loop.xsl').symlink_to('loop.xsl')
+    with pytest.raises(ValueError, match='Circular stylesheet dependency'):
+        StylesheetOverlay(logical, overlay).resolve(logical / 'loop.xsl')

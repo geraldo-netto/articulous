@@ -36,7 +36,7 @@ def test_review017_seeded_paths_and_escape_boundaries(tmp_path, base):
         name = ''.join(randomizer.choice('aé日 #?%') for _ in range(8))
         url = base + '/' + quote(name, safe='') + '/'
         assert local_path(tmp_path, url, base) == tmp_path / name / 'index.html'
-    with pytest.raises(ValueError, match='escapes'):
+    with pytest.raises(ValueError, match='dot or empty segments'):
         local_path(tmp_path, base + '/%2e%2e/escape', base)
 
 

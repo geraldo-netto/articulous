@@ -195,12 +195,26 @@ def validate_image_url(url: str) -> None:
         raise ValueError("Image URLs cannot contain fragments")
 
 
+def decode_url_component(component: str) -> str:
+    if re.search(r"%(?![0-9A-Fa-f]{2})", component):
+        raise ValueError("URL must use valid percent escapes")
+    try:
+        return unquote(component, errors="strict")
+    except UnicodeDecodeError as error:
+        raise ValueError("URL component has invalid UTF-8 percent encoding") from error
+
+
 def _validate_web_url_path(path: str) -> None:
-    decoded = unquote(path)
+    decode_web_url_path(path)
+
+
+def decode_web_url_path(path: str) -> str:
+    decoded = decode_url_component(path)
     if "\\" in decoded or any(ord(char) < 32 or ord(char) == 127 for char in decoded):
         raise ValueError("URL paths cannot contain backslashes or controls")
     if "//" in decoded or any(part in {".", ".."} for part in decoded.split("/")):
         raise ValueError("URL paths cannot contain dot or empty segments")
+    return decoded
 
 
 def validate_base_url(url: str) -> None:

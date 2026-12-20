@@ -5,7 +5,7 @@ from contextlib import closing
 from typing import NamedTuple
 from dataclasses import dataclass, replace
 from pathlib import Path
-from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 import json
 import os
 import stat
@@ -16,7 +16,7 @@ import lxml.html as html
 from .backends.cpu_capacity import available_cpus
 from .html_documents import parse_html
 from .output_paths import validate_relative_output
-from .sections import url_origin
+from .sections import decode_url_component, decode_web_url_path, url_origin
 from .tree_entries import tree_entries
 from .validation_contracts import PageReferences, ReferenceSource, ValidationPlan, ValidationResult
 
@@ -49,8 +49,8 @@ def local_path(output, value, base):
     origin = urlsplit(base)
     if not _same_publication_origin(parsed, origin):
         return None
-    prefix = unquote(origin.path).rstrip('/') + '/'
-    decoded = unquote(parsed.path)
+    prefix = decode_web_url_path(origin.path).rstrip('/') + '/'
+    decoded = decode_web_url_path(parsed.path)
     if decoded == prefix.rstrip('/'):
         decoded += '/'
     if not decoded.startswith(prefix):
@@ -246,7 +246,7 @@ class _RedirectResolver:
         route = path.removeprefix(self.prefix) or '/'
         if route in self.redirects:
             return route
-        relative = unquote(path).removeprefix(unquote(self.prefix)) or '/'
+        relative = decode_web_url_path(path).removeprefix(decode_web_url_path(self.prefix)) or '/'
         return quote(relative, safe='/')
 
     def _step(self, route):
@@ -343,7 +343,7 @@ def check_link(output, value, page_url, base, redirects, pages, failures, label,
 
 
 def _check_fragment(resolved, document, value, failures, label):
-    fragment = unquote(urlsplit(resolved).fragment.partition(':~:text=')[0])
+    fragment = decode_url_component(urlsplit(resolved).fragment.partition(':~:text=')[0])
     if not fragment:
         return
     if document is not None and fragment.lower() != 'top':

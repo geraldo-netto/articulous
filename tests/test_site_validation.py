@@ -63,7 +63,7 @@ def test_valid001_urls_outside_publication_are_unowned(tmp_path, url):
 
 def test_valid001_origin_ports_and_escape(tmp_path):
     assert local_path(tmp_path, 'https://example.test:443/blog', 'https://example.test/blog') == tmp_path / 'index.html'
-    with pytest.raises(ValueError, match='escapes'):
+    with pytest.raises(ValueError, match='dot or empty segments'):
         local_path(tmp_path, 'https://example.test/blog/%2e%2e/secret', 'https://example.test/blog')
 
 
@@ -359,3 +359,35 @@ def test_planned_alias_validates_its_own_canonical_and_relative_links(publicatio
     (alias.parent / 'local.png').touch()
     plan.page_urls['nested/alias.html'] = base + '/actual.html'
     assert validate_site(root, base, plan).html_pages == 4
+
+
+def test_malformed_url_bytes_cannot_alias_valid_replacement_character(tmp_path):
+    import random
+    from articulous.validation_contracts import PageReferences
+
+    base = 'https://example.test/blog'
+    path = tmp_path / '�%.html'
+    path.touch()
+    pages = {path: PageReferences((), (), frozenset({'�%'}))}
+    valid = '%EF%BF%BD%25.html#%EF%BF%BD%25'
+    failures = []
+    check_link(tmp_path, valid, base + '/', base, {}, pages, failures, 'index')
+    assert failures == []
+    rng = random.Random(179)
+    malformed = ['%00', '%C0%AF', '%ED%A0%80', '%E2%82', '%', '%G0']
+    malformed.extend(f'%{byte:02X}' for byte in rng.sample(range(0x80, 0xC0), 32))
+    for encoded in malformed:
+        check_link(tmp_path, f'{encoded}%25.html', base + '/', base, {}, pages, failures, 'index')
+        assert failures[-1].startswith('index: invalid link')
+    check_link(tmp_path, valid.replace('#%EF%BF%BD', '#%FF'), base + '/', base, {}, pages, failures, 'index')
+    assert 'invalid UTF-8 percent encoding' in failures[-1]
+
+
+def test_redirect_target_rejects_invalid_utf8_percent_encoding(tmp_path):
+    base = 'https://example.test'
+    target = tmp_path / '�.html'
+    target.touch()
+    failures = []
+    redirects = {'/from': '/%FF.html'}
+    check_link(tmp_path, '/from', base + '/', base, redirects, {}, failures, 'index')
+    assert 'invalid UTF-8 percent encoding' in failures[0]

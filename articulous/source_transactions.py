@@ -103,6 +103,16 @@ class SourceTransaction:
             self.expected[relative] = fingerprint(self.destination(relative))
         return self.expected[relative]
 
+    def capture_bytes(self, relative):
+        relative = Path(relative)
+        target = self.destination(relative)
+        with open_regular_file(target) as source:
+            content = source.read()
+        digest = hashlib.sha256(content).digest()
+        if self.expected.setdefault(relative, digest) != digest:
+            raise ValueError(f'Import destination changed during staging: {target}')
+        return content, digest
+
     def write(self, relative, content, force=False):
         require_edit_flag(force, "force")
         previous = self.capture(relative)

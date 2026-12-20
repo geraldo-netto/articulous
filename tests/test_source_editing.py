@@ -332,3 +332,20 @@ def test_unexpected_staged_types_are_rejected_before_publication(tmp_path, kind)
                   'dangling': lambda: other.symlink_to('missing'), 'directory': other.mkdir}
         makers[kind]()
     assert (root / 'valid.xml').exists() == (kind == 'directory')
+
+
+def test_capture_bytes_binds_bytes_to_publication_generation(tmp_path):
+    root = tmp_path / 'sources'
+    root.mkdir()
+    target = root / 'article.xml'
+    target.write_bytes(b'old')
+    with pytest.raises(ValueError, match='changed during staging'):
+        with source_transaction(root) as transaction:
+            content, digest = transaction.capture_bytes('article.xml')
+            assert content == b'old'
+            assert digest == transaction.capture('article.xml')
+            transaction.write('article.xml', b'new', force=True)
+            target.write_bytes(b'owner edit')
+            with pytest.raises(ValueError, match='changed during staging'):
+                transaction.capture_bytes('article.xml')
+    assert target.read_bytes() == b'owner edit'

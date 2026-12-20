@@ -32,6 +32,10 @@ def _read_document(path, expected):
         content = source.read()
     if sha256(content).digest() != expected:
         raise ValueError(f'Import destination changed during staging: {path}')
+    return _parse_document(content, path)
+
+
+def _parse_document(content, path):
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     return etree.parse(BytesIO(content), parser, base_url=str(path))
 
@@ -98,8 +102,8 @@ def _stage_edits(content, transaction, layout, mapping):
     rewritten = 0
     for path in _document_paths(content, layout.pattern):
         relative = path.relative_to(content)
-        expected = transaction.capture(relative)
-        tree = _read_document(path, expected)
+        content_bytes, _ = transaction.capture_bytes(relative)
+        tree = _parse_document(content_bytes, path)
         metadata[relative] = _provenance_fields(tree, layout.provenance)
         if replace_tags(tree, mapping, layout.tag_element):
             stage_document(transaction, relative, tree)

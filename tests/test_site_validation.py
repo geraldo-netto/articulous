@@ -328,3 +328,34 @@ def test_planned_html_is_discovered_independently_of_file_extension(publication)
     (root / 'extensionless').unlink()
     with pytest.raises(ValueError, match='extensionless: expected HTML page missing'):
         validate_site(root, base, plan)
+
+
+def test_planned_alias_validates_its_own_canonical_and_relative_links(publication, monkeypatch):
+    from pathlib import Path
+
+    root, base, plan = publication
+    actual = root / 'actual.html'
+    actual.write_text(html_page(base + '/actual.html', '<img src="local.png"><div id="anchor"></div>'))
+    (root / 'local.png').touch()
+    alias = root / 'nested/alias.html'
+    alias.parent.mkdir()
+    alias.symlink_to(actual)
+    plan.page_urls['actual.html'] = base + '/actual.html'
+    plan.page_urls['nested/alias.html'] = base + '/nested/alias.html'
+    reads = []
+    read = Path.read_bytes
+
+    def track(path):
+        reads.append(path)
+        return read(path)
+
+    monkeypatch.setattr(Path, 'read_bytes', track)
+    with pytest.raises(ValueError) as error:
+        validate_site(root, base, plan)
+    assert 'nested/alias.html: canonical must be' in str(error.value)
+    assert 'nested/alias.html: missing local.png' in str(error.value)
+    assert reads.count(actual) == 1
+
+    (alias.parent / 'local.png').touch()
+    plan.page_urls['nested/alias.html'] = base + '/actual.html'
+    assert validate_site(root, base, plan).html_pages == 4

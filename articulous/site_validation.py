@@ -162,20 +162,35 @@ def _output_pages(root, planned_paths):
     return sorted(paths)
 
 
+def _group_page_paths(paths, planned_paths, root):
+    groups = {}
+    planned = {root / name for name in planned_paths}
+    for path in paths:
+        physical = _physical_path(path)
+        source, logical = groups.setdefault(physical, (path, set()))
+        logical.add(path if path in planned else physical)
+    return groups.values()
+
+
+def _record_page(page, path, root, failures, html_errors):
+    if page.source is not None and html_errors is not None:
+        errors = html_errors(page.source)
+        if errors:
+            failures.append(f'{path.relative_to(root)}: HTML parse errors: {errors}')
+    if page.problem:
+        failures.append(f'{path.relative_to(root)}: {page.problem}')
+
+
 def read_pages(output, failures, html_errors=None, *, planned_paths=()):
     pages = {}
     root = output.resolve()
-    paths = _output_pages(root, planned_paths)
-    with closing(_page_reads(root, paths, html_errors is not None)) as results:
-        for path, page in zip(paths, results, strict=True):
-            if page.source is not None and html_errors is not None:
-                errors = html_errors(page.source)
-                if errors:
-                    failures.append(f'{path.relative_to(root)}: HTML parse errors: {errors}')
-            if page.problem:
-                failures.append(f'{path.relative_to(root)}: {page.problem}')
+    groups = _group_page_paths(_output_pages(root, planned_paths), planned_paths, root)
+    sources = [path for path, _ in groups]
+    with closing(_page_reads(root, sources, html_errors is not None)) as results:
+        for (path, logical), page in zip(groups, results, strict=True):
+            _record_page(page, path, root, failures, html_errors)
             if page.references is not None:
-                pages[page.path] = page.references
+                pages.update(dict.fromkeys(sorted(logical), page.references))
     return pages
 
 
@@ -363,7 +378,7 @@ def _remember_rooted_link(verified, value):
         verified.add(value)
 
 
-def _check_page_links(redirects, pages, path, references, failures, label, verified):
+def _check_page_links(redirects, targets, path, references, failures, label, verified):
     page_url = redirects.base + page_route(redirects.output, path)
     reference_base = document_base(page_url, references.base_href)
     shared = references.base_href is None
@@ -371,7 +386,7 @@ def _check_page_links(redirects, pages, path, references, failures, label, verif
         if shared and value in verified:
             continue
         previous = len(failures)
-        check_link(redirects.output, value, reference_base, redirects.base, redirects, pages, failures, label)
+        check_link(redirects.output, value, reference_base, redirects.base, redirects, targets, failures, label)
         if shared and previous == len(failures):
             _remember_rooted_link(verified, value)
 
@@ -379,15 +394,16 @@ def _check_page_links(redirects, pages, path, references, failures, label, verif
 def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
     redirects = _RedirectResolver(output, base, plan.redirects, resolved_paths)
     verified = set()
+    targets = {_physical_path(path): references for path, references in pages.items()}
     for filename in plan.page_urls:
-        if _physical_path(output / filename) not in pages:
+        if output / filename not in pages:
             failures.append(f'{filename}: expected HTML page missing')
     try:
         for path, references in pages.items():
             filename = path.relative_to(output).as_posix()
             _check_canonical(plan, filename, references, failures)
-            _check_page_links(redirects, pages, path, references, failures, filename, verified)
-        redirects.validate_unreferenced(pages, failures)
+            _check_page_links(redirects, targets, path, references, failures, filename, verified)
+        redirects.validate_unreferenced(targets, failures)
     finally:
         verified.clear()
         redirects.links.clear()
@@ -489,10 +505,10 @@ def validate_sitemap(output, base, plan, failures, resolved_paths=None):
         failures.append('Duplicate sitemap URLs')
     if set(urls) != plan.sitemap_urls:
         failures.append('Sitemap URL set does not match publication plan')
-    canonicals = {_physical_path(output / name): url for name, url in plan.page_urls.items()}
+    canonicals = {(_physical_path(output / name), url) for name, url in plan.page_urls.items()}
     for url in urls:
         target = _sitemap_target(output, url, base, resolved_paths)
-        if target not in canonicals or canonicals[target] != url:
+        if (target, url) not in canonicals:
             failures.append(f'Sitemap target missing or noncanonical: {url}')
     return len(urls)
 

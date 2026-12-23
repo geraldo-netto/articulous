@@ -8,6 +8,7 @@ from pathlib import Path
 import stat
 
 from ..filesystem import _generated_output, open_regular_file
+from ..json_objects import unique_object
 from ..recovery_contracts import ProcessGeneration, RecoveryRecord, WorkspaceClaim, decode_record, encode_record
 from ..source_files import require_workspace
 from .process_groups import process_identity
@@ -113,7 +114,7 @@ def claim_record(path):
         payload = source.read(MAX_RECORD_BYTES + 1)
         if len(payload) > MAX_RECORD_BYTES:
             raise ValueError('Recovery record capacity exceeded')
-        record = decode_record(json.loads(payload))
+        record = decode_record(json.loads(payload, object_pairs_hook=unique_object))
         if journal_path(record.workspaces[0].path) != path:
             raise ValueError('Recovery journal path does not match its reservation')
         yield record, source

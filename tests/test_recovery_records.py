@@ -321,3 +321,24 @@ def test_life002_uninspectable_workspace_is_not_completed_cleanup(record, tmp_pa
     with pytest.raises(NotADirectoryError):
         processes.recover_orphan(path)
     assert path.exists(), 'LIFE-002: unknown workspace evidence must retain the durable obligation'
+
+
+@pytest.mark.parametrize('seed', [31, 116])
+def test_review31_116_duplicate_record_keys_preserve_record_and_workspace(record, seed):
+    randomizer = random.Random(seed)
+    path = write(record)
+    original = path.read_bytes()
+    fields = list(encode_record(record).items())
+    for name, value in fields:
+        duplicate = name, randomizer.choice([value, None, 2, 'other'])
+        pairs = [*fields]
+        pairs.insert(randomizer.randrange(fields.index((name, value)) + 1), duplicate)
+        malformed = ('{' + ','.join(f'{json.dumps(key)}:{json.dumps(item)}' for key, item in pairs) + '}').encode()
+        path.write_bytes(malformed)
+        with pytest.raises(ValueError, match='duplicate key'):
+            processes.main([str(path)])
+        assert path.read_bytes() == malformed
+        assert Path(record.workspaces[0].path).is_dir()
+    path.write_bytes(original)
+    assert processes.main([str(path)]) == 0
+    assert not path.exists()

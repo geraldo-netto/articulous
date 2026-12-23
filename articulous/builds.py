@@ -29,7 +29,7 @@ from .config import normalize_configuration
 from .configuration_contracts import BuildOptions, ConfigurationInput
 from .filesystem import (
     TempWorkspace, open_regular_file, private_directory,
-    tree_fingerprint, validate_output_path,
+    release_all, tree_fingerprint, validate_output_path,
 )
 from .asset_mirror import copy_assets
 from .pipeline import (
@@ -95,8 +95,7 @@ class _BuildState:
     def settle_readers(self):
         with self.lifecycle:
             readers = tuple(self.readers)
-        for reader in readers:
-            self.release_reader(reader)
+        release_all(self.release_reader, readers)
 
     def close(self):
         with self.lifecycle:

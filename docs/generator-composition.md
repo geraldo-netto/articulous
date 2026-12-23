@@ -313,8 +313,10 @@ after capture apply to the next build. The prepared context owns locks, route
 storage and temporary resources; staged and validated handles expire when it
 exits. `PreparedBuild.state` and `closed` are read-only views of its single
 lifecycle state. Calling `close()` retires handles and settles readers;
-containing-context exit reclaims workspaces and locks. Keep the handle to retry
-if reader settlement raises. Unknown close obligations stay attached to that owner.
+containing-context exit reclaims workspaces and locks. Settlement attempts
+every open reader, then raises one failure directly or several as an
+`ExceptionGroup`; publication stops before handoff. Keep the handle to retry
+the readers that remain. Unknown close obligations stay attached to that owner.
 
 Assets are copied safely into private inputs once during preparation. Rendering
 renames that captured directory into staged output on the same filesystem;

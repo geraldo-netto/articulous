@@ -1,6 +1,7 @@
 """API-001: opaque lifecycle handles and scoped read-only validation views."""
 from itertools import product
 from contextlib import ExitStack, contextmanager
+from functools import partial
 from pathlib import Path
 import subprocess
 import sys
@@ -275,6 +276,50 @@ def test_api001_reader_cleanup_obligations_remain_owned(site_root, seo_config, m
             prepared.close()
             borrow.__exit__(None, None, None)
             recorded[0][1].actual.close()
+
+
+def _open_faulty_readers(staged, monkeypatch, faults):
+    recorded = []
+    original = builds._ArtifactReader
+
+    def faulty(owner, source, cleanup, limit):
+        sponsor = CleanupFault(cleanup, 'retry') if faults[len(recorded)] else cleanup
+        recorded.append(original(owner, source, sponsor, limit))
+        return recorded[-1]
+
+    monkeypatch.setattr(builds, '_ArtifactReader', faulty)
+    borrows = [staged.open_artifact('rss.xml') for _ in faults]
+    for borrow in borrows:
+        borrow.__enter__()
+    return borrows, recorded
+
+
+def _assert_unsettled(owner, readers, faults, failure):
+    unsettled = {reader for reader, fault in zip(readers, faults, strict=True) if fault}
+    assert owner.readers == unsettled
+    assert [reader._source.closed for reader in readers] == [not fault for fault in faults]
+    errors = failure.exceptions if isinstance(failure, ExceptionGroup) else [failure]
+    assert [str(error) for error in errors] == ['reader close needs retry'] * len(unsettled)
+
+
+@pytest.mark.parametrize('faults', [(True, True), (True, False, True), (False, True, False)])
+@pytest.mark.parametrize('publishing', [False, True])
+def test_review31_152_every_reader_is_settled_before_failure(site_root, seo_config, monkeypatch, faults, publishing):
+    cli, config = seo_config
+    with builds.prepare_build(cli, config, site_root) as prepared:
+        staged = builds.render_prepared(prepared)
+        checked = builds.validate_generated(staged)
+        borrows, readers = _open_faulty_readers(staged, monkeypatch, faults)
+        settle = partial(publish_validated, checked) if publishing else prepared.close
+        with pytest.raises((OSError, ExceptionGroup)) as failure:
+            settle()
+        _assert_unsettled(builds._owned_prepared(prepared), readers, faults, failure.value)
+        assert not (site_root / 'output').exists()
+        settle()
+        assert prepared.state == ('published' if publishing else 'closed')
+        assert all(reader._source.closed for reader in readers)
+        for borrow in borrows:
+            borrow.__exit__(None, None, None)
 
 
 def api001_close_with_fault(prepared, reader, mode):

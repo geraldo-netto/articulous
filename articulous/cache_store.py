@@ -15,6 +15,7 @@ from .filesystem import (
     cache_lock_path, file_generation, lock_file, open_regular_file, partition_directory_lock, private_directory,
     validate_output_path, validate_regular_file, write_text_atomic,
 )
+from .json_objects import unique_object
 from .output_cache import CACHE_ROOTS_KEY, LAST_USED_KEY, cutoff_for, last_used, output_cache_roots
 from .publication_paths import is_journal_directory, transaction_path
 from .runtime import load_cache
@@ -110,7 +111,7 @@ def _pending_journal(path: Path, base: Path) -> bool:
     validate_output_path(path)
     try:
         with open_regular_file(path / 'journal.json') as source:
-            data = json.load(source)
+            data = json.load(source, object_pairs_hook=unique_object)
     except (OSError, ValueError, RecursionError):
         return True
     owner = data.get('cache') if isinstance(data, dict) else None

@@ -109,7 +109,8 @@ cache triggers a rebuild of selected pages in either storage layout.
 With `build.partition_cache: true`, the first successful cache update
 imports existing entries into a sibling directory, named
 `.build-cache.json.articulous-roots` by default. Migration holds the shared
-cache lock and waits until both active and retiring publication journals release the shared cache. The shared file
+cache lock and waits until both active and retiring publication journals release the shared cache.
+An unreadable journal, or one with duplicate JSON keys, also defers migration. The shared file
 is cleared after the import. Later builds using the same cache filename read and
 write one fingerprint file for their output. Setting `partition_cache` back
 to false leaves the migrated directory active. Choose another cache filename

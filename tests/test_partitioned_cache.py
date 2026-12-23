@@ -288,6 +288,33 @@ def test_perf31_activation_distinguishes_pending_journal_identity(tmp_path, raw,
     assert cache_store._has_pending_journal(base, tmp_path) is blocks
 
 
+@pytest.mark.parametrize('seed', [106, 0xC0FFEE])
+def test_review31_106_activation_waits_for_ambiguous_journals_fuzz(site_root, caplog, seed):
+    pipeline.run_build(REQUEST, _config(enable=False), site_root)
+    before = _base(site_root).read_bytes()
+    rng = random.Random(seed)
+    pending = transaction_path(site_root / 'other')
+    pending.mkdir()
+    journal = pending / 'journal.json'
+    for _ in range(20):
+        members = [('cache', '/other'), ('phase', 'prepared'), ('state', {'digest': 'x'})]
+        journal.write_text(_members(members))
+        assert not cache_store._has_pending_journal(_base(site_root), site_root)
+        key, value = rng.choice(members)
+        members.insert(0, (key, str(_base(site_root)) if key == 'cache' else value))
+        rng.shuffle(members)
+        journal.write_text(_members(members))
+        assert cache_store._has_pending_journal(_base(site_root), site_root)
+    pipeline.run_build(REQUEST, _config(), site_root)
+    assert not _selected(site_root, 'output').partitioned
+    assert _base(site_root).read_bytes() == before
+    assert 'partitioning pending recovery' in caplog.text
+
+
+def _members(members):
+    return '{' + ','.join(f'{json.dumps(key)}:{json.dumps(value)}' for key, value in members) + '}'
+
+
 def test_perf31_activation_preserves_state_if_directory_cannot_be_scanned(tmp_path, monkeypatch, caplog):
     base = _base(tmp_path)
     base.write_text('{"fingerprint": [1]}')

@@ -940,6 +940,9 @@ and stderr. Fixed-deadline sessions retain accumulated timeout diagnostics.
 The containing session owns diagnostic buffers until released; callers fund
 their admitted finite command output. Checkpointing imposes no new output or
 runtime cap, and cancellation follows the same native fence and recovery path.
+Every communication call reads ready output and checks completion at least once.
+Completion found after the budget expires still raises the timeout but is kept,
+so repeated short calls progress and the next call returns the output.
 
 The child PID remains reserved through `waitid(WNOWAIT)` observations, group
 quiescence, byte drainage and selector/pipe closure. Reaping releases that lease

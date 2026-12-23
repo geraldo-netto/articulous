@@ -202,19 +202,73 @@ def test_review30_174_short_deadlines_cap_poll_and_check_drained_exit(monkeypatc
     session._checkpoint_scanned = session._checkpoint_emitted = 0
     session._buffers = {'stdout': bytearray(b'output'), 'stderr': bytearray(b'line\npart')}
     monkeypatch.setattr(processes.time, 'monotonic', lambda: clock[0])
-    monkeypatch.setattr(session, '_streams_finished', lambda: True)
+    monkeypatch.setattr(session, '_streams_finished', lambda: clock[0] > 0)
 
     def poll(seconds):
         waits.append(seconds)
-        clock[0] = finish
+        clock[0] = finish if seconds else 0.
 
     monkeypatch.setattr(session, '_read_ready', poll)
     if finish < .001:
         session._collect(.001)
-        assert session._drained
     else:
         with pytest.raises(subprocess.TimeoutExpired) as expired:
             session._collect(.001)
         assert expired.value.stderr == (b'line\n' if checkpoint else b'line\npart')
-        assert not session._drained
-    assert waits == [.001]
+    assert session._drained, 'REVIEW31-159: observed completion must survive an expired budget'
+    session._collect(.001)
+    assert waits == [0, .001]
+
+
+def repeated_communication(session, seconds, attempts):
+    for expired in range(attempts):
+        try:
+            return session.communicate(seconds), expired
+        except subprocess.TimeoutExpired:
+            pass
+    pytest.fail(f'REVIEW31-159: no progress after {attempts} calls of {seconds} seconds')
+
+
+@pytest.mark.parametrize('checkpoint', [False, True])
+@pytest.mark.parametrize('seconds', [.005, .01, .05])
+def test_review31_159_short_calls_complete_after_early_stream_close(checkpoint, seconds):
+    code = 'import os,time\nos.close(1);os.close(2);time.sleep(.1)'
+    options = SessionOptions(tooling=False, checkpoint_output=checkpoint)
+    with processes.open_session([sys.executable, '-c', code], options=options) as session:
+        assert isinstance(session, processes.LinuxSession)
+        while session._selector.get_map():
+            session._read_ready(1)
+        os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT)
+        assert repeated_communication(session, seconds, 20)[0] == ('', '')
+
+
+@pytest.mark.parametrize('seal', [False, True])
+def test_review31_159_unwaitable_budget_still_drains_output(seal):
+    code = 'import os\nfor _ in range(8): os.write(1,b"x"*65536)'
+    options = SessionOptions(tooling=False, seal_on_exit=seal)
+    with processes.open_session([sys.executable, '-c', code], options=options) as session:
+        deadline = time.monotonic() + 20
+        output = None
+        while output is None and time.monotonic() < deadline:
+            try:
+                output = session.communicate(1e-9)
+            except subprocess.TimeoutExpired:
+                time.sleep(.001)
+        assert output == ('x' * 8 * 65536, '')
+
+
+def test_review31_159_slow_completion_check_is_recorded_once(monkeypatch):
+    options = SessionOptions(tooling=False, checkpoint_output=True)
+    with processes.open_session([sys.executable, '-c', 'print("done")'], options=options) as session:
+        assert isinstance(session, processes.LinuxSession)
+        os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT)
+        finished = session._streams_finished
+
+        def slow_check():
+            time.sleep(.01)
+            return finished()
+
+        monkeypatch.setattr(session, '_streams_finished', slow_check)
+        output, expired = repeated_communication(session, .005, 4)
+        assert output == ('done\n', '')
+        assert expired

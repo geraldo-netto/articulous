@@ -1813,14 +1813,14 @@
             "projection_sha256": "e6afda76d81a7c1a108aade5e16ad97deac452ab8852f9b8e8b4aa09063dc48e"
           },
           {
-            "body_sha256": "31127245dd708fa7670ad2a3143ebdb10fc4ffe78b7def131c093bd9db0b0e84",
+            "body_sha256": "779069d420ae6c206dec92a7246ff464ccfba671fafc17124823068c49e2c0b7",
             "column": 4,
             "complexity": 4,
-            "end_column": 36,
+            "end_column": 63,
             "end_line": 138,
             "line": 130,
             "name": "LinuxSession._collect",
-            "projection_sha256": "8f13b9c6e9afbb4f163e796310a6df63fcd2146c7c29f86fb2490356a389a7d6"
+            "projection_sha256": "1050ecdf17611c6b41344c83d7dbbb439457ab57e5bc37cbef9b57470126657b"
           },
           {
             "body_sha256": "19c58ef8a82dc3d25725f75d473a9b85eb7f885f5fdf7d07f31ca74a85c5c19a",
@@ -2035,7 +2035,7 @@
         ],
         "language": "python",
         "path": "articulous/backends/processes.py",
-        "sha256": "2a230ca861c5e5123137ba446143c77591b34f7a7f642dd6aca4d12e90bdd900"
+        "sha256": "5c1a7e843974632c8129d48f9a430b558aaf65bad3db9aadb261af642c0a350b"
       },
       {
         "functions": [
@@ -36588,14 +36588,14 @@
             "projection_sha256": "74fa427bd01f3e44d05427a7558535d5c026b96172a6e87bc7a9b85db3971969"
           },
           {
-            "body_sha256": "e90fa4b0d2d3960ce2e8b90f92dfe3d084adfeccdeb3fd5104832b7220a30ad4",
+            "body_sha256": "94f0b00bb9c0b9346092b16bc3bad61137dd355f2b41481e02e17033eb2166fc",
             "column": 0,
             "complexity": 3,
-            "end_column": 26,
+            "end_column": 29,
             "end_line": 220,
             "line": 195,
             "name": "test_review30_174_short_deadlines_cap_poll_and_check_drained_exit",
-            "projection_sha256": "b452ae3156cc5d579b65acad02bed6057a46fe7bcbc380e988e4332b62c2fb3f"
+            "projection_sha256": "90ba379de286f793549b288c46b26efd22625f23698d0cd13b30d196cc61fa94"
           },
           {
             "body_sha256": "e432186035463c0ac9f2798add7a4ed0c2b08de4cc173efcbc50e113f627d45c",
@@ -36608,29 +36608,79 @@
             "projection_sha256": "d9cca819137f57ca10765e5c8a60b48430daa2c4a5d8fec03791370a589b147d"
           },
           {
-            "body_sha256": "7087e6edf5a2d47e46c272dfcc26af0434843586a8112852a696d6ff77996cde",
+            "body_sha256": "6e2783f964b3c2953f8ca8d732a2e62722d8692ef5a215c26f1b8a26785a54c7",
             "column": 54,
             "complexity": 1,
-            "end_column": 66,
+            "end_column": 74,
             "end_line": 205,
             "line": 205,
             "name": "test_review30_174_short_deadlines_cap_poll_and_check_drained_exit.<lambda>@205:54",
-            "projection_sha256": "d623e2396a6d835618e1bb111987fc246581394109dfe81dacc836b2ec5a3495"
+            "projection_sha256": "77d9b8f4489c15fbf2a4be72057f8aeadb44c8d725a5fa0c75f5301edcdbf0b3"
           },
           {
-            "body_sha256": "9c912d244726d8bfd9fa2eeb94d4ac0165aa308bf1d6eee274dbbd756ae2b0f6",
+            "body_sha256": "9bfc4efb2330beda1a746f8bd22f223454d84f8c7a7b2a82995cf34275afa610",
             "column": 4,
-            "complexity": 1,
-            "end_column": 25,
+            "complexity": 2,
+            "end_column": 44,
             "end_line": 209,
             "line": 207,
             "name": "test_review30_174_short_deadlines_cap_poll_and_check_drained_exit.poll",
-            "projection_sha256": "3a3eb843afd4d88d3ba87863b6ece67795bed8dd63cab8290fe4ef98b9b925e6"
+            "projection_sha256": "847c5e5e98b4e9e7bd0bf51dc48d54faf2f031087082c8aa1b0b9c22f29b33e2"
+          },
+          {
+            "body_sha256": "effeb008ced84d1aaf2ec54647fca2dccecb51a9aba0961505c2d7df32c4dfaa",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 89,
+            "end_line": 229,
+            "line": 223,
+            "name": "repeated_communication",
+            "projection_sha256": "cd84177a48bacedb5b767d635c15ef27b457a945ea5eb476b887ff643003c5bb"
+          },
+          {
+            "body_sha256": "e5f0f64cebd47c40bac2235fa2dd79fb90c782c929cb61c628d11eb83d2cb42f",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 74,
+            "end_line": 242,
+            "line": 234,
+            "name": "test_review31_159_short_calls_complete_after_early_stream_close",
+            "projection_sha256": "d2c3384a8a729bd440263122fcf194e6535a58217d4a45dcee7c9a95f5c8edfd"
+          },
+          {
+            "body_sha256": "7aa6cf1af43db6f6998020577463334df9c14410c382eb69c173d9f3cb2950a1",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 46,
+            "end_line": 257,
+            "line": 246,
+            "name": "test_review31_159_unwaitable_budget_still_drains_output",
+            "projection_sha256": "1c1b2c140e8f4108157bee827404cc8b64820354080c3416ff187a6cf47d0ef9"
+          },
+          {
+            "body_sha256": "c0837da1f92ef1b0466e603bfb96d3944db044f4d0324ead899350187a14fd70",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 22,
+            "end_line": 274,
+            "line": 260,
+            "name": "test_review31_159_slow_completion_check_is_recorded_once",
+            "projection_sha256": "5fe9c743740b9901c06fe269a3a6c59c7b599ba5600cabcb28d2b436c4a1f2ec"
+          },
+          {
+            "body_sha256": "5fb518f5c687a771d892751835876fc9187e8eddfd52fc39bffc87a06da05dd7",
+            "column": 8,
+            "complexity": 1,
+            "end_column": 29,
+            "end_line": 269,
+            "line": 267,
+            "name": "test_review31_159_slow_completion_check_is_recorded_once.slow_check",
+            "projection_sha256": "e72ad08956c8fad0c32e406797ce02a95ea1b204539f7cfbba15c9e3834b4da8"
           }
         ],
         "language": "python",
         "path": "tests/test_session_materialization.py",
-        "sha256": "43a46658e9cef4cf288db02599a9e94a8dc11435cbc19aa6f3cc1d0b775fda74"
+        "sha256": "ff280bc1a9fbe024dadb6f863e2214ae36c044d38086b67bc5dbe5264767b15d"
       },
       {
         "functions": [

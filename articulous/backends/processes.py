@@ -130,12 +130,12 @@ class LinuxSession:
     def _collect(self, timeout):
         seconds = deadline_seconds(timeout) if timeout is not None else None
         deadline = time.monotonic() + seconds if seconds is not None else None
+        # Each call reads and records at least once, so budgets too short to wait still progress.
+        wait = 0
         while not self._drained:
-            remaining = self._remaining(deadline, seconds)
-            self._read_ready(min(.01, remaining))
-            complete = self._streams_finished()
-            self._remaining(deadline, seconds)
-            self._drained = complete
+            self._read_ready(wait)
+            self._drained = self._streams_finished()
+            wait = min(.01, self._remaining(deadline, seconds))
 
     def _remaining(self, deadline, seconds):
         if deadline is None:

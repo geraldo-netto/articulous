@@ -1,5 +1,6 @@
 """CC-003: independent inventories, calibrated providers and stale-report rejection."""
 import json
+import os
 from pathlib import Path
 import ast
 from copy import deepcopy
@@ -788,3 +789,37 @@ def test_review31_003_seeded_names_require_one_definition_each():
 def test_review31_003_equal_names_in_distinct_scopes_are_accepted():
     source = 'def f(): pass\nclass A:\n def f(self): pass\ncallbacks = lambda: 1, lambda: 2\n'
     assert gate.check_functions(python_entry(source), {}, source) == 4
+
+
+def measured_javascript(root, functions):
+    source = '\n'.join(functions)
+    (root / 'a.js').write_text(source)
+    messages = [{'ruleId': 'complexity', 'message': 'Arrow function has a complexity of 1. Maximum allowed is 0.',
+                 'line': line, 'column': text.index('()') + 1} for line, text in enumerate(functions, 1)]
+    acorn = Path(os.environ.get('ARTICULOUS_ACORN', 'node_modules/acorn')).absolute()
+    result = native.javascript_file(root, 'a.js', {'messages': messages}, acorn.with_name('eslint'))
+    return dict(result, language='javascript')
+
+
+def bigint_literal(randomizer):
+    prefix, digits = randomizer.choice([('', '123456789'), ('0x', '0123456789abcdef'), ('0o', '01234567'), ('0b', '01')])
+    return prefix + ''.join(randomizer.choices(digits, k=randomizer.randrange(1, 40))) + 'n'
+
+
+def test_review31_004_bigint_literals_measure_and_check(tmp_path):
+    randomizer = random.Random(31004)
+    literals = ['0n', '1n', '1_000n', '0XFFn', *(bigint_literal(randomizer) for _ in range(32))]
+    functions = [f'const big{index}=()=>{literal};' for index, literal in enumerate(literals)]
+    entry = measured_javascript(tmp_path, functions)
+    assert gate.check_file(tmp_path, entry, {}) == len(literals)
+    incomplete = dict(entry, functions=entry['functions'][1:])
+    with pytest.raises(ValueError, match='JavaScript function'):
+        gate.check_file(tmp_path, incomplete, {})
+
+
+@pytest.mark.parametrize('literal', ['01n', '1.5n', '1e3n', '0b2n', '0xn', '1__0n', '1nn'])
+def test_review31_004_invalid_bigint_literals_fail_parsing(tmp_path, literal):
+    path = tmp_path / 'a.js'
+    path.write_text(f'const big=()=>{literal};')
+    with pytest.raises(subprocess.CalledProcessError):
+        native.javascript_tree(path)

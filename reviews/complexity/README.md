@@ -76,7 +76,8 @@ blocks. Results must map one-to-one to those regions; unknown, missing, duplicat
 fatal or suppressed results fail. CLI inline configuration is disabled. The
 calibration fixture covers regex tokens, nesting, methods, arrows, optional chains,
 defaults, implicit class scopes and the threshold of 9. Acorn's ES2022 module
-grammar is the admitted syntax; unsupported syntax fails parsing. Analyzer and
+grammar is the admitted syntax; unsupported syntax fails parsing. BigInt literal
+values are omitted from the transported tree; source hashes still bind their text. Analyzer and
 parser implementation digests are recorded and checked across measurement.
 
 The policy applies to new/changed functions. `baseline.json` pins exact callable

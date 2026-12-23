@@ -40,7 +40,8 @@ def javascript_tree(path):
     parser = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
     script = ("import {readFileSync} from 'node:fs';"
               "const {parseJavaScript}=await import(process.argv[1]);"
-              "process.stdout.write(JSON.stringify(parseJavaScript(readFileSync(process.argv[2],'utf8')).tree));")
+              "const {tree}=parseJavaScript(readFileSync(process.argv[2],'utf8'));"
+              "process.stdout.write(JSON.stringify(tree,(_,value)=>typeof value==='bigint'?null:value));")
     return json.loads(command(['node', '--input-type=module', '-e', script, parser.as_uri(), path]))
 
 

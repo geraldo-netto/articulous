@@ -23,9 +23,9 @@ class AdmittedOutput(NamedTuple):
 
 
 def admit_output(ctx: OutputContext, output_path: Path) -> AdmittedOutput:
+    """Admit a path already joined to ``ctx.output_dir``, absolute or cwd-relative."""
     root = ctx.output_migrations.root if ctx.output_migrations is not None else ctx.output_dir.resolve()
-    candidate = output_path if output_path.is_absolute() else ctx.output_dir / output_path
-    candidate = Path(os.path.abspath(candidate))
+    candidate = Path(os.path.abspath(output_path))
     if not candidate.is_relative_to(root):
         raise ValueError(
             f"Generated output path escapes output_dir: {output_path} "

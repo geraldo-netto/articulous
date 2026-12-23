@@ -8906,19 +8906,19 @@
             "projection_sha256": "8c04039b513da947158fe91504d42030014075075398939ebaf9c418d1fd0970"
           },
           {
-            "body_sha256": "4e1fbdb393e9c689c2be9ace7979f9c27231cd3efa10fcca5bb61b58192275ef",
+            "body_sha256": "e714367b39050c5626f657ceb9deabbb5cadeb47067829bb9a90807c62c68f79",
             "column": 0,
-            "complexity": 5,
+            "complexity": 4,
             "end_column": 76,
             "end_line": 39,
             "line": 25,
             "name": "admit_output",
-            "projection_sha256": "ac9bdbb273b580b36f50301da4cf227502873120728d9665b5e4c9464cbb0d38"
+            "projection_sha256": "442e4eceb0e9ecd9d8a631f700b590ee44d3bcdda8591d0929c4ccc5fe73e7d4"
           }
         ],
         "language": "python",
         "path": "articulous/output_admission.py",
-        "sha256": "7af722ba6ce2854a45dcb8ced5c841e0aafca449fc0d414a8ad446c6c07b5b44"
+        "sha256": "bb89442be26a77ff5f3ec78b8b4423933e7abe23cb6454eeab1d135dcf3aa658"
       },
       {
         "functions": [
@@ -26138,6 +26138,43 @@
         "language": "python",
         "path": "tests/test_native_borrows.py",
         "sha256": "c15db8a1697aae8c2a347ce170b0f5f5d26868d8189a8ff9be2a8cccdd864fd3"
+      },
+      {
+        "functions": [
+          {
+            "body_sha256": "f3b39bf087c7a860598d11d115e3afe70f109ceebb23bc16b660496d04d409ba",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 77,
+            "end_line": 15,
+            "line": 14,
+            "name": "_context",
+            "projection_sha256": "33d727ac2eef9344efff97891df0db80fcad2e4b015c47f1670993f97abf577d"
+          },
+          {
+            "body_sha256": "81bb2f96b281952246ea62bbc04ce50d085474281e16f92d5e5df48ba77f85fd",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 102,
+            "end_line": 30,
+            "line": 19,
+            "name": "test_review31_095_low_level_builders_use_the_configured_output",
+            "projection_sha256": "d8b851ad1eaace4f1a0f70500ea5a6cc81c46db1e7f829d9498ece1906c5fcc2"
+          },
+          {
+            "body_sha256": "2f383e8208279a45ac2f016c1b8cd618df04d4dd3749a67b24fd5b198bb4aa86",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 53,
+            "end_line": 45,
+            "line": 34,
+            "name": "test_review31_095_admission_requires_paths_under_output_fuzz",
+            "projection_sha256": "36c51e4a59aba44a86e3078f4c50e0b619e10aea4df0bf015b88671732656511"
+          }
+        ],
+        "language": "python",
+        "path": "tests/test_output_admission.py",
+        "sha256": "efceda465f217ec9c30d0101acf7f0257c684bc385149716a57061d071259bbe"
       },
       {
         "functions": [

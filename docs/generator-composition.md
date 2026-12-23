@@ -793,7 +793,11 @@ retain the existing identity-bound transaction cleanup guarantees.
 ## Protected-markup authoring
 
 `markup_contracts.MarkupPolicy` defines opaque/inline/block/void tags and
-translatable attributes independently of the lxml codec. `markup.encode_block`,
+translatable attributes independently of the lxml codec. Policy tags use
+lowercase local names, optionally qualified as `{namespace}name`. Element local
+names match without regard to case; namespace URIs match exactly.
+
+`markup.encode_block`,
 `decode_block`, `block_units` and `loose_text_nodes` share protected markup
 handling. Signature comparison accepts an explicit link-rewrite callback; no
 language or route scheme is embedded. Morpha adds its `site-value` and

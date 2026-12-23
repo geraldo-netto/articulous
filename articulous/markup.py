@@ -15,7 +15,11 @@ def policy_tag(element):
 
 
 def _policy_has(element, names):
-    return isinstance(element.tag, str) and (policy_tag(element) in names or element.tag.lower() in names)
+    if not isinstance(element.tag, str):
+        return False
+    namespace, brace, local = element.tag.rpartition('}')
+    local = local.lower()
+    return local in names or namespace + brace + local in names
 
 
 def opaque(element, policy=DEFAULT_POLICY):

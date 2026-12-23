@@ -229,3 +229,26 @@ def test_review31_075_root_prose_survives_whitespace_fuzz(source, slots):
         block = etree.fromstring(source)
         assert markup.decode_block(block, translated, markup.encode_block(block))
         assert ''.join([block.text or '', block[0].tail or '']) == 'é'
+
+
+@pytest.mark.parametrize('protected,text', [
+    ('urn:Case', '<z1/><z2>two</z2>'), ('urn:case', '<z1>one</z1><z2/>'), ('urn:CASE', '<z1>one</z1><z2>two</z2>'),
+])
+@pytest.mark.parametrize('name', ['widget', 'Widget'])
+def test_namespace_policy_tags_keep_uri_case(protected, text, name):
+    block = etree.fromstring(f'<p xmlns:a="urn:Case" xmlns:b="urn:case"><a:{name}>one</a:{name}><b:{name}>two</b:{name}></p>')
+    policy = replace(markup.DEFAULT_POLICY, opaque_tags=frozenset({f'{{{protected}}}widget'}))
+    assert markup.encode_block(block, policy).text == text
+    policy = replace(markup.DEFAULT_POLICY, opaque_tags=frozenset({'widget'}))
+    assert markup.encode_block(block, policy).text == '<z1/><z2/>'
+
+
+def test_seeded_namespace_case_changes_do_not_match_a_policy_tag():
+    rng = random.Random(31077)
+    for _ in range(200):
+        namespace = 'urn:' + ''.join(rng.choices('aBcD-.', k=6)) + 'Z'
+        policy = replace(markup.DEFAULT_POLICY, opaque_tags=frozenset({f'{{{namespace}}}item'}))
+        for uri, expected in ((namespace, '<z1/>'), (namespace.swapcase(), '<z1>text</z1>')):
+            block = etree.Element('p')
+            etree.SubElement(block, etree.QName(uri, rng.choice(('item', 'ITEM')))).text = 'text'
+            assert markup.encode_block(block, policy).text == expected

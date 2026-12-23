@@ -124,8 +124,12 @@ globalThis.SearchClient = (() => {
       load=null;prepare=null;select=null;match=null;schedule=null;
     }
 
-    function prepareActive(item, url) {
+    function requireOpen() {
       if (closed) throw new Error('Search disposed');
+    }
+
+    function prepareActive(item, url) {
+      requireOpen();
       return prepare(item, url);
     }
 
@@ -135,17 +139,18 @@ globalThis.SearchClient = (() => {
       const size=200;
       for (let offset=0;offset<prepared.length;offset+=size) {
         if (offset && !closed) await schedule(lifetime.signal);
-        if (closed) throw new Error('Search disposed');
+        requireOpen();
         prepareBatch(data,prepared,offset,Math.min(offset+size,prepared.length),origin,prepareActive);
       }
       return Object.freeze(prepared);
     }
 
     async function selectedIndex(data) {
-      if (closed) throw new Error('Search disposed');
+      requireOpen();
       const prepared=await prepareLoaded(data);
-      if (closed) throw new Error('Search disposed');
+      requireOpen();
       const selected=await select(prepared);
+      requireOpen();
       if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
       return snapshotSelection(selected);
     }

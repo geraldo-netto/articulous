@@ -1044,7 +1044,8 @@ using TypeScript 5.4 or newer.
 A nonempty search admits the first load synchronously, preserving Morpha's
 existing request/reset contract. Reset advances a revision and retains reusable
 validated data. Dispose advances the cutoff, aborts the loader/task signal, closes
-owned MessageChannel ports and clears callback/data references. Stale loads and
+owned MessageChannel ports and clears callback/data references. A selection that
+settles after disposal is discarded without being read. Stale loads and
 render batches cannot publish or invoke released render callbacks. Custom loaders
 and schedulers must honor abort/eventual settlement; their external resources
 remain caller-owned. Storage is bounded by the admitted index, matches and

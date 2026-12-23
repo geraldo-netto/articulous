@@ -430,3 +430,33 @@ for(let seed=0;seed<300;seed++){
  const [entry]=api.prepareIndex([rows[0]],'https://example.test',()=>({graph}));
  assertSameGraph(graph,entry.graph);
 }
+
+function deferredSelection(){
+ const selecting=deferred(),selection=deferred();
+ let loads=0;
+ const f=fixture({load:async()=>{loads++;return rows.slice(0,2);},
+  select(items){selecting.resolve(items);return selection.promise;}});
+ return {f,selecting,selection,loads:()=>loads};
+}
+{
+ const {f,selecting,selection}=deferredSelection();
+ const work=f.controller.search('title');
+ const items=await selecting.promise;
+ let reads=0;
+ const late=[...items];
+ Object.defineProperty(late,0,{get(){reads++;return items[0];}});
+ f.controller.dispose();selection.resolve(late);await work;
+ assert.equal(reads,0,'REVIEW31-019 a selection settling after disposal is not read');
+ assert.deepEqual([f.events.failed,f.events.published],[[],[]]);
+}
+{
+ const {f,selecting,selection,loads}=deferredSelection();
+ const work=f.controller.search('title');
+ const items=await selecting.promise;
+ f.controller.reset();selection.resolve(items);await work;
+ assert.equal(f.events.published.length,0);
+ await f.controller.search('title');
+ assert.equal(loads(),1,'REVIEW31-019 reset keeps the settled selection reusable');
+ assert.equal(f.events.published[0].count,2);
+ f.controller.dispose();
+}

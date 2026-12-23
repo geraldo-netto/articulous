@@ -725,6 +725,7 @@ structure. The browser applies full internationalized-domain processing.
 Search URL membership uses the strings stored in the index. Custom indexes can
 use URL-only rows.
 Set `require_canonicals=False` for relative-only output that omits canonical links.
+HTML pages missing from `page_urls` fail validation under either setting.
 Redirect sources and intermediate hops need no generated stub files; only the
 terminal local target must exist. Validation also checks redirect chains that no
 HTML page links to, including their terminal fragments and any cycles.

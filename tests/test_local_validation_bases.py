@@ -58,3 +58,22 @@ def test_relative_only_validation_accepts_absent_canonicals_and_checks_links(tmp
     failures.clear()
     validate_pages(tmp_path, base, relative, read_pages(tmp_path, failures), failures)
     assert failures == ['index.html: canonical must be absent', 'index.html: missing fragment #absent']
+
+
+@pytest.mark.parametrize('required', [True, False])
+@pytest.mark.parametrize('extra', [
+    '<a href="missing.html">broken</a>',
+    '<link rel="canonical" href="/blog/"><a href="missing.html">broken</a>',
+])
+def test_unplanned_pages_are_reported_under_either_canonical_policy(tmp_path, required, extra):
+    from articulous.site_validation import read_pages, validate_pages
+
+    planned = '<link rel="canonical" href="/blog/">' if required else ''
+    (tmp_path / 'index.html').write_text(f'<html><head>{planned}</head><body>planned</body></html>')
+    plan = ValidationPlan({'index.html': '/blog/'}, frozenset(), frozenset(), '', '', {}, require_canonicals=required)
+    failures = []
+    validate_pages(tmp_path, '/blog', plan, read_pages(tmp_path, failures), failures)
+    assert failures == []
+    (tmp_path / 'extra.html').write_text(f'<html><body>{extra}</body></html>')
+    validate_pages(tmp_path, '/blog', plan, read_pages(tmp_path, failures), failures)
+    assert failures == ['extra.html: unexpected HTML page', 'extra.html: missing missing.html']

@@ -413,7 +413,7 @@ def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
     try:
         for path, references in pages.items():
             filename = path.relative_to(output).as_posix()
-            _check_canonical(plan, filename, references, failures)
+            _check_page(plan, filename, references, failures)
             _check_page_links(redirects, targets, path, references, failures, filename, verified)
         redirects.validate_unreferenced(targets, failures)
     finally:
@@ -421,8 +421,11 @@ def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
         redirects.links.clear()
 
 
-def _check_canonical(plan, filename, references, failures):
-    expected = plan.page_urls.get(filename)
+def _check_page(plan, filename, references, failures):
+    if filename not in plan.page_urls:
+        failures.append(f'{filename}: unexpected HTML page')
+        return
+    expected = plan.page_urls[filename]
     canonicals = (expected,) if plan.require_canonicals else ()
     if references.canonicals != canonicals:
         message = f'canonical must be {expected}' if plan.require_canonicals else 'canonical must be absent'

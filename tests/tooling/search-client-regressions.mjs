@@ -365,3 +365,68 @@ console.log('THEME-002 neutral search consumer and lifecycle passed');
   assert.equal(Object.isFrozen(borrowed),false);
  }
 }
+
+function nest(depth,leaf){
+ let value=leaf;
+ for(let level=0;level<depth;level++)value=level%2?[value]:{next:value};
+ return value;
+}
+function unnest(value,leaf){
+ let depth=0;
+ while(value!==leaf){assert.ok(Object.isFrozen(value));value=Array.isArray(value)?value[0]:value.next;depth++;}
+ return depth;
+}
+{
+ const leaf=new Date(0);
+ for(const depth of [0,1,2,8000,50000]){
+  const [entry]=api.prepareIndex([rows[0]],'https://example.test',()=>({deep:nest(depth,leaf)}));
+  assert.equal(unnest(entry.deep,leaf),depth,'REVIEW31-018 nesting depth is not bounded by the call stack');
+ }
+}
+{
+ let attempts=0;
+ const leaf=new Date(0);
+ const f=fixture({load:async()=>rows.slice(0,1),prepare(){
+  const deep=nest(50000,leaf);
+  if(++attempts===1)Object.defineProperty(deep,'late',{enumerable:true,get(){throw new Error('unreadable metadata');}});
+  return {deep};
+ }});
+ await f.controller.search('title');assert.match(f.events.failed[0].message,/unreadable metadata/);
+ await f.controller.search('title');assert.equal(f.events.published[0].count,1);
+ assert.equal(unnest(f.events.published[0].container[0].deep,leaf),50000);
+ f.controller.dispose();
+}
+
+function seeded(seed){
+ return limit=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%limit;};
+}
+function randomGraph(pick){
+ const leaves=[null,undefined,NaN,'text',7,new Date(0),new Map(),()=>{}];
+ const nodes=Array.from({length:1+pick(30)},()=>[()=>[],()=>({}),()=>Object.create(null)][pick(3)]());
+ for(const node of nodes)for(let edge=pick(6);edge>0;edge--){
+  const value=pick(4)?nodes[pick(nodes.length)]:leaves[pick(leaves.length)];
+  node[Array.isArray(node)?node.length:'key'+pick(9)]=value;
+ }
+ return nodes[0];
+}
+function assertSameGraph(source,copy){
+ const pairs=new Map([[source,copy]]);
+ for(const [original,snapshot] of pairs){
+  assert.notEqual(snapshot,original);assert.ok(Object.isFrozen(snapshot));
+  assert.equal(Object.getPrototypeOf(snapshot),Object.getPrototypeOf(original));
+  assert.deepEqual(Reflect.ownKeys(snapshot),Reflect.ownKeys(original));
+  for(const key of Object.keys(original))assertSameValue(original[key],snapshot[key],pairs);
+ }
+ assert.equal(new Set(pairs.values()).size,pairs.size);
+}
+function assertSameValue(original,snapshot,pairs){
+ const plain=Array.isArray(original)||[null,Object.prototype].includes(Object.getPrototypeOf(Object(original)));
+ if(original==null||!plain){assert.ok(Object.is(snapshot,original));return;}
+ if(pairs.has(original))assert.equal(snapshot,pairs.get(original));
+ else pairs.set(original,snapshot);
+}
+for(let seed=0;seed<300;seed++){
+ const graph=randomGraph(seeded(seed));
+ const [entry]=api.prepareIndex([rows[0]],'https://example.test',()=>({graph}));
+ assertSameGraph(graph,entry.graph);
+}

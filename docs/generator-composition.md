@@ -1032,7 +1032,8 @@ immutable prepared data and one retryable request/cache, and renders every
 match in bounded batches (default 200, configurable). It assumes
 no language segment, tag destination, search URL, card DOM or localized labels.
 The controller snapshots and freezes plain metadata records and ordinary arrays,
-including nested records and arrays. Other metadata values, such as URLs, dates,
+including nested records and arrays of any depth, and keeps shared and cyclic
+references intact. Other metadata values, such as URLs, dates,
 functions and class instances, retain their caller-owned identity. The controller
 snapshots the selection array's membership and order before caching it.
 Slug normalization shares the engine contract. Declarations are packaged under

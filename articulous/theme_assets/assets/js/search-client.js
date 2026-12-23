@@ -15,7 +15,7 @@ globalThis.SearchClient = (() => {
     }
   }
 
-  function snapshotValue(value, seen) {
+  function admitValue(value, seen, pending) {
     if (value === null || typeof value !== 'object') return value;
     if (seen.has(value)) return seen.get(value);
     const prototype = Object.getPrototypeOf(value);
@@ -25,16 +25,24 @@ globalThis.SearchClient = (() => {
     }
     const result = array ? new Array(value.length) : Object.create(prototype);
     seen.set(value, result);
-    copyProperties(value, result, seen, array);
-    return Object.freeze(result);
+    pending.push({source:value, target:result, array});
+    return result;
   }
 
-  function copyProperties(source, target, seen, array) {
+  function copyProperties({source, target, array}, seen, pending) {
     for (const key of Reflect.ownKeys(source)) {
       if (array && key === 'length') continue;
       const {enumerable} = Object.getOwnPropertyDescriptor(source, key);
-      Object.defineProperty(target, key, {enumerable, value:snapshotValue(source[key], seen)});
+      Object.defineProperty(target, key, {enumerable, value:admitValue(source[key], seen, pending)});
     }
+    Object.freeze(target);
+  }
+
+  function snapshotValue(value, seen) {
+    const pending = [];
+    const result = admitValue(value, seen, pending);
+    while (pending.length) copyProperties(pending.pop(), seen, pending);
+    return result;
   }
 
   function freezeEntry(record, tags) {

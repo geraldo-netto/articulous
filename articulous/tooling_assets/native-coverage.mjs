@@ -185,6 +185,11 @@ function checkedRange(range,length) {
   assert.ok(Number.isSafeInteger(range.count) && range.count>=0,'Invalid native counter count');
 }
 
+function checkedDetail(fn) {
+  assert.equal(typeof fn.isBlockCoverage,'boolean','Invalid native block coverage flag');
+  assert.ok(fn.isBlockCoverage || (fn.ranges.length===1 && fn.ranges[0].count===0),'Missing native block coverage for a called function');
+}
+
 function checkedFunction(fn,length) {
   assert.equal(typeof fn.functionName,'string','Invalid native function name');
   assert.ok(Array.isArray(fn.ranges) && fn.ranges.length>0,'Invalid native counter ranges');
@@ -201,6 +206,7 @@ function checkedFunction(fn,length) {
   }
   const outer=fn.ranges[0];
   assert.ok(fn.ranges.every(range=>range.startOffset>=outer.startOffset && range.endOffset<=outer.endOffset),'Invalid native counter containment');
+  checkedDetail(fn);
 }
 
 function rangeIdentity(range) {

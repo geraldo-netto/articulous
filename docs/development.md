@@ -90,7 +90,8 @@ export ARTICULOUS_CHROMIUM=/home/netto/.cache/ms-playwright/chromium_headless_sh
 `tests/test_code_browser.py` runs the maintained code adapter and copy plugin in
 native Chromium against a loopback fixture. It checks DOM/controller lifetimes,
 clipboard failures and stale callbacks, and requires >=80% native executable-line
-coverage for every function. Clipboard calls use controlled promises; the test
+coverage for every function. Called functions must carry V8 block coverage;
+function-only counters are rejected. Clipboard calls use controlled promises; the test
 does not write to the system clipboard. See the [recorded browser evidence](../reviews/browser/README.md).
 The test never downloads a browser; manual CI uses its runner's installed Chrome.
 

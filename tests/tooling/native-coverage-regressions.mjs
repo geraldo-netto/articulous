@@ -48,8 +48,8 @@ console.log('BUILD-012 source lifetime regressions passed');
  const {coverageRows}=await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
  const body='function parent() {\n function child() { return 1; }\n return 2;\n}';
  const childStart=body.indexOf('function child'),childEnd=body.indexOf('}',childStart)+1;
- const parent={functionName:'parent',ranges:[{startOffset:0,endOffset:body.length,count:1},{startOffset:body.indexOf('return 2'),endOffset:body.length,count:1}]};
- const child={functionName:'child',ranges:[{startOffset:childStart,endOffset:childEnd,count:0}]};
+ const parent={functionName:'parent',isBlockCoverage:true,ranges:[{startOffset:0,endOffset:body.length,count:1},{startOffset:body.indexOf('return 2'),endOffset:body.length,count:1}]};
+ const child={functionName:'child',isBlockCoverage:false,ranges:[{startOffset:childStart,endOffset:childEnd,count:0}]};
  const module=counter(body,'');
  assert.throws(()=>coverageRows(new Map([[file,{source:body,runs:[[module,parent],[module,parent,child]]}]])),/below 80/);
 }
@@ -62,7 +62,7 @@ console.log('BUILD-012 source lifetime regressions passed');
 
 function counter(body,name,fragment=body,count=1) {
  const startOffset=body.indexOf(fragment);
- return {functionName:name,ranges:[{startOffset,endOffset:startOffset+fragment.length,count}]};
+ return {functionName:name,isBlockCoverage:count>0,ranges:[{startOffset,endOffset:startOffset+fragment.length,count}]};
 }
 
 const {coverageRows}=await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
@@ -157,4 +157,23 @@ function checked(body,functions) {
  const startOffset=body.indexOf('second();');
  fn.ranges.push({startOffset,endOffset:startOffset+'second();'.length,count:0});
  assert.throws(()=>checked(body,[module,fn]),/below 80%/);
+}
+
+{
+ const body='function f(){\n return 1;\n}\nf();', module=counter(body,''), fragment=body.slice(0,body.indexOf('}')+1);
+ const detailed=counter(body,'f',fragment), uncalled=counter(body,'f',fragment,0);
+ const merged=(...runs)=>coverageRows(new Map([[file,{source:body,runs:runs.map(fn=>[module,fn])}]]));
+ for(const isBlockCoverage of [false,undefined,null,0,1,'true']) {
+  const functionOnly={...detailed,isBlockCoverage};
+  assert.throws(()=>checked(body,[module,functionOnly]),/block coverage/);
+  assert.throws(()=>merged(detailed,functionOnly),/block coverage/);
+  assert.throws(()=>merged(functionOnly,detailed),/block coverage/);
+ }
+ assert.throws(()=>checked(body,[{...module,isBlockCoverage:false},detailed]),/block coverage/);
+ const hidden={...uncalled,ranges:[...uncalled.ranges,{startOffset:0,endOffset:fragment.length-1,count:1}]};
+ assert.throws(()=>checked(body,[module,hidden]),/block coverage/);
+ assert.throws(()=>checked(body,[module,uncalled]),/below 80/);
+ assert.ok(merged(uncalled,detailed).every(row=>row.percent===100));
+ const empty='function f(){}\nf();';
+ assert.ok(checked(empty,[counter(empty,''),counter(empty,'f','function f(){}')]).every(row=>row.percent===100));
 }

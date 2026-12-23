@@ -751,3 +751,40 @@ def test_review30_120_bad_provenance_record_type_is_rejected(evidence, analyzer,
     report['analyzers'][analyzer] = record
     with pytest.raises(ValueError, match='provenance'):
         gate.check_report(root, report)
+
+
+def python_entry(source):
+    rows = [dict(row, complexity=1, projection_sha256=worker.digest(
+        worker.ast_identity(ast.parse(worker.projection(node))).encode()))
+        for node, row in worker.indexed_functions(source)]
+    return {'path': 'a.py', 'language': 'python', 'functions': rows}
+
+
+@pytest.mark.parametrize('source', [
+    'def f():\n return 1\ndef f():\n return 2\n',
+    'if flag:\n def f(): pass\nelse:\n def f(): pass\n',
+    'class A:\n @property\n def x(self): return 1\n @x.setter\n def x(self, value): pass\n',
+])
+@pytest.mark.parametrize('kept', [slice(None), slice(1), slice(1, None)])
+def test_review31_003_duplicate_python_names_are_rejected(source, kept):
+    entry = python_entry(source)
+    entry['functions'] = entry['functions'][kept]
+    with pytest.raises(ValueError, match='Ambiguous Python function name'):
+        gate.check_functions(entry, {}, source)
+
+
+def test_review31_003_seeded_names_require_one_definition_each():
+    randomizer = random.Random(31003)
+    for _ in range(64):
+        names = [randomizer.choice('abcdefgh') for _ in range(randomizer.randrange(1, 6))]
+        source = ''.join(f'def {name}():\n return {index}\n' for index, name in enumerate(names))
+        if len(set(names)) == len(names):
+            assert gate.check_functions(python_entry(source), {}, source) == len(names)
+        else:
+            with pytest.raises(ValueError, match='Ambiguous Python function name'):
+                gate.check_functions(python_entry(source), {}, source)
+
+
+def test_review31_003_equal_names_in_distinct_scopes_are_accepted():
+    source = 'def f(): pass\nclass A:\n def f(self): pass\ncallbacks = lambda: 1, lambda: 2\n'
+    assert gate.check_functions(python_entry(source), {}, source) == 4

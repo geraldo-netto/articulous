@@ -65,6 +65,8 @@ nested functions, lambdas/defaults, classes, async, comprehensions, boolean
 branches, exception handling, inert string tokens and the threshold of 9.
 Structural pattern matching, exception groups and Python 3.12 generic declarations
 are rejected explicitly; they are not used in the measured inventory.
+A qualified Python name defined more than once in a file, including property
+accessors sharing one name, is also rejected, as in the native coverage gate.
 
 JavaScript counts come directly from ESLint's native classic rule, including
 default arguments, logical expressions, optional-chain segments, conditional

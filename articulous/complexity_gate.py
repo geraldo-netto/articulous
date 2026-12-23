@@ -75,8 +75,13 @@ def baseline_data(root):
 
 
 def python_identities(content):
-    return {row['name']: dict(row, projection_sha256=digest(ast_identity(ast.parse(projection(node))).encode()))
-            for node, row in indexed_functions(content)}
+    identities = {}
+    for node, row in indexed_functions(content):
+        name = row['name']
+        if name in identities:
+            raise ValueError('Ambiguous Python function name: ' + name)
+        identities[name] = dict(row, projection_sha256=digest(ast_identity(ast.parse(projection(node))).encode()))
+    return identities
 
 
 def check_python_function(row, identities):

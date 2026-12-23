@@ -838,6 +838,8 @@ The [HTTP acceptance record](../reviews/http/README.md) states the regression,
 fault-control and lifetime scope; no remote provider is needed.
 
 `translation_cache.open_cache` owns the SQLite connection through all exits.
+It returns provider text exactly as stored, including unpaired surrogates that
+the caller's normalization removes.
 `translation_jobs` shares bounded file-budget selection, provenance-chain
 confinement, handwritten/current-target filtering and queued target-change
 fences. The caller chooses corpus, languages, source preference, paths, current

@@ -14192,42 +14192,62 @@
       {
         "functions": [
           {
+            "body_sha256": "7b8c6ec2af7e459f8e53c08e7448cbcf35fce04a2df1a5a473b11ccd1bd7d70c",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 16,
+            "end_line": 14,
+            "line": 10,
+            "name": "_stored",
+            "projection_sha256": "b51a1b6adce8f3b1eee47e0b1334b02b58f5a423841917db5341ff5e196961d5"
+          },
+          {
+            "body_sha256": "239702ac0d3aaa17818f7844dd90be0cfdcd6d56eecd4c89710b2ff054573485",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 53,
+            "end_line": 24,
+            "line": 17,
+            "name": "_restored",
+            "projection_sha256": "8f827c54810cf4bd9c294cf00a51f0edf38d2d8f433240ec10392e06e74419d7"
+          },
+          {
             "body_sha256": "e49b62332526a39330e328a557b1528887b0dad116b35d23c755c595a5737d49",
             "column": 4,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 8,
-            "line": 7,
+            "end_line": 29,
+            "line": 28,
             "name": "SqliteCache.__init__",
             "projection_sha256": "91f9cd4731a9e2744a19e7bc72496508c5bed12025e84da69b47d0edcb88598a"
           },
           {
-            "body_sha256": "6a689c41c12c67e95748beadb77e8a7dda4840042a080502811eefb43394e573",
+            "body_sha256": "ac8b80e2e8b9576cc6bc18fede1d58c0ec8c8c1369a8b65d211e120c011ba63e",
             "column": 4,
             "complexity": 2,
-            "end_column": 38,
-            "end_line": 12,
-            "line": 10,
+            "end_column": 49,
+            "end_line": 33,
+            "line": 31,
             "name": "SqliteCache.get",
-            "projection_sha256": "a7f72947e3c53d4ed62d27cd80d0ad39fa580facbde39afda2347e77cc2425b1"
+            "projection_sha256": "d3d82530df4dc6b2b3e4e6840072d97e6a1bd0e9f47069e3e48e4a52cb5e75e5"
           },
           {
-            "body_sha256": "3c4109ab69d3b7525a5b66b59b6551f7a4956abad4fa2079c4bd3fc24e363717",
+            "body_sha256": "8897bd21dfc18b84f1ca764033ebb271e1a1dee8244945b3641c85f1a59df11a",
             "column": 4,
             "complexity": 1,
             "end_column": 32,
-            "end_line": 16,
-            "line": 14,
+            "end_line": 37,
+            "line": 35,
             "name": "SqliteCache.put",
-            "projection_sha256": "8370d043b39778a6a3b70647980e96e460faa17ec6db84fa94170cde0ce2ad23"
+            "projection_sha256": "df1b8b5a6bb35c51d2b637fcc510944194895ab1ef4fc65612ac67a52133c4a4"
           },
           {
             "body_sha256": "333c0dd4e016c3f9b54b0bf26df30961744981e88b6bc1daa68e54e0daa66f03",
             "column": 4,
             "complexity": 1,
             "end_column": 32,
-            "end_line": 20,
-            "line": 18,
+            "end_line": 41,
+            "line": 39,
             "name": "SqliteCache.delete",
             "projection_sha256": "5d071a165605a4f958f001b69fa1f4325a88bf2d447f7eff7f9975b5c9948fb9"
           },
@@ -14236,15 +14256,15 @@
             "column": 0,
             "complexity": 1,
             "end_column": 37,
-            "end_line": 27,
-            "line": 24,
+            "end_line": 48,
+            "line": 45,
             "name": "open_cache",
             "projection_sha256": "aa2b3ea6137e6922f716063505e0cb3ee23b4028c0aa5d2b7c1a47d5e0b4ea85"
           }
         ],
         "language": "python",
         "path": "articulous/translation_cache.py",
-        "sha256": "f006905c01d767a829fd3e056a2c89fdb9bf2f0c11ab3c892a7d53697e2d3407"
+        "sha256": "334a4b6500817ed43f8768412f5357d08846d2a89196e8042dc74365584bf511"
       },
       {
         "functions": [
@@ -39721,11 +39741,41 @@
             "line": 560,
             "name": "test_review31_075_mirror_stamps_only_preserved_root_prose",
             "projection_sha256": "4733c8992df3880f69f65918caea74102ede17280b21c0e5540be27f13f17beb"
+          },
+          {
+            "body_sha256": "c18c46805c3a2a1825eae4c61cc00058a09aec2552469fa97d0b20189520292f",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 51,
+            "end_line": 576,
+            "line": 575,
+            "name": "drop_surrogates",
+            "projection_sha256": "dd3655339349d77771f5615aee8f52899f3401c83535fa7d0cdbf2571945d09e"
+          },
+          {
+            "body_sha256": "06179f4c0eccda4889004c8cbb47c567adeace944d8cecf686a17505f69a7f84",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 58,
+            "end_line": 590,
+            "line": 579,
+            "name": "test_normalized_surrogate_output_is_accepted_and_reused",
+            "projection_sha256": "707eabc7a26d62365ef475f2c9edb936bc83f07f1895b7763fd2ed4c1ef12521"
+          },
+          {
+            "body_sha256": "0923b9973b24a20a8da4f59e70b199cae9f94d7b6a1ab48fdf07b245bc417966",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 80,
+            "end_line": 605,
+            "line": 593,
+            "name": "test_seeded_cache_text_round_trips_and_foreign_blobs_stay_invalid",
+            "projection_sha256": "bcfad3c8022f1444a9443e48f14b5f260bdda1da53d8cfe20373253fa41cc77b"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "15b55629023332bca7e9184cf299617dc6f328c71e2947780891645fb29e6af1"
+        "sha256": "39ee23abefb438f902aaa0fa15279323b442c793e9f36acf4eb6381eb2668801"
       },
       {
         "functions": [

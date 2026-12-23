@@ -570,3 +570,36 @@ def test_review31_075_mirror_stamps_only_preserved_root_prose(tmp_path, returned
     assert etree.tostring(root.find('body/p')) == expected
     assert root.findtext('source-hash') == (None if failures else digest(source.read_bytes()))
     assert stats == {'units': 1, 'failed': failures}
+
+
+def drop_surrogates(value):
+    return value.encode('utf-8', 'ignore').decode()
+
+
+def test_normalized_surrogate_output_is_accepted_and_reused():
+    raw = '\ud800Valid \U0001f600 prose'
+    with open_cache(':memory:') as cache:
+        translator = Translator(Provider(), cache, prompt, drop_surrogates, record_log)
+        with patch.object(translator, '_post', return_value=raw):
+            for _ in range(2):
+                assert translator.translate('Prose', 'aa', 'bb') == 'Valid \U0001f600 prose'
+        assert (translator.calls, translator.cache_hits) == (1, 1)
+        assert cache.get(translator._key('Prose', 'aa', 'bb')) == raw
+        strict = Translator(Provider(), cache, prompt, normalize, record_log)
+        assert strict.translate('Prose', 'aa', 'bb') == 'PROSE'
+        assert (strict.calls, strict.cache_hits) == (1, 0)
+
+
+def test_seeded_cache_text_round_trips_and_foreign_blobs_stay_invalid(tmp_path):
+    import random
+
+    rng = random.Random(31076)
+    alphabet = ('a', '\0', 'é', '\ud7ff', '\ud800', '\udbff', '\udc00', '\udfff', '\ue000', '\U00010000', '\U0010ffff')
+    values = [''.join(rng.choices(alphabet, k=rng.randrange(12))) for _ in range(300)]
+    values += [b'', b'poison', b'\xff', b'\xed\xa0', 'é'.encode()]
+    path = tmp_path / 'cache.sqlite'
+    with open_cache(path) as cache:
+        for index, value in enumerate(values):
+            cache.put(str(index), value)
+    with open_cache(path) as cache:
+        assert [cache.get(str(index)) for index in range(len(values))] == values

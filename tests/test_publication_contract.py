@@ -12,7 +12,7 @@ import pytest
 
 from articulous.backends.posix import PosixPublicationBackend
 from articulous.builds import prepare_build, render_prepared, validate_generated
-from articulous.publication import publish_validated
+from articulous.publication import build_site, publish_validated
 from articulous.publication_contracts import PublicationCapabilities
 
 
@@ -111,7 +111,6 @@ def test_review30_176_capability_flags_reject_false_like_values_before_lock(site
     from dataclasses import asdict
     from random import Random
     from types import SimpleNamespace
-    from articulous.publication import build_site
 
     cli, config = seo_config
     backend = IndependentBackend()
@@ -142,6 +141,25 @@ def test_review30_176_prepare_rejects_bad_flags_before_lock(site_root, seo_confi
     with pytest.raises(ValueError, match='flags must be booleans'):
         with prepare_build(cli, config, site_root, backend=backend):
             pytest.fail('prepared backend with an invalid guarantee')
+
+
+@pytest.mark.parametrize('operation', [prepare_build, build_site])
+@pytest.mark.parametrize('capability', ['available', 'staging', 'rollback', 'journal_recovery'])
+def test_review31_136_unsupported_backends_are_never_called(site_root, seo_config, monkeypatch, operation, capability):
+    from contextlib import ExitStack
+    from dataclasses import replace
+
+    cli, config = seo_config
+    backend = IndependentBackend()
+    backend.capabilities = replace(backend.capabilities, **{capability: False})
+    calls = Mock(side_effect=AssertionError('unsupported backend called'))
+    for name in ('locked', 'recover', 'publish'):
+        monkeypatch.setattr(backend, name, calls)
+    with ExitStack() as stack:
+        with pytest.raises(ValueError, match='Required publication capabilities are unsupported'):
+            stack.enter_context(operation(cli, config, site_root, backend=backend))
+    calls.assert_not_called()
+    assert not list(site_root.glob('.articulous-stage-*'))
 
 
 @pytest.mark.parametrize('concurrent', [False, True])

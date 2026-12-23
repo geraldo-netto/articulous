@@ -486,6 +486,8 @@ reported unavailable. Interface readiness does not establish native support.
 
 `require_atomic=True` or `require_durable=True` rejects this backend before
 staging in `build_site`; `publish_validated` also checks requested capabilities.
+Every entry point, including direct `prepare_build`, rejects a backend that
+lacks availability, staging, rollback or journal recovery before calling it.
 There is no silent fallback to weaker guarantees. Cache and output locks reject
 concurrent cooperating builds, including builds sharing only one of those resources.
 

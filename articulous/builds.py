@@ -21,7 +21,7 @@ from .build_contracts import (
     ArtifactReader, BuildError, Composer, Diagnostic, PreparedBuild, StagedBuild,
     ValidatedBuild, ValidationReport, Validator,
 )
-from .publication_contracts import PublicationBackend, require_capability_flags
+from .publication_contracts import PublicationBackend, require_core_capabilities
 from .extensions import CapturedSite
 from .engines import StylesheetCapture, StylesheetOverlay
 from .extensions import BuildComposition, TemplateInput
@@ -404,7 +404,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
 def _preparation_lock(original, root, backend):
     cache = _cache_path_for(original, root)
     if backend is not None:
-        require_capability_flags(backend.capabilities)
+        require_core_capabilities(backend.capabilities)
         locked = partial(backend.locked, original.output_dir)
     else:
         locked = partial(_cache_build_lock, output_lock=_lock_path_for(original, root))

@@ -20,12 +20,15 @@ class PublicationCapabilities:
     power_loss_durability: bool = False
 
 
-def require_capability_flags(capabilities):
+def require_core_capabilities(capabilities):
     names = ('available', 'staging', 'rollback', 'journal_recovery',
              'atomic_visibility', 'power_loss_durability')
     flags = tuple(getattr(capabilities, name, None) for name in names)
     if any(type(flag) is not bool for flag in flags):
         raise ValueError('Publication capability flags must be booleans')
+    if not all((capabilities.available, capabilities.staging, capabilities.rollback, capabilities.journal_recovery)):
+        raise ValueError('Required publication capabilities are unsupported')
+
 
 @dataclass(frozen=True)
 class PublicationInput:

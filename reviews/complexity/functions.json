@@ -5353,19 +5353,29 @@
             "projection_sha256": "47125da229abae5ee67b4027278cfa6ef86bfb24f6bffc9c2fd14b1f16b28473"
           },
           {
-            "body_sha256": "253f8e88d78ea0ce0f3ae2d75e085517911f28265a6e56f3f394cdd7844578ff",
+            "body_sha256": "188cf7ad06ddd58b02c443b25674d09bd0605dcd871f145619b7d8ca7d2d0193",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 30,
+            "end_line": 206,
+            "line": 198,
+            "name": "publish_accepted",
+            "projection_sha256": "278a477bfa99045776d2a8e26ab374e0e5ee12ac3b2df48eca70494ad858e2b4"
+          },
+          {
+            "body_sha256": "ddd4e86439d2c0762c7ddb4e5759e45d19820171322bf364d4ac01b5e05005fa",
             "column": 0,
             "complexity": 2,
             "end_column": 12,
-            "end_line": 213,
-            "line": 198,
+            "end_line": 223,
+            "line": 209,
             "name": "main",
-            "projection_sha256": "bda3ac855318f21125186ec95b7ef943e27a3722a4265af7f3fe3e8bbceef7bf"
+            "projection_sha256": "6e00478bc6d822567227e0faf195b74324ff8005de5ec9b7272df2e8155c6e40"
           }
         ],
         "language": "python",
         "path": "articulous/complexity_xslt.py",
-        "sha256": "0a30fb43b24419928223dd5e12d48abaf9efe9f04d25cd8ed515dde6ccc471df"
+        "sha256": "a01259ad94afd8f5e209f7f39629ba80f1db47183fccd09f0d2fac4b6691e86f"
       },
       {
         "functions": [
@@ -20989,19 +20999,69 @@
             "projection_sha256": "f9ec3612d4c9cb68e1d22722bda92af292e8e9c64361279ac5dc5761b0e30b31"
           },
           {
+            "body_sha256": "e49c0bfc4adb33ad5e58a0a47afc8a118328d150f8ed673a83668450481e13fe",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 66,
+            "end_line": 249,
+            "line": 242,
+            "name": "rejected_measurement",
+            "projection_sha256": "b3bc89f996f204a6861799afea8dc573b3766f128403e7450d7605ad02de2868"
+          },
+          {
+            "body_sha256": "302baf09a862121294998764e9a9aba68d2e6d00f38650140826a15a06ba1917",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 74,
+            "end_line": 263,
+            "line": 253,
+            "name": "test_review31_001_above_limit_measurement_preserves_last_good_evidence",
+            "projection_sha256": "b88b25c6a11a3f7199a9f8f55bbf76b799219eca47551e73b971f1c9ee035586"
+          },
+          {
+            "body_sha256": "5f0656a26e005562dd3f483d8e82a334eb16deefde627e7a54c6866cd2818fc7",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 30,
+            "end_line": 276,
+            "line": 266,
+            "name": "test_review31_001_compiler_change_preserves_last_good_evidence",
+            "projection_sha256": "97b8d9461424fdebc1173ac493439f5c566104f36a3893956e602e279fc4a8c8"
+          },
+          {
+            "body_sha256": "e9840c091300821e64a5a099355667e7d87d737aaba2fff95def978923e16140",
+            "column": 4,
+            "complexity": 2,
+            "end_column": 95,
+            "end_line": 271,
+            "line": 269,
+            "name": "test_review31_001_compiler_change_preserves_last_good_evidence.upgraded",
+            "projection_sha256": "92549319faf9bc017c480f19d4c5368019c8146be786b0d341e88e02a8de4440"
+          },
+          {
+            "body_sha256": "d8a9755b1c2b4a677d02a1cc24c13b2c767bebad1c4dcd570da383c89fea541e",
+            "column": 45,
+            "complexity": 1,
+            "end_column": 82,
+            "end_line": 273,
+            "line": 273,
+            "name": "test_review31_001_compiler_change_preserves_last_good_evidence.<lambda>@273:45",
+            "projection_sha256": "940c9f10c667512250d8a45098c44ceddd849878bcc01b82d1687287f8bd13de"
+          },
+          {
             "body_sha256": "77c2e18b914df2bb7026719e15e27792acad639ce31e1bb12766068d0fad3b82",
             "column": 0,
             "complexity": 4,
             "end_column": 41,
-            "end_line": 251,
-            "line": 242,
+            "end_line": 288,
+            "line": 279,
             "name": "test_cc005_bounded_invalid_xml_and_avt_property",
             "projection_sha256": "96b4be41fa35e5b69406ca41d1e6a5cc069dcb768dd722b71db8e01aa2b0ae5e"
           }
         ],
         "language": "python",
         "path": "tests/test_complexity_xslt.py",
-        "sha256": "c113bbf8cfb463e36f2d553e263884eae7de776796bb8af03982375e9cc683ba"
+        "sha256": "be0540f679186825eb9f2a3cd2dfbea308e82f952c0833fc477c294291ee7c34"
       },
       {
         "functions": [

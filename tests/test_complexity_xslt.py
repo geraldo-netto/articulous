@@ -1,6 +1,6 @@
 """CC-005: independent calibration, source scope and fail-closed acceptance."""
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 import random
 
@@ -237,6 +237,43 @@ def test_cc005_cli_uses_qualified_native_provider(evidence, monkeypatch, capsys)
     assert json.loads(path.read_text()) == report
     assert '1 source-bound XSLT templates accepted' in capsys.readouterr().out
     assert metric.main(['check', '--root', str(root), '--report', str(path)]) == 0
+
+
+def rejected_measurement(root, monkeypatch, provider, match):
+    monkeypatch.setattr(adapter, 'compile_xpath', provider)
+    path = root / 'report.json'
+    path.write_bytes(b'last good evidence')
+    with pytest.raises(ValueError, match=match):
+        metric.main(['measure', '--root', str(root), '--report', str(path)])
+    assert path.read_bytes() == b'last good evidence'
+    return json.loads((root / 'report.rejected.json').read_text())
+
+
+@pytest.mark.parametrize('nodes', [8, 9, 12])
+def test_review31_001_above_limit_measurement_preserves_last_good_evidence(tmp_path, monkeypatch, nodes):
+    path = tmp_path / metric.DIRECTORY / 'wide.xsl'
+    path.parent.mkdir(parents=True)
+    path.write_bytes(controls.stylesheet('<xsl:if test="a"/>' * nodes))
+    if nodes == 8:
+        monkeypatch.setattr(adapter, 'compile_xpath', native)
+        assert metric.main(['measure', '--root', str(tmp_path)]) == 0
+        assert not list(tmp_path.rglob('*.rejected.json'))
+        return
+    rejected = rejected_measurement(tmp_path, monkeypatch, native, f'complexity {nodes + 1} exceeds 9')
+    assert rejected['files'][0]['templates'][0]['complexity'] == nodes + 1
+
+
+def test_review31_001_compiler_change_preserves_last_good_evidence(evidence, monkeypatch):
+    root, _ = evidence
+
+    def upgraded(expression):
+        result = native(expression)
+        return replace(result, compiler_version='99999') if expression == 'a and b' else result
+
+    monkeypatch.setattr(metric, 'calibrate', lambda *_: evidence[1]['calibration'])
+    rejected = rejected_measurement(root, monkeypatch, upgraded, 'compiler changed')
+    versions = {row['compiler_version'] for row in rejected['files'][0]['templates'][0]['expressions']}
+    assert '99999' in versions
 
 
 def test_cc005_bounded_invalid_xml_and_avt_property():

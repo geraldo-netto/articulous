@@ -55,8 +55,11 @@ controls, expressions and scores; file digests bind exact original bytes.
 .venv/bin/python -m articulous.complexity_xslt check
 ```
 
-Measurement atomically writes the complete inventory, then checks the limit.
-Above-limit evidence returns failure; there is no override or suppression.
+Measurement checks the complete inventory, then atomically writes it. Rejected
+measurements, including above-limit templates and mixed compiler versions, return
+failure and leave the prior report unchanged; there is no override or suppression.
+Their full inventory is written beside the report with the suffix `.rejected.json`
+(`xslt.rejected.json` by default) for diagnosis only.
 Check validates a trusted snapshot against current sources and recalculates
 scores from recorded native decisions. It does not authenticate an edited report
 or rerun the compiler. Remeasure after source edits.

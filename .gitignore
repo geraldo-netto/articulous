@@ -222,6 +222,9 @@ temp/
 .*.articulous.lock
 .*.articulous-ownership.json
 
+# Rejected complexity measurements
+*.rejected.json
+
 # Logs (if enabled)
 logs/
 

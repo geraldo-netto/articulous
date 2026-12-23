@@ -195,8 +195,19 @@ def require_compiler_version(files, version):
         raise ValueError('Native XPath compiler changed during measurement')
 
 
+def publish_accepted(root, path, report):
+    from .complexity_gate import write_report
+
+    try:
+        check_report(root, report)
+    except ValueError:
+        write_report(path.with_suffix('.rejected.json'), report)
+        raise
+    write_report(path, report)
+
+
 def main(argv=None):
-    from .complexity_gate import load_json, write_report
+    from .complexity_gate import load_json
     from .complexity_xpath import compile_xpath
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -206,8 +217,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     report_path = args.root / args.report
     if args.mode == 'measure':
-        report = measured_report(args.root, compile_xpath)
-        write_report(report_path, report)
+        publish_accepted(args.root, report_path, measured_report(args.root, compile_xpath))
     count = check_report(args.root, load_json(report_path))
     print(f'{count} source-bound XSLT templates accepted by {XSLT_METRIC}')
     return 0

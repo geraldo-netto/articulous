@@ -157,6 +157,24 @@ const CodeTest = (() => {
     } finally {await release(f);}
   }
 
+  async function detachedSettlement() {
+    for (const outcome of ['resolve', 'reject']) {
+      const f = fixture();
+      try {
+        f.button.click();await tick();
+        f.wrapper.remove();
+        requests.shift()[outcome](new Error('denied while detached'));await tick();
+        check(f.button.dataset.copyState === 'copy', 'detached settlement preserves the label');
+        document.body.append(f.wrapper);
+        check(!f.button.disabled, 'REVIEW31-029 detached settlement releases the busy state');
+        f.button.click();await tick();
+        check(requests.length === 1, 'reattached button copies again');
+        requests[0].resolve();await tick();
+        check(f.button.dataset.copyState === 'copy-success', 'reattached copy updates its label');
+      } finally {await release(f);}
+    }
+  }
+
   async function movedWrapper() {
     const f = fixture();
     try {
@@ -263,7 +281,7 @@ const CodeTest = (() => {
 
   async function normal() {
     const cases = [admission,grammarAdmission,normalization,success,rejection,defaultLabels,cutoffBeforeWrite,
-      detachedAdmission,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,initialization];
+      detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,initialization];
     for (const run of cases) {
       await run();
       console.log('[BUILD-013] settled '+run.name);

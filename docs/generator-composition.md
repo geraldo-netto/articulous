@@ -881,11 +881,13 @@ dispose controllers before reusing those identities. A `language-*` class select
 a registered Prism grammar, including the aliases `cmd`, `vb`, `xml` and `js`.
 Without that prefix, the adapter uses the first class naming a registered grammar
 or alias. Unknown names and registry helpers render as plain text. The plugin fences
-late clipboard results, timers and listeners by controller identity. Prism remains
-optional theme tooling; generator core adds no default JS dependency.
+late clipboard results, timers and listeners by controller identity. A write that
+settles while its block is detached re-enables the button without changing its
+label, so a reinserted block can copy again. Prism remains optional theme
+tooling; generator core adds no default JS dependency.
 
 Repository acceptance runs `tests/test_code_browser.py` with
-`tests/tooling/code-browser.mjs` and `code-block-page.js`. Eighteen native Chromium
+`tests/tooling/code-browser.mjs` and `code-block-page.js`. Nineteen native Chromium
 scenarios cover invalid/detached admission, exact text and markup, language
 normalization, labels, success/rejection, disposal, remounts, wrapper ownership and stale callbacks.
 V8 counters independently checked against parsed source inventory require >=80%

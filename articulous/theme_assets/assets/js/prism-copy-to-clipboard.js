@@ -25,9 +25,7 @@
 		element.addEventListener('click', function () {
 			if (!copyInfo.active() || element.disabled) { return; }
 			element.disabled = true;
-			copyTextToClipboard(copyInfo).finally(function () {
-				if (copyInfo.active()) { element.disabled = false; }
-			});
+			copyTextToClipboard(copyInfo).finally(copyInfo.settled);
 		}, { signal: signal });
 	}
 
@@ -108,6 +106,9 @@
 				if (!active()) { return; }
 				setState('copy-error');
 				resetText();
+			},
+			settled: function () {
+				if (owners.get(element) === owner) { linkCopy.disabled = false; }
 			}
 		}, listener.signal);
 		return linkCopy;

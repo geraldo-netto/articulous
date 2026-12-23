@@ -1,4 +1,4 @@
-"""REVIEW31-114: Saxon parameter transport within native argument capacity."""
+"""REVIEW31-114/115: Saxon parameter capacity and expanded-name matching."""
 import random
 import sys
 
@@ -6,6 +6,7 @@ import pytest
 from lxml import etree  # type: ignore[attr-defined]
 
 from articulous.engines import SaxonCEngine, _saxon_parameters
+from articulous.transform_contracts import TransformFailure
 
 XSL = 'http://www.w3.org/1999/XSL/Transform'
 STYLESHEET = f'<xsl:stylesheet version="3.0" xmlns:xsl="{XSL}">{{}}</xsl:stylesheet>'
@@ -73,3 +74,57 @@ def test_review31_114_parameter_fuzz_preserves_values_within_budget(seed):
         assert argument_bytes(arguments) <= BUDGET
         assert {**literal_values(root), **arguments} == parameters
 
+
+
+QUALIFIED = f'<xsl:stylesheet version="3.0" xmlns:xsl="{XSL}" xmlns:a="urn:test" xmlns:b="urn:test" xmlns:c="urn:other">{{}}</xsl:stylesheet>'
+
+
+@pytest.mark.parametrize('size', [5, 32_800])
+@pytest.mark.parametrize('declaration', [
+    '<xsl:param name="a:test" required="yes"/>', '<xsl:param name=" b:test "><old/><old/></xsl:param>',
+    '<xsl:param name="Q{urn:test}test"/>', '<xsl:param xmlns:z="urn:test" name="z:test">old</xsl:param>',
+    '<xsl:param name="a:test" use-when="false()"/><xsl:param name="b:test"/>',
+])
+def test_review31_115_values_bind_to_the_equivalent_declaration(tmp_path, size, declaration):
+    stylesheet = tmp_path / 'style.xsl'
+    others = '<xsl:param name="c:test"/><xsl:param name="test"/><xsl:param name="gone:test"/><xsl:param/>'
+    stylesheet.write_text(QUALIFIED.format(declaration + others))
+    output = tmp_path / 'out.xml'
+    value = "é'" + 'x' * size
+    SaxonCEngine(recording_transform(tmp_path)).run(b'<root/>', stylesheet, output, parameters={'b:test': value})
+    declared = etree.fromstring(output.read_bytes()).findall(f'{{{XSL}}}param')
+    selected = [node for node in declared if node.get('select') is not None]
+    assert len(declared) == declaration.count('<xsl:param') + 4
+    assert (tmp_path / 'arguments').read_text() == str(int(size == 5))
+    assert len(selected) == (0 if size == 5 else declaration.count('<xsl:param'))
+    assert all(node.get('select') == "'" + value.replace("'", "''") + "'" for node in selected)
+    assert all(len(node) == 0 and not node.text and node.get('required') is None for node in selected)
+
+
+@pytest.mark.parametrize('size', [5, 32_800])
+def test_review31_115_equivalent_supplied_names_reject_before_execution(tmp_path, size):
+    stylesheet = tmp_path / 'style.xsl'
+    stylesheet.write_text(QUALIFIED.format('<xsl:param name="a:test"/>'))
+    output = tmp_path / 'out.xml'
+    output.write_bytes(b'previous')
+    engine = SaxonCEngine(recording_transform(tmp_path))
+    with pytest.raises(TransformFailure, match="'a:test' and 'b:test' name the same parameter"):
+        engine.run(b'<root/>', stylesheet, output, parameters={'a:test': 'x' * size, 'b:test': 'y'})
+    assert output.read_bytes() == b'previous'
+    assert not (tmp_path / 'arguments').exists()
+
+
+@pytest.mark.parametrize('seed', [31, 115])
+def test_review31_115_supplied_name_fuzz(seed):
+    randomizer = random.Random(seed)
+    expansion = {'a': '{urn:test}', 'b': '{urn:test}', 'c': '{urn:other}', 'xml': '{http://www.w3.org/XML/1998/namespace}'}
+    for _ in range(100):
+        root = etree.fromstring(QUALIFIED.format(''))
+        pairs = {(randomizer.choice([*expansion, 'gone']), randomizer.choice('xy')) for _ in range(randomizer.randrange(1, 4))}
+        expanded = {expansion.get(prefix, '') + local for prefix, local in pairs}
+        parameters = {f'{prefix}:{local}': 'value' for prefix, local in pairs}
+        if any(prefix == 'gone' for prefix, _ in pairs) or len(expanded) < len(pairs):
+            with pytest.raises(ValueError, match='Undeclared transform parameter|name the same parameter'):
+                _saxon_parameters(root, parameters)
+        else:
+            assert _saxon_parameters(root, parameters).keys() == expanded

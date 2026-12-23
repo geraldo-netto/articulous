@@ -452,28 +452,50 @@ def _saxon_input_bytes(xml_input, base_uri):
     return _xml_with_base(content, base_uri or xml_input.resolve().as_uri())
 
 
-def _materialize_parameter(root, name: str, value: str) -> None:
-    nodes = root.xpath("./xsl:param[@name=$name]", namespaces=_XSL_NAMESPACE, name=name)
-    if nodes:
-        node = nodes[0]
-    else:
-        node = etree.Element("{http://www.w3.org/1999/XSL/Transform}param", name=name)
-        root.insert(0, node)
-    for child in node:
-        node.remove(child)
-    node.text = None
-    node.attrib.pop("required", None)
-    node.set("select", "'" + value.replace("'", "''") + "'")
-
-
-def _saxon_parameter_name(root, name: str) -> str:
+def _expanded_name(node, name: str) -> Optional[str]:
+    if name.startswith("Q{"):
+        namespace, _, local = name[2:].partition("}")
+        return f"{{{namespace.strip()}}}{local}" if namespace.strip() else local
     prefix, separator, local = name.partition(":")
     if not separator:
         return name
-    namespace = "http://www.w3.org/XML/1998/namespace" if prefix == "xml" else root.nsmap.get(prefix)
-    if namespace is None:
-        raise ValueError(f"Undeclared transform parameter namespace prefix: {prefix}")
-    return f"{{{namespace}}}{local}"
+    namespace = "http://www.w3.org/XML/1998/namespace" if prefix == "xml" else node.nsmap.get(prefix)
+    return None if namespace is None else f"{{{namespace}}}{local}"
+
+
+def _parameter_declarations(root, expanded: str):
+    return [node for node in root.iterchildren("{http://www.w3.org/1999/XSL/Transform}param")
+            if _expanded_name(node, node.get("name", "").strip()) == expanded]
+
+
+def _materialize_parameter(root, name: str, expanded: str, value: str) -> None:
+    nodes = _parameter_declarations(root, expanded)
+    if not nodes:
+        nodes = [etree.Element("{http://www.w3.org/1999/XSL/Transform}param", name=name)]
+        root.insert(0, nodes[0])
+    for node in nodes:
+        for child in node:
+            node.remove(child)
+        node.text = None
+        node.attrib.pop("required", None)
+        node.set("select", "'" + value.replace("'", "''") + "'")
+
+
+def _saxon_parameter_name(root, name: str) -> str:
+    expanded = _expanded_name(root, name)
+    if expanded is None:
+        raise ValueError(f"Undeclared transform parameter namespace prefix: {name.partition(':')[0]}")
+    return expanded
+
+
+def _expanded_parameters(root, parameters):
+    names = {}
+    for name in parameters or {}:
+        expanded = _saxon_parameter_name(root, name)
+        if expanded in names:
+            raise ValueError(f"Transform parameters {names[expanded]!r} and {name!r} name the same parameter")
+        names[expanded] = name
+    return names
 
 
 def _argument_cost(name: str, value: str) -> int:
@@ -483,15 +505,16 @@ def _argument_cost(name: str, value: str) -> int:
 def _saxon_parameters(root, parameters) -> dict[str, str]:
     command_parameters = {}
     remaining = _SAXON_ARGUMENT_BYTES
-    entries = [(_argument_cost(expanded, value), expanded, name, value)
-               for name, value in (parameters or {}).items() for expanded in (_saxon_parameter_name(root, name),)]
+    entries = [(_argument_cost(expanded, parameters[name]), expanded, name)
+               for expanded, name in _expanded_parameters(root, parameters).items()]
     # Embedding turns untyped arguments into strings, so short, possibly typed values get the budget first.
-    for cost, expanded, name, value in sorted(entries):
+    for cost, expanded, name in sorted(entries):
+        value = parameters[name]
         if "=" not in expanded and cost <= remaining:
             command_parameters[expanded] = value
             remaining -= cost
         else:
-            _materialize_parameter(root, name, value)
+            _materialize_parameter(root, name, expanded, value)
     return command_parameters
 
 

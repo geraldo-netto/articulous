@@ -61,7 +61,8 @@ available. Production themes should include only metadata matching their visible
 content, following [Article structured-data guidance](https://developers.google.com/search/docs/appearance/structured-data/article).
 SaxonC command-line parameters share a 32 KiB budget, shortest first. Values that do not fit are
 embedded as quoted literal parameters in the temporary captured stylesheet to
-avoid operating-system argument-size limits.
+avoid operating-system argument-size limits. Prefixed names match declarations by
+namespace and local name; two supplied names for the same parameter are rejected.
 The source stylesheet remains unchanged.
 
 ## Translation links

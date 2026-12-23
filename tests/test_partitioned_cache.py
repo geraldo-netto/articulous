@@ -162,6 +162,50 @@ def test_perf31_undated_records_remain_available_after_migration(site_root, cach
     assert json.loads(ownership_path(site_root / 'output').read_bytes())["paths"] == json.loads(owner)["paths"]
 
 
+def _fail_shared_clear(monkeypatch, base):
+    write = cache_store.write_text_atomic
+
+    def faulty(path, text):
+        if path == base:
+            raise OSError('shared clear interrupted')
+        write(path, text)
+
+    monkeypatch.setattr(cache_store, 'write_text_atomic', faulty)
+
+
+@pytest.mark.parametrize('build', [pipeline.run_build, build_site])
+def test_review31_105_interrupted_shared_clear_is_retried(site_root, monkeypatch, caplog, build):
+    base = _base(site_root)
+    pipeline.run_build(REQUEST, _config(enable=False), site_root)
+    before = base.read_bytes()
+    with monkeypatch.context() as patch:
+        _fail_shared_clear(patch, base)
+        build(REQUEST, _config(), site_root)
+    assert _selected(site_root, 'output').partitioned
+    assert 'cache maintenance failed: shared clear interrupted' in caplog.text
+    assert json.loads(base.read_bytes())['__output_roots__'].keys() == json.loads(before)['__output_roots__'].keys()
+    source = site_root / 'content/en/first-post.xml'
+    source.write_text(source.read_text().replace('Inaugural article.', 'Changed after activation.'))
+    with lock_file(cache_lock_path(base)):
+        build(REQUEST, _config(enable=False), site_root)
+    updated = _record(site_root, 'output')
+    assert json.loads(base.read_bytes())['__output_roots__']
+    pipeline.run_build(REQUEST, _config(enable=False), site_root)
+    assert json.loads(base.read_bytes()) == {'__output_roots__': {}}
+    assert _record(site_root, 'output') == updated
+
+
+def test_review31_105_cleared_or_missing_shared_file_is_left_alone(site_root):
+    base = _base(site_root)
+    pipeline.run_build(REQUEST, _config(), site_root)
+    before = base.stat()
+    pipeline.run_build(REQUEST, _config(), site_root)
+    assert (base.stat().st_ino, base.stat().st_mtime_ns) == (before.st_ino, before.st_mtime_ns)
+    base.unlink()
+    pipeline.run_build(REQUEST, _config(), site_root)
+    assert not base.exists()
+
+
 def test_rel43_losing_partitions_cannot_reuse_retired_shared_fingerprints(site_root):
     pipeline.run_build(REQUEST, _config(), site_root)
     page = site_root / 'output/en/articles/first-post/index.html'

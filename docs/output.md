@@ -111,7 +111,8 @@ imports existing entries into a sibling directory, named
 `.build-cache.json.articulous-roots` by default. Migration holds the shared
 cache lock and waits until both active and retiring publication journals release the shared cache.
 An unreadable journal, or one with duplicate JSON keys, also defers migration. The shared file
-is cleared after the import. Later builds using the same cache filename read and
+is cleared after the import. If clearing it fails, a later build retries under the
+shared cache lock without importing it again. Later builds using the same cache filename read and
 write one fingerprint file for their output. Setting `partition_cache` back
 to false leaves the migrated directory active. Choose another cache filename
 to use a separate store.

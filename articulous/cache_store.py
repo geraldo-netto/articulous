@@ -24,6 +24,7 @@ _LAYOUT_MARKER = 'layout-v1'
 _ROOT_FILE = re.compile(r'[0-9a-f]{64}\.json')
 # The serialized root can contain escaped bytes from a filesystem path.
 _ROOT_LINE_LIMIT = 65536
+_CLEARED_CACHE = json.dumps({CACHE_ROOTS_KEY: {}})
 
 
 @dataclass(frozen=True)
@@ -160,7 +161,25 @@ def _activate_namespace(base: Path, project: Path) -> None:
             write_text_atomic(target, json.dumps(partitioned_payload({root: record}), indent=2))
         (staging / _LAYOUT_MARKER).touch(exist_ok=False)
         staging.rename(cache_namespace(base))
-    write_text_atomic(base, json.dumps({CACHE_ROOTS_KEY: {}}))
+    write_text_atomic(base, _CLEARED_CACHE)
+
+
+def _is_cleared(base):
+    try:
+        with open_regular_file(base) as source:
+            return source.read(len(_CLEARED_CACHE) + 1) == _CLEARED_CACHE.encode()
+    except FileNotFoundError:
+        return True
+
+
+def _retry_shared_clear(base):
+    if _is_cleared(base):
+        return
+    try:
+        with lock_file(cache_lock_path(base)):
+            write_text_atomic(base, _CLEARED_CACHE)
+    except FileExistsError:
+        pass
 
 
 def _read_usage(path: Path, project):
@@ -288,6 +307,7 @@ def finish_cache_update(selected: CacheSelection, retention_days: int, partition
         if selected.partitioned:
             CacheActivity(selected.path, selected.base).recover(project, roots)
             _expire_partitions(selected.path, retention_days, project, selected.base)
+            _retry_shared_clear(selected.base)
         else:
             _recover_shared_activity(selected, project, roots)
             if partition:

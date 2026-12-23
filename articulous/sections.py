@@ -130,10 +130,10 @@ def validate_url_pattern(section: str, pattern: str) -> None:
     validate_expanded_route(section, pattern)
 
 
-def validate_expanded_route(section: str, pattern: str) -> None:
+def validate_expanded_route(section: str, pattern: str, *, lang: str = 'en') -> None:
     spec = SECTION_BY_NAME[section]
     path = pattern.format(
-        lang="en", slug="slug", page=1, tag="tag",
+        lang=lang, slug="slug", page=1, tag="tag",
     )
     suffix = Path(path).suffix
     if spec.output_kind == "directory" and suffix:

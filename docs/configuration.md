@@ -109,6 +109,10 @@ URL patterns are validated by section:
 | `sitemap` | none | File-style path, such as `/sitemap.xml` |
 | `search` | none | File-style path, such as `/search.json` |
 
+Each pattern is also checked with every configured language. A route whose first
+segment becomes `assets`, such as `/{lang}/articles/{slug}/` with the language
+`assets`, is rejected because `output/assets/` holds the copied assets.
+
 When `site.bare_default_language` names a section, the default language uses
 that pattern without its `/{lang}/` segment; the pattern itself is validated as
 written above.

@@ -254,3 +254,52 @@ def test_bare_expansion_cannot_create_routes_in_reserved_assets(section, key, pa
         validate_config(config)
     config['site']['bare_default_language'] = []
     validate_config(config)
+
+
+def _language_config(language, sections, **urls):
+    config = _config(sections, rss="/rss.xml")
+    config["site"].update(languages=["en", language], default_language=language)
+    config["urls"].update(urls)
+    return config
+
+
+@pytest.mark.parametrize('language,sections,urls,key', [
+    ('assets', [], {}, 'article'),
+    ('assets', ['articles', 'tags'], {}, 'index'),
+    ('assets', ['articles', 'index'], {}, 'tag'),
+    ('assets', ['articles', 'index', 'tags'], {'rss': '/{lang}/rss.xml'}, 'rss'),
+    ('ass', [], {'article': '/{lang}ets/{slug}/'}, 'article'),
+    ('assets', [], {'article': '/blog/{lang}/{slug}/', 'index': '/blog/{lang}/{page}/',
+                    'index_first': '/{lang}/', 'tag': '/blog/{lang}/{tag}/'}, 'index_first'),
+])
+def test_configured_languages_cannot_create_routes_in_reserved_assets(language, sections, urls, key):
+    with pytest.raises(ValueError, match=f'urls.{key} for language .{language}.: .*reserved assets'):
+        validate_config(_language_config(language, sections, **urls))
+
+
+@pytest.mark.parametrize('language,sections,urls', [
+    ('assets', ['articles', 'index', 'tags'], {}),
+    ('assets', [], {'article': '/blog/{lang}/{slug}/', 'index': '/blog/{lang}/{page}/',
+                    'tag': '/blog/{lang}/{tag}/'}),
+    ('en-assets', [], {'article': '/{lang}/assets/{slug}/'}),
+    ('assets2', [], {}),
+])
+def test_languages_outside_the_reserved_segment_are_accepted(language, sections, urls):
+    validate_config(_language_config(language, sections, **urls))
+
+
+@pytest.mark.parametrize('seed', range(4))
+def test_fuzz_configured_languages_match_the_expanded_first_segment(seed):
+    rng = random.Random(seed)
+    for _ in range(100):
+        size = rng.randrange(1, 7)
+        prefix, suffix = rng.choice((('', 'assets'[size:]), ('blog/', ''), ('', '/')))
+        language = rng.choice(('assets'[:size], 'x' * size))
+        config = _language_config(language, ['articles', 'index', 'tags'])
+        config['site']['bare_default_language'] = ['index', 'tags']
+        config['urls']['article'] = f'/{prefix}{{lang}}{suffix}/{{slug}}/'.replace('//', '/')
+        if (prefix + language + suffix).split('/')[0] == 'assets':
+            with pytest.raises(ValueError, match='reserved assets'):
+                validate_config(config)
+        else:
+            validate_config(config)

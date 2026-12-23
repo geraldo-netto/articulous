@@ -268,8 +268,7 @@ def _require_bare_default_language(sections, urls: dict) -> None:
                 f"choose from {sorted(_BARE_SECTIONS)}"
             )
         key = url_key_for_section(section)
-        pattern = bare_pattern(urls[key], label=f"config {name} lists {section!r}, but urls.{key}")
-        validate_expanded_route(section, pattern)
+        bare_pattern(urls[key], label=f"config {name} lists {section!r}, but urls.{key}")
 
 
 def _validate_bare_default_language(config: dict) -> None:
@@ -277,8 +276,27 @@ def _validate_bare_default_language(config: dict) -> None:
     urls = config["urls"]
     _require_bare_default_language(sections, urls)
     if "index" in sections and urls["index_first"] is not None:
-        pattern = bare_pattern(urls["index_first"], label="config urls.index_first")
-        validate_expanded_route("index", pattern)
+        bare_pattern(urls["index_first"], label="config urls.index_first")
+
+
+def _language_patterns(urls):
+    for section in SECTION_NAMES:
+        key = url_key_for_section(section)
+        yield section, key, urls[key]
+    if urls["index_first"] is not None:
+        yield "index", "index_first", urls["index_first"]
+
+
+def _validate_language_routes(config: dict) -> None:
+    site = config["site"]
+    for section, key, pattern in _language_patterns(config["urls"]):
+        bare = section in site["bare_default_language"]
+        for language in site["languages"]:
+            effective = bare_pattern(pattern) if bare and language == site["default_language"] else pattern
+            try:
+                validate_expanded_route(section, effective, lang=language)
+            except ValueError as error:
+                raise ValueError(f"config urls.{key} for language {language!r}: {error}") from error
 
 
 def _validate_configuration(config) -> None:
@@ -291,6 +309,7 @@ def _validate_configuration(config) -> None:
         _validate_site,
         _validate_urls,
         _validate_bare_default_language,
+        _validate_language_routes,
         _validate_build,
         _validate_logging,
         _validate_sitemap,

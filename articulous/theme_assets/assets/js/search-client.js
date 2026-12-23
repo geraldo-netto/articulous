@@ -51,10 +51,12 @@ globalThis.SearchClient = (() => {
     return Object.freeze(record);
   }
 
-  function snapshotSelection(items) {
-    const snapshot = new Array(items.length);
+  // Drops array gaps and undefined entries.
+  function snapshotEntries(items) {
+    const snapshot = [];
     for (let index=0;index<items.length;index++) {
-      if (index in items) snapshot[index] = items[index];
+      const item = items[index];
+      if (item !== undefined) snapshot.push(item);
     }
     return Object.freeze(snapshot);
   }
@@ -81,12 +83,12 @@ globalThis.SearchClient = (() => {
 
   function prepareIndex(data, origin, prepare) {
     if (!Array.isArray(data)) throw new Error('Invalid search index');
-    return Object.freeze(data.map(item => prepareRow(item, origin, prepare)));
+    return Object.freeze(snapshotEntries(data).map(item => prepareRow(item, origin, prepare)));
   }
 
   function prepareBatch(data, prepared, start, end, origin, prepare) {
     for (let index=start;index<end;index++) {
-      if (index in data) prepared[index]=prepareRow(data[index],origin,prepare);
+      prepared[index]=prepareRow(data[index],origin,prepare);
     }
   }
 
@@ -144,12 +146,13 @@ globalThis.SearchClient = (() => {
 
     async function prepareLoaded(data) {
       if (!Array.isArray(data)) throw new Error('Invalid search index');
-      const prepared=new Array(data.length);
+      const items=snapshotEntries(data);
+      const prepared=new Array(items.length);
       const size=200;
       for (let offset=0;offset<prepared.length;offset+=size) {
         if (offset && !closed) await schedule(lifetime.signal);
         requireOpen();
-        prepareBatch(data,prepared,offset,Math.min(offset+size,prepared.length),origin,prepareActive);
+        prepareBatch(items,prepared,offset,Math.min(offset+size,prepared.length),origin,prepareActive);
       }
       return Object.freeze(prepared);
     }
@@ -161,7 +164,7 @@ globalThis.SearchClient = (() => {
       const selected=await select(prepared);
       requireOpen();
       if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
-      return snapshotSelection(selected);
+      return snapshotEntries(selected);
     }
 
     function startLoad() {
@@ -186,7 +189,7 @@ globalThis.SearchClient = (() => {
     function matching(items, query) {
       const matches = match(items, query);
       if (!Array.isArray(matches)) throw new TypeError('Search matching must return an array');
-      return Object.isFrozen(matches) ? matches : snapshotSelection(matches);
+      return Object.isFrozen(matches) && !matches.includes(undefined) ? matches : snapshotEntries(matches);
     }
 
     function appendBatch(container, items, current) {

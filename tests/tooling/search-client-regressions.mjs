@@ -483,7 +483,8 @@ function deferredSelection(){
   match:items=>new Proxy(items,{get(target,key){if(/^\d+$/.test(String(key)))reads++;return target[key];}})});
  f.options.renderer.create=()=>{readsBeforeRender=reads;return [];};
  await f.controller.search('title');
- assert.equal(readsBeforeRender,0,'REVIEW31-025 frozen matches are rendered without a copy');
+ assert.equal(readsBeforeRender,3,'REVIEW31-024 frozen matches are scanned once for gaps');
+ assert.equal(reads,6,'REVIEW31-025 frozen matches are rendered without a copy');
  assert.equal(f.events.published[0].count,3);
  f.controller.dispose();
 }
@@ -511,4 +512,43 @@ function deferredSelection(){
   assert.equal(f.events.published[0].count,size);
   f.controller.dispose();
  }
+}
+
+// REVIEW31-024: gaps and undefined entries are dropped at every array boundary.
+{
+ const withGaps=(items,pick)=>{
+  const result=[];
+  for(const item of items){
+   for(let extra=pick(3);extra>0;extra--)pick(2)?result.push(undefined):result.length++;
+   result.push(item);
+  }
+  result.length+=pick(3);
+  return result;
+ };
+ const wanted=rows.slice(0,3),titles=wanted.map(row=>row.title);
+ const published=async overrides=>{
+  const f=fixture({load:async()=>wanted,match:items=>items,...overrides});
+  await f.controller.search('title');
+  assert.deepEqual(f.events.failed,[]);
+  const [{container,count}]=f.events.published;
+  f.controller.dispose();
+  assert.equal(count,container.length);
+  return container.map(item=>item.title);
+ };
+ for(let seed=0;seed<100;seed++){
+  const gap=items=>withGaps(items,seeded(seed));
+  assert.deepEqual(api.prepareIndex(gap(wanted),'https://example.test',metadata).map(item=>item.title),titles);
+  assert.deepEqual(await published({load:async()=>gap(wanted)}),titles);
+  assert.deepEqual(await published({select:gap}),titles);
+  assert.deepEqual(await published({match:gap}),titles);
+  assert.deepEqual(await published({match:items=>Object.freeze(gap(items))}),titles);
+ }
+ for(const empty of [Array(3),[undefined],[]]){
+  assert.deepEqual(api.prepareIndex(empty,'https://example.test',metadata),[]);
+  for(const boundary of [{load:async()=>empty},{select:()=>empty},{match:()=>empty}])assert.deepEqual(await published(boundary),[]);
+ }
+ const f=fixture({load:async()=>[,wanted[0],null]});
+ await f.controller.search('title');
+ assert.match(f.events.failed[0].message,/Invalid search entry/);
+ f.controller.dispose();
 }

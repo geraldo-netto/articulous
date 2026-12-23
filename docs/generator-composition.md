@@ -1068,7 +1068,9 @@ functions and class instances, retain their caller-owned identity. The controlle
 snapshots the selection array's membership and order before caching it.
 `select` may return that array or a promise for it; `match` is synchronous.
 It also snapshots each match array before rendering starts, so a matcher may reuse
-a scratch array; frozen match arrays are rendered without a copy.
+a scratch array; frozen match arrays without gaps are rendered without a copy.
+Array gaps and `undefined` entries are dropped without a warning from the loaded
+index, the selection and the matches. `null` and malformed index rows still fail.
 Slug normalization shares the engine contract. Declarations are packaged under
 `theme_assets/contracts/search-client.d.ts`. Check the declaration fixture with
 `tsc --strict --noEmit --target es2022 tests/tooling/search-client-types.ts`

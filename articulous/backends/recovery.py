@@ -78,6 +78,13 @@ def persist_reservation(reservation):
     write_record(path, record)
 
 
+def persist_settled(path, identity):
+    journal = journal_path(path)
+    write_record(journal, RecoveryRecord(boot_identity(), generation(os.getpid()), None,
+                                         (WorkspaceClaim(str(path), identity),)))
+    return journal
+
+
 def remove_record(reservation):
     if reservation.record is None:
         return
@@ -155,8 +162,9 @@ def release_claim(claim):
 def recover_orphan(path, group_running):
     path = Path(path).absolute()
     with claim_record(path) as (record, source):
-        require_owner_lost(record)
-        require_native_quiet(record, group_running)
+        if record.process is not None:
+            require_owner_lost(record)
+            require_native_quiet(record, group_running)
         require_file_identity(path, source)
         for claim in record.workspaces:
             release_claim(claim)

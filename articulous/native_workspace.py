@@ -3,10 +3,10 @@ from contextlib import contextmanager
 from pathlib import Path
 import tempfile
 
-from .backends.processes import defer_workspace_cleanup
+from .backends.processes import defer_workspace_cleanup, release_workspace
 from .filesystem import TempWorkspace
 from .process_contracts import NativeCleanupError
-from .source_files import cleanup_workspace, workspace_identity
+from .source_files import workspace_identity
 
 
 def _allocate_inputs():
@@ -33,4 +33,4 @@ def native_workspace():
         raise
     finally:
         if not deferred:
-            cleanup_workspace(directory, identity)
+            release_workspace(directory, identity)

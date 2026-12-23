@@ -5,9 +5,9 @@ import re
 import tempfile
 
 from contextlib import contextmanager
-from ..source_files import cleanup_workspace, workspace_identity
+from ..source_files import workspace_identity
 from ..process_contracts import NativeCleanupError
-from .processes import defer_workspace_cleanup
+from .processes import defer_workspace_cleanup, release_workspace
 from ..browser_process import run_owned
 from ..image_contracts import KINDS, validate_options
 
@@ -64,4 +64,4 @@ class ImageMagick:
             raise
         finally:
             if not deferred:
-                cleanup_workspace(workspace, identity)
+                release_workspace(workspace, identity)

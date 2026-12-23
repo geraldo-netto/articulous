@@ -46,13 +46,13 @@ class WorkspaceClaim:
 class RecoveryRecord:
     boot: str
     owner: ProcessGeneration
-    process: ProcessGeneration
+    process: ProcessGeneration | None  # None once native work has settled or never started
     workspaces: tuple[WorkspaceClaim, ...]
 
     def __post_init__(self):
         if not isinstance(self.boot, str) or str(UUID(self.boot)) != self.boot:
             raise ValueError('Invalid recovery boot identity')
-        if not isinstance(self.owner, ProcessGeneration) or not isinstance(self.process, ProcessGeneration):
+        if not isinstance(self.owner, ProcessGeneration) or not isinstance(self.process, ProcessGeneration | None):
             raise ValueError('Invalid recovery process generation')
         _validate_claims(self.workspaces)
 
@@ -75,8 +75,12 @@ def decode_record(value):
     if not isinstance(value['workspaces'], list):
         raise ValueError('Invalid recovery workspace list')
     return RecoveryRecord(value['boot'], ProcessGeneration(*_integers(value['owner'], 2)),
-                          ProcessGeneration(*_integers(value['process'], 2)),
+                          _decode_process(value['process']),
                           tuple(_decode_claim(claim) for claim in value['workspaces']))
+
+
+def _decode_process(value):
+    return None if value is None else ProcessGeneration(*_integers(value, 2))
 
 
 def _decode_claim(value):
@@ -88,5 +92,5 @@ def _decode_claim(value):
 def encode_record(record):
     return {'version': 1, 'boot': record.boot,
             'owner': [record.owner.pid, record.owner.started],
-            'process': [record.process.pid, record.process.started],
+            'process': None if record.process is None else [record.process.pid, record.process.started],
             'workspaces': [[claim.path, list(claim.identity)] for claim in record.workspaces]}

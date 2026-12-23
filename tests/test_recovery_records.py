@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import random
+import shlex
 import stat
 import sys
 from unittest.mock import Mock, patch
@@ -11,6 +12,8 @@ from unittest.mock import Mock, patch
 import pytest
 
 from articulous.backends import processes, recovery
+from articulous.backends.imagemagick import ImageMagick
+from articulous.native_workspace import native_workspace
 from articulous.recovery_contracts import (
     ProcessGeneration, RecoveryRecord, WorkspaceClaim, decode_record, encode_record,
 )
@@ -54,6 +57,8 @@ def test_life002_bounded_invalid_record_fuzz(record, seed):
     for field in ('version', 'owner', 'process', 'workspaces', 'boot'):
         randomizer.shuffle(mutations)
         for value in mutations:
+            if field == 'process' and value is None:
+                continue
             payload = encode_record(record)
             payload[field] = value
             with pytest.raises(ValueError):
@@ -96,10 +101,10 @@ def test_life002_claim_collection_boundaries(record, claims):
         replace(record, workspaces=record.workspaces * 2)
 
 
-@pytest.mark.parametrize('field', ['owner', 'process'])
-def test_life002_contract_requires_generations(record, field):
+@pytest.mark.parametrize('changes', [{'owner': None}, {'process': 7}])
+def test_life002_contract_requires_generations(record, changes):
     with pytest.raises(ValueError):
-        replace(record, **{field: None})
+        replace(record, **changes)
 
 
 @pytest.mark.parametrize('value', [None, [], ['only-path'], ['path', [1]], ['path', [1, 2, 3], 'extra']])
@@ -342,3 +347,98 @@ def test_review31_116_duplicate_record_keys_preserve_record_and_workspace(record
     path.write_bytes(original)
     assert processes.main([str(path)]) == 0
     assert not path.exists()
+
+
+def _failed_removal(path):
+    raise PermissionError(f'busy {path}')
+
+
+def _retained(capfd):
+    command = shlex.split(capfd.readouterr().err.splitlines()[-1].partition(': ')[2])
+    assert command[:3] == ['python', '-m', 'articulous.backends.processes']
+    return Path(command[3])
+
+
+def _run_session():
+    with processes.open_session([sys.executable, '-c', 'print("done")']) as session:
+        return session.communicate()
+
+
+def _fail_launch():
+    with pytest.raises(FileNotFoundError):
+        with processes.open_session(['/missing-articulous-command']):
+            pytest.fail('launch admitted')
+
+
+def _fail_after_settlement():
+    finish = processes.finish_native
+
+    def settle_then_fail(session, process):
+        finish(session, process)
+        raise RuntimeError('diagnostics')
+    with patch.object(processes, 'finish_native', settle_then_fail):
+        with pytest.raises(RuntimeError, match='diagnostics'):
+            _run_session()
+
+
+def _leave_inputs():
+    with native_workspace():
+        pass
+
+
+def _leave_images():
+    with ImageMagick().workspace():
+        pass
+
+
+@pytest.mark.parametrize('operation', [
+    _run_session, _fail_launch, _fail_after_settlement, _leave_inputs, _leave_images,
+])
+def test_review31_117_failed_cleanup_can_be_retried(tmp_path, monkeypatch, capfd, operation):
+    monkeypatch.setattr(processes.tempfile, 'tempdir', str(tmp_path))
+    with patch('shutil.rmtree', _failed_removal):
+        operation()
+    journal = _retained(capfd)
+    leftover, = (path for path in tmp_path.iterdir() if path.is_dir())
+    assert journal == recovery.journal_path(leftover)
+    assert processes.main([str(journal)]) == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_review31_117_cleanup_failure_keeps_command_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(processes.tempfile, 'tempdir', str(tmp_path))
+    with patch('shutil.rmtree', _failed_removal):
+        assert _run_session() == ('done\n', '')
+
+
+def test_review31_117_interrupted_cleanup_leaves_a_record(tmp_path):
+    scratch = tmp_path / 'native'
+    scratch.mkdir()
+    with patch('shutil.rmtree', side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
+        processes.release_workspace(scratch, workspace_identity(scratch))
+    processes.recover_orphan(recovery.journal_path(scratch))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_review31_117_replacement_is_preserved_without_a_record(tmp_path):
+    scratch, original = tmp_path / 'native', tmp_path / 'original'
+    scratch.mkdir()
+    identity = workspace_identity(scratch)
+    scratch.rename(original)
+    scratch.mkdir()
+    processes.release_workspace(scratch, identity)
+    assert scratch.is_dir() and not recovery.journal_path(scratch).exists()
+
+
+def test_review31_117_unwritable_record_names_the_workspace(tmp_path, capfd):
+    scratch = tmp_path / 'native'
+    scratch.mkdir()
+    with patch('shutil.rmtree', _failed_removal), patch.object(recovery, 'write_record', side_effect=OSError('full')):
+        processes.release_workspace(scratch, workspace_identity(scratch))
+    assert f'retry record failed: {scratch}: full' in capfd.readouterr().err
+    assert scratch.is_dir()
+
+
+def test_review31_117_settled_record_round_trip(record):
+    settled = replace(record, process=None)
+    assert decode_record(json.loads(json.dumps(encode_record(settled)))) == settled

@@ -1021,6 +1021,13 @@ supervisor. Owner loss before a durable reservation is established, or during a
 failed workspace handoff, still requires manual recovery. No unknown workspace
 may be reused or deleted without exact identity and quiescence evidence.
 
+When native work has settled, or never started, but its scratch or borrowed
+directory cannot be removed, the command keeps its original outcome. Articulous
+writes the same recovery file with no native process and prints the retry command
+to stderr. That retry works while the owner is still running. A directory whose
+identity changed is left alone and gets no record. If the record cannot be
+written, the error names the directory for manual removal.
+
 Native V8 counters gate every measured tooling function at >=80%, alongside the
 repository code/clipboard browser gate and the search client's Node gate.
 Sources are retained by native script identity

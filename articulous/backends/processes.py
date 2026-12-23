@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import selectors
+import shlex
 import signal
 import subprocess
 import sys
@@ -287,15 +288,41 @@ def recover_orphan(path):
     recover(path, group_running)
 
 
+def _still_owned(path, identity):
+    try:
+        return workspace_identity(path) == identity
+    except OSError:
+        return False
+
+
+def release_workspace(path, identity):
+    try:
+        cleanup_workspace(path, identity)
+    finally:
+        if _still_owned(path, identity):
+            _record_retry(path, identity)
+
+
+def _record_retry(path, identity):
+    from .recovery import persist_settled
+    try:
+        journal = persist_settled(path, identity)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f'Native workspace retry record failed: {path}: {error}', file=sys.stderr)
+    else:
+        print(f'Retry native workspace cleanup: python -m articulous.backends.processes {shlex.quote(str(journal))}',
+              file=sys.stderr)
+
+
 def settle_session(session, process, scratch, identity):
     if process is None:
-        cleanup_workspace(scratch, identity)
+        release_workspace(scratch, identity)
         return
     try:
         finish_native(session, process)
     except BaseException as error:
         if native_settled(session, process):
-            cleanup_workspace(scratch, identity)
+            release_workspace(scratch, identity)
             raise
         token = RecoveryToken(process.pid, str(scratch))
         _RETAINED[token] = NativeRecovery(session, process, WorkspaceReservation(scratch, identity))
@@ -305,8 +332,7 @@ def settle_session(session, process, scratch, identity):
         except BaseException as storage_error:
             raise NativeCleanupError(token) from storage_error
         raise NativeCleanupError(token) from error
-    cleanup_workspace(scratch, identity)
-
+    release_workspace(scratch, identity)
 
 
 def session_environment(scratch, options: SessionOptions = SessionOptions()):

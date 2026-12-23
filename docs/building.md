@@ -156,6 +156,7 @@ Use the recovery path that matches the failed operation:
 | Standard CLI build | Correct the reported cause, then run the site's complete build without section, language or slug filters. Interrupted ownership state forces rebuilding and removes obsolete owned output. A dry run does not clear that state. |
 | Optional whole-site publication | Rerun the same publishing application with the same output and cache settings. `build_site` performs journal recovery before preparing a new generation. A standard CLI build does not consume this journal. |
 | Native command reports `NativeCleanupError` or manual recovery | Keep the named files and directories. Native work may still own them. Ask the application maintainer to establish process shutdown and recover the recorded reservation before removing or reusing them. |
+| Native command prints `Retry native workspace cleanup` | The command's own result stands. Fix what blocked the deletion, then run the printed command to remove the leftover directory. |
 
 The standard CLI replaces files individually. A failed build can leave a mixture
 of old and new output, so inspect the result before deploying it.

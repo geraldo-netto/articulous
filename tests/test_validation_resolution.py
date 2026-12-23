@@ -1,5 +1,6 @@
 """PERF-017: validation-scoped resolution, with fresh identities on each call."""
 from pathlib import Path
+import random
 import tempfile
 import unittest
 from unittest.mock import call, patch
@@ -281,6 +282,52 @@ def test_encoding_probe_stops_at_declaration_before_large_body(declaration, monk
     body = '<p>café</p>'.encode() * 20000
     assert not html_documents._use_utf8_fallback(declaration + body)
     assert 0 < sum(sizes) <= 4096
+
+
+@pytest.mark.parametrize('declaration,expected', [
+    (b'<meta charset="not-a-charset">', 'café'),
+    (b'<meta http-equiv="Content-Type" content="text/html; charset=not-a-charset">', 'café'),
+    (b'<meta charset="not-a-charset"><meta charset="iso-8859-1">', 'cafÃ©'),
+    (b'<meta charset="not-a-charset" http-equiv="Content-Type" content="charset=iso-8859-1">', 'cafÃ©'),
+    (b'\xef\xbb\xbf<meta charset="not-a-charset">', 'café'),
+    (b'<meta charset="utf-8">', 'café'),
+    (b'<meta charset="windows-1252">', 'cafÃ©'),
+])
+def test_unsupported_charsets_keep_the_utf8_fallback(declaration, expected):
+    from articulous.html_documents import parse_html
+
+    document = parse_html(declaration + '<p id="café">text</p>'.encode())
+    assert document.xpath('string(//p/@id)') == expected
+
+
+def test_unsupported_charset_keeps_native_handling_of_legacy_bytes():
+    from articulous.html_documents import parse_html
+
+    document = parse_html(b'<meta charset="not-a-charset"><p id="caf\xe9">text</p>')
+    assert document.xpath('string(//p/@id)') == 'café'
+
+
+def test_seeded_charset_declarations_agree_with_the_native_parser():
+    from lxml import html
+    from articulous.html_documents import parse_html
+
+    rng = random.Random(31086)
+    supported = ('utf-8', 'UTF8', 'latin1', 'windows-1252', 'koi8-r', 'gbk', 'shift_jis')
+    body = '<p id="café">text</p>'.encode()
+    ignored = 0
+    for _ in range(600):
+        name = rng.choice(supported)
+        if rng.random() < 0.6:
+            position = rng.randrange(len(name) + 1)
+            name = name[:position] + rng.choice((' ', ';', 'q', '\0', '&#233;', '&#xD800;', "'", '/')) + name[position:]
+        form = rng.choice(('<meta charset="{}">', '<meta http-equiv="content-type" content="text/html; charset={}">'))
+        raw = form.format(name).encode() + body
+        native = html.fromstring(raw)
+        unused = native.getroottree().docinfo.encoding == 'ISO-8859-1'
+        ignored += unused
+        expected = 'café' if unused else native.xpath('string(//p/@id)')
+        assert parse_html(raw).xpath('string(//p/@id)') == expected, raw
+    assert 100 < ignored < 500
 
 
 def test_encoding_probe_preserves_context_at_feed_boundaries():

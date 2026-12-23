@@ -1,4 +1,4 @@
-"""Parse generated HTML with a UTF-8 fallback for undeclared input."""
+"""Parse generated HTML with a UTF-8 fallback for input without a usable declaration."""
 from codecs import BOM_UTF16_BE, BOM_UTF16_LE, BOM_UTF8
 from html.parser import HTMLParser
 import re
@@ -7,7 +7,15 @@ from lxml import html
 
 
 _ENCODING_MARKER = re.compile(rb'<(?:meta\b|\?xml\b)', re.IGNORECASE)
-_CHARSET = re.compile(r'\bcharset\s*=', re.IGNORECASE)
+_CHARSET = re.compile(r'charset=(.*)', re.IGNORECASE | re.DOTALL)
+
+
+def _supported_charset(name):
+    try:
+        html.HTMLParser(encoding=name)
+    except (LookupError, ValueError):
+        return False
+    return True
 
 
 class _EncodingDeclaration(HTMLParser):
@@ -19,7 +27,8 @@ class _EncodingDeclaration(HTMLParser):
         if tag != 'meta':
             return
         attrs = dict(attrs)
-        if attrs.get('charset') or _content_type_charset(attrs):
+        names = (attrs.get('charset'), _content_type_charset(attrs))
+        if any(name and _supported_charset(name) for name in names):
             self.found = True
 
     def handle_pi(self, data):
@@ -28,8 +37,10 @@ class _EncodingDeclaration(HTMLParser):
 
 
 def _content_type_charset(attrs):
-    return ((attrs.get('http-equiv') or '').lower() == 'content-type'
-            and _CHARSET.search(attrs.get('content') or '') is not None)
+    if (attrs.get('http-equiv') or '').lower() != 'content-type':
+        return None
+    match = _CHARSET.search(attrs.get('content') or '')
+    return match and match[1]
 
 
 def _declares_encoding(raw):

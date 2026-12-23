@@ -40,8 +40,15 @@ special files are skipped with an error. Each article has this shape:
   URL to the new URL at your host/CDN before deployment; the generator cannot
   emit HTTP responses. Include the deployment prefix in both redirect URLs,
   avoid redirect chains, and verify the old URL returns the permanent redirect.
-- `<date>` must be ISO‑8601 (`YYYY-MM-DD` or full timestamp). Articles
-  with a missing or invalid date are skipped with a warning. Dates and
+- `<date>` accepts a calendar date (`2025-01-15` or `20250115`) or an ISO week
+  date (`2025-W03-3` or `2025W033`; without a weekday it means Monday). Month-only
+  and day-of-year dates are invalid. `YYYY-MM-DD` is recommended.
+- A time may follow after one separator character, normally `T` or a space.
+  Any single character is accepted. Give the time as `12`, `12:30` or
+  `12:30:15`, or without colons (`1230`, `123015`); omitted parts are zero.
+  Fractional seconds may use `.` or `,` and are kept to microseconds.
+- A time may end with `Z` or an offset such as `+02`, `+0200` or `+02:00`.
+- Articles with a missing or invalid date are skipped with a warning. Dates and
   publication timestamps without a timezone are treated as UTC; timezone
   offsets are converted to UTC for sorting and scheduling. Timestamp hours in
   `<date>`, `<publish-at>`, and `<modified>` must be between `00` and `23`.

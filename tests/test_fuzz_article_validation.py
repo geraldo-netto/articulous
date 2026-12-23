@@ -101,6 +101,11 @@ def test_end_of_day_hour_rejected_for_modification_date(tmp_path):
     ("2025W012400", "2024-12-31T00:00:00+00:00"),
     ("2025-W24-232400", "2025-06-09T23:24:00+00:00"),
     ("2025W242T00", "2025-06-10T00:00:00+00:00"),
+    ("20250115", "2025-01-15T00:00:00+00:00"),
+    ("2025-W03", "2025-01-13T00:00:00+00:00"),
+    ("2025-01-15Q12", "2025-01-15T12:00:00+00:00"),
+    ("2025-01-15 1230+02", "2025-01-15T10:30:00+00:00"),
+    ("2025-01-15T12:30:15,1234567Z", "2025-01-15T12:30:15.123456+00:00"),
 ])
 def test_article_clock_boundaries(tmp_path, raw, expected):
     """MATRIX-03: day, week and offset components may contain 24."""
@@ -111,3 +116,12 @@ def test_article_clock_boundaries(tmp_path, raw, expected):
     article = parse_article_xml(path)
     assert article is not None
     assert article.datetime.isoformat() == expected
+
+
+@pytest.mark.parametrize("raw", ["2025-01", "2025-015", "2025-01-15T", "2025-01-15Z", "2025-W54", "2025-01-15T12:30:60"])
+def test_undocumented_article_dates_are_rejected(tmp_path, raw):
+    path = tmp_path / "article.xml"
+    root = _article_root()
+    root.find("date").text = raw
+    path.write_bytes(etree.tostring(root))
+    assert parse_article_xml(path) is None

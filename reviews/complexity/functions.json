@@ -24045,19 +24045,29 @@
             "projection_sha256": "e1ee6b359983071c368ccc88ffb7b9141656703cc160dc79588ca681619fc411"
           },
           {
-            "body_sha256": "5301f03b54730d3030a4f80dc75ed77a109bf72b53825e72bbf229e5ef70cde7",
+            "body_sha256": "365f7b5513665458c5633ea6094688944a98ec45a5cb0a56c8a5059caca02b12",
             "column": 0,
             "complexity": 1,
             "end_column": 51,
-            "end_line": 113,
-            "line": 105,
+            "end_line": 118,
+            "line": 110,
             "name": "test_article_clock_boundaries",
-            "projection_sha256": "e9b8dc147da5d067a9a5768429801cef4c76c35fe330e16746d673cd83452352"
+            "projection_sha256": "fb7c89723f762d19de3444990a270065458fbad185c9369647fab6addbd51652"
+          },
+          {
+            "body_sha256": "6dc5ac0ba9eac5a35be0902df604908cd29372ba4b08ea1e9c87b690079532e9",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 42,
+            "end_line": 127,
+            "line": 122,
+            "name": "test_undocumented_article_dates_are_rejected",
+            "projection_sha256": "26823860d4ddba6e1b38d0eba200423209c7e50b050722ab8696ac71156f8f0d"
           }
         ],
         "language": "python",
         "path": "tests/test_fuzz_article_validation.py",
-        "sha256": "ad7a388d5947d03817142d80daa326d634145356756ea6f48325c971bf9d5e43"
+        "sha256": "8d51407f02f4c8bb6706801df2f98bb081c6a61ae6e6e5a7401098df93ebffad"
       },
       {
         "functions": [

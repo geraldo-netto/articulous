@@ -59,6 +59,14 @@ globalThis.SearchClient = (() => {
     return Object.freeze(snapshot);
   }
 
+  function validateMetadata(metadata) {
+    const prototype = metadata !== null && typeof metadata === 'object' ? Object.getPrototypeOf(metadata) : undefined;
+    // Only a realm's root Object.prototype owns isPrototypeOf, so records from other realms still qualify.
+    if (prototype !== null && !(prototype && Object.hasOwn(prototype, 'isPrototypeOf'))) {
+      throw new TypeError('Search preparation must return a plain record');
+    }
+  }
+
   function prepareRow(item, origin, prepare) {
     const {url, title, description, tags:rawTags} = item ?? {};
     validateRow(url, title, description);
@@ -66,6 +74,7 @@ globalThis.SearchClient = (() => {
     const destination = new URL(url, origin);
     if (destination.protocol !== 'http:' && destination.protocol !== 'https:') throw new Error('Invalid search URL');
     const metadata = prepare(item, destination);
+    validateMetadata(metadata);
     return freezeEntry({...metadata, url, title, description, tags,
       haystack:[title, description, ...tags].join(' ').toLowerCase()}, tags);
   }

@@ -6,7 +6,12 @@ export interface SearchRecord {
   readonly tags: readonly string[];
   readonly haystack: string;
 }
-export type PreparedSearchEntry<Metadata extends object> =
+/**
+ * Plain record returned by `prepare`; only its own enumerable properties reach the entry.
+ * Class instances, arrays and interface-typed values are rejected: describe the shape with a type alias.
+ */
+export type SearchMetadata = Readonly<Record<string, unknown>>;
+export type PreparedSearchEntry<Metadata extends SearchMetadata> =
   SearchRecord & Readonly<Omit<Metadata, keyof SearchRecord>>;
 
 export interface SearchRenderer<Entry, Container> {
@@ -17,7 +22,7 @@ export interface SearchRenderer<Entry, Container> {
   append: (container: Container, entry: Entry) => void;
   publish(container: Container, count: number): void;
 }
-export interface SearchOptions<Metadata extends object, Container> {
+export interface SearchOptions<Metadata extends SearchMetadata, Container> {
   origin: string;
   load(signal: AbortSignal): Promise<unknown>;
   prepare(raw: SearchIndexRow, url: URL): Metadata;
@@ -45,8 +50,8 @@ export interface SearchIndexRow {
   readonly [key: string]: unknown;
 }
 export interface SearchClientAPI {
-  create<Metadata extends object, Container>(options: SearchOptions<Metadata, Container>): SearchController;
-  prepareIndex<Metadata extends object>(
+  create<Metadata extends SearchMetadata, Container>(options: SearchOptions<Metadata, Container>): SearchController;
+  prepareIndex<Metadata extends SearchMetadata>(
     data: unknown,
     origin: string,
     prepare: (row: SearchIndexRow, url: URL) => Metadata,

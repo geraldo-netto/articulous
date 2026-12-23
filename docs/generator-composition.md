@@ -1031,6 +1031,10 @@ yield through the injected scheduler with the controller’s lifetime signal. It
 immutable prepared data and one retryable request/cache, and renders every
 match in bounded batches (default 200, configurable). It assumes
 no language segment, tag destination, search URL, card DOM or localized labels.
+`prepare` must synchronously return a plain record: only its own enumerable
+properties reach the entry. Class instances, arrays, promises and non-objects
+fail with a `TypeError`, and the declarations reject them; describe metadata with
+a type alias, because TypeScript does not match interfaces to the record boundary.
 The controller snapshots and freezes plain metadata records and ordinary arrays,
 including nested records and arrays of any depth, and keeps shared and cyclic
 references intact. Other metadata values, such as URLs, dates,

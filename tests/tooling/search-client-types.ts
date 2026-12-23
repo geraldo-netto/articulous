@@ -84,3 +84,32 @@ client.create({
   match: items => items,
   renderer,
 });
+
+class ClassMetadata {
+  route = '/item/';
+  get label() { return this.route; }
+  describe() { return this.route; }
+}
+// @ts-expect-error Class metadata would lose its prototype members.
+client.prepareIndex([], origin, () => new ClassMetadata());
+// @ts-expect-error Array metadata would lose its array members.
+client.prepareIndex([], origin, () => ['item']);
+// @ts-expect-error Preparation is synchronous.
+client.prepareIndex([], origin, async () => ({ present: true }));
+// @ts-expect-error Preparation must return a record.
+client.prepareIndex([], origin, () => 'item');
+client.create({
+  origin,
+  async load() { return []; },
+  // @ts-expect-error The controller applies the same record boundary.
+  prepare: () => new ClassMetadata(),
+  select: items => items,
+  match: items => items,
+  renderer,
+});
+
+type RouteMetadata = { route: string; nested?: ClassMetadata };
+const plain = client.prepareIndex([], origin, (): RouteMetadata => ({ route: '/item/' }));
+const route: string = plain[0].route;
+const label: string | undefined = plain[0].nested?.label;
+client.prepareIndex([], origin, () => ({}));

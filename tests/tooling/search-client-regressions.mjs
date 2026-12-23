@@ -487,3 +487,28 @@ function deferredSelection(){
  assert.equal(f.events.published[0].count,3);
  f.controller.dispose();
 }
+
+{
+ class ClassMetadata {route='/item/';get label(){return this.route;}}
+ const unsupported=[undefined,null,false,0,'text',Symbol('atom'),()=>{},[],['item'],new ClassMetadata(),
+  new Date(0),new Map(),Promise.resolve({}),Object.create({inherited:true})];
+ const supported=[()=>({}),()=>Object.create(null),()=>({nested:new ClassMetadata()}),()=>({url:null,isPrototypeOf:1})];
+ for(const value of unsupported)assert.throws(()=>api.prepareIndex([rows[0]],'https://example.test',()=>value),
+  /Search preparation must return a plain record/,'REVIEW31-022 reject metadata whose members would be dropped');
+ for(const make of supported){
+  const [entry]=api.prepareIndex([rows[0]],'https://example.test',make);
+  assert.equal(entry.title,rows[0].title);
+ }
+ for(let seed=0;seed<100;seed++){
+  const pick=seeded(seed),size=1+pick(450),position=pick(size),value=unsupported[pick(unsupported.length)];
+  let index=0,valid=false;
+  const f=fixture({load:async()=>rows.slice(0,size),schedule:async()=>{},
+   prepare:()=>index++===position&&!valid?value:supported[pick(supported.length)]()});
+  await f.controller.search('title');
+  assert.match(f.events.failed[0].message,/must return a plain record/);
+  assert.equal(index,position+1);
+  valid=true;await f.controller.search('title');
+  assert.equal(f.events.published[0].count,size);
+  f.controller.dispose();
+ }
+}

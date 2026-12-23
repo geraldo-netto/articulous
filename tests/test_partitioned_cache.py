@@ -862,3 +862,21 @@ def test_review28_27_incremental_activity_write_failure_is_recoverable(site_root
     assert 'Cache activity update failed' in caplog.text
     pipeline.run_build(REQUEST, config, site_root)
     assert _used(site_root, config['paths']['output_dir']) == cache_clock[0]
+
+
+@pytest.mark.parametrize('seed', [0, 31, 107])
+def test_review31_107_truncated_partitions_survive_expiry(tmp_path, seed):
+    active, _ = _expiry_fixture(tmp_path)
+    root = str(tmp_path / 'other')
+    path = cache_store._root_path(active.parent, root)
+    record = {'__last_used__': 0, '__generation__': 'a', 'article:x': ['}\n  }\n}', 'digest']}
+    complete = json.dumps(cache_store.partitioned_payload({root: record}), indent=2).encode()
+    randomizer = random.Random(seed)
+    lengths = {0, 1, complete.index(b'"article:x"'), len(complete) - 1, *randomizer.sample(range(len(complete)), 40)}
+    for length in lengths:
+        path.write_bytes(complete[:length])
+        assert not cache_store._prune_root(path, None, tmp_path, _base(tmp_path))
+        assert path.read_bytes() == complete[:length]
+    path.write_bytes(complete)
+    assert cache_store._prune_root(path, None, tmp_path, _base(tmp_path))
+    assert not path.exists()

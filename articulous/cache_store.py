@@ -24,6 +24,7 @@ _LAYOUT_MARKER = 'layout-v1'
 _ROOT_FILE = re.compile(r'[0-9a-f]{64}\.json')
 # The serialized root can contain escaped bytes from a filesystem path.
 _ROOT_LINE_LIMIT = 65536
+_COMPLETE_END = b'\n    }\n  }\n}'
 _CLEARED_CACHE = json.dumps({CACHE_ROOTS_KEY: {}})
 
 
@@ -193,6 +194,9 @@ def _read_usage(path: Path, project):
         root_line = source.readline(_ROOT_LINE_LIMIT).strip()
         usage_line = source.readline(128).strip().rstrip(b',')
         generation_line = source.readline(128).strip().rstrip(b',')
+        source.seek(-len(_COMPLETE_END), os.SEEK_END)
+        if source.read() != _COMPLETE_END:
+            raise ValueError('Fingerprint cache file is incomplete')
         if generation != file_generation(os.fstat(source.fileno())):
             raise ValueError('Fingerprint cache file changed during usage read')
     root = json.loads(root_line.removesuffix(b': {'))

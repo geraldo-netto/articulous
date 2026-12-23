@@ -137,6 +137,7 @@ retirement is recorded before expiring a touched root. An interrupted cleanup
 resumes under the cache lock after publication recovery. Replacing or deleting
 the cache outside Articulous can leave small activity files for omitted roots.
 Their recorded timestamps apply only to the original generation and checkpoint.
+Retention keeps a truncated cache file in place; building its output again replaces it.
 
 Ownership is stored beside each output tree in
 `.output.articulous-ownership.json` by default, under the output lock.

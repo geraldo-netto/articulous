@@ -7463,12 +7463,22 @@
             "projection_sha256": "7e851e1eab4a02bdb56352936d53ec656c26fd2b65730fe8fad27898b9c8d142"
           },
           {
+            "body_sha256": "af24986885467fcc1317ed0d95d14ea1806e5c7996f0b672d67abdd7c7f6d249",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 65,
+            "end_line": 520,
+            "line": 510,
+            "name": "release_all",
+            "projection_sha256": "6ed1cefa547fdab43cf5a0e022314a62c816cc86dfd818f86c6bc6e6d2ac8899"
+          },
+          {
             "body_sha256": "28793cd02fcf85404adb7beb22ff1bb86c3cfb00545cf38090426875f01d894f",
             "column": 4,
             "complexity": 1,
             "end_column": 35,
-            "end_line": 513,
-            "line": 511,
+            "end_line": 526,
+            "line": 524,
             "name": "TempWorkspace.__init__",
             "projection_sha256": "ce0edba00ab8511525aa4308de3eeff6431de069609a9b122a0efccb1a3d8f38"
           },
@@ -7477,28 +7487,38 @@
             "column": 4,
             "complexity": 2,
             "end_column": 16,
-            "end_line": 521,
-            "line": 515,
+            "end_line": 534,
+            "line": 528,
             "name": "TempWorkspace.named_file",
             "projection_sha256": "0e7e660aa1bb9dae2ecc42d360bd300e910f880d4df534561f35f88bd77b44ad"
           },
           {
-            "body_sha256": "564a5ca06cb9f35b8da08c95dc8fc845bf038e00fc964d0d3a76e520f0f82c71",
+            "body_sha256": "27aa77707560139d478303802d1b0755468b976313fbb62187ac89f3152b9cbd",
             "column": 4,
-            "complexity": 2,
-            "end_column": 27,
-            "end_line": 526,
-            "line": 523,
+            "complexity": 1,
+            "end_column": 46,
+            "end_line": 537,
+            "line": 536,
             "name": "TempWorkspace.cleanup",
-            "projection_sha256": "2aad399f89984d5cbf247d3f6e41071f13048880db7edd05df582b5a23de859b"
+            "projection_sha256": "5ff7e30d2c4666fe0648b778197172676afe190fc46ee086d786ee47d97740c7"
+          },
+          {
+            "body_sha256": "195f2a9f15b63eeaf0419c14211313eb38c16e431c79b867aad141764cbd38de",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 32,
+            "end_line": 541,
+            "line": 539,
+            "name": "TempWorkspace._delete",
+            "projection_sha256": "f05e5117036160c7ba7721b591fdd241aa8b630df9eff123d62b4b223672fc21"
           },
           {
             "body_sha256": "4343fdbf48f035f5225b132f55ddfa81fedbf7c3904bdedf356a18139d81b6dd",
             "column": 4,
             "complexity": 1,
             "end_column": 19,
-            "end_line": 529,
-            "line": 528,
+            "end_line": 544,
+            "line": 543,
             "name": "TempWorkspace.__enter__",
             "projection_sha256": "55dd338420b48fdcea10cd65be0331bbbff351597f94a7d1f80a1aa9d2bfd03b"
           },
@@ -7507,8 +7527,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 22,
-            "end_line": 532,
-            "line": 531,
+            "end_line": 547,
+            "line": 546,
             "name": "TempWorkspace.__exit__",
             "projection_sha256": "c5fb70d6713e9ea85ee3283f03b44d50a3d7fbc0947beebb2f1ef52519527657"
           },
@@ -7517,15 +7537,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 30,
-            "end_line": 541,
-            "line": 534,
+            "end_line": 556,
+            "line": 549,
             "name": "remove_empty_parents",
             "projection_sha256": "657f1ea14e5f0b5489eb885d302d8a11f397bf8d5b3a0f87b974b250fa8bf1d8"
           }
         ],
         "language": "python",
         "path": "articulous/filesystem.py",
-        "sha256": "ceca0d5e2960b1d539668b067c291cbcbfe7d0492cc231d49108e298d3190cb2"
+        "sha256": "e435cb053ad253d98183a0e1752269617552022f06c5b2fde6439b258054158b"
       },
       {
         "functions": [
@@ -40588,6 +40608,73 @@
         "language": "python",
         "path": "tests/test_weighted_tasks.py",
         "sha256": "b2c98ce42ba05a40de92d95e51223caf9048162a8e414643bd8d6c343c56bd4b"
+      },
+      {
+        "functions": [
+          {
+            "body_sha256": "f8289e3ec9e026ae2c9f01716175ad1b1d858d84caf973d085c3f0554ea39045",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 16,
+            "end_line": 14,
+            "line": 9,
+            "name": "_spools",
+            "projection_sha256": "5652804a0947a265f785471262dd8eb43958f07558e75f77571972697855f738"
+          },
+          {
+            "body_sha256": "52173c36baf12986ad8c8e8337d14c095fa80459da6b074e73e77b4abdc76c6b",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 47,
+            "end_line": 25,
+            "line": 17,
+            "name": "_fail_unlinks",
+            "projection_sha256": "b7d0f3c4f25287d2880e04bf46675855696f7277861308bfb6e13395f3c56036"
+          },
+          {
+            "body_sha256": "b5268ece10fac7022474d914a15696eeec8875a2ddca80684375e1fc70616515",
+            "column": 4,
+            "complexity": 2,
+            "end_column": 43,
+            "end_line": 23,
+            "line": 20,
+            "name": "_fail_unlinks.faulty",
+            "projection_sha256": "fa562e2fbaf2ef15197c47ec1a320a69feadb96648298503433b7e4b933daf18"
+          },
+          {
+            "body_sha256": "c8c45ffa0479ea3327b64567fe5d9f74fb7f339261ddcb68bd28dc5088878209",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 47,
+            "end_line": 30,
+            "line": 28,
+            "name": "_failure_messages",
+            "projection_sha256": "29e6639d2820c9b1f2175c23659857777845092224b6141f4f23d2f39c5d78d0"
+          },
+          {
+            "body_sha256": "800c44efd424cf2324906ce515c6b7a1ca07cb11e20b440dce93209c6ca48f0c",
+            "column": 0,
+            "complexity": 6,
+            "end_column": 39,
+            "end_line": 45,
+            "line": 34,
+            "name": "test_review31_126_cleanup_attempts_every_spool_and_retries_failures",
+            "projection_sha256": "168a47087f70c3d378beffa9b895e810c68d30dda25e13afbb3fc1ff6d8a790a"
+          },
+          {
+            "body_sha256": "31b18590ac7c35a458a611a4486b4d7dced81758fb2fb51c62dd385ecb812494",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 45,
+            "end_line": 58,
+            "line": 49,
+            "name": "test_review31_126_cleanup_failures_retain_the_build_error",
+            "projection_sha256": "efc3c731a2fcbf5f5c14c7ebdc7309c3ee3ab1700955859a2fd5031a018e1157"
+          }
+        ],
+        "language": "python",
+        "path": "tests/test_workspace_cleanup.py",
+        "sha256": "9d5882c328a3b829b46ed013b89015c190703bfac1cd3cfc1a0a6d0a2b5307bb"
       },
       {
         "functions": [

@@ -132,7 +132,7 @@ fingerprint maps and some model collections still grow with admitted content.
 
 | Resource or state | Owner and lifetime |
 |-------------------|--------------------|
-| Article stores, model spools and task queues | The containing build/capture owns them until planning/rendering and submitted tasks settle; cleanup closes readers before removing their temporary files. |
+| Article stores, model spools and task queues | The containing build/capture owns them until planning/rendering and submitted tasks settle; cleanup closes readers, then attempts to remove every temporary file. Failed removals stay owned for a retry; one error is raised directly and several form an `ExceptionGroup`. |
 | Route metadata | Incremental builds keep immutable route values in the manifest. Prepared builds keep routes in their SQLite catalog and take one immutable snapshot at publication. The catalog owns cursors until iterator completion or catalog close. Caller-created catalogs have a caller-owned context. |
 | Prepared generation | One private `_BuildState` owns lifecycle state. Public handles expose scoped views. Artifact readers settle before publication; closing the owner retires capabilities, and containing-context exit reclaims workspaces and locks. |
 | Generated-output staging file | The filesystem adapter owns the original staging descriptor and verifies identity before atomic replacement. Callers borrow the writer within its scope. |

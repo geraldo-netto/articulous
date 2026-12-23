@@ -507,6 +507,19 @@ def lock_file(path: Path, stale_after: float = 3600):
             os.close(fd)
 
 
+def release_all(release, owned) -> None:
+    errors = []
+    for resource in tuple(owned):
+        try:
+            release(resource)
+        except Exception as error:
+            errors.append(error)
+    if len(errors) == 1:
+        raise errors[0]
+    if errors:
+        raise ExceptionGroup('resource release failures', errors)
+
+
 class TempWorkspace:
     def __init__(self, directory: Path | None = None):
         self._paths: list[Path] = []
@@ -521,9 +534,11 @@ class TempWorkspace:
         return f
 
     def cleanup(self) -> None:
-        for path in self._paths:
-            path.unlink(missing_ok=True)
-        self._paths.clear()
+        release_all(self._delete, self._paths)
+
+    def _delete(self, path: Path) -> None:
+        path.unlink(missing_ok=True)
+        self._paths.remove(path)
 
     def __enter__(self):
         return self

@@ -22,7 +22,8 @@ export interface SearchOptions<Metadata extends object, Container> {
   load(signal: AbortSignal): Promise<unknown>;
   prepare(raw: SearchIndexRow, url: URL): Metadata;
   select: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[]) =>
-    readonly PreparedSearchEntry<NoInfer<Metadata>>[];
+    readonly PreparedSearchEntry<NoInfer<Metadata>>[] |
+    PromiseLike<readonly PreparedSearchEntry<NoInfer<Metadata>>[]>;
   /** The result is copied before rendering unless it is frozen, so a mutable array may be reused. */
   match: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[], query: string) =>
     readonly PreparedSearchEntry<NoInfer<Metadata>>[];

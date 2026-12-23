@@ -52,3 +52,35 @@ prepared[0].invented;
 const custom = client.prepareIndex([], origin, () => ({ when: new Date(), action: () => 'ok' }));
 const year: number = custom[0].when.getFullYear();
 const result: string = custom[0].action();
+
+client.create({
+  origin,
+  async load() { return []; },
+  prepare: row => ({ route: { segments: [row.title] } }),
+  select: async items => items.filter(entry => entry.route.segments.length > 0),
+  match: (items, query) => items.filter(entry => entry.route.segments.includes(query)),
+  renderer: {
+    ...renderer,
+    append: (container, entry) => { container.push(entry.route.segments[0]); },
+  },
+});
+
+client.create({
+  origin,
+  async load() { return []; },
+  prepare: () => ({ present: true }),
+  // @ts-expect-error Promised selections must resolve to prepared entries.
+  select: async () => [{ present: true }],
+  match: items => items,
+  renderer,
+});
+
+client.create({
+  origin,
+  async load() { return []; },
+  prepare: () => ({ present: true }),
+  // @ts-expect-error Promised selections must resolve to an array.
+  select: async items => items[0],
+  match: items => items,
+  renderer,
+});

@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Optional
@@ -135,34 +136,48 @@ class StylesheetOverlay:
         return self.resolve(Path(os.path.abspath(target.joinpath(*tail))), seen | {path})
 
 
-def _collect_stylesheets(path: Path, documents: dict, ancestors: frozenset[Path], *, standalone=False, overlay=None) -> None:
-    logical = Path(os.path.abspath(path))
-    uri = logical.as_uri()
-    resolved = overlay.resolve(logical) if overlay is not None else logical.resolve()
-    if resolved in ancestors:
-        raise ValueError(f"Circular stylesheet dependency: {logical}")
-    if uri in documents:
-        return
-    with open_regular_file(resolved) as source:
-        content = source.read()
-    documents[uri] = content
+def _stylesheet_dependencies(uri, content, standalone):
     root = etree.fromstring(content, parser=safe_xml_parser(), base_url=uri)
     reject_entity_references(root)
     nodes = root.xpath("//xsl:include | //xsl:import", namespaces=_XSL_NAMESPACE)
     if standalone and nodes:
         raise ValueError("SaxonC stylesheets must be standalone; includes/imports are not supported")
-    for node in nodes:
-        href = node.get('href')
-        if href is not None:
-            dependency = _stylesheet_uri_path(urljoin(node.base, href))
-            _collect_stylesheets(dependency, documents, ancestors | {resolved}, overlay=overlay)
+    return map(_stylesheet_uri_path, [urljoin(node.base, node.get('href')) for node in nodes if node.get('href') is not None])
+
+
+def _capture_stylesheet(path, documents, active, standalone, overlay):
+    logical = Path(os.path.abspath(path))
+    uri = logical.as_uri()
+    resolved = overlay.resolve(logical) if overlay is not None else logical.resolve()
+    if resolved in active:
+        raise ValueError(f"Circular stylesheet dependency: {logical}")
+    if uri in documents:
+        return resolved, iter(())
+    with open_regular_file(resolved) as source:
+        documents[uri] = source.read()
+    return resolved, _stylesheet_dependencies(uri, documents[uri], standalone)
+
+
+def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> None:
+    active: set[Path | None] = set()
+    pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter((path,)))]
+    while pending:
+        owner, dependencies = pending[-1]
+        dependency = next(dependencies, None)
+        if dependency is None:
+            active.discard(owner)
+            pending.pop()
+            continue
+        captured = _capture_stylesheet(dependency, documents, active, standalone, overlay)
+        active.add(captured[0])
+        pending.append(captured)
 
 
 def _snapshot_stylesheet(path: Path, *, standalone=False, overlay=None) -> _StylesheetSnapshot:
     if overlay is not None:
         path = overlay.logical_path(Path(os.path.abspath(path)))
     documents: dict[str, bytes] = {}
-    _collect_stylesheets(path, documents, frozenset(), standalone=standalone, overlay=overlay)
+    _collect_stylesheets(path, documents, standalone=standalone, overlay=overlay)
     digest = hashlib.sha256()
     for uri, content in documents.items():
         for data in (uri.encode("utf-8"), content):

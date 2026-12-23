@@ -892,3 +892,39 @@ def test_review31_113_lxml_source_path_fuzz_preserves_base(tmp_path, monkeypatch
         supplied = randomizer.choice([source, Path(name)])
         engine.run(supplied, stylesheet, tmp_path / 'out.xml', stylesheet_fingerprint=fingerprint)
         assert bases.pop() == etree.parse(str(supplied)).getroot().base
+
+
+def _stylesheet_chain(directory, length):
+    for index in range(length - 1):
+        (directory / f"s{index}.xsl").write_text(_including_stylesheet(f"s{index + 1}.xsl"))
+    (directory / f"s{length - 1}.xsl").write_text(MINIMAL_XSLT)
+    return directory / "s0.xsl"
+
+
+def test_review31_150_deep_include_chain_reports_transform_failure(tmp_path):
+    main = _stylesheet_chain(tmp_path, sys.getrecursionlimit() + 40)
+    engine = LxmlEngine()
+    fingerprint = engine.prepare_stylesheet(main)
+    with pytest.raises(TransformFailure, match="nesting depth"):
+        engine.run(b"<root/>", main, tmp_path / "page.xml", stylesheet_fingerprint=fingerprint)
+
+
+def test_review31_150_deep_cycle_keeps_its_diagnostic(tmp_path):
+    length = sys.getrecursionlimit() + 40
+    main = _stylesheet_chain(tmp_path, length)
+    (tmp_path / f"s{length - 1}.xsl").write_text(_including_stylesheet("s0.xsl"))
+    with pytest.raises(TransformFailure, match="Circular stylesheet dependency"):
+        LxmlEngine().prepare_stylesheet(main)
+
+
+def test_review31_150_capture_keeps_depth_first_order(tmp_path):
+    include = '<xsl:include href="{}.xsl"/><xsl:template'
+    for name, targets in {"main": "ab", "a": "cd", "b": "d", "c": "", "d": ""}.items():
+        text = MINIMAL_XSLT
+        for target in targets:
+            text = text.replace("<xsl:template", include.format(target), 1)
+        (tmp_path / f"{name}.xsl").write_text(text)
+    snapshot = _snapshot_stylesheet(tmp_path / "main.xsl")
+    assert [uri.rpartition("/")[2] for uri, _ in snapshot.documents] == [
+        "main.xsl", "a.xsl", "c.xsl", "d.xsl", "b.xsl",
+    ]

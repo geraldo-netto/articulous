@@ -40,6 +40,8 @@ include the captured bytes and logical file URIs. With lxml, relative includes
 resolve beside the configured stylesheet path, including symlink paths;
 `xml:base` applies consistently to both capture and compilation. Every dependency
 must be a regular file and is opened without blocking on special files.
+The same rule covers XML source paths; symlinks to regular files are accepted
+by lxml, which keeps the supplied path as the document base.
 Captured article documents retain their effective base URI. SaxonC preserves
 it by inserting or normalizing the root `xml:base` attribute in its temporary
 XML input; stylesheets inspecting that attribute can observe this metadata.

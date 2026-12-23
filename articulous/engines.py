@@ -372,6 +372,13 @@ def _explicit_output_method(snapshot):
     return False
 
 
+def _lxml_input(xml_input, base_uri):
+    if isinstance(xml_input, bytes):
+        return xml_input, base_uri
+    with open_regular_file(Path(os.path.realpath(xml_input))) as source:
+        return source.read(), str(xml_input)
+
+
 class LxmlEngine(XsltEngine):
     _atomic_writer = True
     name = "lxml"
@@ -411,11 +418,8 @@ class LxmlEngine(XsltEngine):
     ):
         logging.debug(f"Running lxml transform -> {output_path}")
         try:
-            parser = safe_xml_parser()
-            if isinstance(xml_input, bytes):
-                dom = etree.fromstring(xml_input, parser=parser, base_url=xml_base_uri)
-            else:
-                dom = etree.parse(str(xml_input), parser=parser).getroot()
+            content, base_uri = _lxml_input(xml_input, xml_base_uri)
+            dom = etree.fromstring(content, parser=safe_xml_parser(), base_url=base_uri)
             reject_entity_references(dom)
             xslt, explicit_method = self._compiled_stylesheet(
                 xsl_path, stylesheet_fingerprint,

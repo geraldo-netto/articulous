@@ -1,6 +1,7 @@
 """Unit tests for articulous.engines."""
 import logging
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -839,3 +840,55 @@ def test_review30_046_saxon_binary_revision_is_bound_once_and_rechecked(tmp_path
         engine.run(b'<root/>', xsl, output)
     assert run.call_count == int(replace_during_run)
     assert output.read_bytes() == b'keep'
+
+
+def special_source(path, kind):
+    if kind == 'fifo':
+        os.mkfifo(path)
+    elif kind == 'directory':
+        path.mkdir()
+    elif kind == 'loop':
+        path.symlink_to(path)
+    elif kind != 'missing':
+        path.symlink_to(kind)
+
+
+@pytest.mark.parametrize('kind', ['fifo', 'directory', 'loop', 'missing', '/dev/null', '/dev/tty'])
+def test_review31_113_lxml_rejects_special_sources_without_blocking(tmp_path, kind):
+    source, stylesheet, output = (tmp_path / name for name in ('source.xml', 'style.xsl', 'out.xml'))
+    special_source(source, kind)
+    stylesheet.write_text(MINIMAL_XSLT)
+    output.write_bytes(b'previous')
+    result = subprocess.run(
+        [sys.executable, '-c', 'from pathlib import Path; import sys; from articulous.engines import LxmlEngine; '
+         'LxmlEngine().run(*map(Path, sys.argv[1:]))', str(source), str(stylesheet), str(output)],
+        cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=10,
+    )
+    assert result.returncode != 0
+    assert b'TransformFailure' in result.stderr
+    assert output.read_bytes() == b'previous'
+
+
+@pytest.mark.parametrize('seed', [31, 113])
+def test_review31_113_lxml_source_path_fuzz_preserves_base(tmp_path, monkeypatch, seed):
+    from articulous import engines
+    randomizer = random.Random(seed)
+    stylesheet = tmp_path / 'style.xsl'
+    stylesheet.write_text(MINIMAL_XSLT)
+    engine = LxmlEngine()
+    fingerprint = engine.prepare_stylesheet(stylesheet)
+    bases = []
+    monkeypatch.setattr(engines, 'reject_entity_references', lambda root: bases.append(root.base))
+    monkeypatch.chdir(tmp_path)
+    for index in range(24):
+        name = f'{index}-' + ''.join(randomizer.choices('ab é日#%?&\'"', k=randomizer.randrange(1, 12)))
+        target = tmp_path / f'target-{index}.xml'
+        target.write_text(f'<!DOCTYPE root><root n="{index}"/>')
+        source = tmp_path / name
+        if randomizer.random() < .5:
+            source.symlink_to(target.name)
+        else:
+            target.rename(source)
+        supplied = randomizer.choice([source, Path(name)])
+        engine.run(supplied, stylesheet, tmp_path / 'out.xml', stylesheet_fingerprint=fingerprint)
+        assert bases.pop() == etree.parse(str(supplied)).getroot().base

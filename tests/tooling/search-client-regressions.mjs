@@ -460,3 +460,30 @@ function deferredSelection(){
  assert.equal(f.events.published[0].count,2);
  f.controller.dispose();
 }
+
+{
+ // REVIEW31-025: a matcher may reuse one scratch array between and during renders.
+ const mutations=[scratch=>{scratch.length=0;},scratch=>{scratch.reverse();},scratch=>{scratch.push(scratch[0]);}];
+ for(const mutate of mutations)for(const batchSize of [1,2,5]){
+  const scratch=[];
+  const f=fixture({load:async()=>rows.slice(0,5),batchSize,schedule:async()=>mutate(scratch),
+   match(items){scratch.splice(0,Infinity,...items);return scratch;}});
+  const {append}=f.options.renderer;
+  f.options.renderer.append=(container,item)=>{append(container,item);if(batchSize===5)mutate(scratch);};
+  await f.controller.search('title');
+  assert.deepEqual(f.events.failed,[]);
+  assert.equal(f.events.published[0].count,5);
+  assert.deepEqual(f.events.published[0].container.map(item=>item.title),rows.slice(0,5).map(row=>row.title));
+  f.controller.dispose();
+ }
+}
+{
+ let reads=0,readsBeforeRender;
+ const f=fixture({load:async()=>rows.slice(0,3),
+  match:items=>new Proxy(items,{get(target,key){if(/^\d+$/.test(String(key)))reads++;return target[key];}})});
+ f.options.renderer.create=()=>{readsBeforeRender=reads;return [];};
+ await f.controller.search('title');
+ assert.equal(readsBeforeRender,0,'REVIEW31-025 frozen matches are rendered without a copy');
+ assert.equal(f.events.published[0].count,3);
+ f.controller.dispose();
+}

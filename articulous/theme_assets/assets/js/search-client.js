@@ -177,7 +177,7 @@ globalThis.SearchClient = (() => {
     function matching(items, query) {
       const matches = match(items, query);
       if (!Array.isArray(matches)) throw new TypeError('Search matching must return an array');
-      return matches;
+      return Object.isFrozen(matches) ? matches : snapshotSelection(matches);
     }
 
     function appendBatch(container, items, current) {

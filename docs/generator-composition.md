@@ -1036,6 +1036,8 @@ including nested records and arrays of any depth, and keeps shared and cyclic
 references intact. Other metadata values, such as URLs, dates,
 functions and class instances, retain their caller-owned identity. The controller
 snapshots the selection array's membership and order before caching it.
+It also snapshots each match array before rendering starts, so a matcher may reuse
+a scratch array; frozen match arrays are rendered without a copy.
 Slug normalization shares the engine contract. Declarations are packaged under
 `theme_assets/contracts/search-client.d.ts`. Check the declaration fixture with
 `tsc --strict --noEmit --target es2022 tests/tooling/search-client-types.ts`

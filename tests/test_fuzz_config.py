@@ -187,3 +187,23 @@ def test_route_segments_match_filesystem_structure(key):
                     validate_config(config)
             else:
                 validate_config(config)
+
+
+@pytest.mark.parametrize("key", ["article", "index", "index_first", "tag", "rss", "sitemap", "search"])
+def test_route_literals_must_be_encodable_as_utf8(key):
+    from articulous.models import build_url_from_pattern
+
+    rng = random.Random(31063)
+    tail = "{lang}/" if key == "index_first" else DEFAULT_CONFIG["urls"][key].lstrip("/")
+    values = {"lang": "en", "slug": "s", "page": 1, "tag": "t"}
+    for _ in range(100):
+        literal = "".join(rng.choices(("a", "\u00e9", " ", "\ud7ff", "\ue000", "\U00010000", "\U0010ffff"), k=6))
+        config = copy.deepcopy(DEFAULT_CONFIG)
+        pattern = config["urls"][key] = f"/{literal}/{tail}"
+        validate_config(config)
+        assert build_url_from_pattern("", pattern, **values).isascii()
+        position = rng.randrange(len(literal) + 1)
+        surrogate = chr(rng.choice((0xD800, 0xDBFF, 0xDC00, 0xDFFF, rng.randrange(0xD800, 0xE000))))
+        config["urls"][key] = f"/{literal[:position]}{surrogate}{literal[position:]}/{tail}"
+        with pytest.raises(ValueError, match="unpaired surrogates"):
+            validate_config(config)

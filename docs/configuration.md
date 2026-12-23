@@ -120,7 +120,8 @@ written above.
 Directory-style patterns must not end in a file suffix. File-style
 patterns must include one and must not end with a slash. Patterns are
 local paths: schemes, hosts, query strings, fragments, percent escapes,
-backslashes, and control characters are rejected before a build starts.
+backslashes, control characters, and unpaired surrogates are rejected before
+a build starts.
 Each interior path segment must be nonempty. The segments `.` and `..` are
 also rejected so a generated URL and its filesystem path agree.
 Generated paths and their components are checked against the target

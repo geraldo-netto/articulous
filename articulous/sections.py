@@ -119,6 +119,8 @@ def validate_index_first_pattern(pattern) -> None:
 def _validate_url_syntax(pattern: str) -> None:
     if any(char in pattern for char in "?#%\\") or any(ord(char) < 32 or ord(char) == 127 for char in pattern):
         raise ValueError("URL patterns cannot contain queries, fragments, escapes, or control characters")
+    if re.search('[\ud800-\udfff]', pattern):
+        raise ValueError("URL patterns cannot contain unpaired surrogates")
     parsed = urlsplit(pattern)
     if parsed.scheme or parsed.netloc:
         raise ValueError("URL patterns must be local paths, without a scheme or host")

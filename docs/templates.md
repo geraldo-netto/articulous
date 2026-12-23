@@ -59,8 +59,9 @@ template displays those values and emits one `application/ld+json` script when
 enabled. Relative-only builds omit JSON-LD because no absolute canonical is
 available. Production themes should include only metadata matching their visible
 content, following [Article structured-data guidance](https://developers.google.com/search/docs/appearance/structured-data/article).
-Large SaxonC metadata strings are embedded as quoted literal parameters in the
-temporary captured stylesheet to avoid operating-system argument-size limits.
+SaxonC command-line parameters share a 32 KiB budget, shortest first. Values that do not fit are
+embedded as quoted literal parameters in the temporary captured stylesheet to
+avoid operating-system argument-size limits.
 The source stylesheet remains unchanged.
 
 ## Translation links

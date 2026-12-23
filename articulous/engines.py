@@ -49,6 +49,9 @@ __all__ = [
 ]
 
 _XSL_NAMESPACE = {"xsl": "http://www.w3.org/1999/XSL/Transform"}
+# Linux admits at least 128 KiB of arguments plus environment; parameters use at most a quarter.
+_SAXON_ARGUMENT_BYTES = 32 * 1024
+_ARGUMENT_OVERHEAD = 9  # terminating NUL and argv pointer
 _ADAPTER_ERRORS = (ValueError, TypeError, OSError, etree.Error, subprocess.CalledProcessError)
 
 
@@ -473,12 +476,20 @@ def _saxon_parameter_name(root, name: str) -> str:
     return f"{{{namespace}}}{local}"
 
 
+def _argument_cost(name: str, value: str) -> int:
+    return len(f"{name}={value}".encode("utf-8")) + _ARGUMENT_OVERHEAD
+
+
 def _saxon_parameters(root, parameters) -> dict[str, str]:
     command_parameters = {}
-    for name, value in (parameters or {}).items():
-        expanded = _saxon_parameter_name(root, name)
-        if "=" not in expanded and len((expanded + value).encode("utf-8")) < 32768:
+    remaining = _SAXON_ARGUMENT_BYTES
+    entries = [(_argument_cost(expanded, value), expanded, name, value)
+               for name, value in (parameters or {}).items() for expanded in (_saxon_parameter_name(root, name),)]
+    # Embedding turns untyped arguments into strings, so short, possibly typed values get the budget first.
+    for cost, expanded, name, value in sorted(entries):
+        if "=" not in expanded and cost <= remaining:
             command_parameters[expanded] = value
+            remaining -= cost
         else:
             _materialize_parameter(root, name, value)
     return command_parameters

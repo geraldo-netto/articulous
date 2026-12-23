@@ -34,6 +34,9 @@ WorkerCount = Union[int, str]  # int or the sentinel "auto"
 _cache_lock = threading.Lock()
 
 
+_MISSING = object()
+
+
 class TrackedCache(dict):
     def __init__(self, entries=()):
         super().__init__(entries)
@@ -43,9 +46,27 @@ class TrackedCache(dict):
         self.dirty = False
 
     def __setitem__(self, key, value) -> None:
-        if self.get(key) != value:
+        if self.get(key, _MISSING) != value:
             self.dirty = True
         super().__setitem__(key, value)
+
+    def __delitem__(self, key) -> None:
+        super().__delitem__(key)
+        self.dirty = True
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def popitem(self):
+        item = super().popitem()
+        self.dirty = True
+        return item
 
     def pop(self, key, default=None):
         if key in self:

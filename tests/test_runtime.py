@@ -2,6 +2,7 @@
 import errno
 import json
 import logging
+import operator
 import os
 import threading
 import time
@@ -649,3 +650,40 @@ def test_run_parallel_tasks_cancels_pending(caplog):
     with caplog.at_level(logging.ERROR):
         with pytest.raises(ValueError, match="first"):
             run_parallel_tasks([bad, slow, slow], max_workers=1)
+
+
+def _delete_item(cache):
+    del cache["k"]
+
+
+def _union_in_place(cache):
+    cache |= {"new": 1}
+
+
+@pytest.mark.parametrize(("mutate", "expected"), [
+    (_delete_item, {}),
+    (_union_in_place, {"k": None, "new": 1}),
+    (operator.methodcaller("popitem"), {}),
+    (operator.methodcaller("setdefault", "new"), {"k": None, "new": None}),
+    (operator.methodcaller("__setitem__", "new", None), {"k": None, "new": None}),
+])
+def test_review30_172_every_cache_mutation_is_tracked(mutate, expected):
+    cache = TrackedCache({"k": None})
+    mutate(cache)
+    assert cache == expected
+    assert isinstance(cache, TrackedCache)
+    assert cache_changed(cache)
+
+
+def test_review30_172_no_op_mutations_stay_clean():
+    cache = TrackedCache({"k": None})
+    cache["k"] = None
+    cache |= {"k": None}
+    assert cache.setdefault("k", 1) is None
+    with pytest.raises(KeyError):
+        del cache["missing"]
+    assert not cache_changed(cache)
+    empty = TrackedCache()
+    with pytest.raises(KeyError):
+        empty.popitem()
+    assert not cache_changed(empty)

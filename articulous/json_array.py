@@ -4,11 +4,18 @@ import re
 
 
 _CHUNK_SIZE = 64 * 1024
+# Longest distance from a buffer's end at which a cut-off token can be reported.
+_TOKEN_TAIL = 16
 _WHITESPACE = re.compile(r'[ \t\r\n]*')
 
 
 def _reject_constant(token):
     raise ValueError(f'Invalid JSON number: {token}')
+
+
+def _definitive(error):
+    return (not error.msg.startswith('Unterminated string')
+            and len(error.doc) - error.pos > _TOKEN_TAIL)
 
 
 class _ArrayReader:
@@ -47,8 +54,8 @@ class _ArrayReader:
             try:
                 value, self.position = self.decoder.raw_decode(self.buffer, self.position)
                 return value
-            except json.JSONDecodeError:
-                if not self._refill(read_size):
+            except json.JSONDecodeError as error:
+                if _definitive(error) or not self._refill(read_size):
                     raise
                 read_size *= 2
 

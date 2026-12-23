@@ -221,6 +221,14 @@ temp/
 .build-cache.json
 .*.articulous.lock
 .*.articulous-ownership.json
+*.articulous-roots/
+.articulous-activity-*
+
+# Build staging and publication recovery (keep on disk until recovered)
+.articulous-stage-*/
+.*.articulous-transaction/
+.*.articulous-transaction-retired/
+.*.articulous-retired/
 
 # Rejected complexity measurements
 *.rejected.json

@@ -52,8 +52,10 @@ Route changes can replace a selected obsolete file with a directory, or a
 directory of selected obsolete files with one file. Planning checks ownership
 before publication; `--dry-run` reports these removals without changing output.
 Retained outputs, unowned files, extra empty directories and unsafe file types
-block the migration. The recovery journal is saved before removing obstructions,
-so an interrupted migration can be retried or reverted with a full build.
+block the migration. Obstructions are checked before the recovery journal is
+saved, so a failed check leaves the existing build and its ownership state
+unchanged. They are checked again before removal. The saved journal lets
+an interrupted migration be retried or reverted with a full build.
 
 ## Asset mirror
 

@@ -11051,14 +11051,14 @@
             "projection_sha256": "cff4d7ff97ae7eef7355830720f518abb41bf98fa21bc66357a072f6df7e710e"
           },
           {
-            "body_sha256": "23ec6c889c02d5a4212e39ef7c3fee54614c1581e35f47099862489e76fd002d",
+            "body_sha256": "cf080cb2361470b2b3f73e30897797998264a72a6945c7dffc2b2db0fb14ce5c",
             "column": 0,
             "complexity": 8,
             "end_column": 52,
-            "end_line": 1956,
+            "end_line": 1958,
             "line": 1931,
             "name": "_prepare_outputs",
-            "projection_sha256": "a85a14a8142815fac1149ae8c99a0de041b0c96673cb006e152b39eac46f99eb"
+            "projection_sha256": "307f417dd97bdb087ba2342b03f6eb2573ef7cb6cc3798a81c056b80437e6ddb"
           },
           {
             "body_sha256": "35078735a0568d881876988589e4b3000c6ff2b2b2cce45b3909a90d38578918",
@@ -11075,8 +11075,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 95,
-            "end_line": 1962,
-            "line": 1959,
+            "end_line": 1964,
+            "line": 1961,
             "name": "_retained_page_routes",
             "projection_sha256": "e3e856c0c2cfad45dd6343e4ca9c3a93f5e7db5950e0e124c40809b95ec2f9d7"
           },
@@ -11085,8 +11085,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 52,
-            "end_line": 1967,
-            "line": 1965,
+            "end_line": 1969,
+            "line": 1967,
             "name": "_record_retained_routes",
             "projection_sha256": "8b7a021c9161a5f75b6aa5d670aff6784375db03329f28c1987b19afb06d9196"
           },
@@ -11095,8 +11095,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 34,
-            "end_line": 1978,
-            "line": 1970,
+            "end_line": 1980,
+            "line": 1972,
             "name": "_incremental_state",
             "projection_sha256": "301d34434f84177807a3656bc9984096fcb17f9a5fd600d2e95d9e7b7f8d496c"
           },
@@ -11105,15 +11105,15 @@
             "column": 0,
             "complexity": 5,
             "end_column": 35,
-            "end_line": 2025,
-            "line": 1981,
+            "end_line": 2027,
+            "line": 1983,
             "name": "run_build",
             "projection_sha256": "f474a6679cb8565b653e7b6a20b2ee81d7dd633004f16daa498c33309b6b3c8d"
           }
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "bca455fab20fdaf22a8b0b77e9b3531779a0945afadec3b7ee59d7f9626d9a94"
+        "sha256": "ebb5507b9bd0b55fbd61fb4adda69589834b3da943a9b291f38da6d5825655f0"
       },
       {
         "functions": [
@@ -26427,11 +26427,51 @@
             "line": 208,
             "name": "test_migration_propagates_partial_walk_failure.interrupted",
             "projection_sha256": "5cfaf6d4aa4997e223944f95a9dafc2d37d68f40b38633178af78a48b2343e8f"
+          },
+          {
+            "body_sha256": "6b84280e4decc91a5daa3f2dcd2a4b16ad8199786cb9c35586950581304dd353",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 56,
+            "end_line": 252,
+            "line": 224,
+            "name": "test_review31_090_failed_removal_check_leaves_build_uninterrupted",
+            "projection_sha256": "461265d5c18b7ff3ae349858982a94f8da9cde7ce30e43ba38f50a2418246ff4"
+          },
+          {
+            "body_sha256": "b6a3028dc3bfffa8abbcbd7aae9ff9454804e28f8620edeea8ac75aeb19bc55b",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 33,
+            "end_line": 241,
+            "line": 238,
+            "name": "test_review31_090_failed_removal_check_leaves_build_uninterrupted.interrupted",
+            "projection_sha256": "d30b1cb0fba2c7eac30207877972892c65da48728fa6471b70585e8f5601add5"
+          },
+          {
+            "body_sha256": "9357040b89b2e15ddfe66d1ffa9e3187956d1596910f7e57cf601a031cad2675",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 65,
+            "end_line": 272,
+            "line": 255,
+            "name": "test_review31_090_removal_repeats_checks_after_journaling",
+            "projection_sha256": "566c18adb80ef44ca4c2a580d077362fc621687dfe807546c52eef2cbf8b35e0"
+          },
+          {
+            "body_sha256": "817b43f01657eb17d7f1dde4c9ae791ffc51a163685b22b0724a73f66ce7d20c",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 59,
+            "end_line": 266,
+            "line": 264,
+            "name": "test_review31_090_removal_repeats_checks_after_journaling.journal_then_add_file",
+            "projection_sha256": "7dc9b914c2bb66cf7d80ab37db90f5c1e6426f03a9a1241543e9d17061936b64"
           }
         ],
         "language": "python",
         "path": "tests/test_output_migrations.py",
-        "sha256": "573cdff7d689acf9da71a8b257e94b07565cad51821d4a590644a65f468f4382"
+        "sha256": "62b4813c2556591f14e8cc4070586f246de652a2c355049734168cff64985996"
       },
       {
         "functions": [

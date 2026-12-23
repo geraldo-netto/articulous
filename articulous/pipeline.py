@@ -1940,6 +1940,8 @@ def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) 
             journal_ownership(ctx.output_dir, ownership.paths, planned_paths, routes=routes)
             pending = True
 
+    # Reject unsafe removals before journaling; deletion repeats these checks.
+    ctx.output_migrations.removals()
     if not ctx.dry_run and _ownership_will_change(ctx, ownership, next_paths, routes, plan):
         start_journal()
         cache['__generation__'] = uuid4().hex

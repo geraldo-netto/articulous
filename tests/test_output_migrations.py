@@ -9,7 +9,7 @@ import pytest
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.migrations import OutputMigrations
-from articulous.ownership import load_ownership, ownership_path
+from articulous.ownership import journal_ownership, load_ownership, ownership_path
 from articulous.pipeline import run_build
 
 
@@ -218,3 +218,55 @@ def test_migration_propagates_partial_walk_failure(tmp_path, monkeypatch, stage)
             plan.removals()
     assert original.read_bytes() == b"keep"
     assert other.read_bytes() == b"keep this too"
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_review31_090_failed_removal_check_leaves_build_uninterrupted(site_root, monkeypatch, reverse):
+    cli, config = _configuration(site_root, "rss")
+    routes = ["/rss.xml", "/rss.xml/nested/feed.xml"]
+    if reverse:
+        routes.reverse()
+    config["urls"]["rss"] = routes[0]
+    run_build(cli, config, site_root)
+    output = site_root / "output"
+    old = output / routes[0].lstrip("/")
+    before = old.read_bytes()
+    ownership = ownership_path(output).read_bytes()
+    config["urls"]["rss"] = routes[1]
+    removals = OutputMigrations.removals
+
+    def interrupted(plan):
+        with monkeypatch.context() as patch:
+            patch.setattr(plan, "_obstructions", _fail_publication)
+            return removals(plan)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(OutputMigrations, "removals", interrupted)
+        with pytest.raises(OSError, match="interrupted"):
+            run_build(cli, config, site_root)
+
+    assert old.read_bytes() == before
+    assert ownership_path(output).read_bytes() == ownership
+    assert not load_ownership(output).pending
+    run_build(cli, config, site_root)
+    assert (output / routes[1].lstrip("/")).read_bytes()
+
+
+def test_review31_090_removal_repeats_checks_after_journaling(site_root, monkeypatch):
+    cli, config = _configuration(site_root, "rss")
+    config["urls"]["rss"] = "/feed.xml/old.xml"
+    run_build(cli, config, site_root)
+    output = site_root / "output"
+    old = output / "feed.xml/old.xml"
+    before = old.read_bytes()
+    config["urls"]["rss"] = "/feed.xml"
+
+    def journal_then_add_file(*args, **kwargs):
+        journal_ownership(*args, **kwargs)
+        (output / "feed.xml/manual").write_bytes(b"manual")
+
+    monkeypatch.setattr("articulous.pipeline.journal_ownership", journal_then_add_file)
+    with pytest.raises(ValueError, match="unowned"):
+        run_build(cli, config, site_root)
+    assert old.read_bytes() == before
+    assert (output / "feed.xml/manual").read_bytes() == b"manual"

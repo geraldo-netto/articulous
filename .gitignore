@@ -225,6 +225,9 @@ temp/
 # Rejected complexity measurements
 *.rejected.json
 
+# Locally installed verification tools (SaxonC)
+/.tools/
+
 # Logs (if enabled)
 logs/
 

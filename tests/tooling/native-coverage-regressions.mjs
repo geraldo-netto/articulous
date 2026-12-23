@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const {collector} = await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
 const file='/assets/js/example.js', source='function run() { return 1; }';
+const expected=new Map([[file,Buffer.from(source)]]);
 function fixture() {
   const socket=new EventTarget(), scripts=new Map();
   let counters=[];
@@ -19,18 +20,47 @@ function fixture() {
   return {socket,command,parsed,forget:()=>scripts.clear()};
 }
 {
-  const f=fixture(), native=collector(f.command,[file],f.socket);
+  const f=fixture(), native=collector(f.command,expected,f.socket);
   f.parsed('lost');await Promise.resolve();f.forget();
   await native.capture();assert.equal(native.report()[0].percent,100);
 }
 {
-  const f=fixture(), native=collector(f.command,[file],f.socket);
+  const f=fixture(), native=collector(f.command,expected,f.socket);
   f.parsed('first');await native.capture();
   f.parsed('second','function run() { return 2; }');
-  await assert.rejects(native.capture(),/source changed/);
+  await assert.rejects(native.capture(),/differs from its expected file/);
 }
 {
-  const f=fixture(), native=collector(f.command,[file],f.socket);
+  const substituted='function run() { return 2; }';
+  const f=fixture(), native=collector(f.command,expected,f.socket);
+  for(const id of ['first','second']) {
+    f.parsed(id,substituted);
+    await assert.rejects(native.capture(),/differs from its expected file/);
+  }
+  assert.throws(()=>native.report(),/missing native counters/);
+}
+{
+  const unicode="function run() { return '🎨é'; }", f=fixture();
+  for(const bytes of [Buffer.from(unicode),Buffer.from('\ufeff'+unicode)]) {
+    const native=collector(f.command,new Map([[file,bytes]]),f.socket);
+    f.parsed(bytes.length,unicode);await native.capture();
+    assert.equal(native.report().length,2);
+  }
+  assert.throws(()=>collector(f.command,new Map([[file,Buffer.from([0x2f,0x2f,0xff])]]),f.socket),{name:'TypeError'});
+}
+{
+  let seed=31006;
+  const random=limit=>(seed=(seed*1103515245+12345)%2147483648)%limit;
+  for(let round=0;round<64;round++) {
+    const offset=random(source.length), changed=source.slice(0,offset)+' '+source.slice(offset+random(2));
+    const f=fixture(), native=collector(f.command,expected,f.socket);
+    f.parsed('round',changed);
+    if(changed===source) await native.capture();
+    else await assert.rejects(native.capture(),/differs from its expected file/);
+  }
+}
+{
+  const f=fixture(), native=collector(f.command,expected,f.socket);
   assert.throws(()=>native.report(),/missing native counters/);
   f.parsed('gone');f.forget();await native.capture();
   assert.equal(native.report().length,2);
@@ -41,7 +71,7 @@ console.log('BUILD-012 source lifetime regressions passed');
  const native=collector(async method=>{
   if(method==='Profiler.takePreciseCoverage')return {result:[{scriptId:'missing',url:'http://localhost'+file,functions:[]}]};
   throw new Error('unavailable source');
- },[file],socket);
+ },expected,socket);
  await assert.rejects(native.capture(),/unavailable source/);
 }
 {

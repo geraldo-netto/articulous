@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {parseJavaScript} from './javascript-syntax.mjs';
 
 // Capture on scriptParsed, before navigation can destroy the owning context.
-// Cache by native ID, never by URL: each measured version must match exactly.
+// Cache by native ID, never by URL: each measured version must match its file bytes.
 function scriptSources(command, expected, socket) {
   const sources = new Map();
   function retain(scriptId) {
@@ -28,7 +28,8 @@ function scriptSources(command, expected, socket) {
 }
 
 export function collector(command, expectedFiles, socket) {
-  const expected = new Set(expectedFiles);
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  const expected = new Map([...expectedFiles].map(([file, bytes]) => [file, decoder.decode(bytes)]));
   const files = new Map();
   const sourceFor = scriptSources(command, expected, socket);
   async function capture() {
@@ -38,13 +39,13 @@ export function collector(command, expectedFiles, socket) {
       const file = new URL(script.url).pathname;
       if (!expected.has(file)) continue;
       const source = await sourceFor(script.scriptId);
+      assert.equal(source, expected.get(file), `REV-064 measured source differs from its expected file: ${file}`);
       if (!files.has(file)) files.set(file, {source, runs:[]});
-      assert.equal(files.get(file).source, source, `REV-064 source changed during measurement: ${file}`);
       files.get(file).runs.push(script.functions);
     }
   }
   function report() {
-    assert.deepEqual([...files.keys()].sort(), [...expected].sort(), 'REV-064 missing native counters for a production asset');
+    assert.deepEqual([...files.keys()].sort(), [...expected.keys()].sort(), 'REV-064 missing native counters for a production asset');
     return coverageRows(files);
   }
 

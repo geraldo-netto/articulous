@@ -91,7 +91,8 @@ export ARTICULOUS_CHROMIUM=/home/netto/.cache/ms-playwright/chromium_headless_sh
 native Chromium against a loopback fixture. It checks DOM/controller lifetimes,
 clipboard failures and stale callbacks, and requires >=80% native executable-line
 coverage for every function. Called functions must carry V8 block coverage;
-function-only counters are rejected. Clipboard calls use controlled promises; the test
+function-only counters are rejected, as is any measured script that differs from
+the maintained file bytes. Clipboard calls use controlled promises; the test
 does not write to the system clipboard. See the [recorded browser evidence](../reviews/browser/README.md).
 The test never downloads a browser; manual CI uses its runner's installed Chrome.
 

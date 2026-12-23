@@ -83,7 +83,7 @@ function pageEvents(event) {
 }
 
 async function measure(command,socket) {
-  const native=collector(command,maintained,socket);
+  const native=collector(command,new Map(maintained.map(name=>[name,assets.get(name)])),socket);
   await command('Debugger.enable');await command('Runtime.enable');await command('Profiler.enable');
   await command('Profiler.startPreciseCoverage',{callCount:true,detailed:true});
   const cases=[];

@@ -71,6 +71,7 @@ class LinuxSession:
         self._code = None
         self.settled = False
         self._quiet = False
+        self._fence_expiry = None
         self._drained = False
         self._decoded_output = None
         try:
@@ -148,15 +149,18 @@ class LinuxSession:
     def _streams_finished(self):
         if self._observe_exit() is None:
             return False
-        if self._options.seal_on_exit:
-            self._seal_exited_group()
+        if self._options.seal_on_exit and not self._seal_exited_group():
+            return False
         return not self._selector.get_map()
 
     def _seal_exited_group(self):
         if not self._quiet:
+            self._fence_expiry = self._fence_expiry or time.monotonic() + 1
             self.signal_group(signal.SIGKILL)
-            await_group_exit(self._process.pid)
-            self._quiet = True
+            self._quiet = not group_running(self._process.pid)
+            if not self._quiet and time.monotonic() >= self._fence_expiry:
+                raise TimeoutError('Owned native group did not stop after SIGKILL')
+        return self._quiet
 
     def communicate(self, timeout=None):
         if not self.settled:
@@ -179,7 +183,7 @@ class LinuxSession:
             self.signal_group(signal.SIGTERM)
             try:
                 self._collect(1)
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired, TimeoutError):
                 pass
             finally:
                 self.signal_group(signal.SIGKILL)

@@ -383,9 +383,12 @@ process supervision. Shared `browser_process.observe_session` consumes the
 independent `ProcessSession` interface without descriptor arguments. Saxon enables
 `SessionOptions.seal_on_exit`: observing the leader's exit stops remaining group
 members, establishes quiescence, drains diagnostics and releases the PID lease
-before atomic output installation. Native stdout/stderr remain visible after
-supervised execution settles. Commands that leave the admitted session/group are
-outside this containment contract.
+before atomic output installation. Sealing spends the caller's communication
+budget and resumes on the next call; a group still running one second after the
+first stop signal raises `TimeoutError`. Only a completed fence releases the
+lease. Native stdout/stderr remain visible after supervised execution settles.
+Commands that leave the admitted session/group are outside this
+containment contract.
 
 Uncertain native settlement raises the independent
 `process_contracts.NativeCleanupError`, preserving its recovery token. Private
@@ -968,7 +971,8 @@ freezes the admission-closed cohort, collects forked members, kills through
 pidfds and waits for their native exit notifications. The containing Node group
 leader remains alive during this fence. Commands must remain inside their
 owned session/group and callers must stop new admission before teardown.
-Workloads that leave the admitted session/group are outside this containment contract.
+Workloads that leave the admitted session/group are outside this
+containment contract.
 Linux/libc behavior is validated locally; Windows/macOS supervision is unsupported.
 
 Native tests cover real Chromium, stubborn descendants, unrelated-process

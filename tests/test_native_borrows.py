@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import sys
+import time
 from unittest.mock import Mock
 
 import lxml.etree as etree
@@ -10,6 +11,7 @@ import subprocess
 
 from articulous.backends import processes
 from articulous.backends.saxon import run_transform_command
+from articulous.browser_process import observe_session
 from articulous.engines import SaxonCEngine
 from articulous import engines, native_workspace
 from articulous.process_contracts import NativeCleanupError, RecoveryToken
@@ -70,7 +72,7 @@ def test_review020_failed_fence_retains_copies_until_recovery(tmp_path, monkeypa
 
     monkeypatch.setattr(engines, 'run_transform_command', record)
     with monkeypatch.context() as fault:
-        fault.setattr(processes, 'await_group_exit', Mock(side_effect=TimeoutError('missing fence')))
+        fault.setattr(processes, 'group_running', Mock(side_effect=TimeoutError('missing fence')))
         if storage_fault:
             from articulous.backends import recovery
             persist = recovery.persist_reservation
@@ -177,4 +179,80 @@ def test_review020_exited_leader_drains_buffer_before_releasing_lease():
         assert session.communicate() == ('buffered before exit\n', '')
         assert session._quiet
         assert os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT) is not None
+    assert session.settled
+
+
+def exited_session(session):
+    assert isinstance(session, processes.LinuxSession)
+    os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT)
+    return session
+
+
+@pytest.mark.parametrize('checkpoint', [False, True])
+@pytest.mark.parametrize('budget', [.005, .02])
+def test_review31_112_sealing_respects_the_caller_deadline(monkeypatch, checkpoint, budget):
+    options = SessionOptions(tooling=False, checkpoint_output=checkpoint, seal_on_exit=True)
+    with processes.open_session([sys.executable, '-c', 'print("done")'], options=options) as opened:
+        session = exited_session(opened)
+        release = time.monotonic() + .5
+        with monkeypatch.context() as fault:
+            fault.setattr(processes, 'group_running', lambda _: time.monotonic() < release)
+            started = time.monotonic()
+            with pytest.raises(subprocess.TimeoutExpired):
+                session.communicate(budget)
+            assert time.monotonic() - started < .3, 'REVIEW31-112: sealing must not own a separate wait'
+            assert not session._quiet
+            assert session.communicate(20) == ('done\n', '')
+        assert session._quiet
+        assert os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT) is not None
+    assert session.settled
+
+
+def test_review31_112_slow_group_scan_still_seals_across_short_calls(monkeypatch):
+    scan = processes.group_running
+
+    def slow_scan(group):
+        time.sleep(.01)
+        return scan(group)
+
+    options = SessionOptions(tooling=False, checkpoint_output=True, seal_on_exit=True)
+    with processes.open_session([sys.executable, '-c', 'print("done")'], options=options) as opened:
+        session = exited_session(opened)
+        monkeypatch.setattr(processes, 'group_running', slow_scan)
+        with pytest.raises(subprocess.TimeoutExpired):
+            session.communicate(.005)
+        assert session._quiet
+        assert session.communicate(20) == ('done\n', '')
+
+
+def test_review31_112_group_that_never_quiesces_retains_its_lease(monkeypatch):
+    sessions = []
+    options = SessionOptions(tooling=False, checkpoint_output=True, seal_on_exit=True)
+    with pytest.raises(NativeCleanupError) as failure, monkeypatch.context() as fault:
+        with processes.open_session([sys.executable, '-c', 'pass'], options=options) as opened:
+            session = exited_session(opened)
+            sessions.append(session)
+            fault.setattr(processes, 'group_running', lambda _: True)
+            started = time.monotonic()
+            with pytest.raises(TimeoutError, match='did not stop'):
+                observe_session(['owned'], session, .02, report=lambda _: None)
+            assert 1 <= time.monotonic() - started < 10
+            assert not session._quiet
+    session, = sessions
+    assert not session.settled
+    assert os.waitid(os.P_PID, session._process.pid, os.WEXITED | os.WNOWAIT) is not None
+    processes.recover_session(failure.value.token)
+    assert session.settled
+
+
+def test_review31_112_final_fence_supersedes_an_expired_seal(monkeypatch):
+    options = SessionOptions(tooling=False, seal_on_exit=True)
+    with processes.open_session([sys.executable, '-c', 'print("done")'], options=options) as opened:
+        session = exited_session(opened)
+        observations = iter([True, True])
+        monkeypatch.setattr(processes, 'group_running', lambda _: next(observations, False))
+        session._fence_expiry = time.monotonic()
+        with pytest.raises(TimeoutError, match='did not stop'):
+            session.communicate(1)
+        assert session.stop() == ('done\n', '')
     assert session.settled

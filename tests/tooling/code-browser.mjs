@@ -4,6 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
+import {evaluate,navigate} from './page-navigation.mjs';
 
 const {connectCDP,createProfile,stopBrowser}=await import(process.env.ARTICULOUS_BROWSER_SESSION);
 const {collector}=await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
@@ -57,22 +58,6 @@ async function debuggingPort() {
   throw new Error('Chromium startup protocol timed out: '+diagnostic);
 }
 
-async function evaluate(command,expression) {
-  const result=await command('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-  assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
-  return result.result.value;
-}
-
-async function navigate(command,mode) {
-  const navigation=await command('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/?mode=${mode}`});
-  assert.ok(!navigation.errorText,navigation.errorText);
-  const deadline=Date.now()+10000;
-  while(!await evaluate(command,"document.readyState==='complete' && typeof CodeTest!=='undefined'")) {
-    assert.ok(Date.now()<deadline,'Page load protocol timed out');
-    await new Promise(resolve=>setTimeout(resolve,10));
-  }
-}
-
 function pageEvents(event) {
   const message=JSON.parse(event.data);
   if(message.method==='Runtime.exceptionThrown') console.error(JSON.stringify(message.params.exceptionDetails));
@@ -88,7 +73,7 @@ async function measure(command,socket) {
   await command('Profiler.startPreciseCoverage',{callCount:true,detailed:true});
   const cases=[];
   for(const mode of ['normal','unsupported','missing-toolbar','missing-prism']) {
-    await navigate(command,mode);
+    await navigate(command,`http://127.0.0.1:${server.address().port}/?mode=${mode}`);
     cases.push(...await evaluate(command,'CodeTest.run()'));
     await native.capture();
     console.error('[BUILD-013] settled browser mode '+mode);

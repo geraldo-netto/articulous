@@ -25,7 +25,8 @@ Coverage is enforced at
 **100 % line + branch** via `pytest-cov` (`--cov-fail-under=100`).
 The subsequent native per-function gate independently inventories source, rejects
 stale or inconsistent counters, and requires at least 80% executable lines for
-each function. The pytest session records the SHA-256 of each maintained Python
+each function. Each file's executed and missing lines must partition its executable
+lines and agree with its function and module-code counters. The pytest session records the SHA-256 of each maintained Python
 source before collecting tests and binds those digests to its native JSON report.
 Run pytest again after editing measured source. A missing inventory directory or
 source digest fails validation. Empty protocol declarations must have genuinely empty native

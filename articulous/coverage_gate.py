@@ -72,6 +72,24 @@ def check_percent(percent, executed, expected):
         raise ValueError('inconsistent native counters or summary')
 
 
+def partition(counters, expected):
+    executed = line_counters(counters, 'executed_lines')
+    missing = line_counters(counters, 'missing_lines')
+    return executed if not executed & missing and executed | missing == expected else None
+
+
+def check_file_lines(record, regions, statements):
+    executed = partition(record, statements)
+    if executed is None:
+        raise ValueError('inconsistent native file lines')
+    functions = record.get('functions', {})
+    lines = {name: statements & region.lines for name, region in regions.items()}
+    lines[''] = statements.difference(*lines.values())
+    for name in sorted(functions.keys() & lines.keys()):
+        if partition(functions[name], lines[name]) != executed & lines[name]:
+            raise ValueError(f'native lines for {name or "module code"} disagree with the file')
+
+
 def check_file(path, root, report):
     filename = path.relative_to(root).as_posix()
     source = path.read_bytes()
@@ -97,7 +115,17 @@ def check_file(path, root, report):
         failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
     if record.get('source_sha256') != sha256(source).hexdigest():
         failures.append(f'{filename}: missing or stale source digest')
+    else:
+        failures.extend(file_line_failures(filename, record, regions, statements))
     return len(names), failures
+
+
+def file_line_failures(filename, record, regions, statements):
+    try:
+        check_file_lines(record, regions, statements)
+    except ValueError as error:
+        return [f'{filename}: {error}']
+    return []
 
 
 def _coverage_sources(root, directory):

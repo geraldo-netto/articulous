@@ -3,6 +3,7 @@ import ast
 from hashlib import sha256
 from copy import deepcopy
 import json
+import random
 
 import pytest
 from coverage import Coverage
@@ -24,7 +25,9 @@ def evidence(tmp_path):
     record = {'executed_lines': lines, 'missing_lines': [], 'start_line': region.start,
               'summary': {'percent_covered': 100, 'covered_lines': len(lines),
                           'missing_lines': 0, 'num_statements': len(lines)}}
-    report = {'files': {'code/example.py': {'source_sha256': sha256(SOURCE.encode()).hexdigest(), 'functions': {'work': record}}}}
+    report = {'files': {'code/example.py': {
+        'source_sha256': sha256(SOURCE.encode()).hexdigest(), 'executed_lines': sorted(reporter.lines()),
+        'missing_lines': [], 'functions': {'work': record}}}}
     return tmp_path, report, record
 
 
@@ -33,14 +36,21 @@ def check(evidence):
     return check_report(root, ['code'], report)
 
 
+def move_line(counters, line, source, target):
+    counters[source].remove(line)
+    counters[target].append(line)
+
+
 def test_test001_valid_and_boundary_evidence(evidence):
     assert check(evidence) == (1, [])
-    _, _, record = evidence
-    record['missing_lines'] = record['executed_lines'][:1]
-    record['executed_lines'] = record['executed_lines'][1:]
+    _, report, record = evidence
+    entry = report['files']['code/example.py']
+    for counters in (record, entry):
+        move_line(counters, 2, 'executed_lines', 'missing_lines')
     record['summary'].update(percent_covered=80, covered_lines=4, missing_lines=1)
     assert check(evidence) == (1, [])
-    record['missing_lines'].append(record['executed_lines'].pop())
+    for counters in (record, entry):
+        move_line(counters, 6, 'executed_lines', 'missing_lines')
     record['summary'].update(percent_covered=60, covered_lines=3, missing_lines=2)
     assert 'require 80' in check(evidence)[1][0]
 
@@ -92,7 +102,9 @@ def test_test001_empty_declarations_and_nested_inventory(tmp_path):
     path.write_text('class Contract:\n    def run(self):\n        ...\n')
     record = {'executed_lines': [], 'missing_lines': [], 'start_line': 2,
               'summary': {'covered_lines': 0, 'missing_lines': 0, 'num_statements': 0, 'percent_covered': 100}}
-    assert check_report(tmp_path, ['.'], {'files': {'empty.py': {'source_sha256': sha256(path.read_bytes()).hexdigest(), 'functions': {'Contract.run': record}}}}) == (1, [])
+    assert check_report(tmp_path, ['.'], {'files': {'empty.py': {
+        'source_sha256': sha256(path.read_bytes()).hexdigest(), 'executed_lines': [1, 2], 'missing_lines': [],
+        'functions': {'Contract.run': record}}}}) == (1, [])
     assert inventory(ast.parse('class A:\n def m(self):\n  def nested():\n   pass\n')) == ['A.m', 'A.m.nested']
 
 
@@ -103,9 +115,12 @@ def test_review29_27_inventory_uses_python_source_encoding(tmp_path, encoding, d
     path.write_bytes(source)
     record = {'executed_lines': [3], 'missing_lines': [], 'start_line': 2,
               'summary': {'covered_lines': 1, 'missing_lines': 0, 'num_statements': 1, 'percent_covered': 100}}
-    report = {'files': {'example.py': {'source_sha256': sha256(source).hexdigest(), 'functions': {'work': record}}}}
+    entry = {'source_sha256': sha256(source).hexdigest(), 'executed_lines': [2, 3], 'missing_lines': [],
+             'functions': {'work': record}}
+    report = {'files': {'example.py': entry}}
     assert check_report(tmp_path, ['.'], report) == (1, [])
     record.update(executed_lines=[], missing_lines=[3])
+    entry.update(executed_lines=[2], missing_lines=[3])
     record['summary'].update(covered_lines=0, missing_lines=1, percent_covered=0)
     assert 'require 80' in check_report(tmp_path, ['.'], report)[1][0]
 
@@ -192,7 +207,8 @@ def test_review30_116_requires_digests_even_without_named_functions(tmp_path):
     count, errors = check_report(tmp_path, ['articulous'], {})
     assert count == 0
     assert errors == [f'{name}: missing or stale source digest' for name in sorted(modules)]
-    report = {'files': {name: {'source_sha256': sha256(source).hexdigest()} for name, source in modules.items()}}
+    report = {'files': {name: {'source_sha256': sha256(source).hexdigest(), 'missing_lines': [],
+                               'executed_lines': [1] if source else []} for name, source in modules.items()}}
     assert check_report(tmp_path, ['articulous'], report) == (0, [])
 
 
@@ -200,3 +216,51 @@ def test_review30_117_reports_empty_directory_beside_populated_selection(evidenc
     root, report, _ = evidence
     (root / 'empty').mkdir()
     assert check_report(root, ['code', 'empty'], report) == (1, ['Empty coverage source directory: empty'])
+
+
+@pytest.mark.parametrize('scope', ['file', 'function'])
+def test_review31_034_file_and_function_lines_must_agree(evidence, scope):
+    _, report, record = evidence
+    entry = report['files']['code/example.py']
+    contradicted = entry if scope == 'file' else record
+    move_line(contradicted, 2, 'executed_lines', 'missing_lines')
+    if scope == 'function':
+        record['summary'].update(percent_covered=80, covered_lines=4, missing_lines=1)
+    count, failures = check(evidence)
+    assert count == 1
+    assert failures == ['code/example.py: native lines for work disagree with the file']
+    move_line(contradicted, 2, 'missing_lines', 'executed_lines')
+    record['summary'].update(percent_covered=100, covered_lines=5, missing_lines=0)
+    assert check(evidence) == (1, [])
+
+
+@pytest.mark.parametrize('module', [([], [1]), ([1, 2], []), ([], [])])
+def test_review31_034_module_region_must_agree_with_the_file(evidence, module):
+    entry = evidence[1]['files']['code/example.py']
+    entry['functions'][''] = {'executed_lines': [1], 'missing_lines': []}
+    assert check(evidence) == (1, [])
+    entry['functions'][''] = dict(zip(('executed_lines', 'missing_lines'), module))
+    assert check(evidence)[1] == ['code/example.py: native lines for module code disagree with the file']
+
+
+@pytest.mark.parametrize('field', ['executed_lines', 'missing_lines'])
+@pytest.mark.parametrize('invalid', [None, '1', [True], [0], [-1], [1.5], [1, 1], [9999]])
+def test_review31_034_invalid_file_lines_are_rejected(evidence, field, invalid):
+    entry = evidence[1]['files']['code/example.py']
+    entry[field] = invalid
+    assert check(evidence)[1][0].startswith('code/example.py: ')
+    del entry[field]
+    assert check(evidence)[1] == [f'code/example.py: invalid or missing native {field}']
+
+
+def test_review31_034_seeded_file_line_partitions(evidence):
+    randomizer = random.Random(31034)
+    entry = evidence[1]['files']['code/example.py']
+    for _ in range(64):
+        executed = [line for line in range(1, 7) if randomizer.random() < 0.8]
+        missing = [line for line in range(-1, 9) if line not in executed and randomizer.random() < 0.8]
+        entry.update(executed_lines=executed, missing_lines=missing)
+        accepted = set(range(2, 7)) <= set(executed) and sorted(executed + missing) == list(range(1, 7))
+        assert (check(evidence)[1] == []) is accepted
+    entry.update(executed_lines=[2, 3, 4, 5, 6], missing_lines=[1])
+    assert check(evidence) == (1, [])

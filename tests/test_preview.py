@@ -147,8 +147,9 @@ def test_dev001_log_boundary(monkeypatch):
     monkeypatch.setattr(http.server.SimpleHTTPRequestHandler, 'log_message', record_log(calls))
     handler.log_message('empty')
     handler.log_message('one', 'request')
-    handler.log_message('ok', 'request', '200')
-    assert len(calls) == 2
+    for status in ('200', '204', '206', '299', '301', '404', '500'):
+        handler.log_message('response', 'request', status)
+    assert [entry[-1] for entry in calls[2:]] == ['301', '404', '500']
 
 
 def record_log(calls):
@@ -215,3 +216,11 @@ def test_review29_26_internal_names_are_captured_for_the_server(tmp_path, monkey
     monkeypatch.setattr(preview.PreviewServer, 'serve_forever', inspect_factory)
     assert preview.serve(tmp_path, 0, internal=iter(supplied)) == 0
     assert policies == [frozenset(('hosting', 'drafts'))] * 2
+
+
+def test_preview_startup_describes_success_statuses(tmp_path, capsys):
+    from unittest.mock import patch
+
+    with patch.object(preview, 'PreviewServer'):
+        assert preview.serve(tmp_path, 0) == 0
+    assert 'outside 2xx' in capsys.readouterr().out

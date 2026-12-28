@@ -167,7 +167,7 @@ def serve(root, port=8000, *, internal=(), not_found=None, open_browser=False):
     handler = functools.partial(Handler, directory=str(root), internal=frozenset(internal), not_found=not_found)
     with PreviewServer(('127.0.0.1', port), handler) as server:
         url = f'http://127.0.0.1:{server.server_port}/'
-        print(f'serving {root} at {url}  (only non-200s are logged)')
+        print(f'serving {root} at {url}  (only responses outside 2xx are logged)')
         if open_browser:
             webbrowser.open(url)
         try:

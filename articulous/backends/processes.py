@@ -211,11 +211,14 @@ class LinuxSession:
 
 
 def stop_uninitialized(process):
-    os.killpg(process.pid, signal.SIGKILL)
-    await_group_exit(process.pid)
-    process.stdout.close()
-    process.stderr.close()
-    process.wait()
+    from ..filesystem import release_all
+    if process.returncode is None:
+        os.killpg(process.pid, signal.SIGKILL)
+        await_group_exit(process.pid)
+    pending = [pipe.close for pipe in (process.stdout, process.stderr) if not pipe.closed]
+    if process.returncode is None:
+        pending.append(process.wait)
+    release_all(lambda settle: settle(), pending)
 
 
 def native_settled(session, process):

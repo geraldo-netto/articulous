@@ -286,3 +286,20 @@ def test_cc005_bounded_invalid_xml_and_avt_property():
         except (ValueError, etree.LxmlError):
             continue
         assert rows[0]['complexity'] >= 1
+
+
+def test_stylesheet_reads_stop_after_capacity_probe(tmp_path, monkeypatch):
+    import random
+
+    source = controls.stylesheet('<out/>')
+    path = tmp_path / 'page.xsl'
+    monkeypatch.setattr(metric, 'MAX_STYLESHEET_BYTES', len(source))
+    path.write_bytes(source)
+    assert metric.measure_source(metric._stylesheet_bytes(path), native)[0]['complexity'] == 1
+    rng = random.Random(31044)
+    for extra in (1, 2, 4096, rng.randrange(8192, 32768)):
+        path.write_bytes(source + rng.randbytes(extra))
+        content = metric._stylesheet_bytes(path)
+        assert len(content) == len(source) + 1
+        with pytest.raises(ValueError, match='capacity'):
+            metric.parse_stylesheet(content)

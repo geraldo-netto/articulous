@@ -141,13 +141,18 @@ def source_paths(root):
     return sorted(path.relative_to(root).as_posix() for path in tree_entries(root / DIRECTORY) if path.suffix == '.xsl')
 
 
+def _stylesheet_bytes(path):
+    with path.open('rb') as source:
+        return source.read(MAX_STYLESHEET_BYTES + 1)
+
+
 def measured_report(root, compiler):
     calibration = calibrate(compiler, measure_source)
     files = []
     for name in source_paths(root):
-        content = (root / name).read_bytes()
+        content = _stylesheet_bytes(root / name)
         records = measure_source(content, compiler)
-        if (root / name).read_bytes() != content:
+        if _stylesheet_bytes(root / name) != content:
             raise ValueError('XSLT source changed during measurement')
         files.append({'path': name, 'sha256': digest(content), 'templates': records})
     return {'schema': 1, 'metric': XSLT_METRIC, 'calibration': calibration, 'files': files}
@@ -164,7 +169,7 @@ def recorded_compiler(records):
 
 
 def check_file(root, entry):
-    content = (root / entry['path']).read_bytes()
+    content = _stylesheet_bytes(root / entry['path'])
     if digest(content) != entry['sha256']:
         raise ValueError('Stale XSLT source evidence')
     expressions = [row for template in entry['templates'] for row in template['expressions']]

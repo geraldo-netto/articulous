@@ -14,7 +14,8 @@ from .resource_locks import resource_lock
 
 def candidates(root: Path, threshold: int, kinds: set[str]):
     validate_kinds(kinds)
-    yield from _candidates(root, threshold, kinds)
+    if kinds:
+        yield from _candidates(root, threshold, kinds)
 
 
 def validate_kinds(kinds):
@@ -92,6 +93,8 @@ def optimize(root: Path, backend: ImageBackend, *, largest: int, quality: int,
     require_edit_flag(apply, "apply")
     validate_options(largest, quality, threshold)
     validate_kinds(kinds)
+    if not kinds:
+        return
     with backend.workspace() as temporary:
         for path in _candidates(root, threshold, kinds):
             generation, digest = _capture_image(path)

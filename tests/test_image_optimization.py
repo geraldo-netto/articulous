@@ -478,3 +478,14 @@ def test_identify_dimension_boundaries(tmp_path):
             run.return_value.stdout = malformed
             with pytest.raises(ValueError, match='example.png'):
                 ImageMagick().dimensions(source)
+
+
+@pytest.mark.parametrize('empty', [set(), frozenset(), (), []])
+def test_empty_image_selection_skips_discovery_and_backend(tmp_path, empty):
+    missing = tmp_path / 'missing'
+    backend = FakeImages(tmp_path, b'')
+    with patch.object(backend, 'workspace', side_effect=AssertionError):
+        assert list(candidates(missing, 1, empty)) == []
+        assert list(optimize(missing, backend, largest=200, quality=80, threshold=1, kinds=empty)) == []
+        with pytest.raises(ValueError):
+            list(optimize(missing, backend, largest=0, quality=80, threshold=1, kinds=empty))

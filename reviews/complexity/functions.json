@@ -8295,22 +8295,22 @@
       {
         "functions": [
           {
-            "body_sha256": "2ed0d6c26185206151c921b9a13c6b064b04f62b18bacbfae32128caec20ac34",
+            "body_sha256": "9e06e7ede31ea109b5726a21eeb7f5192370cc47734adb320858438f45422f60",
             "column": 0,
-            "complexity": 1,
-            "end_column": 50,
-            "end_line": 17,
+            "complexity": 2,
+            "end_column": 54,
+            "end_line": 18,
             "line": 15,
             "name": "candidates",
-            "projection_sha256": "cfed1f22da76d9722fa6f8eb1170a7255a679b23ba6768118cc9a6ea6942a2d3"
+            "projection_sha256": "87d106910003077182c29388754095d384fdad4edb9c82b2549355b9d9ad0f4c"
           },
           {
             "body_sha256": "2f2dd68ca9df675b0ae03742aaeec089ac7c8f9c5e788e5193ca63e20d0b033b",
             "column": 0,
             "complexity": 4,
             "end_column": 85,
-            "end_line": 24,
-            "line": 20,
+            "end_line": 25,
+            "line": 21,
             "name": "validate_kinds",
             "projection_sha256": "6bd1a5ff3d3e543d1f30c9021d3b6debb098b9da3a5d440c3cffecd9cacb0e09"
           },
@@ -8319,8 +8319,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 100,
-            "end_line": 30,
-            "line": 27,
+            "end_line": 31,
+            "line": 28,
             "name": "_candidates",
             "projection_sha256": "b517bf3c7269a878f670d46f5e22880285fffe11210cba79898ed4ab2b8227c4"
           },
@@ -8329,8 +8329,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 75,
-            "end_line": 43,
-            "line": 33,
+            "end_line": 44,
+            "line": 34,
             "name": "_large_enough",
             "projection_sha256": "9b9f3fca8fd8e1edc3c15aa550f3bedef8ab640bcc41a4eb516c0841c6358db1"
           },
@@ -8339,8 +8339,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 88,
-            "end_line": 52,
-            "line": 46,
+            "end_line": 53,
+            "line": 47,
             "name": "image_generation",
             "projection_sha256": "142c5ce12ec2c896c8741f51bae03c72e5731320b60873661fe6eb322406c45e"
           },
@@ -8349,8 +8349,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 29,
-            "end_line": 64,
-            "line": 55,
+            "end_line": 65,
+            "line": 56,
             "name": "_capture_image",
             "projection_sha256": "d14590fd6f7ac3a74a7b7afc406ecfb3dd4bea38e4e9109d704f045f68d0b4e3"
           },
@@ -8359,8 +8359,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 77,
-            "end_line": 74,
-            "line": 67,
+            "end_line": 75,
+            "line": 68,
             "name": "require_image",
             "projection_sha256": "58624ab8da2e13d61c977f63c5d31d54e08f1a6116d3a7cb5a0a4dfa3dcb5057"
           },
@@ -8369,8 +8369,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 63,
-            "end_line": 79,
-            "line": 77,
+            "end_line": 80,
+            "line": 78,
             "name": "image_lock_path",
             "projection_sha256": "8c3194f096925479fceff8271407159ae5f2548891f375a4a990020b861c7df0"
           },
@@ -8379,8 +8379,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 43,
-            "end_line": 87,
-            "line": 82,
+            "end_line": 88,
+            "line": 83,
             "name": "apply_image",
             "projection_sha256": "6e2ceaf35635bf5b564be06ea3178ae6ab242319b17228686d9cd686cc5dd53b"
           },
@@ -8389,25 +8389,25 @@
             "column": 8,
             "complexity": 1,
             "end_column": 51,
-            "end_line": 86,
-            "line": 84,
+            "end_line": 87,
+            "line": 85,
             "name": "apply_image.write_optimized",
             "projection_sha256": "0062833cf79a65f911acc0ead4180cfec8dc2512d18ef02eff2184179988f60d"
           },
           {
-            "body_sha256": "2c1275c24bce31fb936618318421964a8c617e68790ba69b578ca81589186a18",
+            "body_sha256": "a4e642f77f037dd91398f55141f0e29d857e3bbb2dba050f20897e8a018c9ffa",
             "column": 0,
-            "complexity": 5,
+            "complexity": 6,
             "end_column": 70,
-            "end_line": 108,
-            "line": 90,
+            "end_line": 111,
+            "line": 91,
             "name": "optimize",
-            "projection_sha256": "5beff344db5001900437cec5b91b033ff2098d892671321272272b55e9aba87d"
+            "projection_sha256": "56f1f25232ea63d24245e457cb767e74d82d3b4243870b2c4363835dcf89eec6"
           }
         ],
         "language": "python",
         "path": "articulous/image_optimization.py",
-        "sha256": "0a264b6e11d1f1e48cb1d2a3a324348599bfaeac3cf82cad8b59bbb0060b47e3"
+        "sha256": "8dbb0b6bfe02dc381d1d4c21bf46be1ee367583aeaa3745f7db6fa3553b344d6"
       },
       {
         "functions": [
@@ -27129,11 +27129,21 @@
             "line": 465,
             "name": "test_identify_dimension_boundaries",
             "projection_sha256": "8b90bcc038181f981a3bf4e7982606831730aa01b177f3ddd99eaa7c4a7b1c53"
+          },
+          {
+            "body_sha256": "dec073f835c6103c640251feb1b7fe9e30c91b81c9088e0f0976743de10aebf8",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 93,
+            "end_line": 491,
+            "line": 484,
+            "name": "test_empty_image_selection_skips_discovery_and_backend",
+            "projection_sha256": "135a3d37113bb2e007818a1052a410065a915737463dc8fbd0d2db4a8c47bf78"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "79d6919c72c72893a846c1b35c79e4f0b0c0944104a2c55a7aa613c198c51f73"
+        "sha256": "690238a5c701274cfbe5dc60239e06fbfa88310a5c1321ca88253a871df11d2e"
       },
       {
         "functions": [

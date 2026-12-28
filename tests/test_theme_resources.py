@@ -217,3 +217,19 @@ def test_wrapper_omits_empty_classes_and_separates_tokens_once(tmp_path, theme):
         etree.SubElement(etree.SubElement(root, "p", attrs), "div")
         expected.append(" ".join((theme + " " + (value or "")).split()) or None)
     assert [node.get("class") for node in transform(root).xpath("//body/div")] == expected
+
+
+def test_skipped_wide_code_prefix_preserves_nested_markup_and_final_indent(tmp_path):
+    root = etree.Element("root")
+    pre = etree.SubElement(root, "pre")
+    for number in range(1024):
+        span = etree.SubElement(pre, "span", title=str(number))
+        span.text = " "
+        etree.SubElement(span, "b", id=f"bold-{number}").text = "\t\n"
+        span.tail = " "
+    etree.SubElement(pre, "i").text = "\t  code"
+    transform = etree.XSLT(etree.parse(str(neutral_stylesheet(tmp_path))))
+    result = transform(root)
+    assert result.xpath("string(//pre)") == " \t  code"
+    assert result.xpath("//pre/span/@title") == list(map(str, range(1024)))
+    assert result.xpath("//pre/span/b/@id") == [f"bold-{n}" for n in range(1024)]

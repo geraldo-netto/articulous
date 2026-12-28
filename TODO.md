@@ -184,7 +184,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW33-099 | open | low | medium | Algorithm complexity — trimming leading code whitespace rebuilds text at every split. | `theme_assets/xsl/content.xsl` template `code-trim-parts` selects both halves and concatenates left-side string values at each level. A long whitespace prefix spanning many sibling elements can require O(n log n) node visits. Profile a wide all-whitespace prefix and evaluate a fast path that copies wholly skipped markup without its text. Preserve descendants, attributes, exact indentation and bounded recursion. |
 
 
 ## Documentation

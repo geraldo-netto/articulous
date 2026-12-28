@@ -108,11 +108,22 @@
     <xsl:variable name="half" select="floor(count($nodes) div 2)"/>
     <xsl:variable name="left" select="$nodes[position() &lt;= $half]"/>
     <xsl:variable name="left-text"><xsl:for-each select="$left[self::text() or self::*]"><xsl:value-of select="."/></xsl:for-each></xsl:variable>
-    <xsl:call-template name="code-trim-start">
-      <xsl:with-param name="nodes" select="$left"/><xsl:with-param name="skip" select="$skip"/>
-    </xsl:call-template>
+    <xsl:choose>
+      <xsl:when test="$skip &gt;= string-length($left-text)">
+        <xsl:apply-templates select="$left[not(self::text())]" mode="code-skipped"/>
+      </xsl:when>
+      <xsl:otherwise><xsl:call-template name="code-trim-start">
+        <xsl:with-param name="nodes" select="$left"/><xsl:with-param name="skip" select="$skip"/>
+      </xsl:call-template></xsl:otherwise>
+    </xsl:choose>
     <xsl:call-template name="code-trim-start">
       <xsl:with-param name="nodes" select="$nodes[position() &gt; $half]"/><xsl:with-param name="skip" select="$skip - string-length($left-text)"/>
     </xsl:call-template>
+  </xsl:template>
+  <xsl:template match="node()" mode="code-skipped">
+    <xsl:copy>
+      <xsl:copy-of select="@*"/>
+      <xsl:apply-templates select="node()[not(self::text())]" mode="code-skipped"/>
+    </xsl:copy>
   </xsl:template>
   </xsl:stylesheet>

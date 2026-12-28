@@ -208,3 +208,18 @@ def test_scan_one_stat_per_asset(tmp_path, monkeypatch):
     assert report.scan(tmp_path)['extensions'] == {'.bin': 511}
     assert len(calls) == 515
     assert set(calls.values()) == {1}
+
+
+def test_scan_compiles_only_used_selectors_once_per_scan(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    compiler = Mock(wraps=report.etree.XPath)
+    monkeypatch.setattr(report.etree, 'XPath', compiler)
+    report.scan(tmp_path, regions=REGIONS)
+    assert not compiler.called
+    for i in range(10):
+        (tmp_path / f'{i}.html').write_text('<header>ok</header>')
+    regions = (('first', '//header'), ('second', '//header'), ('absent', '//aside'))
+    result = report.scan(tmp_path, regions=regions)
+    assert result['region_pages'] == {'first': 10, 'second': 10}
+    assert compiler.call_count == 2

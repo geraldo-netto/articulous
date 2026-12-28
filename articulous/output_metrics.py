@@ -79,6 +79,7 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         'raw': 0, 'gzip': 0, 'class_bytes': 0,
     }
     regions = tuple(regions)
+    compiled = {}
     for path in _output_entries(output):
         size = _regular_size(path)
         if size is None:
@@ -87,11 +88,23 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         metrics['sections'][path.relative_to(output).parts[0]] += size
         if path.suffix != '.html':
             continue
-        _count_page(path, regions, metrics)
+        _count_page(path, regions, compiled, metrics)
     return metrics
 
 
-def _count_page(path, regions, metrics: OutputMetrics):
+def _region_matches(document, regions, compiled):
+    for label, selector in regions:
+        if selector not in compiled:
+            try:
+                compiled[selector] = etree.XPath(selector)
+            except etree.XPathSyntaxError:
+                # Preserve the document API's evaluation error and diagnostic.
+                yield label, document.xpath(selector)
+                continue
+        yield label, compiled[selector](document)
+
+
+def _count_page(path, regions, compiled, metrics: OutputMetrics):
     raw = path.read_bytes()
     metrics['sizes'].append(len(raw))
     metrics['raw'] += len(raw)
@@ -101,8 +114,7 @@ def _count_page(path, regions, metrics: OutputMetrics):
     document = _html_document(raw)
     if document is None:
         return
-    for label, selector in regions:
-        found = document.xpath(selector)
+    for label, found in _region_matches(document, regions, compiled):
         if found:
             metrics['regions'][label] += _region_bytes(found)
             metrics['region_pages'][label] += 1
@@ -151,8 +163,8 @@ def one_page(path: Path, *, regions=()) -> None:
     print(f'{path}: {len(raw)/1024:.0f} KB raw, {len(gzip.compress(raw, 6))/1024:.0f} KB estimated gzip')
     if document is None:
         return
-    for label, selector in regions:
-        size = _region_bytes(document.xpath(selector))
+    for label, found in _region_matches(document, regions, {}):
+        size = _region_bytes(found)
         if size:
             print(f'   {label:22} {size/1024:7.1f} KB  {size/len(raw):5.0%}')
 

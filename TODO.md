@@ -127,7 +127,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-104 | open | low | small | Performance — code trimming normalizes the entire rendered example to inspect its first character. | `content.xsl:code-leading-offset` builds `normalize-space($text)` even for a long block beginning with visible text. Fast-path an empty or non-whitespace first character before computing the leading offset. Compare large one-line examples and indented multiline markup. |
 
 
 ## Documentation

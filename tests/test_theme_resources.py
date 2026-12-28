@@ -52,8 +52,8 @@ def test_theme001_neutral_sanitized_rendering(tmp_path):
 
 @pytest.mark.parametrize('text', ['', ' \t', '\n', ' \n\t\n  exact\n',
                                  '\n' * 5000 + '  example\n', ' \t\n' * 5000,
-                                 '\n' + '日本😀' * 65536],
-                         ids=['empty', 'spaces', 'newline', 'mixed', 'many-lines', 'all-blank', 'wide-unicode'])
+                                 '\n' + '日本😀' * 65536, '日本😀' * 65536],
+                         ids=['empty', 'spaces', 'newline', 'mixed', 'many-lines', 'all-blank', 'wide-unicode', 'visible-unicode'])
 def test_review006_leading_lines_have_bounded_recursion(tmp_path, text):
     root = etree.Element('root')
     etree.SubElement(root, 'pre').text = text
@@ -243,3 +243,12 @@ def test_fuzz_code_line_breaks_across_inline_markup(tmp_path):
         root = etree.XML(f'<root><pre>{prefix}<i>  </i>text&#13;next</pre></root>')
         pre = transform(root).xpath('//pre')[0]
         assert ''.join(pre.itertext()) == '  text\rnext'
+
+
+def test_leading_whitespace_prefix_boundary(tmp_path):
+    transform = etree.XSLT(etree.parse(str(neutral_stylesheet(tmp_path))))
+    for offset in (0, 1, 4094, 4095, 4096, 4097, 8192):
+        root = etree.Element('root')
+        pre = etree.SubElement(root, 'pre')
+        pre.text = '\n' * offset + '  λ' + 'x' * 32768
+        assert transform(root).xpath('string(//pre)') == '  λ' + 'x' * 32768

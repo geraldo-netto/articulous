@@ -61,10 +61,17 @@
 </xsl:text></xsl:template>
   <xsl:template name="code-leading-offset">
     <xsl:param name="text"/>
-    <xsl:variable name="first" select="substring(normalize-space($text),1,1)"/>
+    <xsl:variable name="prefix" select="substring($text,1,4096)"/>
+    <xsl:variable name="first" select="substring(normalize-space($prefix),1,1)"/>
     <xsl:variable name="leading"><xsl:choose>
-      <xsl:when test="$first=''"><xsl:value-of select="$text"/></xsl:when>
-      <xsl:otherwise><xsl:value-of select="substring-before($text,$first)"/></xsl:otherwise>
+      <xsl:when test="$first!=''"><xsl:value-of select="substring-before($prefix,$first)"/></xsl:when>
+      <xsl:otherwise>
+        <xsl:variable name="next" select="substring(normalize-space($text),1,1)"/>
+        <xsl:choose>
+          <xsl:when test="$next=''"><xsl:value-of select="$text"/></xsl:when>
+          <xsl:otherwise><xsl:value-of select="substring-before($text,$next)"/></xsl:otherwise>
+        </xsl:choose>
+      </xsl:otherwise>
     </xsl:choose></xsl:variable>
     <xsl:call-template name="code-last-newline"><xsl:with-param name="text" select="translate(string($leading),'&#13;','&#10;')"/></xsl:call-template>
   </xsl:template>

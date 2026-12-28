@@ -241,7 +241,28 @@ const CodeTest = (() => {
     } finally {host.remove();}
   }
 
+  function retryDisposal() {
+    const host = document.createElement('section');
+    host.innerHTML = '<pre>code</pre>';
+    document.body.append(host);
+    const pre = host.firstElementChild;
+    try {
+      const first = CodeBlocks.mount(pre), wrapper = pre.parentElement;
+      const failure = new Error('injected unwrap failure');
+      wrapper.before = () => {delete wrapper.before; throw failure;};
+      let caught;
+      try {first.dispose();} catch (error) {caught = error;}
+      check(caught === failure, 'unwrap failure reported');
+      first.dispose();
+      check(pre.parentElement === host, 'unwrap retried');
+      const next = CodeBlocks.mount(pre);
+      check(pre.parentElement.querySelector('button'), 'mount after retry');
+      next.dispose();
+    } finally {host.remove();}
+  }
+
   function wrapperOwnership() {
+    retryDisposal();
     shadowAdmission();
     detachedWrapper();
     const host = document.createElement('section');

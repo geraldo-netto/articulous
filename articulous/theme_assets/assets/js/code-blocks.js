@@ -82,10 +82,11 @@ const CodeBlocks = (() => {
 
     function dispose() {
       if (owners.get(pre) !== controller) return;
-      owners.delete(pre);
-      if (!wrapper) return;
-      try {Prism.plugins.copyToClipboard?.dispose(code);}
-      finally {unwrap();}
+      if (wrapper) {
+        try {Prism.plugins.copyToClipboard?.dispose(code);}
+        finally {unwrap();}
+      }
+      if (owners.get(pre) === controller) owners.delete(pre);
     }
 
     function unwrap() {
@@ -95,9 +96,8 @@ const CodeBlocks = (() => {
         wrapper.classList.remove('code-toolbar');
         return;
       }
-      const content = pre.ownerDocument.createDocumentFragment();
-      while (wrapper.firstChild) content.append(wrapper.firstChild);
-      wrapper.replaceWith(content);
+      while (wrapper.firstChild) wrapper.before(wrapper.firstChild);
+      wrapper.remove();
     }
     return controller;
   }

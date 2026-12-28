@@ -943,22 +943,22 @@
             "projection_sha256": "588ed00edea4721818adaba9c1acf50067d928dcfcdd2060e51869d907952656"
           },
           {
-            "body_sha256": "9957464898aecf43b870ac262be1a074fa8666db167808c37d0b4106ae61a85f",
+            "body_sha256": "3959674e135fcdb449dfe15a5ff4ead40c21c8f5ebe7389f1b98b77480d25080",
             "column": 0,
-            "complexity": 2,
+            "complexity": 4,
             "end_column": 76,
-            "end_line": 231,
+            "end_line": 233,
             "line": 222,
             "name": "plan_asset_mirror",
-            "projection_sha256": "4bb3ab1092daafb0e1b5c6709102e83f1522fc798da5f4432b2b606b5d9ca169"
+            "projection_sha256": "0922cf4e25e871626ed6fe5a2c3c32a19cdafbafaf8fefd86c84d9af62908c7c"
           },
           {
             "body_sha256": "9546c9fafa023998759bc1380188d0c519274758b736caccbec43ffa7af70d8d",
             "column": 0,
             "complexity": 4,
             "end_column": 49,
-            "end_line": 239,
-            "line": 234,
+            "end_line": 241,
+            "line": 236,
             "name": "_preflight_assets",
             "projection_sha256": "d52b76f06f99cf1a4519f326fb064fc725116ac4aaeb814a4f64e9b68521b94f"
           },
@@ -967,8 +967,8 @@
             "column": 0,
             "complexity": 7,
             "end_column": 89,
-            "end_line": 260,
-            "line": 242,
+            "end_line": 262,
+            "line": 244,
             "name": "_plan_existing_assets",
             "projection_sha256": "7928d51610832947ef9a7b90c6ea411d8b44af2ade263baaa874e31a5e0dc689"
           },
@@ -977,8 +977,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 62,
-            "end_line": 268,
-            "line": 263,
+            "end_line": 270,
+            "line": 265,
             "name": "_apply_asset_delta",
             "projection_sha256": "75bb6089f471d89dc6e6387c8f1b6960735bf978ec8f90aba085048cbf12f45e"
           },
@@ -987,15 +987,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 36,
-            "end_line": 276,
-            "line": 272,
+            "end_line": 278,
+            "line": 274,
             "name": "_delete_asset_entry",
             "projection_sha256": "e07c1ca505aad76c6bf9103674480ebe2583e49b47ba4504add1f0e8bc26ffcb"
           }
         ],
         "language": "python",
         "path": "articulous/asset_mirror.py",
-        "sha256": "ceada3874097e139191885a09d1441563e38fdd0024df76ac6b79d3dd1edcef4"
+        "sha256": "3a0a66fefac8bd76aa9f1e577719350e0e90eb45de0dbec3413c72ed3c4000f2"
       },
       {
         "functions": [
@@ -24115,11 +24115,31 @@
             "line": 88,
             "name": "test_stale_tree_is_retired_at_its_topmost_entry.observe",
             "projection_sha256": "20e64192c9c3764ca70877a5a465ede94f2284fba6f09b5d81d95efc7612da52"
+          },
+          {
+            "body_sha256": "c844bab180a8f5cc4ed151f45eb037e66972404e56dee62fb16007e3b491b859",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 28,
+            "end_line": 115,
+            "line": 99,
+            "name": "test_missing_source_validates_destination_without_inventory",
+            "projection_sha256": "98f200d2434b254c583409535e8c3ee3fcf7eda99ab8ed17314fcf883367927f"
+          },
+          {
+            "body_sha256": "9e30aa779c3d47510135d18e5fd4b50a46000fce1707b237986d6004754e6d3f",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 62,
+            "end_line": 107,
+            "line": 106,
+            "name": "test_missing_source_validates_destination_without_inventory.unexpected",
+            "projection_sha256": "aa0f32a3b44ddef7b3082e98e0a65debb5cebf981c5bb52035cedd8d5d0166dd"
           }
         ],
         "language": "python",
         "path": "tests/test_core_assets.py",
-        "sha256": "2c286655310f1f3a7cc704c718c09735854ef0d63cfc7532655baf13f1b98e35"
+        "sha256": "a8bbc43bdd208080fbd3e4efb3c958f064965ee5828841a7b1d23ea187383aa9"
       },
       {
         "functions": [

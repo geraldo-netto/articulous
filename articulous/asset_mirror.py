@@ -222,12 +222,14 @@ def copy_assets(ctx: AssetContext, cache: Optional[dict] = None, *, before_mutat
 def plan_asset_mirror(ctx, cache):
     probe = memoize(_check_asset_component)
     dest = admit_output(ctx, _asset_target(ctx.output_dir, "assets", wanted=True, probe=probe)).path
-    destination_paths = _asset_destination_paths(dest, probe)
     try:
         ctx.assets_dir.lstat()
     except FileNotFoundError:
+        for path in tree_entries(dest) if dest.is_dir() else ():
+            _check_asset_component(path)
         logging.debug("Missing assets source %s, planning to prune stale output at %s", ctx.assets_dir, dest)
         return partial(_prune_missing_assets, ctx, dest, cache)
+    destination_paths = _asset_destination_paths(dest, probe)
     return _plan_existing_assets(ctx, cache, dest, destination_paths, probe)
 
 

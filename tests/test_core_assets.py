@@ -94,3 +94,22 @@ def test_stale_tree_is_retired_at_its_topmost_entry(tmp_path, monkeypatch):
     asset_mirror._copy_asset_delta(src, dest, manifest, {}, stale)
     assert deleted == [dest / 'keep/gone']
     assert list((dest / 'keep').iterdir()) == []
+
+
+def test_missing_source_validates_destination_without_inventory(tmp_path, monkeypatch):
+    ctx = BuildCtx(tmp_path, tmp_path, tmp_path / 'out', tmp_path / 'src')
+    dest = ctx.output_dir / 'assets'
+    dest.mkdir(parents=True)
+    (dest / 'manual').touch()
+    (dest / 'alias').symlink_to(dest / 'manual')
+
+    def unexpected(*_):
+        pytest.fail('whole mirror removal needs no inventory')
+
+    monkeypatch.setattr(asset_mirror, '_asset_destination_paths', unexpected)
+    with pytest.raises(ValueError, match='symlink'):
+        asset_mirror.copy_assets(ctx)
+    assert (dest / 'manual').exists()
+    (dest / 'alias').unlink()
+    asset_mirror.copy_assets(ctx)
+    assert not dest.exists()

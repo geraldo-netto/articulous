@@ -592,7 +592,7 @@ def test_collect_one_ignores_cancelled_future():
     assert errors == results == []
 
 
-def test_producer_failure_includes_running_worker_errors(caplog):
+def test_producer_failure_includes_running_worker_errors(caplog, cancellation_count):
     started = threading.Event()
     release = threading.Event()
     def worker():
@@ -608,6 +608,7 @@ def test_producer_failure_includes_running_worker_errors(caplog):
         run_parallel_tasks(tasks(), max_workers=1, collect_results=False)
     assert [type(error) for error in result.value.exceptions] == [ValueError, RuntimeError]
     assert "worker failure" in caplog.text
+    assert cancellation_count.call_count == 1
 
 
 def test_producer_interrupt_preserves_control_exception():
@@ -631,7 +632,7 @@ def test_run_parallel_tasks_single_failure_reraises(caplog):
             run_parallel_tasks([good, bad], max_workers=2)
 
 
-def test_run_parallel_tasks_multi_failure_raises_group(caplog):
+def test_run_parallel_tasks_multi_failure_raises_group(caplog, cancellation_count):
     """Two failures hitting the pool simultaneously raise as a group."""
     started = threading.Event()
     proceed = threading.Event()
@@ -654,6 +655,7 @@ def test_run_parallel_tasks_multi_failure_raises_group(caplog):
             run_parallel_tasks([bad1, bad2], max_workers=2)
     types = sorted(type(e).__name__ for e in info.value.exceptions)
     assert types == ["RuntimeError", "ValueError"]
+    assert cancellation_count.call_count == 1
 
 
 def test_run_parallel_tasks_cancels_pending(caplog):
@@ -703,3 +705,12 @@ def test_review30_172_no_op_mutations_stay_clean():
     with pytest.raises(KeyError):
         empty.popitem()
     assert not cache_changed(empty)
+
+
+@pytest.fixture
+def cancellation_count(monkeypatch):
+    from articulous import runtime
+
+    calls = Mock(wraps=runtime._cancel_pending)
+    monkeypatch.setattr(runtime, '_cancel_pending', calls)
+    return calls

@@ -179,7 +179,7 @@ def _cancel_pending(futures) -> None:
             other.cancel()
 
 
-def _collect_one(fut, results: list | None, errors: list, futures) -> None:
+def _collect_one(fut, results: list | None, errors: list, futures=None) -> None:
     if fut.cancelled():
         return
     try:
@@ -189,7 +189,8 @@ def _collect_one(fut, results: list | None, errors: list, futures) -> None:
     except Exception as e:
         logging.exception("Task failed")
         errors.append(e)
-        _cancel_pending(futures)
+        if len(errors) == 1 and futures is not None:
+            _cancel_pending(futures)
 
 
 def _raise_if_errors(errors: list) -> None:
@@ -304,7 +305,7 @@ def run_parallel_tasks(
     except BaseException as error:
         _cancel_pending(admission.pending)
         for future in admission.pending:
-            _collect_one(future, results if collect_results else None, errors, admission.pending)
+            _collect_one(future, results if collect_results else None, errors)
         if isinstance(error, Exception):
             errors.insert(0, error)
             _raise_if_errors(errors)

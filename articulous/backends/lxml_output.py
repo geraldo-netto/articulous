@@ -43,6 +43,8 @@ def _byte_boundaries(content, encoding, positions):
         if bisect_left(targets, offset) < bisect_right(targets, stop):
             decoder.setstate(state)
             _record_boundaries(block, decoder, positions, offset, start)
+        if stop >= targets[-1]:
+            break
         offset = stop
 
 

@@ -227,16 +227,18 @@ def test_review28_02_unaddressable_multichar_boundary_fails_closed():
 
 
 @pytest.mark.parametrize('encoding', ['UTF-16', 'EUC-JP', 'ISO-2022-JP', 'ISO-8859-1'])
-def test_review29_04_decoder_skips_distant_payload_bytes(encoding, monkeypatch):
+@pytest.mark.parametrize('early', [False, True])
+def test_review29_04_decoder_skips_distant_payload_bytes(encoding, monkeypatch, early):
     import codecs
     from articulous.backends.lxml_output import _project_html
     from unittest.mock import Mock
     decoder = Mock(wraps=codecs.getincrementaldecoder(encoding)(errors='surrogateescape'))
     monkeypatch.setattr(codecs, 'getincrementaldecoder', lambda _: Mock(return_value=decoder))
     text = ('été' if encoding == 'ISO-8859-1' else '時') * 32000
-    body = f'<p>{text}</p><source></source>'
-    assert _project_html(body.encode(encoding), encoding) == body.removesuffix('</source>').encode(encoding)
-    assert decoder.decode.call_count < 4096
+    tag = '<source></source>'
+    body = f'{tag}<p>{text}</p>' if early else f'<p>{text}</p>{tag}'
+    assert _project_html(body.encode(encoding), encoding) == body.replace('</source>', '').encode(encoding)
+    assert decoder.decode.call_count <= (257 if early else 4096)
 
 
 @pytest.mark.parametrize('encoding', ['UTF-8', 'UTF-16'])

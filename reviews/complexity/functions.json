@@ -783,14 +783,14 @@
             "projection_sha256": "80708ad76a34a8f93a7afc380124398b9cd3782ae52aa99bf396c3479ec08c15"
           },
           {
-            "body_sha256": "05f5085d5d7626c41c8e1c1ef290220a71f835690bb0f47537516dd29a4323e6",
+            "body_sha256": "1f12b2d6546f7b8314572acab0c1846a8c09329fe412038708863332fd6308a0",
             "column": 0,
-            "complexity": 8,
+            "complexity": 7,
             "end_column": 19,
             "end_line": 50,
             "line": 34,
             "name": "_asset_manifest",
-            "projection_sha256": "a9e5d53f2ad6aa993f81310aed7f0b992a51e604fb32725312b262a7b6727619"
+            "projection_sha256": "0455cc0b9df24984e3b32b100c08643d5be529953f392a9424b937f7ab379663"
           },
           {
             "body_sha256": "ddab712c50ccb3d6cd2cf7a20620b211b8b40d86f1e6f24cb7a51648b96f03c8",
@@ -1005,7 +1005,7 @@
         ],
         "language": "python",
         "path": "articulous/asset_mirror.py",
-        "sha256": "e494037cd3e0cae3485582bd5970929d935e035d773e429253145c3fe30feaee"
+        "sha256": "514686add478c313c57fea3dfdd4d217f0b10a64a3396e486e00e7b84da967e4"
       },
       {
         "functions": [
@@ -24077,14 +24077,14 @@
             "projection_sha256": "5fe831fbf193d83db3effbdf216b0c010d00b65e78c3fc3844c4909b7a1e4607"
           },
           {
-            "body_sha256": "b95397bc2daf9c8a41c8dfe0c69465ac8c7fef42d0b76908ef3a7e0009966cc0",
+            "body_sha256": "60b0a55de0fa8252438d18a9c4b0f2c806c46f1caa47ed17d753c562fa6d0194",
             "column": 0,
             "complexity": 3,
             "end_column": 46,
             "end_line": 54,
             "line": 45,
-            "name": "test_asset_manifest_uses_single_relative_order",
-            "projection_sha256": "e000b70256e42eb614afa2788c3253a45eba3128e8fff6d8f1cd064bd0b48aff"
+            "name": "test_asset_manifest_uses_deterministic_parent_first_order",
+            "projection_sha256": "cc996e1fd45b8ec06fc810906c866419d964d8340e7ccb480f9a82d92086b7d0"
           },
           {
             "body_sha256": "e96151a72589a90b82eae02510f466f67e1cd4254f481e7dae3441b408220020",
@@ -24109,7 +24109,7 @@
         ],
         "language": "python",
         "path": "tests/test_core_assets.py",
-        "sha256": "2fb7ab7c43d9bc620fe1ce29f0456533d77fd69e881224226523afbab6118283"
+        "sha256": "301718974714becdd5ea0331478a2a1f48618a9c88787a50c30045bdfda41527"
       },
       {
         "functions": [

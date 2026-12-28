@@ -35,9 +35,9 @@ def _asset_manifest(root: Path) -> dict:
     if not root.is_dir():
         raise ValueError(f"Asset source must be a directory: {root}")
     manifest = {}
-    paths = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)
-    for rel in sorted(path.relative_to(root).as_posix() for path in paths):
-        path = root / rel
+    paths = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX, ordered=True)
+    for path in paths:
+        rel = path.relative_to(root).as_posix()
         metadata = path.lstat()
         if stat.S_ISDIR(metadata.st_mode):
             manifest[rel] = ["d", metadata.st_mtime_ns]

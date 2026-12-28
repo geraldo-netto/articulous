@@ -483,3 +483,12 @@ def test_native_region_mismatch_is_local(evidence, count, issue, monkeypatch):
     measured, failures = check(evidence)
     assert measured == 1
     assert len(failures) == 1 and issue in failures[0] and 'work' in failures[0]
+
+
+def test_fuzz_empty_directory_selection(evidence):
+    root, report, _ = evidence
+    rng = random.Random(35094)
+    for count in (0, 1, *[rng.randrange(5) for _ in range(10)]):
+        measured, failures = check_report(root, iter(['code'] * count), report)
+        assert bool(failures) == (count == 0)
+        assert measured == min(1, count)

@@ -287,6 +287,9 @@ def check_report(root: Path, directories, report):
     """Borrow source/report for this call; retain only bounded scalar diagnostics."""
     failures = []
     count = 0
+    directories = tuple(directories)
+    if not directories:
+        return 0, ['Select at least one coverage source directory']
     coverage = Coverage()
     root = root.resolve()
     for path in _selected_sources(root, directories, failures, report):

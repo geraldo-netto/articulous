@@ -7216,29 +7216,29 @@
             "projection_sha256": "d4c957e88b142603b4cc322ef72393f9a4ea9ba6817f2588cb90badb66b0c78b"
           },
           {
-            "body_sha256": "87ae8d8947eab1d200f9810bc3f152afe8cf76ae40ccfb85b3d25198858a33dd",
+            "body_sha256": "1adfc5dc3c15a6defd390817f3bfb763a611cf3a3d3790acacce029a0fff1ec1",
             "column": 0,
-            "complexity": 3,
+            "complexity": 4,
             "end_column": 26,
-            "end_line": 300,
+            "end_line": 303,
             "line": 286,
             "name": "check_report",
-            "projection_sha256": "2963b0fbc868a65d8c4b7306687f2372de26b4e25d3df4ee6d7990bb4a42213b"
+            "projection_sha256": "25999ce53240cde9b7ea555b8196572f6d6c1f74aff4425a93d2ced6f1d12a95"
           },
           {
             "body_sha256": "2b6063013ecb4ce0e23545250b78025e0af0d4928535d309ca107993c63ce246",
             "column": 0,
             "complexity": 3,
             "end_column": 12,
-            "end_line": 317,
-            "line": 303,
+            "end_line": 320,
+            "line": 306,
             "name": "main",
             "projection_sha256": "f265cf291ed39287c989881fc743f8356caf9b59f77cc6aebe958316a773a181"
           }
         ],
         "language": "python",
         "path": "articulous/coverage_gate.py",
-        "sha256": "7ef10335d9b9a3947b2caf619e2752f8b6de23cfac27cb189840f16f67a6a6a3"
+        "sha256": "cb829cc7a5077e3d8fd2880b323a4fb8563c29ac04bf3f569034da8815ae1d8a"
       },
       {
         "functions": [
@@ -25380,11 +25380,21 @@
             "line": 478,
             "name": "test_native_region_mismatch_is_local.altered",
             "projection_sha256": "5a8b1e73f7889bd4fe68c753708699c095a8094282b6b728da1f0b279f90f751"
+          },
+          {
+            "body_sha256": "715434de0db8ef797f4b2c9d55904404a5704cc59faffdc61525cc6cac1d6081",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 40,
+            "end_line": 494,
+            "line": 488,
+            "name": "test_fuzz_empty_directory_selection",
+            "projection_sha256": "46a91635ffd75540560f6f5a5b8ed4c5296869f8a1d99fdedf77d3beb8f37cfd"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "16aa884dde67c046c9575f158e743119d4ac28a2c473654a9667c6666dbdb915"
+        "sha256": "9f34e9175baaba207ab910ef22428afe32eb0cb877958a49a73379cb1d1095ff"
       },
       {
         "functions": [

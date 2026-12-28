@@ -109,9 +109,18 @@ without requiring concrete planner, engine or storage classes.
 The pipeline calls its built-in XSLT adapters through the internal
 `TransformEngine` protocol. A composer
 receives `CapturedSite` and route values rather than the private article store.
-The publication adapter emits `PublicationInput` with serialized cache data,
-read-only ownership/routes and a verification callback. The native publisher
-receives that boundary data rather than `BuildCtx` or a task plan.
+The [publication adapter](../articulous/publication_adapter.py) chooses the
+input for the specific backend `publish` method. Both forms borrow the staged
+output and a verification callback for the duration of that call.
+
+- Ordinary methods receive `PublicationInput`. The adapter materializes the
+  cache as text and creates read-only mappings of owners, routes and translations.
+  These values are independent of the catalog.
+- Methods marked with `accepts_staged_publication`, including the POSIX method,
+  receive `StagedPublicationInput`. The adapter streams ordered catalog entries
+  into the ownership file and serializes the cache to a separate file. The
+  backend borrows both paths and their digests from a private workspace that
+  the adapter cleans up after the call. An override must opt in itself.
 
 ## Data and resource ownership
 
@@ -133,7 +142,7 @@ fingerprint maps and some model collections still grow with admitted content.
 | Resource or state | Owner and lifetime |
 |-------------------|--------------------|
 | Article stores, model spools and task queues | The containing build/capture owns them until planning/rendering and submitted tasks settle; cleanup closes readers, then attempts to remove every temporary file. Failed removals stay owned for a retry; one error is raised directly and several form an `ExceptionGroup`. |
-| Route metadata | Incremental builds keep immutable route values in the manifest. Prepared builds keep routes in their SQLite catalog and take one immutable snapshot at publication. The catalog owns cursors until iterator completion or catalog close. Caller-created catalogs have a caller-owned context. |
+| Route metadata | Incremental builds keep immutable route values in the manifest. Prepared builds own a SQLite catalog until close. Ordinary publication copies its routes into a mapping. Staged publication consumes catalog iterators during serialization, closing them on success or failure. Caller-created catalogs have a caller-owned context. |
 | Prepared generation | One private `_BuildState` owns lifecycle state. Public handles expose scoped views. Artifact readers settle before publication; closing the owner retires capabilities, and containing-context exit reclaims workspaces and locks. |
 | Generated-output staging file | The filesystem adapter owns the original staging descriptor and verifies identity before atomic replacement. Callers borrow the writer within its scope. |
 | Native Saxon session | The native adapter admits descriptor borrows; the session holds the leader's PID lease through group quiescence, diagnostic drainage and pipe closure. Uncertain cleanup retains the reservation and private inputs for recovery. |

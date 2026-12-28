@@ -165,3 +165,48 @@ def test_sort_merges_release_only_owned_groups(monkeypatch, borrowed):
     assert result[-1] == (((4,), 1) if borrowed else (4, 1))
     assert sum(count for _, count in result) == 5
     assert (0 in released) != borrowed
+
+
+@pytest.mark.parametrize('budget', [1, 100, 200, 450, 262144])
+def test_interleaved_articles_batch_writer_misses(monkeypatch, budget):
+    from types import SimpleNamespace
+    from articulous import article_store
+
+    monkeypatch.setattr(article_store, '_PENDING_BYTES', budget)
+    with TempWorkspace() as workspace:
+        store = article_store.ArticleStore(workspace)
+        writer = store._writer
+        misses = []
+
+        def observed(lang):
+            if lang not in store._files:
+                misses.append(lang)
+            return writer(lang)
+
+        monkeypatch.setattr(store, '_writer', observed)
+        try:
+            for n in range(50):
+                for lang in 'abcdef':
+                    store.append(lang, SimpleNamespace(source_xml=None, index=n))
+                    assert store._buffered <= budget
+            for lang in 'abcdef':
+                assert [art.index for art in store.iter_lang(lang)] == list(range(50))
+            if budget == 262144:
+                assert len(misses) == 6
+        finally:
+            store.close()
+
+
+def test_pending_language_order_survives_flush_on_the_same_language(monkeypatch):
+    from types import SimpleNamespace
+    from articulous import article_store
+
+    monkeypatch.setattr(article_store, '_PENDING_BYTES', 100)
+    with TempWorkspace() as workspace:
+        store = article_store.ArticleStore(workspace)
+        try:
+            for n, lang in enumerate('abcdeee'):
+                store.append(lang, SimpleNamespace(source_xml=None, index=n))
+            assert [art.index for art in store.iter_lang('e')] == [4, 5, 6]
+        finally:
+            store.close()

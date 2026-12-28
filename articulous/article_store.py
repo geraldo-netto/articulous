@@ -17,6 +17,7 @@ from .filesystem import TempWorkspace, release_all
 _SORT_CHUNK_SIZE = 1024
 _SORT_MERGE_FAN_IN = 8
 _ARTICLE_WRITER_LIMIT = 4
+_PENDING_BYTES = 256 * 1024
 
 
 class SortedArticleBatch:
@@ -106,6 +107,8 @@ class ArticleStore:
         self._workspace = workspace
         self._paths: dict[str, Path] = {}
         self._files: OrderedDict[str, Any] = OrderedDict()
+        self._pending: dict[str, bytearray] = {}
+        self._buffered = 0
         self._sources: Any = None
         self.counts: dict[str, int] = {}
 
@@ -145,11 +148,34 @@ class ArticleStore:
         self._files[lang] = active
         return active
 
+    def _flush_pending(self):
+        for lang in tuple(self._pending):
+            data = self._pending[lang]
+            self._writer(lang).write(data)
+            self._buffered -= len(data)
+            del self._pending[lang]
+
+    def _append_buffered(self, lang, article):
+        data = pickle.dumps(article)
+        if self._buffered + len(data) > _PENDING_BYTES:
+            self._flush_pending()
+        if len(data) > _PENDING_BYTES:
+            self._writer(lang).write(data)
+            return
+        self._pending.setdefault(lang, bytearray()).extend(data)
+        self._buffered += len(data)
+
     def append(self, lang: str, art) -> None:
-        pickle.dump(self._snapshot_article(art), self._writer(lang))
+        article = self._snapshot_article(art)
+        if lang not in self._pending and (len(self._files) < _ARTICLE_WRITER_LIMIT or lang in self._files):
+            pickle.dump(article, self._writer(lang))
+        else:
+            self._append_buffered(lang, article)
         self.counts[lang] = self.counts.get(lang, 0) + 1
 
     def raw_spool(self, lang: str) -> _ArticleSpool | None:
+        if self._pending:
+            self._flush_pending()
         path = self._paths.get(lang)
         if path is None:
             return None
@@ -191,6 +217,12 @@ class ArticleStore:
         )
 
     def close(self) -> None:
+        try:
+            self._flush_pending()
+        finally:
+            self._close_files()
+
+    def _close_files(self):
         callbacks = [spool.close for spool in self._files.values()]
         if self._sources is not None:
             callbacks.append(self._sources.close)

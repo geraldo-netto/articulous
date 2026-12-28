@@ -85,14 +85,15 @@ class TagMapTests(unittest.TestCase):
 
     def test_rev053_late_stage_failure_leaves_all_files_unchanged(self):
         before = self.snapshot()
-        from articulous.filesystem import regular_file_opener
+        import os
+        replace = os.replace
 
-        def open_stage(path, flags):
-            if Path(path).parts[-2:] == ("pt", "b.xml"):
+        def install_stage(path, destination):
+            if destination.parts[-2:] == ("pt", "b.xml"):
                 raise OSError("injected stage failure")
-            return regular_file_opener(path, flags)
+            return replace(path, destination)
 
-        with patch("articulous.source_transactions.regular_file_opener", open_stage):
+        with patch("articulous.source_transactions.os.replace", install_stage):
             with self.assertRaisesRegex(OSError, "injected stage failure"):
                 self.apply({"alpha": "new", "beta": "new"})
         self.assertEqual(before, self.snapshot())

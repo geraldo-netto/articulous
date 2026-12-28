@@ -442,3 +442,26 @@ def test_rollback_rechecks_direct_stage_changed_after_planning(tmp_path, monkeyp
             monkeypatch.setattr(transaction, 'changes', modify)
             monkeypatch.setattr(Path, 'replace', fail_last)
     assert (tmp_path / 'a').read_bytes() == b'old'
+
+
+@pytest.mark.parametrize('previous', [None, b'complete'])
+def test_caught_staging_error_cannot_publish_partial_bytes(tmp_path, previous):
+    from contextlib import contextmanager
+
+    @contextmanager
+    def fail_close(path, *args, **kwargs):
+        with open(path, *args, **kwargs) as stream:
+            yield stream
+        path.write_bytes(b'partial')
+        raise OSError('flush')
+
+    with source_transaction(tmp_path) as tx:
+        if previous:
+            tx.write('file', previous)
+        with patch('articulous.source_transactions.open', fail_close):
+            with pytest.raises(OSError, match='flush'):
+                tx.write('file', b'replacement', force=True)
+        tx.write('next', b'complete')
+    assert (tmp_path / 'next').read_bytes() == b'complete'
+    target = tmp_path / 'file'
+    assert (target.read_bytes() if target.exists() else None) == previous

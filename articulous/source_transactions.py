@@ -131,8 +131,14 @@ class SourceTransaction:
         if not force:
             _check_overwrites(target, previous, staged, content)
         staged.parent.mkdir(parents=True, exist_ok=True)
-        with open(staged, 'wb', opener=regular_file_opener) as output:
-            output.write(content)
+        scratch = self.workspace / 'writing'
+        stream = open(scratch, 'xb', opener=regular_file_opener)
+        try:
+            with stream as output:
+                output.write(content)
+            os.replace(scratch, staged)
+        finally:
+            scratch.unlink(missing_ok=True)
 
     def _changed(self, source, relative, metadata):
         if relative not in self.expected:

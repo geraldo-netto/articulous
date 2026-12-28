@@ -238,3 +238,21 @@ def test_duplicate_candidates_order_by_second_name_then_first():
     assert [(left, right) for _, left, right in pairs] == [
         ('a', 'b'), ('a', 'c'), ('b', 'c'), ('a', 'd'), ('b', 'd'), ('c', 'd'),
     ]
+
+
+def test_folded_cross_product_is_scored_once_per_direction(monkeypatch):
+    labels = ['amaterasu', 'amateurs', 'AMATERASU', 'AMATEURS', 'AMATEURS']
+    names = labels * 8
+    expected = sorted(_direct_candidates(names, .8), reverse=True)
+    observed = []
+    ratio = difflib.SequenceMatcher.ratio
+
+    def count(matcher):
+        observed.append((matcher.a, matcher.b))
+        return ratio(matcher)
+
+    monkeypatch.setattr(difflib.SequenceMatcher, 'ratio', count)
+    for limit in (3, 500, len(expected)):
+        observed.clear()
+        assert reports.duplicate_summary(names, limit) == (len(expected), expected[:limit])
+        assert sorted(observed) == [('amaterasu', 'amateurs'), ('amateurs', 'amaterasu')]

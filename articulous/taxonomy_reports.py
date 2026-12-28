@@ -193,7 +193,7 @@ def _matching_positions(matches, prior, equal):
     return sorted(position for run in postings for position in run)
 
 
-def _indexed_positions(normalized, threshold, *, include_equal=True):
+def _indexed_positions(normalized, threshold):
     lengths = sorted({len(value) for value in normalized})
     windows = {length: _window(length, lengths, threshold) for length in lengths}
     prior = defaultdict(list)
@@ -201,9 +201,7 @@ def _indexed_positions(normalized, threshold, *, include_equal=True):
     for position, value in enumerate(normalized):
         equal = prior[value]
         matches = index.matches(value, windows[len(value)])
-        if not include_equal:
-            matches.discard(value)
-        yield _matching_positions(matches, prior, equal if include_equal else ())
+        yield _matching_positions(matches, prior, equal)
         if not equal:
             index.add(value)
         equal.append(position)
@@ -269,33 +267,65 @@ def _equal_pairs(group):
             yield from repeat((1.0, left, right), counts[left] * counts[right])
 
 
-def _equal_summary(names, normalized, limit):
-    groups = defaultdict(list)
-    for name, value in zip(names, normalized, strict=True):
-        groups[value].append(name)
-    total = sum(comb(len(group), 2) for group in groups.values())
-    samples = (pair for group in groups.values() if len(group) > 1
-               for pair in islice(_equal_pairs(group), limit))
-    return total, heapq.nlargest(limit, samples)
+def _cross_count(left, right):
+    if left[-1] < right[0]:
+        return len(left) * len(right)
+    if len(left) < len(right):
+        return sum(len(right) - bisect_left(right, name) for name in left)
+    return sum(bisect_left(left, name) for name in right)
+
+
+def _cross_pairs(score, left, right):
+    end = bisect_left(left, right[-1])
+    while end:
+        name = left[end - 1]
+        first = bisect_left(left, name, 0, end)
+        for other in reversed(right):
+            if other < name:
+                break
+            yield from repeat((score, name, other), end - first)
+        end = first
+
+
+def _group_pairs(groups):
+    values = list(groups)
+    positions = _indexed_positions(values, _DEFAULT_THRESHOLD)
+    for index, matches in enumerate(positions):
+        value = values[index]
+        for position in matches:
+            other = values[position]
+            yield other, value
+            if groups[value][0] < groups[other][-1]:
+                yield value, other
+
+
+def _summaries(groups):
+    for group in groups.values():
+        if len(group) > 1:
+            yield comb(len(group), 2), _equal_pairs(group)
+    if len(groups) < 2:
+        return
+    for first, second in _group_pairs(groups):
+        score = difflib.SequenceMatcher(None, first, second).ratio()
+        if score >= _DEFAULT_THRESHOLD:
+            left, right = groups[first], groups[second]
+            yield _cross_count(left, right), _cross_pairs(round(score, 2), left, right)
 
 
 def duplicate_summary(names, limit=20):
     if type(limit) is not int or limit < 1:
         raise ValueError('Duplicate sample size must be a positive integer')
-    names = sorted(names)
-    normalized = [fold(name) for name in names]
-    possible = comb(len(names), 2)
-    total, best = _equal_summary(names, normalized, min(limit, possible))
-    if total == possible:
-        return total, best
-    heapq.heapify(best)
-    positions = _indexed_positions(normalized, _DEFAULT_THRESHOLD, include_equal=False)
-    for candidate in _scored_pairs(names, normalized, positions, _DEFAULT_THRESHOLD):
-        total += 1
-        if len(best) < limit:
-            heapq.heappush(best, candidate)
-        elif candidate > best[0]:
-            heapq.heapreplace(best, candidate)
+    groups = defaultdict(list)
+    for name in sorted(names):
+        groups[fold(name)].append(name)
+    total, best = 0, []
+    for count, descending in _summaries(groups):
+        total += count
+        for candidate in islice(descending, min(count, limit)):
+            if len(best) < limit:
+                heapq.heappush(best, candidate)
+            elif candidate > best[0]:
+                heapq.heapreplace(best, candidate)
+            else:
+                break
     return total, sorted(best, reverse=True)
-
-

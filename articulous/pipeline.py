@@ -19,7 +19,7 @@ import os
 import time
 from dataclasses import dataclass, field, replace
 from contextlib import closing, contextmanager
-from functools import partial
+from functools import cached_property, partial
 from itertools import chain
 from pathlib import Path
 
@@ -113,6 +113,15 @@ _RENDER_INPUT_BUDGET = 64 * 1024 * 1024
 # ================================================================
 
 @dataclass(frozen=True)
+class _SaxonDiscovery:
+    home: str | None = None
+
+    @cached_property
+    def executable(self) -> Path | None:
+        return configure_saxonc({"saxonc": {"home": self.home}})
+
+
+@dataclass(frozen=True)
 class BuildCtx:
     """
     Typed projection of the inputs each build step needs.
@@ -133,7 +142,7 @@ class BuildCtx:
     cache_file: str = ".build-cache.json"
     # engine map: section name -> TransformEngine
     engines: dict = field(default_factory=dict)
-    saxonc_bin: Path | None = None
+    saxonc: _SaxonDiscovery = field(default_factory=_SaxonDiscovery)
     # site / URL model
     site_name: str = ""
     base_url: str = ""
@@ -164,7 +173,10 @@ class BuildCtx:
         return self.xsl_dir / "pages" / SECTION_XSL[section]
 
     def engine_for(self, section: str) -> TransformEngine | NativeEngine:
-        return self.engines[section]
+        engine = self.engines[section]
+        if isinstance(engine, _SaxonDiscovery):
+            engine = self.engines[section] = _transform_engine(self, "saxonc")
+        return engine
 
 
 def build_ctx_from_config(config: ConfigurationInput, dry_run: bool) -> BuildCtx:
@@ -180,9 +192,9 @@ def build_ctx_from_config(config: ConfigurationInput, dry_run: bool) -> BuildCtx
 
 
 def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
-    saxonc_bin = configure_saxonc(config)
+    saxonc = _SaxonDiscovery(config["saxonc"]["home"])
     engines = {
-        section: make_engine(name, saxonc_bin)
+        section: saxonc if name == "saxonc" else make_engine(name, None)
         for section, name in config["engines"].items()
     }
     pagination = config["site"]["pagination"]
@@ -200,7 +212,7 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
         cache_retention_days=config["build"]["cache_retention_days"],
         partition_cache=config["build"]["partition_cache"],
         engines=engines,
-        saxonc_bin=saxonc_bin,
+        saxonc=saxonc,
         site_name=config["site"]["site_name"],
         base_url=config["site"]["base_url"],
         languages=list(config["site"]["languages"]),
@@ -989,7 +1001,7 @@ def _collect_extra_plan(ctx, cache, manifest, tasks):
     fingerprints: dict[tuple[str, Path], str] = {}
     for page in ctx.extra_pages:
         if page.engine not in engines:
-            engines[page.engine] = _extra_page_engine(ctx, page.engine)
+            engines[page.engine] = _transform_engine(ctx, page.engine)
         engine = engines[page.engine]
         xsl_path = Path(os.path.abspath(page.stylesheet))
         key = (page.engine, xsl_path)
@@ -1005,8 +1017,8 @@ def _collect_extra_plan(ctx, cache, manifest, tasks):
     return tasks
 
 
-def _extra_page_engine(ctx, name):
-    engine = make_engine(name, ctx.saxonc_bin)
+def _transform_engine(ctx, name):
+    engine = make_engine(name, ctx.saxonc.executable if name == 'saxonc' else None)
     if ctx.stylesheet_capture is not None:
         engine = ctx.stylesheet_capture.wrap(engine)
     return require_transform(engine)

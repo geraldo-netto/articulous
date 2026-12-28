@@ -227,3 +227,23 @@ def test_arch003_corrupt_retained_metadata_preserves_output(site_root, seo_confi
     with pytest.raises(ValueError, match='route metadata'):
         run_build(cli, config, site_root)
     assert (site_root / 'output/rss.xml').read_bytes() == before
+
+
+def test_saxon_discovery_is_lazy_and_shared_with_composition(site_root, seo_config, monkeypatch):
+    from unittest.mock import Mock
+    from articulous.extensions import BuildComposition
+    probe = Mock(return_value=None)
+    monkeypatch.setattr('articulous.engines.shutil.which', probe)
+    cli, config = seo_config
+    config['engines']['rss'] = 'saxonc'
+    cli.only_sections = ['search']
+    run_build(cli, config, site_root)
+    probe.assert_not_called()
+    cli.only_sections = None
+
+    def compose(_):
+        probe.assert_not_called()
+        return BuildComposition((replace(page(config), engine='saxonc'),))
+
+    assert check_build(cli, config, site_root, composer=compose).routes
+    probe.assert_called_once_with('Transform')

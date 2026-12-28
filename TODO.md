@@ -46,7 +46,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-117 | open | low | small | Performance — creating a build context probes for Saxon even when no transform requests it. | `pipeline._normalized_build_ctx` always calls `engines.configure_saxonc`, even for all-lxml and native plans. Resolve on first actual Saxon selection and cache the result within the build, covering extra pages selected later by composition. Check PATH probes and fallback warnings. |
 | REVIEW33-018 | open | low | medium | Lifecycle — long-lived engines retain every stylesheet revision. | `engines.XsltEngine._snapshots` retains each prepared graph and `LxmlEngine._compiled_stylesheet` keeps every compiled revision per thread. Repeated edits with a reused engine accumulate old trees. Measure retained state across revisions, define a release boundary for outstanding tokens and bound compiled reuse without invalidating planned transforms. |
 
 

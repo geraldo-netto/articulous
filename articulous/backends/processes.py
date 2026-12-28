@@ -64,6 +64,7 @@ class LinuxSession:
             raise ValueError('Native session requires captured stdout and stderr')
         self._process = process
         self._stdout, self._stderr = stdout, stderr
+        self._scratch = memoryview(bytearray(65536))
         self._selector = selectors.DefaultSelector()
         self._buffers = {'stdout': bytearray(), 'stderr': bytearray()}
         self._options = options
@@ -94,9 +95,10 @@ class LinuxSession:
 
     def _read_ready(self, timeout):
         for key, _ in self._selector.select(timeout):
-            chunk = os.read(key.fd, 65536)
-            if chunk:
-                self._buffers[key.data].extend(chunk)
+            size = os.readv(key.fd, [self._scratch])
+            if size:
+                with self._scratch[:size] as chunk:
+                    self._buffers[key.data].extend(chunk)
             else:
                 self._selector.unregister(key.fileobj)
 
@@ -109,6 +111,7 @@ class LinuxSession:
         if self._drained:
             self._decoded_output = output
             self._buffers.clear()
+            self._scratch.release()
         return output
 
     def _checkpoint_stderr(self):

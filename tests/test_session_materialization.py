@@ -67,6 +67,24 @@ def test_perf004_checkpoint_output_copy_scaling(monkeypatch, tmp_path, chunk_siz
     assert sum(copied) <= 3 * total, 'PERF-004: checkpoints must not repeatedly copy accumulated output'
 
 
+def test_native_session_reuses_scratch_and_separates_channels(monkeypatch):
+    readv = os.readv
+    seen = set()
+
+    def observe(fd, buffers):
+        seen.add(id(buffers[0]))
+        return readv(fd, buffers)
+
+    code = "import os; os.write(1, b'a'*131073); os.write(2, b'b'*65537)"
+    with processes.open_session([sys.executable, '-c', code]) as session:
+        assert isinstance(session, processes.LinuxSession)
+        monkeypatch.setattr(os, 'readv', observe)
+        assert session.communicate() == ('a' * 131073, 'b' * 65537)
+        assert seen == {id(session._scratch)}
+        with pytest.raises(ValueError, match='released'):
+            len(session._scratch)
+
+
 def test_perf004_incremental_lines_preserve_complete_output_and_borrows():
     options = SessionOptions(tooling=False, checkpoint_output=True)
     with processes.open_session([sys.executable, '-c', 'pass'], options=options) as session:

@@ -696,3 +696,13 @@ for(let seed=0;seed<12;seed++){
  paused.resolve();
  f.controller.dispose();
 }
+
+for (const reversed of [false,true]) {
+ const input=new Array(10001), reads=[];
+ for (const index of [4000,8000,10000]) {
+  Object.defineProperty(input,index,{get(){reads.push(index);return rows[0];}});
+ }
+ const selected=reversed ? new Proxy(input,{ownKeys:target=>Reflect.ownKeys(target).reverse()}) : input;
+ assert.equal(api.prepareIndex(selected,'https://example.test',metadata).length,3);
+ assert.deepEqual(reads,[4000,8000,10000]);
+}

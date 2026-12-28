@@ -62,15 +62,21 @@ globalThis.SearchClient = (() => {
     return Object.freeze(record);
   }
 
-  function sparseTail(items, start, snapshot) {
+  function sparseIndices(items, start) {
     const indices = [];
+    let ordered = true;
     for (const key of Object.getOwnPropertyNames(items)) {
       const index = Number(key);
       if (Number.isInteger(index) && index >= start && index < items.length && String(index) === key) {
+        if (indices.length && indices[indices.length-1] > index) ordered = false;
         indices.push(index);
       }
     }
-    for (const index of indices.sort((a,b) => a-b)) {
+    return ordered ? indices : indices.sort((a,b) => a-b);
+  }
+
+  function sparseTail(items, start, snapshot) {
+    for (const index of sparseIndices(items,start)) {
       if (!Object.hasOwn(items,index)) continue;
       const item = items[index];
       if (item !== undefined) snapshot.push(item);

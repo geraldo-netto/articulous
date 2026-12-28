@@ -84,18 +84,20 @@ globalThis.SearchClient = (() => {
   }
 
   function snapshotEntries(items) {
-    const snapshot = [];
-    let gaps = 0;
+    const snapshot = items.length <= 1_048_576 ? new Array(items.length) : [];
+    let gaps = 0, size = 0;
     for (let index=0;index<items.length;index++) {
       if (!Object.hasOwn(items,index)) {
         if (++gaps < 2048) continue;
+        snapshot.length = size;
         sparseTail(items,index+1,snapshot);
-        break;
+        return snapshot;
       }
       gaps = 0;
       const item = items[index];
-      if (item !== undefined) snapshot.push(item);
+      if (item !== undefined) snapshot[size++] = item;
     }
+    snapshot.length = size;
     return snapshot;
   }
 

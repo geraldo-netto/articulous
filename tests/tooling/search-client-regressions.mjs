@@ -706,3 +706,13 @@ for (const reversed of [false,true]) {
  assert.equal(api.prepareIndex(selected,'https://example.test',metadata).length,3);
  assert.deepEqual(reads,[4000,8000,10000]);
 }
+
+for (const length of [2047,2048,2049,1_048_575,1_048_576,1_048_577]) {
+ const input=new Array(length);
+ let reads=0;
+ Object.defineProperty(input,0,{get(){reads++;return rows[0];}});
+ input[length-1]=rows[1];
+ const admitted=api.prepareIndex(input,'https://example.test',metadata);
+ assert.equal(reads,1);
+ assert.deepEqual(admitted.map(row=>row.title),[rows[0].title,rows[1].title]);
+}

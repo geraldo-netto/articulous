@@ -356,7 +356,7 @@ def finish_cache_update(selected: CacheSelection, retention_days: int, partition
             _retry_shared_clear(selected.base)
         else:
             _recover_shared_activity(selected, project, roots)
-            if partition:
+            if partition and not os.path.lexists(retirement_queue(selected.path)):
                 _activate_namespace(selected.base, project)
     except (OSError, ValueError, RecursionError) as error:
         logging.warning('Fingerprint cache maintenance failed: %s', error)

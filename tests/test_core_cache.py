@@ -279,3 +279,19 @@ def test_recovery_does_not_exclude_disjoint_partition_admission(tmp_path, monkey
     monkeypatch.setattr(cache_store.CacheActivity, 'recover', recover)
     cache_store._recover_partition_queue(path, tmp_path, base)
     assert visits == [path]
+
+
+def test_deferred_shared_retirement_prevents_namespace_activation(tmp_path, monkeypatch):
+    from articulous import cache_store
+
+    base = tmp_path / 'cache'
+    queue = cache_store.retirement_queue(base)
+    queue.touch()
+    checks = iter((True, False))
+    monkeypatch.setattr(cache_store, '_has_pending_journal', lambda *_: next(checks))
+    selection = cache_store.CacheSelection(base, base)
+    cache_store.finish_cache_update(selection, 0, True)
+    assert queue.exists() and not cache_store.cache_namespace(base).exists()
+    queue.unlink()
+    cache_store.finish_cache_update(selection, 0, True)
+    assert cache_store.cache_namespace(base).exists()

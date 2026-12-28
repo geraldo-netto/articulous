@@ -4257,19 +4257,19 @@
             "projection_sha256": "859b6e2042844fc787d314edca8460cbc3f9087cdb5f86508770b872ebb1ac77"
           },
           {
-            "body_sha256": "6e1e4a99d5974d56916dcfd65e6e50c706012c24684a3f6c5a63df69f58975c2",
+            "body_sha256": "76e3644e0cee6aa5e9faa398e23dabdebb279d49b613b6423d57371c1df33f43",
             "column": 0,
-            "complexity": 5,
+            "complexity": 6,
             "end_column": 74,
             "end_line": 362,
             "line": 350,
             "name": "finish_cache_update",
-            "projection_sha256": "17611ec7450566b091abe24f254a8b1bb5d04b99bd0241180b3f88544f80eb8b"
+            "projection_sha256": "2c227ca79a81fb6bd6181a5b375a2c0f397702592c49591d82e0f63c16a1e557"
           }
         ],
         "language": "python",
         "path": "articulous/cache_store.py",
-        "sha256": "2134dd2ebda8abe6a3a02fad8de42705a3e782da3cbe1477ae2050bc226190d3"
+        "sha256": "bcb07928ed4561dbfb5f221e52b2b2bf8a8018ce7202d60cb40594762cdb5e2c"
       },
       {
         "functions": [
@@ -24272,11 +24272,31 @@
             "line": 273,
             "name": "test_recovery_does_not_exclude_disjoint_partition_admission.recover",
             "projection_sha256": "3e4494c2ef08141129069881773a42963b8966e07d25899e6b2d675874bdac87"
+          },
+          {
+            "body_sha256": "0d3c923a3029caf6c9a3886534b870535eae45832a3c11d469c95bcc5681cf58",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 53,
+            "end_line": 297,
+            "line": 284,
+            "name": "test_deferred_shared_retirement_prevents_namespace_activation",
+            "projection_sha256": "fb7d0d51dc3bc5302d2edcf5d0d48caa1d1b8ed77f0005633ac76d5e72327ca9"
+          },
+          {
+            "body_sha256": "a55c7ddf093c9b6d206680237c68de31e1020afc5d7ec9bb2c0b10f6610c891b",
+            "column": 61,
+            "complexity": 1,
+            "end_column": 84,
+            "end_line": 291,
+            "line": 291,
+            "name": "test_deferred_shared_retirement_prevents_namespace_activation.<lambda>@291:61",
+            "projection_sha256": "be08d85ff77222d6e4162777b0ce5103afd721b7f3fa01baf9b69d22b89e4ec6"
           }
         ],
         "language": "python",
         "path": "tests/test_core_cache.py",
-        "sha256": "b1a65b2d7096799c29eb541db3c6dcf45ea9faefa885879ca0b3df88d16a448e"
+        "sha256": "d640f77559bf8805eed9b7d866fb8f1e8690dd358262144ed818f5b14e3e02c9"
       },
       {
         "functions": [

@@ -316,6 +316,20 @@ def test_review002_cycles_reject_without_publication(provenance_root, links):
     assert not list(tmp_path.parent.glob('.articulous-source-stage-*'))
 
 
+def test_provenance_fanout_reuses_staged_source_hash(provenance_root):
+    from articulous import taxonomy_editing
+
+    source = provenance_document(provenance_root, 'en')
+    translations = [provenance_document(provenance_root, f't{i}', 'en', source_hash(source)) for i in range(20)]
+    with patch.object(taxonomy_editing, 'sha256', wraps=hashlib.sha256) as hashed:
+        edits = apply_map(provenance_root, {'old': 'new'}, provenance_layout())
+    assert edits.refreshed == len(translations)
+    data = source.read_bytes()
+    assert sum(call.args == (data,) for call in hashed.call_args_list) == 1
+    expected = source_hash(source)
+    assert all(etree.parse(str(path)).findtext('source-hash') == expected for path in translations)
+
+
 def test_perf25_document_read_is_bound_to_captured_generation(tmp_path):
     from articulous.taxonomy_editing import _read_document
 

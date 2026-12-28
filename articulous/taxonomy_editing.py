@@ -9,7 +9,7 @@ import lxml.etree as etree
 from .filesystem import open_regular_file
 from .source_files import SOURCE_STAGE_PREFIX
 from .tree_entries import tree_entries
-from .source_transactions import fingerprint, source_transaction
+from .source_transactions import source_transaction
 from .taxonomy_contracts import TaxonomyEdits, TaxonomyLayout
 from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
 
@@ -97,22 +97,22 @@ def _document_paths(root, pattern):
     return sorted(set(_glob_documents(root, path.parts)))
 
 
-def _stage_tags(path, relative, transaction, layout, mapping):
+def _stage_tags(path, relative, transaction, layout, mapping, staged):
     content, _ = transaction.capture_bytes(relative)
     tree = _parse_document(content, path)
     metadata = _provenance_fields(tree, layout.provenance)
     changed = replace_tags(tree, mapping, layout.tag_element)
     if changed:
-        stage_document(transaction, relative, tree)
+        stage_document(transaction, relative, tree, staged=staged)
     return metadata, changed
 
 
-def _stage_edits(content, transaction, layout, mapping):
+def _stage_edits(content, transaction, layout, mapping, staged):
     metadata = {}
     rewritten = 0
     for path in _document_paths(content, layout.pattern):
         relative = path.relative_to(content)
-        metadata[relative], changed = _stage_tags(path, relative, transaction, layout, mapping)
+        metadata[relative], changed = _stage_tags(path, relative, transaction, layout, mapping, staged)
         rewritten += changed
     return metadata, rewritten
 
@@ -150,36 +150,37 @@ def replace_tags(tree, mapping, tag_element):
     return changed
 
 
-def stage_document(transaction, relative, tree):
-    transaction.write(relative, etree.tostring(tree, encoding='utf-8', xml_declaration=True), force=True)
+def stage_document(transaction, relative, tree, *, staged=None):
+    content = etree.tostring(tree, encoding='utf-8', xml_declaration=True)
+    transaction.write(relative, content, force=True)
+    if staged is not None:
+        staged[relative] = sha256(content).digest()
 
 
-def _staged_generation(transaction, relative):
-    staged = transaction.stage / relative
-    digest = fingerprint(staged)
-    if digest is not None:
-        return staged, digest
+def _staged_generation(transaction, relative, staged):
+    if relative in staged:
+        return transaction.stage / relative, staged[relative]
     return transaction.destination(relative), transaction.capture(relative)
 
 
-def _refresh_document(transaction, relative, source_relative, provenance):
-    _, source_digest = _staged_generation(transaction, source_relative)
+def _refresh_document(transaction, relative, source_relative, provenance, staged):
+    _, source_digest = _staged_generation(transaction, source_relative, staged)
     fresh = provenance.hash_fingerprint(source_digest)
-    path, expected = _staged_generation(transaction, relative)
+    path, expected = _staged_generation(transaction, relative, staged)
     tree = _read_document(path, expected)
     node = tree.getroot().find(provenance.hash_element)
     if scalar_text(node) == fresh:
         return False
     set_scalar_text(node, fresh)
-    stage_document(transaction, relative, tree)
+    stage_document(transaction, relative, tree, staged=staged)
     return True
 
 
-def _refresh_provenance(current, transaction, provenance):
+def _refresh_provenance(current, transaction, provenance, staged):
     refreshed = 0
     dependencies = {relative: (source,) for relative, source in current.items()}
     for relative in TopologicalSorter(dependencies).static_order():
-        if relative in current and _refresh_document(transaction, relative, current[relative], provenance):
+        if relative in current and _refresh_document(transaction, relative, current[relative], provenance, staged):
             refreshed += 1
     return refreshed
 
@@ -188,7 +189,8 @@ def apply_map(content: Path, mapping, layout: TaxonomyLayout) -> TaxonomyEdits:
     validate_map(mapping)
     etree.Element(layout.tag_element)
     with source_transaction(content) as transaction:
-        metadata, rewritten = _stage_edits(content, transaction, layout, mapping)
+        staged = {} if layout.provenance is not None else None
+        metadata, rewritten = _stage_edits(content, transaction, layout, mapping, staged)
         current = _current_provenance(metadata, transaction, layout.provenance)
-        refreshed = _refresh_provenance(current, transaction, layout.provenance)
+        refreshed = _refresh_provenance(current, transaction, layout.provenance, staged)
     return TaxonomyEdits(rewritten, refreshed)

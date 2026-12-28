@@ -663,3 +663,19 @@ def test_planned_page_probes_skip_discovered_html(tmp_path, monkeypatch):
     assert calls == ['extra', 'missing']
     assert names == {tmp_path / name for name in planned}
     assert set(pages) == names - {tmp_path / 'missing'}
+
+
+def test_sitemap_location_comment_boundaries_and_malformed_content(tmp_path):
+    from articulous.site_validation import _sitemap_entries
+
+    path = tmp_path / 'map.xml'
+    url = 'https://example.test/é'
+    template = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url>{}</url></urlset>'
+    for index in range(len(url) + 1):
+        field = f'<loc> {url[:index]}<!--note-->{url[index:]} </loc>'
+        path.write_text(template.format(field))
+        assert list(_sitemap_entries(path)) == ['urlset', url]
+    for field in ('', '<loc> <!--note--></loc>', '<loc>x<b/>y</loc>', '<loc>a</loc><loc>b</loc>'):
+        path.write_text(template.format(field))
+        with pytest.raises(ValueError):
+            list(_sitemap_entries(path))

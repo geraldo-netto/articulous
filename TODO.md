@@ -71,7 +71,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-089 | open | low | small | Correctness — comment-split sitemap locations are rejected even with unambiguous scalar text. | `sitemap_document` rejected a location with a harmless inline XML comment joining two URL fragments, since `_sitemap_location` rejects all child nodes. Use consistent scalar XML semantics for comments and continue rejecting nested markup, multiple locations and empty values. |
 | REVIEW31-157 | open | low | medium | Correctness, contradictions — strict search authority checks do not cover browser IDNA admission. | `search_destination.check_search_destination("https://foo\u200d.test", "https")` accepts a host with an invalid joiner context. The packaged `SearchClient.prepareIndex` rejects that row through the browser URL parser. Select a maintained UTS-46 implementation or prove equivalent host admission, with passing internationalized-host and failing contextual/bidi controls. |
 
 

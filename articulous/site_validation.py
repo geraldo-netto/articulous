@@ -22,6 +22,7 @@ from .output_paths import validate_relative_output
 from .search_destination import check_search_destination, has_search_href
 from .tree_entries import tree_entries
 from .validation_contracts import PageReferences, ReferenceSource, ValidationPlan, ValidationResult
+from .xml_fields import scalar_text
 
 
 def page_route(output, path):
@@ -340,9 +341,10 @@ def _sitemap_entries(path):
 
 def _sitemap_location(entry, namespace):
     nodes = entry.findall(namespace + 'loc')
-    if len(nodes) != 1 or len(nodes[0]) or not (nodes[0].text or '').strip():
+    value = scalar_text(nodes[0]).strip() if len(nodes) == 1 else ""
+    if not value:
         raise ValueError('Sitemap entry requires one nonempty loc')
-    return nodes[0].text.strip()
+    return value
 
 
 def _sitemap_target(output, value, base, resolved_paths):

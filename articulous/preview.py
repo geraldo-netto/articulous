@@ -76,6 +76,7 @@ def preview_path(root, value, internal):
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     timeout = 10
+    _admitted_path = None
 
     def __init__(self, *args, directory, internal=(), not_found=None, **kwargs):
         self.root = Path(directory).resolve()
@@ -84,6 +85,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(self.root), **kwargs)
 
     def translate_path(self, path):
+        if self._admitted_path is not None and path == self._admitted_path[0]:
+            return self._admitted_path[1]
         target = preview_path(self.root, path, self.internal)
         if target is None:
             raise ValueError('Preview path is not public')
@@ -94,18 +97,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try:
             if target is None:
                 return None
+            candidate = target
             if directory_index and target.is_dir():
-                target = _visible_target(self.root, target / 'index.html', self.internal)
+                candidate = _visible_target(self.root, target / 'index.html', self.internal)
             elif urlsplit(route).path.endswith('/'):
                 return None
-            return target if target is not None and target.is_file() else None
+            return target if candidate is not None and candidate.is_file() else None
         except OSError:
             return None
 
     def send_head(self):
-        if self._file_target(self.path, directory_index=True) is None:
+        target = self._file_target(self.path, directory_index=True)
+        if target is None:
             return self.not_found()
-        return super().send_head()
+        self._admitted_path = self.path, str(target)
+        try:
+            return super().send_head()
+        finally:
+            self._admitted_path = None
 
     def not_found(self):
         target = self._file_target(self.not_found_route) if self.not_found_route else None

@@ -151,7 +151,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW30-111 | open | low | small | Observability, contradictions — preview startup says only non-200s are logged. | `preview.py:Handler.log_message` suppresses every status starting with 2. Align the startup text with the 2xx rule and test representative success, redirect and failure codes. |
-| REVIEW30-110 | open | low | small | Performance — preview resolves successful requests twice. | `preview.py:send_head` calls `_file_target` then the base handler calls `translate_path` for the same route. Benchmark sharing the admitted request path within one response while retaining index checks, redirects, aliases and HEAD behavior. |
 
 
 ## Verification tooling

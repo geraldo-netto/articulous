@@ -160,6 +160,25 @@ def test_review28_62_unreadable_404_route_uses_plain_fallback(tmp_path, monkeypa
         assert request(server, 'GET', '/missing') == (404, b'Not found\n', 'no-store')
 
 
+def test_preview_shares_admitted_path_only_during_one_response(tmp_path, monkeypatch):
+    from articulous import preview
+
+    (tmp_path / 'dir').mkdir()
+    (tmp_path / 'dir/index.html').write_bytes(b'index')
+    routes = []
+
+    def observe(root, route, internal):
+        routes.append(route)
+        return preview_path(root, route, internal)
+
+    monkeypatch.setattr(preview, 'preview_path', observe)
+    with running(tmp_path) as server:
+        assert request(server, 'GET', '/dir') == (301, b'', 'no-store')
+        assert request(server, 'GET', '/dir/?v=1') == (200, b'index', 'no-store')
+        assert request(server, 'HEAD', '/dir/index.html') == (200, b'', 'no-store')
+    assert routes == ['/dir', '/dir/?v=1', '/dir/index.html']
+
+
 def test_review28_63_preview_distinguishes_directory_and_file_urls(tmp_path):
     (tmp_path / 'page.html').write_bytes(b'page')
     (tmp_path / '404.html').write_bytes(b'missing')

@@ -3,7 +3,6 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from functools import partial
 import hashlib
-from .filesystem import read_at
 from pathlib import Path
 import pickle
 from struct import Struct
@@ -12,8 +11,9 @@ from typing import Optional, Protocol
 
 from .articles import ArticleSnapshot
 from .extensions import ModelInput, ModelProjection
+from .filesystem import read_at
 from .output_admission import OutputContext, admit_output
-from .runtime import WeightedTask, timed, update_cache
+from .runtime import WeightedTask, run_timed, update_cache
 from .transform_contracts import TransformEngine
 
 
@@ -49,7 +49,7 @@ class XsltTask:
     cache: dict
 
     def __call__(self) -> None:
-        timed(self.spec.cache_key, self._run)()
+        run_timed(self.spec.cache_key, self._run)
 
     def _run(self) -> None:
         revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.spec.fingerprint[1])

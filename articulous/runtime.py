@@ -8,6 +8,7 @@ transform engines. This is the layer the pipeline composes on top of.
 """
 from __future__ import annotations
 
+from functools import partial
 import hashlib
 import json
 import logging
@@ -158,17 +159,18 @@ def update_cache(cache: dict, key: str, new_hashes: tuple) -> None:
 # Parallel executor + per-task timing
 # ================================================================
 
+def run_timed(label: str, fn: Callable):
+    if not logging.getLogger().isEnabledFor(logging.DEBUG):
+        return fn()
+    started = time.perf_counter()
+    try:
+        return fn()
+    finally:
+        logging.debug("task %s took %.3fs", label, time.perf_counter() - started)
+
+
 def timed(label: str, fn: Callable) -> Callable:
-    """Wrap ``fn`` so every invocation logs its wall-clock duration at DEBUG."""
-    def wrapped():
-        if not logging.getLogger().isEnabledFor(logging.DEBUG):
-            return fn()
-        t0 = time.perf_counter()
-        try:
-            return fn()
-        finally:
-            logging.debug("task %s took %.3fs", label, time.perf_counter() - t0)
-    return wrapped
+    return partial(run_timed, label, fn)
 
 
 def _cancel_pending(futures) -> None:

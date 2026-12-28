@@ -19,10 +19,13 @@ def command(arguments, *, accepted=(0,)):
 
 def python_measurements(root, files, interpreter):
     worker = Path(__file__).with_name('complexity_python.py')
+    adapter = digest(worker.read_bytes())
     result = json.loads(command([interpreter, worker, root, *files]))
     if result.get('analyzer') != 'Lizard' or not result.get('calibration'):
         raise ValueError('Missing calibrated Python analyzer results')
-    result['adapter_sha256'] = digest(worker.read_bytes())
+    if digest(worker.read_bytes()) != adapter:
+        raise ValueError('Python adapter changed during measurement')
+    result['adapter_sha256'] = adapter
     return result
 
 

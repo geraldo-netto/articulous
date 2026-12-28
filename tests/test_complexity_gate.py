@@ -856,3 +856,17 @@ def test_javascript_scope_sweep_handles_unordered_nested_diagnostics():
     messages = [diagnostic(column=3), *(diagnostic(column=node['start'] + 1) for node in nodes[:-1])]
     records = native.javascript_records(iter(messages), nodes, 'x' * 1000)
     assert [row['column'] for row in records] == [2, *range(0, 1000, 10)]
+
+
+def test_python_adapter_replacement_rejects_measurements(tmp_path, monkeypatch):
+    worker = tmp_path / 'complexity_python.py'
+    worker.write_bytes(b'original')
+    monkeypatch.setattr(native, '__file__', str(tmp_path / 'complexity_native.py'))
+
+    def replace_adapter(_):
+        worker.write_bytes(b'replacement')
+        return json.dumps({'analyzer': 'Lizard', 'calibration': [1]})
+
+    monkeypatch.setattr(native, 'command', replace_adapter)
+    with pytest.raises(ValueError, match='adapter changed'):
+        native.python_measurements(tmp_path, ['sample.py'], 'python')

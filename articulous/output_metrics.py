@@ -113,14 +113,21 @@ def _compile_regions(regions):
     return result
 
 
+def _selector_size(document, selector, label):
+    matches = selector(document)
+    if not isinstance(matches, list) or not all(isinstance(getattr(node, 'tag', None), str) for node in matches):
+        raise ValueError(f'Region {label!r} ({selector.path!r}) must select HTML elements')
+    return _region_bytes(matches) if matches else None
+
+
 def _region_sizes(document, regions):
     sizes = Counter()
+    measured = {}
     for label, selector in regions:
-        matches = selector(document)
-        if not isinstance(matches, list) or not all(isinstance(getattr(node, 'tag', None), str) for node in matches):
-            raise ValueError(f'Region {label!r} ({selector.path!r}) must select HTML elements')
-        if matches:
-            sizes[label] += _region_bytes(matches)
+        if selector not in measured:
+            measured[selector] = _selector_size(document, selector, label)
+        if measured[selector] is not None:
+            sizes[label] += measured[selector]
     return sizes.items()
 
 

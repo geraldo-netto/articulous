@@ -156,7 +156,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-101 | open | low | small | Performance — repeated region selectors serialize the same HTML multiple times per page. | `output_metrics._compile_regions` shares compiled XPath objects but `_region_sizes` reevaluates and serializes each occurrence. Cache each selector’s byte count for one page and apply it to all labels, preserving intentional repeated-label totals. |
 | REVIEW35-102 | open | low | medium | Performance — output measurement discards reusable HTML parser instances. | `output_metrics._html_document` calls `parse_html(raw)` without the parser pair used by `site_validation`. Reuse one `HTMLParsers` instance per synchronous scan. Benchmark mixed declared and undeclared encodings and verify failed pages do not contaminate later parses. |
 | REVIEW28-68 | wont_fix | low | small | Verification: six site fixture XSLT stylesheets are outside the packaged-template complexity inventory. | Owner decision 2026-11-21: retain the packaged XSLT scope. The fixture article template measures 10 and its top-level declarations are outside the gate parser. Reconsider only if the owner reopens fixture measurement. |
 

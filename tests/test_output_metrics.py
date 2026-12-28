@@ -222,7 +222,10 @@ def test_scan_compiles_selectors_once_before_enumeration(tmp_path, monkeypatch):
     for i in range(10):
         (tmp_path / f'{i}.html').write_text('<header>ok</header>')
     regions = (('first', '//header'), ('second', '//header'), ('absent', '//aside'))
+    measure = Mock(wraps=report._selector_size)
+    monkeypatch.setattr(report, '_selector_size', measure)
     result = report.scan(tmp_path, regions=regions)
+    assert measure.call_count == 20
     assert result['region_pages'] == {'first': 10, 'second': 10}
     assert compiler.call_count == 2
 

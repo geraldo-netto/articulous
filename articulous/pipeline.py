@@ -39,7 +39,7 @@ from .xslt_tasks import TaskQueue, TransformSpec, XsltTask, input_bytes
 from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, lock_selected_cache, selected_roots
 from .config import admit_configuration, normalize_configuration, validate_output_layout
-from .configuration_contracts import BuildOptions, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS
+from .configuration_contracts import BuildOptions, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration
 from .composition import route_from_output, validate_page_url
 from .composition_contracts import ExtraArtifact, ExtraPage, Route, RouteWriter, artifact_values, page_values
 from .engines import (
@@ -176,6 +176,10 @@ def build_ctx_from_config(config: ConfigurationInput, dry_run: bool) -> BuildCtx
     """
     config = admit_configuration(config)
     validate_output_layout(config["paths"])
+    return _normalized_build_ctx(config, dry_run)
+
+
+def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
     saxonc_bin = configure_saxonc(config)
     engines = {
         section: make_engine(name, saxonc_bin)
@@ -1992,7 +1996,13 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
     logging.info("Starting build...")
 
     config = normalize_configuration(config, cli, project_root)
-    ctx = replace(build_ctx_from_config(config, dry_run=cli.dry_run), extra_pages=page_values(extra_pages),
+    _run_normalized_build(cli, config, project_root, extra_pages=extra_pages,
+                          extra_artifacts=extra_artifacts, route_catalog=route_catalog)
+
+
+def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_root: Path, *,
+                          extra_pages=(), extra_artifacts=(), route_catalog=None) -> None:
+    ctx = replace(_normalized_build_ctx(config, dry_run=cli.dry_run), extra_pages=page_values(extra_pages),
                   extra_artifacts=artifact_values(extra_artifacts))
     selection = _BuildSelection.from_request(cli)
     cache_path = _cache_path_for(ctx, project_root)

@@ -184,12 +184,26 @@ def test_main_invokes_run_build(monkeypatch, site_root):
         called["cli"] = cli
         called["root"] = project_root
 
-    monkeypatch.setattr("articulous.cli.run_build", fake_run_build)
+    monkeypatch.setattr("articulous.cli._run_normalized_build", fake_run_build)
     # site_root fixture has already chdir'd into the fixture site, so
     # Path.cwd() naturally returns it.
     main(["--force"])
     assert called["cli"].force_full_build is True
     assert called["root"] == site_root.resolve()
+
+
+def test_main_admits_existing_configuration_once(monkeypatch, site_root):
+    from articulous import config
+    visits = []
+    validate = config.validate_config
+
+    def observe(value):
+        visits.append(value)
+        validate(value)
+
+    monkeypatch.setattr(config, "validate_config", observe)
+    main(["--dry-run", "--only", "rss"])
+    assert len(visits) == 1
 
 
 @pytest.mark.parametrize('arguments', [['--lang', 'zz'], ['--lang', 'en,fr'], ['--lang', 'en', '--lang', 'FR']])

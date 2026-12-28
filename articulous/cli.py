@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import LOG_LEVELS, apply_cli_overrides, load_or_create_config, normalize_configuration
 from .engines import check_dependencies
 from .filesystem import regular_file_opener
-from .pipeline import run_build
+from .pipeline import _run_normalized_build
 from .sections import SECTION_HELP, SECTION_NAMES
 from .configuration_contracts import BuildRequest
 
@@ -165,4 +165,5 @@ def main(argv=None) -> None:
     apply_cli_overrides(config, cli, project_root)
     setup_logging(config, project_root, verbose=cli.verbose)
     check_dependencies(config, project_root)
-    run_build(cli, config, project_root)
+    logging.info("Starting build...")
+    _run_normalized_build(cli, config, project_root)

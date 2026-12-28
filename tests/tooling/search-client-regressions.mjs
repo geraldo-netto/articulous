@@ -591,6 +591,18 @@ function deferredSelection(){
   assert.deepEqual(await published({match:gap}),titles);
   assert.deepEqual(await published({match:items=>Object.freeze(gap(items))}),titles);
  }
+ for(const length of [4,2048,2049,1000000]){
+  const gaps=items=>{
+   const result=new Array(length);
+   Object.setPrototypeOf(result,{1:null,[length-1]:null});
+   result[0]=items[0];
+   return result;
+  };
+  const expected=[titles[0]];
+  assert.deepEqual(await published({load:async()=>gaps(wanted)}),expected);
+  assert.deepEqual(await published({select:gaps}),expected);
+  assert.deepEqual(await published({match:items=>Object.freeze(gaps(items))}),expected);
+ }
  for(const empty of [Array(3),[undefined],[]]){
   assert.deepEqual(api.prepareIndex(empty,'https://example.test',metadata),[]);
   for(const boundary of [{load:async()=>empty},{select:()=>empty},{match:()=>empty}])assert.deepEqual(await published(boundary),[]);

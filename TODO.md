@@ -145,7 +145,6 @@ Existing estimates describe the declined work.
 |----|--------|----------|--------|-------------|-------|
 | REVIEW30-088 | open | low | small | Correctness — loading exceptions skip the failure callback. | `search-client.js:search` calls `renderer.loading()` outside the try that handles matching and rendering. Define a consistent callback failure channel and test a throwing loader indicator, reset and recovery. |
 | REVIEW30-090 | open | low | small | Performance — matching is synchronous over the entire selected index. | `search-client.js:matching` invokes one caller callback before batched rendering begins. Measure query latency on large indexes and offer cancellable asynchronous matching if needed, retaining full-set ranking and latest-query publication. |
-| REVIEW33-082 | open | low | small | Contradictions, correctness — array gaps can be filled from the prototype chain. | `search-client.js:snapshotEntries` reads each index unconditionally and `matching` checks frozen arrays with `includes`. A sparse array inheriting a numeric property can load or render a row absent from its own slots, despite the gap rule in `docs/generator-composition.md`. Check own indices consistently with REVIEW33-021 and REVIEW33-022. Cover inherited values in loaded, selected and frozen result arrays. |
 
 
 ## Source editing

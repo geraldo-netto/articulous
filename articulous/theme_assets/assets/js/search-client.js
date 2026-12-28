@@ -71,6 +71,7 @@ globalThis.SearchClient = (() => {
       }
     }
     for (const index of indices.sort((a,b) => a-b)) {
+      if (!Object.hasOwn(items,index)) continue;
       const item = items[index];
       if (item !== undefined) snapshot.push(item);
     }

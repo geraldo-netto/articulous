@@ -210,13 +210,14 @@ def test_scan_one_stat_per_asset(tmp_path, monkeypatch):
     assert set(calls.values()) == {1}
 
 
-def test_scan_compiles_only_used_selectors_once_per_scan(tmp_path, monkeypatch):
+def test_scan_compiles_selectors_once_before_enumeration(tmp_path, monkeypatch):
     from unittest.mock import Mock
 
     compiler = Mock(wraps=report.etree.XPath)
     monkeypatch.setattr(report.etree, 'XPath', compiler)
     report.scan(tmp_path, regions=REGIONS)
-    assert not compiler.called
+    assert compiler.call_count == len(REGIONS)
+    compiler.reset_mock()
     for i in range(10):
         (tmp_path / f'{i}.html').write_text('<header>ok</header>')
     regions = (('first', '//header'), ('second', '//header'), ('absent', '//aside'))
@@ -275,13 +276,21 @@ def test_file_stat_errors_apply_only_to_regular_files(regular):
         assert report._regular_size(path) is None
 
 
-def test_xpath_compilation_fallback_uses_document_result_once(monkeypatch):
-    from unittest.mock import Mock
-
-    document = report.html.document_fromstring('<header>title</header>')
-    monkeypatch.setattr(report.etree, 'XPath', Mock(side_effect=report.etree.XPathSyntaxError('unavailable')))
-    regions = [('header', '//header')]
-    assert list(report._region_matches(document, regions, {})) == [('header', document.xpath('//header'))]
+@pytest.mark.parametrize('content', [None, b'', b' ', b'<header>ok</header>'])
+def test_invalid_regions_rejected_before_output_access(tmp_path, content):
+    import random
+    root = tmp_path / 'output'
+    page = root / 'index.html'
+    if content is not None:
+        root.mkdir()
+        page.write_bytes(content)
+    rng = random.Random(30168)
+    for count in (1, 2, 8, 64, *[rng.randint(1, 32) for _ in range(10)]):
+        regions = [('header', '//header' + '[' * count)]
+        for operation, target in ((report.scan, root), (report.one_page, page)):
+            with pytest.raises(report.etree.XPathEvalError, match='Invalid XPath.*header'):
+                operation(target, regions=regions)
+    assert report.scan(root, regions=REGIONS)['region_pages']['header'] == int(bool(content and content.strip()))
 
 
 @pytest.mark.parametrize('content', [b'<header>broken', b'<meta charset="iso-8859-1"><header>' + bytes([233]) * 128])

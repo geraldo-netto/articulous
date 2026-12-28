@@ -99,8 +99,7 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         'region_pages': Counter(), 'recipes': Counter(), 'sizes': [],
         'raw': 0, 'gzip': 0, 'class_bytes': 0,
     }
-    regions = tuple(regions)
-    compiled = {}
+    regions = _compile_regions(regions)
     for path in _output_entries(output):
         size = _regular_size(path)
         if size is None:
@@ -109,23 +108,29 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         metrics['sections'][path.relative_to(output).parts[0]] += size
         if path.suffix != '.html':
             continue
-        _count_page(path, regions, compiled, metrics)
+        _count_page(path, regions, metrics)
     return metrics
 
 
-def _region_matches(document, regions, compiled):
+def _compile_regions(regions):
+    compiled = {}
+    result = []
     for label, selector in regions:
         if selector not in compiled:
             try:
                 compiled[selector] = etree.XPath(selector)
-            except etree.XPathSyntaxError:
-                # Preserve the document API's evaluation error and diagnostic.
-                yield label, document.xpath(selector)
-                continue
-        yield label, compiled[selector](document)
+            except etree.XPathSyntaxError as error:
+                raise etree.XPathEvalError(f'Invalid XPath for {label!r} ({selector!r}): {error}') from error
+        result.append((label, compiled[selector]))
+    return result
 
 
-def _count_page(path, regions, compiled, metrics: OutputMetrics):
+def _region_matches(document, regions):
+    for label, selector in regions:
+        yield label, selector(document)
+
+
+def _count_page(path, regions, metrics: OutputMetrics):
     raw = path.read_bytes()
     metrics['sizes'].append(len(raw))
     metrics['raw'] += len(raw)
@@ -135,7 +140,7 @@ def _count_page(path, regions, compiled, metrics: OutputMetrics):
     document = _html_document(raw)
     if document is None:
         return
-    for label, found in _region_matches(document, regions, compiled):
+    for label, found in _region_matches(document, regions):
         if found:
             metrics['regions'][label] += _region_bytes(found)
             metrics['region_pages'][label] += 1
@@ -204,6 +209,7 @@ def class_weight(metrics: OutputMetrics) -> None:
 
 
 def one_page(path: Path, *, regions=()) -> None:
+    regions = _compile_regions(regions)
     raw = path.read_bytes()
     if not raw.strip():
         print(f'{path}: empty HTML file')
@@ -212,7 +218,7 @@ def one_page(path: Path, *, regions=()) -> None:
     print(f'{path}: {len(raw)/1024:.0f} KiB raw, {_gzip_size(raw)/1024:.0f} KiB estimated gzip')
     if document is None:
         return
-    for label, found in _region_matches(document, regions, {}):
+    for label, found in _region_matches(document, regions):
         size = _region_bytes(found)
         if size:
             print(f'   {label:22} {size/1024:7.1f} KiB  {size/len(raw):5.0%} (UTF-8 reserialization / raw file bytes)')

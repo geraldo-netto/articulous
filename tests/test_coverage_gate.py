@@ -27,7 +27,7 @@ def evidence(tmp_path):
                           'missing_lines': 0, 'num_statements': len(lines)}}
     report = {'files': {'code/example.py': {
         'source_sha256': sha256(SOURCE.encode()).hexdigest(), 'executed_lines': sorted(reporter.lines()),
-        'missing_lines': [], 'functions': {'work': record}}}}
+        'missing_lines': [], 'functions': {'work': record, '': {'executed_lines': [1], 'missing_lines': []}}}}}
     return tmp_path, report, record
 
 
@@ -104,7 +104,7 @@ def test_test001_empty_declarations_and_nested_inventory(tmp_path):
               'summary': {'covered_lines': 0, 'missing_lines': 0, 'num_statements': 0, 'percent_covered': 100}}
     assert check_report(tmp_path, ['.'], {'files': {'empty.py': {
         'source_sha256': sha256(path.read_bytes()).hexdigest(), 'executed_lines': [1, 2], 'missing_lines': [],
-        'functions': {'Contract.run': record}}}}) == (1, [])
+        'functions': {'Contract.run': record, '': {'executed_lines': [1, 2], 'missing_lines': []}}}}}) == (1, [])
     assert inventory(ast.parse('class A:\n def m(self):\n  def nested():\n   pass\n')) == ['A.m', 'A.m.nested']
 
 
@@ -116,7 +116,7 @@ def test_review29_27_inventory_uses_python_source_encoding(tmp_path, encoding, d
     record = {'executed_lines': [3], 'missing_lines': [], 'start_line': 2,
               'summary': {'covered_lines': 1, 'missing_lines': 0, 'num_statements': 1, 'percent_covered': 100}}
     entry = {'source_sha256': sha256(source).hexdigest(), 'executed_lines': [2, 3], 'missing_lines': [],
-             'functions': {'work': record}}
+             'functions': {'work': record, '': {'executed_lines': [2], 'missing_lines': []}}}
     report = {'files': {'example.py': entry}}
     assert check_report(tmp_path, ['.'], report) == (1, [])
     record.update(executed_lines=[], missing_lines=[3])
@@ -209,6 +209,9 @@ def test_review30_116_requires_digests_even_without_named_functions(tmp_path):
     assert errors == [f'{name}: missing or stale source digest' for name in sorted(modules)]
     report = {'files': {name: {'source_sha256': sha256(source).hexdigest(), 'missing_lines': [],
                                'executed_lines': [1] if source else []} for name, source in modules.items()}}
+    assert check_report(tmp_path, ['articulous'], report) == (
+        0, ['articulous/constants.py: missing native counters for module code'])
+    report['files']['articulous/constants.py']['functions'] = {'': {'executed_lines': [1], 'missing_lines': []}}
     assert check_report(tmp_path, ['articulous'], report) == (0, [])
 
 
@@ -260,9 +263,12 @@ def test_review31_034_seeded_file_line_partitions(evidence):
         executed = [line for line in range(1, 7) if randomizer.random() < 0.8]
         missing = [line for line in range(-1, 9) if line not in executed and randomizer.random() < 0.8]
         entry.update(executed_lines=executed, missing_lines=missing)
+        entry['functions'][''] = {'executed_lines': sorted({1}.intersection(executed)),
+                                  'missing_lines': sorted({1}.intersection(missing))}
         accepted = set(range(2, 7)) <= set(executed) and sorted(executed + missing) == list(range(1, 7))
         assert (check(evidence)[1] == []) is accepted
     entry.update(executed_lines=[2, 3, 4, 5, 6], missing_lines=[1])
+    entry['functions'][''] = {'executed_lines': [], 'missing_lines': [1]}
     assert check(evidence) == (1, [])
 
 
@@ -320,3 +326,8 @@ def test_overlapping_coverage_selections(evidence, selection):
     assert check_report(root, selection, report) == (1, [])
     assert check_report(root, [*selection, 'empty', 'absent'], report) == (
         1, ['Empty coverage source directory: empty', 'Missing coverage source directory: absent'])
+
+
+def test_required_module_region(evidence):
+    del evidence[1]['files']['code/example.py']['functions']['']
+    assert check(evidence) == (1, ['code/example.py: missing native counters for module code'])

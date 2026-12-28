@@ -85,6 +85,8 @@ def check_file_lines(record, regions, statements):
     functions = record.get('functions', {})
     lines = {name: statements & region.lines for name, region in regions.items()}
     lines[''] = statements.difference(*lines.values())
+    if lines[''] and '' not in functions:
+        raise ValueError('missing native counters for module code')
     for name in sorted(functions.keys() & lines.keys()):
         if partition(functions[name], lines[name]) != executed & lines[name]:
             raise ValueError(f'native lines for {name or "module code"} disagree with the file')

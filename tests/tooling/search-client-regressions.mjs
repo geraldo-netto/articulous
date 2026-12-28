@@ -661,3 +661,19 @@ for(let seed=0;seed<12;seed++){
  assert.deepEqual(f.events.appended.map(entry=>entry.title),wanted.map(row=>row.title));
  f.controller.dispose();
 }
+
+{
+ const f=fixture(), failure=new Error('loading failed');
+ const original=f.options.renderer.loading;
+ f.options.renderer.loading=()=>{throw failure;};
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[failure]);
+ assert.equal(f.events.loads,0);
+ f.options.renderer.loading=()=>{f.controller.reset();throw failure;};
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[failure]);
+ f.options.renderer.loading=original;
+ await f.controller.search('title');
+ assert.equal(f.events.published.length,1);
+ f.controller.dispose();
+}

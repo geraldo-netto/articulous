@@ -261,8 +261,8 @@ globalThis.SearchClient = (() => {
       if (typeof query !== 'string') throw new TypeError('Search query must be text');
       if (!query) {reset();return;}
       const current=++revision;
-      renderer.loading();
       try {
+        renderer.loading();
         if (!active(current)) return;
         const items=await loadEntries();
         if (!active(current)) return;

@@ -1137,7 +1137,8 @@ Slug normalization shares the engine contract. Declarations are packaged under
 consumer fixtures in strict mode with the same TypeScript version as CI.
 
 A nonempty search admits the first load synchronously, preserving Morpha's
-existing request/reset contract. Reset advances a revision and retains reusable
+existing request/reset contract. Exceptions from loading, matching or rendering
+reach `renderer.failed` while the request is current. Reset advances a revision and retains reusable
 validated data. Dispose advances the cutoff, aborts the loader/task signal, closes
 owned MessageChannel ports and clears callback/data references. A selection that
 settles after disposal is discarded without being read. Stale loads and

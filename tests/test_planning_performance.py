@@ -345,7 +345,6 @@ def test_review28_04_auto_worker_plateau(tmp_path, monkeypatch, capacity, worker
 
 
 def test_review28_05_warm_build_reuses_route_admission(site_root, seo_config, monkeypatch):
-    from articulous import runtime
     from articulous.migrations import OutputMigrations
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
@@ -360,7 +359,7 @@ def test_review28_05_warm_build_reuses_route_admission(site_root, seo_config, mo
         pytest.fail('admitted route returned to public path validation')
 
     monkeypatch.setattr(OutputMigrations, 'admit_path', observe)
-    monkeypatch.setattr(runtime, 'validate_output_path', duplicate)
+    monkeypatch.setattr(output_admission, 'validate_output_path', duplicate)
     pipeline.run_build(cli, config, site_root)
     assert admitted and max(admitted.values()) == 1
 

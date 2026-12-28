@@ -34,10 +34,21 @@ def command(arguments):
         raise
 
 
+def tracked_inputs(root):
+    listing = command(['git', '-C', root, 'ls-files', '-z', '--cached'])
+    return [Path(name) for name in listing.split('\0') if name]
+
+
+def copy_inputs(root, destination):
+    for name in tracked_inputs(root):
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / name, target, follow_symlinks=False)
+
+
 def package_inventory():
-    package = ROOT / 'articulous'
-    return {path.relative_to(package).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in package.rglob('*') if path.is_file() and '__pycache__' not in path.parts}
+    return {name.relative_to('articulous').as_posix(): hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+            for name in tracked_inputs(ROOT) if name.parts[0] == 'articulous'}
 
 
 def build_distribution(source, destination, hook):
@@ -67,10 +78,7 @@ def distributions(tmp_path_factory):
     command([BUILD_PYTHON, '-I', '-c', 'from setuptools import build_meta'])
     workspace = tmp_path_factory.mktemp('distributions')
     source = workspace / 'source'
-    source.mkdir()
-    shutil.copytree(ROOT / 'articulous', source / 'articulous', ignore=shutil.ignore_patterns('__pycache__'))
-    for name in ('pyproject.toml', 'README.md', 'LICENSE'):
-        shutil.copyfile(ROOT / name, source / name)
+    copy_inputs(ROOT, source)
     with pytest.MonkeyPatch.context() as environment:
         environment.chdir(workspace)
         wheel = build_distribution(source, workspace / 'wheel', 'build_wheel')
@@ -82,7 +90,8 @@ def distributions(tmp_path_factory):
 
 def require_wheel_inventory(wheel, expected):
     with zipfile.ZipFile(wheel) as archive:
-        members = [name for name in archive.namelist() if name.startswith('articulous/')]
+        members = [name for name in archive.namelist() if not name.partition('/')[0].endswith('.dist-info')]
+        assert all(name.startswith('articulous/') for name in members), 'unexpected wheel payload'
         assert len(set(members)) == len(members), 'duplicate package member'
         actual = {name.removeprefix('articulous/'): hashlib.sha256(archive.read(name)).hexdigest()
                   for name in members}
@@ -180,3 +189,18 @@ def test_duplicate_wheel_resource_is_rejected(tmp_path):
             archive.writestr('articulous/a.py', b'second')
     with pytest.raises(AssertionError, match='duplicate package member'):
         require_wheel_inventory(wheel, {'a.py': hashlib.sha256(b'second').hexdigest()})
+
+
+def test_unexpected_tracked_package_is_detected(tmp_path):
+    root = tmp_path / 'checkout'
+    copy_inputs(ROOT, root)
+    package = root / 'articulous_extra'
+    package.mkdir()
+    (package / '__init__.py').touch()
+    command(['git', 'init', '-q', root])
+    command(['git', '-C', root, 'add', '.'])
+    source = tmp_path / 'release'
+    copy_inputs(root, source)
+    wheel = build_distribution(source, tmp_path / 'wheel', 'build_wheel')
+    with pytest.raises(AssertionError, match='unexpected wheel payload'):
+        require_wheel_inventory(wheel, package_inventory())

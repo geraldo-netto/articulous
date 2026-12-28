@@ -61,7 +61,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW30-152 | open | low | small | Performance — directory mtime churn invalidates an otherwise identical asset mirror. | `asset_mirror._asset_manifest` stores directory mtime, but `_asset_output_change` checks only directory existence and `_copy_asset_delta` never applies that time. A transient excluded lock can force full reconciliation. Define whether directory times matter and align comparison, copying and cache tests. |
-| REVIEW33-031 | open | low | medium | Performance — asset discovery sorts every full path before sorting relative paths again. | `asset_mirror._asset_manifest` retains a sorted tree of `Path` objects during hashing. `_copy_asset_delta` sorts the completed manifest again. Compare streaming discovery with a single ordered relative-key pass, checking deterministic error and cache order, parent-before-child copying and reverse stale removal. |
 | REVIEW33-102 | open | low | medium | Performance — applying a small asset delta walks unchanged paths twice. | `asset_mirror._remove_asset_type_conflicts` and the copy loop in `_copy_asset_delta` both call `_asset_target` on every entry, probing each ancestor each time. The copy loop even resolves unchanged regular files before doing nothing. Skip no-op work after conflict handling. Measure filesystem calls for one changed file in a deep mirror and retain fresh checks at every actual mutation. |
 
 

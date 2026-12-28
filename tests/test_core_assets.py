@@ -1,5 +1,7 @@
 """Asset mirror diagnostics and incremental work."""
 import logging
+
+import pytest
 from types import SimpleNamespace
 
 from articulous import asset_mirror, builds
@@ -38,3 +40,15 @@ def test_preflight_validates_shared_paths_once_as_wanted(tmp_path, monkeypatch):
     monkeypatch.setattr(asset_mirror, '_asset_target', observed)
     asset_mirror._preflight_assets(tmp_path, {'same': [], 'added': []}, {'same': [], 'old': []}, None)
     assert visits == [('same', True), ('added', True), ('old', False)]
+
+
+def test_asset_manifest_uses_single_relative_order(tmp_path):
+    for name in ('z', 'a/z', 'a-1', 'a/a'):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    assert list(asset_mirror._asset_manifest(tmp_path)) == ['a', 'a-1', 'a/a', 'a/z', 'z']
+    for name in ('z-invalid', 'b-invalid'):
+        (tmp_path / name).symlink_to(tmp_path / 'z')
+    with pytest.raises(ValueError, match='b-invalid'):
+        asset_mirror._asset_manifest(tmp_path)

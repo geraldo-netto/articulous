@@ -35,8 +35,9 @@ def _asset_manifest(root: Path) -> dict:
     if not root.is_dir():
         raise ValueError(f"Asset source must be a directory: {root}")
     manifest = {}
-    for path in sorted(tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)):
-        rel = path.relative_to(root).as_posix()
+    paths = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)
+    for rel in sorted(path.relative_to(root).as_posix() for path in paths):
+        path = root / rel
         metadata = path.lstat()
         if stat.S_ISDIR(metadata.st_mode):
             manifest[rel] = ["d", metadata.st_mtime_ns]
@@ -169,9 +170,9 @@ def _prepare_asset_type(path: Path, directory: bool, root: Path) -> None:
         _delete_asset_entry(path, root)
 
 
-def _remove_asset_type_conflicts(dest: Path, new: dict, ordered: list[str]) -> None:
-    for rel in ordered:
-        _prepare_asset_type(_asset_target(dest, rel), new[rel][0] == "d", dest)
+def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
+    for rel, meta in new.items():
+        _prepare_asset_type(_asset_target(dest, rel), meta[0] == "d", dest)
 
 
 def _copy_asset_delta(
@@ -183,10 +184,8 @@ def _copy_asset_delta(
     for rel in sorted(stale, reverse=True):
         target = _asset_target(dest, rel)
         _delete_asset_entry(target, dest)
-    ordered = sorted(new)
-    _remove_asset_type_conflicts(dest, new, ordered)
-    for rel in ordered:
-        meta = new[rel]
+    _remove_asset_type_conflicts(dest, new)
+    for rel, meta in new.items():
         target = _asset_target(dest, rel)
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)

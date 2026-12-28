@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from .process_groups import possible_group_member
+from .process_groups import possible_group_member, process_status
 from ..process_contracts import ProcessSession, SessionOptions, RecoveryToken, NativeCleanupError, deadline_seconds
 from ..tooling_resources import tooling_resources
 from ..source_files import allocate_workspace, cleanup_workspace, require_workspace, workspace_identity
@@ -38,10 +38,10 @@ def _read_proc_stat(path: str) -> bytes:
 
 def _live_group_member(path: str, group: int) -> bool:
     try:
-        fields = _read_proc_stat(path).rpartition(b') ')[2].split(None, 3)
+        member_group, state, _ = process_status(_read_proc_stat(path))
     except (FileNotFoundError, ProcessLookupError):
         return False
-    return int(fields[2]) == group and fields[0] != b'Z'
+    return member_group == group and state != b'Z'
 
 
 def group_running(group: int) -> bool:

@@ -1756,19 +1756,29 @@
             "projection_sha256": "153f0183fe8778e28bc366b8d93313779fccfba834150256daae6e9c3a107e17"
           },
           {
-            "body_sha256": "7e5ae972b833bb433b10d822a570a9d2606774245a0863b0dc2dd35a18276748",
+            "body_sha256": "b4e5a3ab8b8ccfd1dad0d20468dcbd7a7ee3cc40f4a68912a5ea16fc23886d93",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 47,
+            "end_line": 17,
+            "line": 15,
+            "name": "process_status",
+            "projection_sha256": "acc700c6f05cff217b0e6475ed1413202c133581e875710193835bc730d5b559"
+          },
+          {
+            "body_sha256": "52d3f4b4be877b65da44119d451fdc93c2fb1a0fdca9dc34612ecbdf904ff285",
             "column": 0,
             "complexity": 2,
-            "end_column": 69,
-            "end_line": 20,
-            "line": 15,
+            "end_column": 70,
+            "end_line": 25,
+            "line": 20,
             "name": "process_identity",
-            "projection_sha256": "28e8da65f938d1e728a19c76995d7a172c4cd006150fde992a1be071bed2a612"
+            "projection_sha256": "704a6d720651a0eed5f3b79edb1dbb3bf364bc344cbf271c088f0fb44198130d"
           }
         ],
         "language": "python",
         "path": "articulous/backends/process_groups.py",
-        "sha256": "e17873c8fd21572809737c3f17321109cacb9aea95cdcd00c60b7cacd2c3f50b"
+        "sha256": "aef8312218392e4031c0b44412170dd1ec9be0be89a3180219c015bf505b868d"
       },
       {
         "functions": [
@@ -1793,14 +1803,14 @@
             "projection_sha256": "3687a83ee57f618e0c642f2841af225f9e1327bc261bcfd6a24ca104873b872e"
           },
           {
-            "body_sha256": "84d6c42126707eb5b3edc4406c8dee34bf6c1bf1c99d051d9f50a2860a2a9526",
+            "body_sha256": "2756964480d3335a90b1615c94c860c90789cc09af04ffcc1d1762175ea5d2ab",
             "column": 0,
             "complexity": 3,
-            "end_column": 56,
+            "end_column": 50,
             "end_line": 44,
             "line": 39,
             "name": "_live_group_member",
-            "projection_sha256": "d02638840a8b5295dae11d0e2134861f202c8614b77881d516f051c0f91a8ad0"
+            "projection_sha256": "97167bd49ef8c798dcf978b940924096d9b2301d3c1a38d81b65b70704fed9ad"
           },
           {
             "body_sha256": "1743c6445daad5d22922147df23f6919e35feb6fac15574ac45e0ee1fb5c15bf",
@@ -2145,7 +2155,7 @@
         ],
         "language": "python",
         "path": "articulous/backends/processes.py",
-        "sha256": "7928b3bc51dd0080364f2c2ee936afc640d958fbb95570b963a86b8057e4afee"
+        "sha256": "5090ed75e03e008523017630f0b05749a57bd2344721f929b81d3e38dca9da17"
       },
       {
         "functions": [

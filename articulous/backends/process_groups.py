@@ -12,9 +12,14 @@ def possible_group_member(pid, group):
         return True
 
 
+def process_status(record):
+    fields = record.rpartition(b') ')[2].split(None, 3)
+    return int(fields[2]), fields[0], fields[3]
+
+
 def process_identity(pid):
     try:
-        fields = Path(f'/proc/{pid}/stat').read_bytes().rpartition(b') ')[2].split()
+        group, state, rest = process_status(Path(f'/proc/{pid}/stat').read_bytes())
     except (FileNotFoundError, ProcessLookupError):
         return None
-    return int(fields[2]), int(fields[19]), fields[0].decode('ascii')
+    return group, int(rest.split(None, 17)[16]), state.decode('ascii')

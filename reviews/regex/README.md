@@ -9,8 +9,8 @@ not a managed security scan or an unrestricted complexity proof.
 
 After the initial observations, the owner instructed: “we must NOT evaluate the
 code in the posts, let it go and if needed, set as wont fix”. Content-oriented
-taxonomy/highlighting analysis stopped. Findings remain explicitly declined in
-TODO.md as REDOS-001, REDOS-002 and WIRING-001. No further post-content probes or
+taxonomy/highlighting analysis stopped. REDOS-001 and REDOS-002 remain declined
+in TODO.md. The owner later reopened WIRING-001. No further post-content probes or
 vendor hardening were performed. This disposition does not establish that all
 Prism patterns are safe. The probes treated generated strings as matcher input;
 they never evaluated or executed a snippet as a program.
@@ -70,12 +70,13 @@ strings, not proofs of their grammars. No Chromium measurement or cross-browser
 worst-case result is claimed. Timings remain historical evidence, with production
 code unchanged by this review.
 
-VB.NET loading failed before tokenization: prism-vbnet.js extends `basic`, which
-is not in the package manifest. The distinct `visual-basic` grammar does not
-satisfy that dependency. Existing browser acceptance logs script-load exceptions
-and measures maintained integration functions, so its passing result does not
-contradict this dependency failure. WIRING-001 records the missing acceptance
-coverage and the owner's disposition together.
+At the time of this review, VB.NET loading failed before tokenization because
+the package omitted the `basic` dependency of prism-vbnet.js. The distinct
+`visual-basic` grammar could not satisfy it. The browser suite then logged
+script-load exceptions without failing acceptance. Commit `26c499a` supplied
+BASIC and resolved [WIRING-001](../wiring-001/README.md). The regression in
+`tests/test_vbnet_resources.py` checks both successful loading and deliberate
+omission of BASIC.
 
 ## Verification and resource scope
 

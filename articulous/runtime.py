@@ -15,7 +15,8 @@ import logging
 import sys
 import threading
 import time
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor
+from queue import SimpleQueue
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Union
@@ -225,6 +226,7 @@ class _TaskAdmission:
         self.limit = limit
         self.budget = budget
         self.pending = {}
+        self.completed = SimpleQueue()
         self.cost = 0
         self.deferred = _EXHAUSTED
 
@@ -253,7 +255,9 @@ class _TaskAdmission:
             if not self._fits(charge):
                 self.deferred = task
                 return
-            self.pending[pool.submit(task)] = charge
+            future = pool.submit(task)
+            self.pending[future] = charge
+            future.add_done_callback(self.completed.put)
             self.cost += charge
 
     def settle(self, done):
@@ -265,7 +269,9 @@ def _drain_tasks(pool, admission, results, errors) -> None:
     admission.tasks = iter(admission.tasks)
     admission.fill(pool)
     while admission.pending:
-        done, _ = wait(admission.pending, return_when=FIRST_COMPLETED)
+        done = [admission.completed.get()]
+        while not admission.completed.empty():
+            done.append(admission.completed.get())
         admission.settle(done)
         for future in done:
             _collect_one(future, results, errors, admission.pending)

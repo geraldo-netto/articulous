@@ -289,3 +289,16 @@ def test_workspace_cleanup_retries_only_failed_paths(tmp_path, monkeypatch):
     workspace.cleanup()
     assert attempts == paths + [paths[1]]
     assert not list(tmp_path.iterdir())
+
+
+def test_sort_retirement_keeps_borrowed_inputs_across_rounds(tmp_path, monkeypatch):
+    from articulous.filesystem import TempWorkspace
+
+    monkeypatch.setattr(article_store, '_SORT_MERGE_FAN_IN', 2)
+    with TempWorkspace(tmp_path) as workspace:
+        inputs = [article_store._write_sorted_article_chunk(workspace, []) for _ in range(13)]
+        borrowed = set(workspace._paths)
+        runs = article_store.consolidate_sorted_chunks(workspace, inputs, keep_inputs=True)
+        assert set(workspace._paths) == borrowed.union(path for path, _ in runs)
+        article_store.SortedArticleBatch(workspace, runs, 0).discard_chunks()
+        assert set(workspace._paths) == borrowed == set(tmp_path.iterdir())

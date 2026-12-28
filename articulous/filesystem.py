@@ -538,9 +538,11 @@ class TempWorkspace:
         return f
 
     def cleanup(self) -> None:
-        release_all(self._delete, self._paths)
+        release_all(self.discard, self._paths)
 
-    def _delete(self, path: Path) -> None:
+    def discard(self, path: Path) -> None:
+        if path not in self._paths:
+            return
         path.unlink(missing_ok=True)
         del self._paths[path]
 

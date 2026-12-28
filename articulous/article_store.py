@@ -20,7 +20,8 @@ _ARTICLE_WRITER_LIMIT = 4
 
 
 class SortedArticleBatch:
-    def __init__(self, chunks: list[tuple[Path, int]], count: int):
+    def __init__(self, workspace: TempWorkspace, chunks: list[tuple[Path, int]], count: int):
+        self._workspace = workspace
         self._chunks = chunks
         self._count = count
 
@@ -32,7 +33,7 @@ class SortedArticleBatch:
 
     def discard_chunks(self) -> None:
         for path, _ in self._chunks:
-            path.unlink()
+            self._workspace.discard(path)
 
 
 def _write_sorted_article_chunk(workspace: TempWorkspace, articles: list) -> tuple[Path, int]:
@@ -68,7 +69,7 @@ def consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=F
         ]
         if not keep_inputs:
             for path, _ in chunks:
-                path.unlink()
+                workspace.discard(path)
         keep_inputs = False
         chunks = merged
     return chunks
@@ -181,7 +182,7 @@ class ArticleStore:
         if chunk:
             chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
         return SortedArticleBatch(
-            consolidate_sorted_chunks(self._workspace, chunks), self.counts.get(lang, 0),
+            self._workspace, consolidate_sorted_chunks(self._workspace, chunks), self.counts.get(lang, 0),
         )
 
     def close(self) -> None:

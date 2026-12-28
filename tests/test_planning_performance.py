@@ -323,7 +323,7 @@ def test_perf21_truncated_payload_fails_before_write(site_root, monkeypatch):
 def test_perf33_planner_without_manifest_discards_listing_records():
     from articulous.pipeline import _ListingRecords
 
-    records = _ListingRecords()
+    records = _ListingRecords(None)
     records.record('index:en:1', 'index.html')
     records.replay(None)
 
@@ -866,3 +866,22 @@ def test_path_limit_probes_share_only_known_ancestors(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='component exceeds'):
         output_admission.validate_path_length(mounted / 'long-name', limits=limits)
     assert calls[mounted] == 2
+
+
+def test_listing_batch_spills_and_replays_in_language_order():
+    import tempfile
+    from unittest.mock import Mock
+    from articulous.pipeline import _ListingRecords
+    with tempfile.SpooledTemporaryFile(max_size=128) as spool:
+        batches = []
+        for lang in ('fr', 'en'):
+            records = _ListingRecords(spool)
+            for page in range(100):
+                records.record(f'index:{lang}:{page}', f'{lang}/{page}/index.html')
+            batches.append(records)
+        assert spool.tell() > 128
+        manifest = Mock()
+        for batch in reversed(batches):
+            batch.replay(manifest)
+        assert [call.args[0] for call in manifest.record.call_args_list] == [
+            f'index:{lang}:{page}' for lang in ('en', 'fr') for page in range(100)]

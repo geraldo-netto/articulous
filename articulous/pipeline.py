@@ -16,9 +16,11 @@ import heapq
 import json
 import logging
 import os
+import pickle
+import tempfile
 import time
 from dataclasses import dataclass, field, replace
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from functools import cached_property, partial
 from itertools import chain
 from pathlib import Path
@@ -243,16 +245,21 @@ class _FilteredArticles:
 
 
 class _ListingRecords:
-    def __init__(self):
-        self.records: list[tuple[str, str, Route | None]] = []
+    def __init__(self, spool):
+        self.spool = spool
+        self.offset = spool.tell() if spool is not None else 0
+        self.count = 0
 
     def record(self, cache_key: str, relpath: str, route: Route | None = None) -> None:
-        self.records.append((cache_key, relpath, route))
+        if self.spool is not None:
+            pickle.dump((cache_key, relpath, route), self.spool, protocol=pickle.HIGHEST_PROTOCOL)
+            self.count += 1
 
     def replay(self, manifest: OutputRecorder | None) -> None:
         if manifest is not None:
-            for record in self.records:
-                manifest.record(*record)
+            self.spool.seek(self.offset)
+            for _ in range(self.count):
+                manifest.record(*pickle.load(self.spool))
 
 
 def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
@@ -1050,8 +1057,8 @@ def _has_language_work(projection, lang, listings, ctx):
     return bool(projection.article_counts.get(lang, 0) or listings or ctx.index_options.include_empty)
 
 
-def _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, selected, want, check_route):
-    records = _ListingRecords()
+def _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, selected, want, check_route, spool):
+    records = _ListingRecords(spool)
     indexes = _observed_listings(build_index_models(listings, lang, ctx), projection, check_route)
     if selected and want("index"):
         build_index_section(listings, lang, ctx, cache, records,
@@ -1069,7 +1076,13 @@ def _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, 
     return records
 
 
-def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route):
+def _listing_spool(projection, manifest):
+    if projection.sitemap_listings and manifest is not None:
+        return tempfile.SpooledTemporaryFile(max_size=64 * 1024)
+    return nullcontext()
+
+
+def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route, spool):
     if not projection.sitemap_listings:
         return None
     pending = {}
@@ -1080,7 +1093,7 @@ def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_rout
         listings = projection.listing_batch(lang, articles)
         selected = not cli.only_langs or lang in cli.only_langs
         selected = selected and _has_language_work(projection, lang, listings, ctx)
-        records = _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, selected, want, check_route)
+        records = _shared_listings_for_language(plan, ctx, cache, projection, lang, listings, selected, want, check_route, spool)
         if selected:
             pending[lang] = (records, articles)
         if projection.listings_by_lang is not None:
@@ -1345,14 +1358,15 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
     try:
         logging.info("Discovered %d article(s) after filters", projection.total)
         ctx = replace(_translation_context(projection, cli, ctx), _stylesheets={})
-        prepared = _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route)
-        _append_extra_sitemap(projection, ctx, check_route)
-        if need_cross:
-            _collect_cross_lang_plan(plan, projection, ctx, cache, want, workspace, manifest)
-        if need_per_lang:
-            _collect_per_lang_plan(
-                plan, projection, cli, ctx, cache, want, manifest, prepared,
-            )
+        with _listing_spool(projection, manifest) as spool:
+            prepared = _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route, spool)
+            _append_extra_sitemap(projection, ctx, check_route)
+            if need_cross:
+                _collect_cross_lang_plan(plan, projection, ctx, cache, want, workspace, manifest)
+            if need_per_lang:
+                _collect_per_lang_plan(
+                    plan, projection, cli, ctx, cache, want, manifest, prepared,
+                )
         _collect_explicit_outputs(plan, ctx, cache, manifest)
     except BaseException:
         BuildPlan(plan, projection).close()

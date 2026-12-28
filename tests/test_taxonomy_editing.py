@@ -423,3 +423,14 @@ def test_skip_unchanged_provenance_and_cascade_from_edited_root(provenance_root)
     assert (edits.rewritten, edits.refreshed) == (1, 2)
     assert etree.parse(str(middle)).findtext('source-hash') == source_hash(root)
     assert etree.parse(str(leaf)).findtext('source-hash') == source_hash(middle)
+
+
+def test_plain_layout_does_not_accumulate_provenance(provenance_root):
+    from articulous import taxonomy_editing
+
+    for language in ('en', 'fr', 'it'):
+        provenance_document(provenance_root, language)
+    with patch.object(taxonomy_editing, '_current_provenance', wraps=taxonomy_editing._current_provenance) as current:
+        edits = apply_map(provenance_root, {'old': 'new'}, TaxonomyLayout('tag', '*/*.xml'))
+    assert current.call_args.args[0] == {}
+    assert (edits.rewritten, edits.refreshed) == (3, 0)

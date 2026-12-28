@@ -42,7 +42,7 @@ def _parse_document(content, path):
 
 def _provenance_fields(tree, provenance):
     if provenance is None:
-        return None, None
+        return None
     root = tree.getroot()
     return _optional_scalar(root, provenance.source_element), _optional_scalar(root, provenance.hash_element)
 
@@ -116,7 +116,9 @@ def _stage_edits(content, transaction, layout, mapping, staged):
     rewritten = 0
     for path in _document_paths(content, layout.pattern):
         relative = path.relative_to(content)
-        metadata[relative], changed = _stage_tags(path, relative, transaction, layout, mapping, staged)
+        fields, changed = _stage_tags(path, relative, transaction, layout, mapping, staged)
+        if fields is not None:
+            metadata[relative] = fields
         rewritten += changed
     return metadata, rewritten
 

@@ -12,6 +12,7 @@ import shutil
 import stat
 import tempfile
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -452,7 +453,7 @@ def _require_directory_revision(fd, expected):
         raise ValueError('Staged directory changed during fingerprinting')
 
 
-def tree_fingerprint(root: Path, *, expected_files: set[str] | None = None) -> str:
+def tree_fingerprint(root: Path, *, on_file: Callable[[str], None] | None = None) -> str:
     validate_output_path(root)
     digest = hashlib.sha256()
     with _directory_handle(root) as directory:
@@ -460,8 +461,8 @@ def tree_fingerprint(root: Path, *, expected_files: set[str] | None = None) -> s
         try:
             for relative, kind, mode, content in walk.records():
                 path = relative.as_posix()
-                if expected_files is not None and kind == 'file':
-                    expected_files.discard(path)
+                if on_file is not None and kind == 'file':
+                    on_file(path)
                 record = json.dumps([path, kind, mode, content], ensure_ascii=True)
                 digest.update(record.encode() + b'\n')
         finally:

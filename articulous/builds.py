@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from _thread import LockType
+from bisect import bisect_left
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
@@ -492,6 +493,21 @@ def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     return staged
 
 
+class _ExpectedArtifacts:
+    def __init__(self, paths):
+        self.paths = sorted(paths)
+        self.present = bytearray(len(self.paths))
+
+    def observe(self, path: str) -> None:
+        index = bisect_left(self.paths, path)
+        if index < len(self.paths) and self.paths[index] == path:
+            self.present[index] = 1
+
+    def first_missing(self) -> str | None:
+        index = self.present.find(0)
+        return self.paths[index] if index >= 0 else None
+
+
 def _render_stage(owner: _BuildState) -> _StagedBuild:
     owner.context.output_dir.mkdir(parents=True)
     validate_output_path(owner.context.assets_dir)
@@ -499,9 +515,9 @@ def _render_stage(owner: _BuildState) -> _StagedBuild:
         owner.context.assets_dir.rename(owner.context.output_dir / 'assets')
     owner.plan.render(owner.context)
     owner.release_workspace()
-    missing = set(owner.manifest.values())
-    fingerprint = tree_fingerprint(owner.context.output_dir, expected_files=missing)
-    return _StagedBuild(owner, fingerprint, min(missing, default=None))
+    expected = _ExpectedArtifacts(owner.manifest.values())
+    fingerprint = tree_fingerprint(owner.context.output_dir, on_file=expected.observe)
+    return _StagedBuild(owner, fingerprint, expected.first_missing())
 
 
 def _validator_diagnostics(validator, staged):

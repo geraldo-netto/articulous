@@ -418,3 +418,15 @@ def test_invalid_diagnostic_stops_validator_immediately(site_root, seo_config):
     with prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
         with pytest.raises(BuildError, match='Diagnostic'):
             validate_generated(render_prepared(prepared), validators=[Mock(side_effect=invalid)])
+
+
+def test_expected_artifacts_report_lexical_first_missing():
+    from articulous.builds import _ExpectedArtifacts
+    expected = _ExpectedArtifacts(['x/y', 'x-y', 'x0'])
+    for path in ('assets/icon.svg', 'z', 'x0'):
+        expected.observe(path)
+    assert expected.first_missing() == 'x-y'
+    expected.observe('x-y')
+    assert expected.first_missing() == 'x/y'
+    expected.observe('x/y')
+    assert expected.first_missing() is None

@@ -59,6 +59,7 @@ jobs:
           .venv/bin/pytest -vv
           .venv/bin/python -m articulous.coverage_gate coverage.json --directory articulous
           .venv/bin/python -m articulous.complexity_gate check
+          .venv/bin/python -m articulous.complexity_xslt check
 
   saxonc:
     name: SaxonC-HE 12.10 integration

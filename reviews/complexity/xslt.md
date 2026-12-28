@@ -1,8 +1,9 @@
 # Scoped offline XSLT complexity metric
 
 CC-005 defines `xslt1-control-xpath-v1`, a static per-template cyclomatic metric
-for the maintained packaged XSLT. It uses the installed libxml2 XPath compiler
-(native version `20914`, meaning 2.9.14) through an isolated Linux worker.
+for the maintained packaged XSLT. An isolated Linux worker uses the installed
+libxml2 XPath compiler. Each snapshot records its compiler version, for example
+`20914` means 2.9.14.
 This is a calibrated equivalent complexity workflow; it does not claim numerical
 identity with an unavailable SonarQube XSLT analyzer.
 The six site fixtures in `tests/fixtures/site/xsl/pages/` are outside this
@@ -50,10 +51,19 @@ and the threshold of 9. `xslt.json` records calibration source, expected/actual
 results and trace identities. Template records contain source identities/lines,
 controls, expressions and scores; file digests bind exact original bytes.
 
+After editing a maintained stylesheet, refresh both snapshots. Use the
+[aggregate measurement instructions](README.md) to set the analyzer paths.
+
 ```sh
 .venv/bin/python -m articulous.complexity_xslt measure
+.venv/bin/python -m articulous.complexity_gate measure --python-analyzer "$LIZARD_PYTHON" --eslint "$ESLINT"
 .venv/bin/python -m articulous.complexity_xslt check
+.venv/bin/python -m articulous.complexity_gate check
 ```
+
+CI checks both reports against the maintained sources independently. A compiler
+version must be consistent within a measurement. Separate runs can use different
+versions, so the two JSON inventories need not be byte-identical.
 
 Measurement checks the complete inventory, then atomically writes it. Rejected
 measurements, including above-limit templates and mixed compiler versions, return

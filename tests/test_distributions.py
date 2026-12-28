@@ -163,15 +163,18 @@ def test_review023_missing_resource_control(distributions):
         require_wheel_inventory(distributions[0], expected)
 
 
-def test_review29_12_wheel_requires_native_function_positions(distributions):
+@pytest.mark.parametrize("index", [0, 1])
+def test_review29_12_wheel_requires_native_function_positions(distributions, index):
     from email.parser import BytesParser
     from packaging.requirements import Requirement
-    wheel, _ = distributions
+    wheel = distributions[index]
     with zipfile.ZipFile(wheel) as archive:
         metadata = next(name for name in archive.namelist() if name.endswith('.dist-info/METADATA'))
         requirements = BytesParser().parsebytes(archive.read(metadata)).get_all('Requires-Dist')
     assert requirements is not None
-    coverage = next(req for req in map(Requirement, requirements) if req.name == 'coverage')
+    dependencies = list(map(Requirement, requirements))
+    _require_runtime_dependencies(dependencies)
+    coverage = next(req for req in dependencies if req.name == 'coverage')
     assert '7.13.0' not in coverage.specifier
     assert '7.13.1' in coverage.specifier
 
@@ -207,3 +210,21 @@ def test_unexpected_tracked_package_is_detected(tmp_path):
     wheel = build_distribution(source, tmp_path / 'wheel', 'build_wheel')
     with pytest.raises(AssertionError, match='unexpected wheel payload'):
         require_wheel_inventory(wheel, package_inventory())
+
+
+def _require_runtime_dependencies(dependencies):
+    from packaging.requirements import Requirement
+
+    required = {Requirement('idna>=3.10,<4'), Requirement('lxml>=5.0,<7')}
+    assert {req for req in dependencies if req.marker is None} == required
+
+
+@pytest.mark.parametrize('bad', ['', 'idna>=3.9,<4', 'idna>=3.10', 'idna>=3.10,<4; extra=="test"'])
+def test_incomplete_runtime_declarations_are_rejected(bad):
+    from packaging.requirements import Requirement
+
+    dependencies = [Requirement('lxml>=5.0,<7')]
+    if bad:
+        dependencies.append(Requirement(bad))
+    with pytest.raises(AssertionError):
+        _require_runtime_dependencies(dependencies)

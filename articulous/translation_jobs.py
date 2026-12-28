@@ -51,13 +51,14 @@ def select_original(variants, default_language, resolve):
         original = resolve(path)
         if original is not None:
             language, source = original
-            previous = originals.setdefault(language, source)
-            if previous.resolve() != source.resolve():
+            resolved = source.resolve()
+            _, previous = originals.setdefault(language, (source, resolved))
+            if previous != resolved:
                 raise ValueError(f'Conflicting translation originals for language: {language}')
     if not originals:
         raise ValueError('Translation original unavailable (missing or cyclic provenance)')
-    language = default_language if default_language in originals else sorted(originals)[0]
-    return language, originals[language]
+    language = default_language if default_language in originals else min(originals)
+    return language, originals[language][0]
 
 
 def pending_jobs(jobs, generated, current, *, force=False):

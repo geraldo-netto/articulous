@@ -477,6 +477,24 @@ def test_original_selection_rejects_conflicts_and_deduplicates_aliases(tmp_path,
     assert select_original(dict(en=first, fr=alias), 'en', resolve) == ('en', first)
 
 
+def test_original_selection_resolves_once_per_variant_and_falls_back_lexically(tmp_path):
+    original = tmp_path / 'a'
+    alias = tmp_path / 'alias'
+    alias.symlink_to(original)
+    variants = {'fr': tmp_path / 'b', 'it': alias, 'de': original}
+    resolved = []
+    resolve = type(original).resolve
+
+    def track(path):
+        resolved.append(path)
+        return resolve(path)
+
+    with patch.object(type(original), 'resolve', track):
+        found = select_original(variants, 'missing', lambda p: ('en' if p.name == 'b' else 'de', p))
+    assert found == ('de', alias)
+    assert resolved == list(variants.values())
+
+
 def test_cached_provider_result_is_normalized_once_per_use():
     with open_cache(':memory:') as cache:
         lower = Translator(Provider(), cache, prompt, lambda value: value.lower() + '!', record_log)

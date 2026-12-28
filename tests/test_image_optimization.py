@@ -310,16 +310,34 @@ def test_audit1121_05_discovers_only_selected_image_files(tmp_path, monkeypatch)
     for name in ('z.jpg', 'a.jpg', 'ignore.png', 'notes.txt'):
         (tmp_path / name).write_bytes(b'image')
     source_type = type(tmp_path)
-    is_file = source_type.is_file
+    stat = source_type.stat
     checked = []
 
-    def observe(path):
+    def observe(path, **kwargs):
         checked.append(path.name)
-        return is_file(path)
+        return stat(path, **kwargs)
 
-    monkeypatch.setattr(source_type, 'is_file', observe)
+    monkeypatch.setattr(source_type, 'stat', observe)
     assert [p.name for p in candidates(tmp_path, 5, {'jpeg'})] == ['a.jpg', 'z.jpg']
     assert sorted(checked) == ['a.jpg', 'z.jpg']
+
+
+def test_candidate_discovery_skips_vanished_files_and_symlink_loops(tmp_path):
+    vanished = tmp_path / 'gone.png'
+    loop = tmp_path / 'loop.png'
+    loop.symlink_to(loop)
+    with patch('articulous.image_optimization.tree_entries', return_value=iter((vanished, loop))):
+        assert list(candidates(tmp_path, 0, {'png'})) == []
+
+
+def test_candidate_discovery_preserves_pathlib_error_policy(tmp_path):
+    from articulous.image_optimization import _large_enough
+
+    photo = tmp_path / 'image.jpg'
+    photo.touch()
+    with patch.object(type(photo), 'stat', side_effect=[PermissionError(), photo.stat()]):
+        with pytest.raises(PermissionError):
+            _large_enough(photo, 0)
 
 
 def test_invalid_apply_flags_never_open_workspace(tmp_path):

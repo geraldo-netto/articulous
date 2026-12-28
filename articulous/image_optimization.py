@@ -27,7 +27,20 @@ def validate_kinds(kinds):
 def _candidates(root, threshold, kinds):
     entries = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)
     yield from sorted(path for path in entries
-                      if KINDS.get(path.suffix.lower()) in kinds and path.is_file() and path.stat().st_size >= threshold)
+                      if KINDS.get(path.suffix.lower()) in kinds and _large_enough(path, threshold))
+
+
+def _large_enough(path, threshold):
+    try:
+        metadata = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        # Path.is_file's suppression of stat errors varies by Python version.
+        if path.is_file():
+            raise
+        return False
+    return stat.S_ISREG(metadata.st_mode) and metadata.st_size >= threshold
 
 
 def image_generation(path):

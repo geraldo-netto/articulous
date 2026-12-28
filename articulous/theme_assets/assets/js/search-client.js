@@ -52,8 +52,13 @@ globalThis.SearchClient = (() => {
   }
 
   function freezeEntry(record, tags) {
-    const seen = new WeakMap([[tags, tags]]);
-    for (const key of Reflect.ownKeys(record)) record[key] = snapshotValue(record[key], seen);
+    let seen;
+    for (const key of Reflect.ownKeys(record)) {
+      const value = record[key];
+      if (value === tags || value === null || typeof value !== 'object') continue;
+      seen ??= new WeakMap([[tags, tags]]);
+      record[key] = snapshotValue(value, seen);
+    }
     return Object.freeze(record);
   }
 

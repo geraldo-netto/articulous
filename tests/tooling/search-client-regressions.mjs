@@ -5,6 +5,25 @@ await import(process.env.ARTICULOUS_SEARCH_CLIENT);
 const api=globalThis.SearchClient;
 const rows=Array.from({length:503},(_,index)=>({url:`https://example.test/prefix/entry-${index}/`,title:`Title ${index}`,description:'Description',tags:['Some Tag']}));
 function metadata(item,url){return {path:url.pathname,language:'neutral',tagRoot:'/custom/taxonomy/'};}
+{
+ const NativeMap=globalThis.WeakMap;
+ let maps=0;
+ globalThis.WeakMap=class extends NativeMap {
+  constructor(...args){super(...args);maps++;}
+ };
+ try {
+  const scalar=api.prepareIndex(rows,'https://example.test',()=>({n:1,key:'text',nullable:null}));
+  assert.equal(maps,0);
+  assert.ok(scalar.every(entry=>Object.isFrozen(entry.tags)));
+  const shared=Object.freeze([{value:1}]);
+  const [first,second]=api.prepareIndex(rows.slice(0,2),'https://example.test',()=>({shared,alias:shared}));
+  assert.equal(maps,2);
+  assert.equal(first.shared,first.alias);
+  assert.notEqual(first.shared,second.shared);
+  assert.notEqual(first.shared[0],second.shared[0]);
+  assert.ok(Object.isFrozen(first.shared[0]));
+ } finally {globalThis.WeakMap=NativeMap;}
+}
 function select(items){return items;}
 function match(items,query){return items.filter(item=>item.haystack.includes(query));}
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}

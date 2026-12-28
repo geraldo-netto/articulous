@@ -231,3 +231,10 @@ def test_seeded_summary_preserves_exact_multiplicity_and_rounded_ties():
         expected = sorted(_direct_candidates(names, 0.8), reverse=True)
         for limit in (1, 5, 20, 2 ** 80):
             assert reports.duplicate_summary(names, limit) == (len(expected), expected[:limit])
+
+
+def test_duplicate_candidates_order_by_second_name_then_first():
+    pairs = reports.duplicate_candidates(['c', 'd', 'a', 'b'], 0)
+    assert [(left, right) for _, left, right in pairs] == [
+        ('a', 'b'), ('a', 'c'), ('b', 'c'), ('a', 'd'), ('b', 'd'), ('c', 'd'),
+    ]

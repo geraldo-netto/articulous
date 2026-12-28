@@ -240,7 +240,7 @@ def _score_candidates(names, normalized, index, positions, threshold):
 
 
 def duplicate_candidates(names: list[str], threshold: float = _DEFAULT_THRESHOLD):
-    """Score pairs in ascending original-name order, independent of the input order."""
+    """Score pairs by ascending second original name, then ascending first name."""
     names = sorted(names)
     normalized = [fold(name) for name in names]
     if len(normalized) < 2:

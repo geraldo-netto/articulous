@@ -72,9 +72,13 @@ function indexExecutableTokens(lines,tokens,children) {
 }
 
 function executablePosition(line,outer) {
-  return line.positions?.find(({offset,owner}) =>
-    offset>=outer.startOffset && offset<outer.endOffset && !childOwns(owner,outer,offset)
-  )?.offset;
+  const positions=line.positions;
+  if (!positions) return;
+  for (let i=lowerBound(positions,'offset',outer.startOffset);i<positions.length;i++) {
+    const {offset,owner}=positions[i];
+    if (offset>=outer.endOffset) break;
+    if (!childOwns(owner,outer,offset)) return offset;
+  }
 }
 
 function compareRegions(left,right) {

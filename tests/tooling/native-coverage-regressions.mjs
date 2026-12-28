@@ -214,3 +214,11 @@ function checked(body,functions) {
  const rows=checked(body,[counter(body,''),...methods.map(text=>counter(body,'getter',text))]);
  assert.equal(rows.length,methods.length+1);
 }
+
+{
+ const callbacks=Array.from({length:2048},(_,i)=>'()=>('+i+')');
+ const body='['+callbacks.join(',')+'];';
+ const rows=checked(body,[counter(body,''),...callbacks.map(text=>counter(body,'callback',text))]);
+ assert.equal(rows.length,callbacks.length+1);
+ assert.ok(rows.every(row=>row.line===1 && row.percent===100));
+}

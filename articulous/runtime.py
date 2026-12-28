@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Callable, Union
 
 from .backends.cpu_capacity import available_cpus
+from .json_objects import unique_object
 from .filesystem import (
     open_regular_file, validate_regular_file, write_text_atomic,
 )
@@ -111,7 +112,7 @@ def load_cache(cache_path: Path) -> dict:
     try:
         with open_regular_file(cache_path.resolve()) as source:
             try:
-                data = json.loads(source.read().decode("utf-8"))
+                data = json.loads(source.read().decode("utf-8"), object_pairs_hook=unique_object)
             except (ValueError, RecursionError) as error:
                 logging.warning("Failed to load cache: %s", error)
                 return TrackedCache()

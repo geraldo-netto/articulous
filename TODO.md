@@ -30,7 +30,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW31-108 | open | low | medium | Scalability — opt-in cache activation scans the entire project even when there are no journals. | `cache_store.py:_has_pending_journal` exhausts an `os.walk` before reading migration records. It visits generated output, content and unrelated directories for a journal namespace check, and enumeration failure in any of them delays activation. Measure large roots and narrow the search using an authoritative journal inventory or safe traversal bounds. Keep coverage for active and retired journals after interruption. |
-| REVIEW33-086 | open | low | small | Data governance, contradictions — fingerprint loading and cache recovery parse repeated keys differently from ownership. | `runtime.load_cache` and `cache_activity.CacheActivity.recover` use last-value-wins JSON, while `ownership.load_ownership` rejects repeated keys. An ambiguous generation or root can silently determine cache reuse or stamp retirement. Reuse the duplicate-field check from REVIEW33-063. Treat ambiguous fingerprints as a cache miss and defer retirement when its recovery evidence is ambiguous. |
 | REL-01 | wont_fix | low | — | Reliability/correctness: `save_cache` swallows `TypeError` | Intentional: a broken cache write must never crash the build. |
 
 

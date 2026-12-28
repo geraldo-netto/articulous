@@ -153,7 +153,7 @@ class CacheActivity:
         pending = self._queued()
         if roots is None:
             data = _read_regular(self.cache)
-            envelope = {CACHE_ROOTS_KEY: {}} if data is None else json.loads(data)
+            envelope = {CACHE_ROOTS_KEY: {}} if data is None else json.loads(data, object_pairs_hook=unique_object)
             roots = envelope.get(CACHE_ROOTS_KEY) if isinstance(envelope, dict) else None
         if not isinstance(roots, dict):
             raise ValueError('Invalid cache roots during activity retirement')

@@ -197,3 +197,27 @@ def test_partition_sweeps_coalesce_without_blocking_admission(tmp_path, monkeypa
         initial.result(timeout=5)
     cache_store._expire_partitions(second, 3, tmp_path, base)
     assert scans == [first, second]
+
+
+def test_ambiguous_cache_is_a_miss_and_defers_retirement(tmp_path):
+    activity = cache_activity.CacheActivity(tmp_path / 'cache', tmp_path / 'cache')
+    root = str(tmp_path / 'output')
+    stamp = cache_activity.activity_path(activity.base, root)
+    current = [stamp.name, 'active', 0, 0]
+    stamp.write_text(json.dumps(current))
+    pending = json.dumps({root: current})
+    activity.queue.write_text(pending)
+    rng = random.Random(33086)
+    for name in ['__generation__', root, *[rng.randbytes(12).hex() for _ in range(24)]]:
+        duplicate = json.dumps(name) + ':{}'
+        raw = '{"%s":{%s,%s}}' % (cache_activity.CACHE_ROOTS_KEY, duplicate, duplicate)
+        activity.cache.write_text(raw)
+        assert not runtime.load_cache(activity.cache)
+        with pytest.raises(ValueError, match='duplicate key'):
+            activity.recover(tmp_path)
+        assert activity.queue.read_text() == pending and stamp.exists()
+    valid = {cache_activity.CACHE_ROOTS_KEY: {}}
+    activity.cache.write_text(json.dumps(valid))
+    assert runtime.load_cache(activity.cache) == valid
+    activity.recover(tmp_path)
+    assert not stamp.exists() and not activity.queue.exists()

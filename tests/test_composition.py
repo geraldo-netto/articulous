@@ -122,6 +122,28 @@ def test_arch003_collisions_preserve_previous_output(site_root, seo_config, targ
     assert source.read_bytes() == before
 
 
+def test_extra_page_dependency_fuzz(seo_config, tmp_path):
+    _, config = seo_config
+    extra = page(config)
+    rng = random.Random(31144)
+    impostor = SimpleNamespace(section='pages', key='page:fake')
+    for invalid in (None, impostor, {}, 'style.xsl', b'style.xsl', rng.getrandbits(256)):
+        with pytest.raises(ValueError, match='Route'):
+            replace(extra, route=invalid)
+        with pytest.raises(ValueError, match='stylesheet'):
+            replace(extra, stylesheet=invalid)
+    for name in ('', '.', '..', '/', 'dir/..'):
+        with pytest.raises(ValueError, match='stylesheet'):
+            replace(extra, stylesheet=Path(name))
+    for size in (1, 8, 64):
+        name = ''.join(rng.choices('abcdeé', k=size))
+        index = rng.randrange(size + 1)
+        with pytest.raises(ValueError, match='stylesheet'):
+            replace(extra, stylesheet=Path(name[:index] + '\0' + name[index:]))
+        for path in (Path(name), tmp_path / name):
+            assert replace(extra, stylesheet=path).stylesheet == path
+
+
 def test_arch003_invalid_page_contracts(site_root, seo_config):
     cli, config = seo_config
     extra = page(config)

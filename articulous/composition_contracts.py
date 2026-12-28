@@ -33,6 +33,17 @@ class Route:
                                  self.category == 'listing' and include_listings)
 
 
+def _validate_page_route(route, role):
+    if not isinstance(route, Route):
+        raise ValueError('Extra page route must be a Route')
+    if route.section != 'pages' or not route.key.startswith('page:'):
+        raise ValueError('Extra pages require section pages and page: keys')
+    if role not in ('page', 'not-found'):
+        raise ValueError('Unknown extra page role')
+    if role == 'not-found' and route.category != 'excluded':
+        raise ValueError('not-found pages must be excluded from the sitemap')
+
+
 @dataclass(frozen=True)
 class ExtraPage:
     route: Route
@@ -42,16 +53,13 @@ class ExtraPage:
     role: str = 'page'
 
     def __post_init__(self):
-        if self.route.section != 'pages' or not self.route.key.startswith('page:'):
-            raise ValueError('Extra pages require section pages and page: keys')
+        _validate_page_route(self.route, self.role)
+        if not isinstance(self.stylesheet, Path) or self.stylesheet.name in ('', '..') or '\0' in str(self.stylesheet):
+            raise ValueError('Extra page stylesheet must be a Path naming a file')
         if not isinstance(self.model, bytes) or not self.model:
             raise ValueError('Extra page model must contain XML bytes')
         if self.engine not in ('lxml', 'saxonc'):
             raise ValueError('Extra page engine must be lxml or saxonc')
-        if self.role not in ('page', 'not-found'):
-            raise ValueError('Unknown extra page role')
-        if self.role == 'not-found' and self.route.category != 'excluded':
-            raise ValueError('not-found pages must be excluded from the sitemap')
 
 
 @dataclass(frozen=True)

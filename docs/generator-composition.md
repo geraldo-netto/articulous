@@ -88,8 +88,10 @@ Sitemap categories are independent of route discovery:
 | `listing` | Included only when `sitemap.include_listings` is true |
 | `excluded` | Never included |
 
-An `ExtraPage` supplies XML `model` bytes, a `stylesheet` path, `engine` (`lxml`
-or `saxonc`, default `lxml`) and `role` (`page` or `not-found`, default `page`).
+An `ExtraPage` requires a `Route`, XML `model` bytes and a `pathlib.Path` for
+`stylesheet`. The path may be relative or absolute. The composer can generate
+the file later. The `engine` can be `lxml` (default) or `saxonc`, and the
+`role` can be `page` (default) or `not-found`.
 Stylesheets and their dependencies use the existing captured transformation
 pipeline. SaxonC uses the configured executable and existing fallback behavior.
 A not-found page must have category `excluded`; its filename, language, HTML

@@ -1375,14 +1375,20 @@ def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, che
             continue
         if check_route is not None and _article_route_used(projection, art, cli):
             check_route(art.url)
-        art = _record_projection_article(projection, art, cli)
-        _record_feed_candidate(projection, ctx, seq, art)
+        _record_projection_article(projection, art, cli)
+        _record_metadata(projection, cli, ctx, seq, art)
     if check_route is not None:
         _check_rss_routes(projection, cli, check_route)
 
 
-def _record_feed_candidate(projection, ctx, seq, art):
-    if "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss:
+def _record_metadata(projection, cli, ctx, seq, art):
+    feed = "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss
+    listing = _needs_listing(projection, cli, art)
+    if art.source_xml is not None and (feed or (listing and projection.listings_by_lang is not None)):
+        art = replace(art, source_xml=None)
+    if listing:
+        _record_listing(projection, art)
+    if feed:
         _add_rss_article(projection, ctx, (art.datetime, -seq, art))
 
 
@@ -1432,18 +1438,16 @@ def _record_projection_article(projection: StreamProjection, art, cli):
         counts[art.lang] = counts.get(art.lang, 0) + 1
         if projection.articles_by_lang is not None:
             projection.articles_by_lang.append(art.lang, art)
-    art = replace(art, source_xml=None)
     _add_cross_projection(projection, art)
-    if cli.only_langs and art.lang not in cli.only_langs and not projection.sitemap_listings:
-        return art
-    if projection.shared_listing_counts is not None or projection.listings_by_lang is not None:
-        _record_listing(projection, art)
-    return art
+
+
+def _needs_listing(projection, cli, art):
+    if projection.shared_listing_counts is None and projection.listings_by_lang is None:
+        return False
+    return art.policy.listing and (projection.sitemap_listings or not cli.only_langs or art.lang in cli.only_langs)
 
 
 def _record_listing(projection, art):
-    if not art.policy.listing:
-        return
     if projection.shared_listing_counts is not None:
         counts = projection.shared_listing_counts
         counts[art.lang] = counts.get(art.lang, 0) + 1

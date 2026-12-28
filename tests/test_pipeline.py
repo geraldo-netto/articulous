@@ -1434,6 +1434,32 @@ def _inspect_plan(scope, factory, cli, ctx):
     return plan
 
 
+@pytest.mark.parametrize("sections, expected", [
+    (["articles"], 0), (["articles", "index"], 0), (["sitemap", "search"], 0),
+    (["rss"], 1), (["index"], 1), (["index", "rss"], 1),
+])
+def test_projection_copies_metadata_only_for_retaining_consumers(tmp_path, monkeypatch, sections, expected):
+    from articulous import pipeline
+    ctx = _ctx_for(tmp_path)
+    article = dataclasses.replace(_art("a"), source_xml=b"<article/>")
+    copied = []
+
+    def observe(record, **changes):
+        if "source_xml" in changes:
+            copied.append(record)
+        return dataclasses.replace(record, **changes)
+
+    monkeypatch.setattr(pipeline, "replace", observe)
+    with _planning_workspace(tmp_path) as scope:
+        projection = _inspect_projection(scope, lambda: iter([article]), _FakeCLI(sections=sections), ctx,
+                                         collect_articles=True)
+        assert len(copied) == expected
+        if projection.listings_by_lang is not None:
+            assert [row.source_xml for row in projection.listings_by_lang.iter_lang("en")] == [None]
+        if "rss" in sections:
+            assert projection.rss_heap[0][2].source_xml is None
+
+
 def test_stream_projections_can_partition_without_cross_work(tmp_path, planning_scope):
     ctx = _ctx_for(tmp_path)
     articles = [_art("a", lang="en"), _art("b", lang="fr")]

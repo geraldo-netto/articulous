@@ -31,7 +31,13 @@ class ImageMagick:
         with self._literal_paths(path) as (descriptors, names):
             out = run_owned(['identify', '-format', '%w %h', names[0] + '[0]'],
                             pass_fds=descriptors, tooling=False).stdout.split()
-        return int(out[0]), int(out[1])
+        try:
+            width, height = out
+            if not all(re.fullmatch('0*[1-9][0-9]*', value) for value in out):
+                raise ValueError('Expected positive decimal dimensions')
+            return int(width), int(height)
+        except ValueError as error:
+            raise ValueError(f'Invalid image dimensions: {path}') from error
 
     def shrink(self, path: Path, target: Path, largest: int, quality: int) -> None:
         validate_options(largest, quality)

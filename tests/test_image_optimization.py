@@ -460,3 +460,21 @@ with resource_lock(image_lock_path(source)):
     assert process.returncode == 0
     assert apply_images(root, backend)[0].after == 3
     assert source.read_bytes() == b'new'
+
+
+def test_identify_dimension_boundaries(tmp_path):
+    import random
+
+    rng = random.Random(33065)
+    source = tmp_path / 'example.png'
+    invalid = ['', '1', '1 1 1', 'invalid 1 1', '1 0', '1_2 3', '１ 2', '1 -2', 'x 2']
+    with patch('articulous.backends.imagemagick.run_owned') as run:
+        for _ in range(32):
+            a = rng.randint(1, 2**31)
+            invalid.append(f'{a} {rng.randint(-2**31, 0)}')
+            run.return_value.stdout = f'1 {a}\n'
+            assert ImageMagick().dimensions(source) == (1, a)
+        for malformed in invalid:
+            run.return_value.stdout = malformed
+            with pytest.raises(ValueError, match='example.png'):
+                ImageMagick().dimensions(source)

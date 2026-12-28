@@ -1191,22 +1191,22 @@
             "projection_sha256": "308e479611e280c6299df037f3e8ae94bbcba70b8fae8c944f6f8219466e0076"
           },
           {
-            "body_sha256": "b032948c994ecb110b85bf78c7f37157f2ab205df87a8e2d43f3c5ffc7c0ae77",
+            "body_sha256": "97a635bc0351512d1c6674a55246b8866bb670905ff7595a8e9f94e5880204f5",
             "column": 4,
-            "complexity": 1,
-            "end_column": 39,
-            "end_line": 34,
+            "complexity": 4,
+            "end_column": 76,
+            "end_line": 40,
             "line": 30,
             "name": "ImageMagick.dimensions",
-            "projection_sha256": "b1dbd24201c7e44e9a29b589196fe267f5a3853d8b0e25db14fdc57e73a60d31"
+            "projection_sha256": "331598543935530515c86bbf81a4a44d598160a8e5e51a288d84100a757e88d9"
           },
           {
             "body_sha256": "0123cac04c40e2c9add6d60e2b722b763dd58eba3ed3ad752352f2b7606efaa5",
             "column": 4,
             "complexity": 2,
             "end_column": 94,
-            "end_line": 47,
-            "line": 36,
+            "end_line": 53,
+            "line": 42,
             "name": "ImageMagick.shrink",
             "projection_sha256": "eb81be7fff773a578d69308a767614ddf9170a7a6df02c62a0841a25b49b4e11"
           },
@@ -1215,15 +1215,15 @@
             "column": 4,
             "complexity": 1,
             "end_column": 27,
-            "end_line": 53,
-            "line": 50,
+            "end_line": 59,
+            "line": 56,
             "name": "ImageMagick.workspace",
             "projection_sha256": "15be2775e601b8d34d2871a89e86b831af1dd737496aad8467964d9b5e695891"
           }
         ],
         "language": "python",
         "path": "articulous/backends/imagemagick.py",
-        "sha256": "84b239a254d1ef1d5cc9c88b387bd77e586b0809378f70353255f74430d2f649"
+        "sha256": "4993bd4697ad55113bdf76aad74cbab83d6b460614b36306373fd8914a827341"
       },
       {
         "functions": [
@@ -26798,11 +26798,21 @@
             "line": 427,
             "name": "test_review31_069_documented_lock_blocks_apply_in_another_process",
             "projection_sha256": "8d431f2c1a373e81919e92b601a647c4dbb1578ad418e411549ace3aad733aa0"
+          },
+          {
+            "body_sha256": "b3403c8e2ba295a4c4776f144bcf7cf8ac476ff17b1013c1c23787365d87fde0",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 48,
+            "end_line": 480,
+            "line": 465,
+            "name": "test_identify_dimension_boundaries",
+            "projection_sha256": "8b90bcc038181f981a3bf4e7982606831730aa01b177f3ddd99eaa7c4a7b1c53"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "bfc11909275adfbf8cb4e47f61954de0f0a3bb471bd9015968c02f853eaf0416"
+        "sha256": "79d6919c72c72893a846c1b35c79e4f0b0c0944104a2c55a7aa613c198c51f73"
       },
       {
         "functions": [

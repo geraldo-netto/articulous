@@ -158,6 +158,7 @@ class BuildCtx:
     captured_batches: Callable[[str], SortedArticleBatch] | None = None
     cache_retention_days: int = DEFAULT_CACHE_RETENTION_DAYS
     partition_cache: bool = False
+    _stylesheets: dict[tuple[int, Path], str] | None = field(default=None, repr=False, compare=False, kw_only=True)
 
     def xsl_for(self, section: str) -> Path:
         return self.xsl_dir / "pages" / SECTION_XSL[section]
@@ -754,7 +755,13 @@ def _encode_xml(content: str) -> bytes:
 def _section_runtime(ctx: BuildCtx, section: str) -> tuple[Path, str, TransformEngine]:
     xsl_path = ctx.xsl_for(section)
     engine = require_transform(ctx.engine_for(section))
-    return xsl_path, engine.prepare_stylesheet(xsl_path), engine
+    revisions = ctx._stylesheets
+    if revisions is None:
+        return xsl_path, engine.prepare_stylesheet(xsl_path), engine
+    key = (id(engine), xsl_path)
+    if key not in revisions:
+        revisions[key] = engine.prepare_stylesheet(xsl_path)
+    return xsl_path, revisions[key], engine
 
 
 def _append_task(tasks: TaskQueue, task: Optional[XsltTask], skip_message: str) -> None:
@@ -1613,7 +1620,7 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
     )
     try:
         logging.info("Discovered %d article(s) after filters", projection.total)
-        ctx = _translation_context(projection, cli, ctx)
+        ctx = replace(_translation_context(projection, cli, ctx), _stylesheets={})
         prepared = _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route)
         _append_extra_sitemap(projection, ctx, check_route)
         if need_cross:

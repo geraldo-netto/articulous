@@ -1620,6 +1620,31 @@ def test_collect_tasks_all_sections(tmp_path, planning_scope):
     assert set(plan.keys()) == {"rss", "sitemap", "search"}
 
 
+def test_collect_tasks_captures_each_language_stylesheet_once_per_plan(tmp_path, monkeypatch):
+    ctx = dataclasses.replace(_ctx_for(tmp_path), languages=["en", "fr"])
+    ctx.url_patterns["rss"] = "/{lang}/feed.xml"
+    records = [dataclasses.replace(_art(lang, lang, tags=("tag",)), source_xml=b"<article/>")
+               for lang in ctx.languages]
+    cli = _FakeCLI(sections=["articles", "index", "tags", "rss"])
+    capture = LxmlEngine.prepare_stylesheet
+    revisions = {ctx.xsl_for(section): [] for section in cli.only_sections}
+
+    def record(engine, path):
+        revision = capture(engine, path)
+        revisions[path].append(revision)
+        return revision
+
+    monkeypatch.setattr(LxmlEngine, "prepare_stylesheet", record)
+    for _ in range(2):
+        with _planning_workspace(tmp_path) as scope:
+            _inspect_plan(scope, lambda: iter(records), cli, ctx)
+        for path in revisions:
+            path.write_bytes(path.read_bytes() + b"\n")
+    for captured in revisions.values():
+        assert len(captured) == 2
+        assert captured[0] != captured[1]
+
+
 def test_collect_tasks_only_subset(tmp_path):
     ctx = _ctx_for(tmp_path)
     cli = _FakeCLI()

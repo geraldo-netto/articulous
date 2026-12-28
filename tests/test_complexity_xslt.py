@@ -348,3 +348,25 @@ def test_integral_xslt_measurements(evidence, bad):
     straight['files'][0]['templates'][0]['complexity'] = bad
     with pytest.raises(ValueError):
         metric.check_report(root, straight)
+
+
+@pytest.mark.parametrize('defect', ['compiler_version', 'source', 'attribute', 'trace_sha256', 'booleans', 'wrong-lookup'])
+def test_invalid_expression_names_source_and_component(evidence, defect):
+    root, report = evidence
+    row = report['files'][0]['templates'][0]['expressions'][0]
+    if defect == 'wrong-lookup':
+        row['source'] = 'mismatched'
+    else:
+        del row[defect]
+    with pytest.raises(ValueError, match='XSLT.*simple.xsl'):
+        metric.check_report(root, report)
+
+
+def test_wrong_expression_shapes_are_evidence_errors(evidence):
+    root, report = evidence
+    for invalid in (None, 0, 'bad', [False], {}, []):
+        changed = deepcopy(report)
+        changed['files'][0]['templates'][0]['expressions'] = invalid
+        with pytest.raises(ValueError, match='XSLT.*simple.xsl'):
+            metric.check_report(root, changed)
+    assert metric.check_report(root, report) == 1

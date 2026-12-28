@@ -1,4 +1,5 @@
 """Source-independent schema and admission bounds for complexity evidence."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 import re
 import stat
@@ -24,6 +25,24 @@ def is_source_file(path, suffixes):
 
 def integral_counts(values):
     return isinstance(values, list) and all(type(value) is int for value in values)
+
+
+@contextmanager
+def evidence_context(name):
+    try:
+        yield
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+        raise ValueError(f'{name}: invalid complexity evidence ({error})') from error
+
+
+def source_records(report):
+    if not isinstance(report, dict) or not isinstance(report.get('files'), list):
+        raise ValueError('Expected a report with a files array')
+    for entry in report['files']:
+        if not isinstance(entry, dict):
+            raise ValueError('Expected a source object in files')
+        require_relative(entry.get('path'))
+    return report['files']
 
 
 def require_aggregate(value):

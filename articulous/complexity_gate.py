@@ -7,7 +7,11 @@ from pathlib import Path
 
 from . import complexity_native as native
 from . import complexity_xslt as xslt
-from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, integral_counts, is_source_file, require_aggregate, require_digest, require_relative, valid_component_version
+from .complexity_contracts import (
+    AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES,
+    decode_function, evidence_context, integral_counts, is_source_file,
+    require_aggregate, require_digest, require_relative, source_records, valid_component_version,
+)
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
 from .filesystem import atomic_output
 from .json_objects import unique_object
@@ -100,6 +104,8 @@ def check_python_function(row, identities):
 
 
 def unique_functions(values):
+    if not isinstance(values, list):
+        raise ValueError('Expected functions array')
     rows = [decode_function(value) for value in values]
     keys = [(row.name, row.line, row.column, row.end_line, row.end_column) for row in rows]
     if len(keys) != len(set(keys)):
@@ -231,15 +237,24 @@ def _check_local_eslint(root, js):
 
 def check_javascript_calibration(root, report):
     _check_javascript_provenance(root, report['analyzers']['javascript'])
-    actual = [(row['name'], row['complexity']) for entry in report['files']
-              if entry['path'] == JS_CALIBRATION for row in entry['functions']]
-    if sorted(actual) != sorted(JS_EXPECTED):
-        raise ValueError('Failed JavaScript analyzer calibration')
+    with evidence_context(JS_CALIBRATION):
+        actual = [(row['name'], row['complexity']) for entry in report['files']
+                  if entry['path'] == JS_CALIBRATION for row in entry['functions']]
+        if sorted(actual) != sorted(JS_EXPECTED):
+            raise ValueError('Failed JavaScript analyzer calibration')
 
 
 def check_report(root, report):
+    with evidence_context('Python/JavaScript'):
+        return _check_report(root, report)
+
+
+def _check_report(root, report):
     if not valid_component_version(report) or report['baseline'] != BASELINE:
         raise ValueError('Invalid complexity evidence version or baseline')
+    source_records(report)
+    if not isinstance(report.get('analyzers'), dict):
+        raise ValueError('Expected analyzers object')
     check_python_calibration(report['analyzers']['python'])
     check_javascript_calibration(root, report)
     baseline = baseline_data(root)
@@ -260,11 +275,15 @@ def _check_files(root, entries, baseline):
         name = entry['path']
         if not name.endswith('.py'):
             require_relative(name)
-            if digest((root / name).read_bytes()) != entry['sha256']:
+            if digest((root / name).read_bytes()) != entry.get('sha256'):
                 raise ValueError('Stale complexity source: ' + name)
             paths.append(root / name)
     inventories = dict(native.javascript_inventories(paths)) if paths else {}
-    return sum(check_file(root, entry, baseline, inventories=inventories) for entry in entries)
+    total = 0
+    for entry in entries:
+        with evidence_context(entry['path']):
+            total += check_file(root, entry, baseline, inventories=inventories)
+    return total
 
 
 def _measure_sources(root, python, eslint):

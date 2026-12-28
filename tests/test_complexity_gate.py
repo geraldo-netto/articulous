@@ -1150,3 +1150,17 @@ def test_calibration_integer_integrity(evidence):
         with pytest.raises(ValueError, match='calibration'):
             gate.check_python_calibration(changed)
     gate.check_python_calibration(python)
+
+
+def test_malformed_components_report_context(evidence):
+    root, report = evidence
+    for invalid in (None, False, 'invalid', {}, [], [None], 0):
+        for key in ('analyzers', 'files'):
+            with pytest.raises(ValueError, match='Python/JavaScript'):
+                gate.check_report(root, dict(report, **{key: invalid}))
+    for key in ('functions', 'language', 'sha256'):
+        changed = deepcopy(report)
+        del changed['files'][0][key]
+        with pytest.raises(ValueError, match='Python/JavaScript.*articulous/a.py'):
+            gate.check_report(root, changed)
+    assert gate.check_report(root, report) == 14

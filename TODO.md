@@ -137,7 +137,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-042 | open | low | small | Reliability — malformed complexity evidence often escapes as container errors. | `complexity_gate.check_report` indexes analyzers and files before validating their containers. `complexity_xslt.recorded_compiler` indexes missing expression keys directly. Return contextual evidence errors for omitted fields, null arrays and changed expression text, including component and file. |
 | REVIEW28-68 | wont_fix | low | small | Verification: six site fixture XSLT stylesheets are outside the packaged-template complexity inventory. | Owner decision 2026-11-21: retain the packaged XSLT scope. The fixture article template measures 10 and its top-level declarations are outside the gate parser. Reconsider only if the owner reopens fixture measurement. |
 
 

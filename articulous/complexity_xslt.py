@@ -7,7 +7,7 @@ import re
 
 from lxml import etree  # type: ignore[attr-defined]
 
-from .complexity_contracts import is_source_file, valid_component_version
+from .complexity_contracts import evidence_context, is_source_file, source_records, valid_component_version
 from .complexity_python import digest
 from .complexity_xslt_calibration import calibrate, check_calibration
 from .complexity_xslt_contracts import (
@@ -164,13 +164,24 @@ def measured_report(root, compiler):
 
 
 def recorded_compiler(records):
+    with evidence_context("XPath expressions"):
+        return _recorded_compiler(records)
+
+
+def _recorded_compiler(records):
     values = {}
     for row in records:
         result = XPathDecisions(**{key: row[key] for key in XPathDecisions.__dataclass_fields__})
         if row['source'] in values and values[row['source']] != result:
             raise ValueError('Conflicting XPath compiler evidence')
         values[row['source']] = result
-    return values.__getitem__
+
+    def compile_recorded(expression):
+        if expression not in values:
+            raise ValueError(f'Missing XPath measurement for {expression!r}')
+        return values[expression]
+
+    return compile_recorded
 
 
 def _require_template_numbers(template):
@@ -196,23 +207,33 @@ def check_file(root, entry):
 
 
 def check_report(root, report):
+    with evidence_context('XSLT'):
+        return _check_report(root, report)
+
+
+def _check_report(root, report):
     if not valid_component_version(report) or report['metric'] != XSLT_METRIC:
         raise ValueError('Unsupported XSLT complexity metric')
+    source_records(report)
     if [entry['path'] for entry in report['files']] != source_paths(root):
         raise ValueError('XSLT source inventory changed')
     version = check_calibration(report['calibration'])
     require_compiler_version(report['files'], version)
-    failures = [message for entry in report['files'] for message in check_file(root, entry)]
+    failures = []
+    for entry in report['files']:
+        with evidence_context(entry['path']):
+            failures.extend(check_file(root, entry))
     if failures:
         raise ValueError('\n'.join(failures))
     return sum(len(entry['templates']) for entry in report['files'])
 
 
 def require_compiler_version(files, version):
-    versions = {row['compiler_version'] for entry in files for template in entry['templates']
-                for row in template['expressions']}
-    if versions - {version}:
-        raise ValueError('Native XPath compiler changed during measurement')
+    for entry in files:
+        with evidence_context(entry['path']):
+            versions = {row['compiler_version'] for template in entry['templates'] for row in template['expressions']}
+            if versions - {version}:
+                raise ValueError('Native XPath compiler changed during measurement')
 
 
 def publish_accepted(root, path, report):

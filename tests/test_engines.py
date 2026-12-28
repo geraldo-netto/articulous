@@ -927,3 +927,21 @@ def test_review31_150_capture_keeps_depth_first_order(tmp_path):
     assert [uri.rpartition("/")[2] for uri, _ in snapshot.documents] == [
         "main.xsl", "a.xsl", "c.xsl", "d.xsl", "b.xsl",
     ]
+
+
+def test_explicit_base_applies_to_both_source_forms_and_engines(tmp_path):
+    from io import BytesIO
+    from articulous.engines import _lxml_input
+    from articulous.backends.saxon_input import _write_saxon_input
+
+    path = tmp_path / 'article.xml'
+    path.write_bytes(b'<root xml:base="media/"/>')
+    rng = random.Random(31161)
+    for count in (0, 1, *rng.sample(range(2, 128), 12)):
+        base = 'https://example.test/' + 'a/' * count
+        for source in (path, path.read_bytes()):
+            content, uri = _lxml_input(source, base)
+            assert etree.fromstring(content, base_url=uri).base == base + 'media/'
+            result = BytesIO()
+            _write_saxon_input(result, source, base)
+            assert etree.fromstring(result.getvalue()).base == base + 'media/'

@@ -254,7 +254,7 @@ def _lxml_input(xml_input, base_uri):
     if isinstance(xml_input, bytes):
         return xml_input, base_uri
     with open_regular_file(Path(os.path.realpath(xml_input))) as source:
-        return source.read(), str(xml_input)
+        return source.read(), base_uri or str(xml_input)
 
 
 class LxmlEngine(XsltEngine):

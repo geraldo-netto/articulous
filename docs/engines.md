@@ -42,6 +42,8 @@ resolve beside the configured stylesheet path, including symlink paths;
 must be a regular file and is opened without blocking on special files.
 The same rule covers XML source paths; symlinks to regular files are accepted
 by lxml, which keeps the supplied path as the document base.
+An explicit `xml_base_uri` overrides the document base for both file and byte
+inputs in either engine. Relative `xml:base` values resolve against that URI.
 Captured article documents retain their effective base URI. SaxonC preserves
 it by inserting or normalizing the root `xml:base` attribute in its temporary
 XML input; stylesheets inspecting that attribute can observe this metadata.

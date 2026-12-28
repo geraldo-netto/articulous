@@ -7143,14 +7143,14 @@
             "projection_sha256": "4e56468f61d07707cef7072f9c1c6ef4969666cb512d62edfe90a8a018b4ae0c"
           },
           {
-            "body_sha256": "20ce65e87dfcb3f5fb9c08e9850c52e1ae6f4564a05e62b807ecc405ecb8e59b",
+            "body_sha256": "d5c489c8ec70e4c96d7b3cf23bdc11857f20235a3f857340af5ce92721ef6bf9",
             "column": 0,
-            "complexity": 2,
-            "end_column": 44,
+            "complexity": 3,
+            "end_column": 56,
             "end_line": 257,
             "line": 253,
             "name": "_lxml_input",
-            "projection_sha256": "0d3afef169c56ea906e0a549b0fd2d79451e85e8b055fb4893657b4a7e942e67"
+            "projection_sha256": "265f9fc8bfa656b2d50ef020eec66dfbb4a6fd45fcec64a630d8fdfc908660e5"
           },
           {
             "body_sha256": "d46df599204c45976a21b7e98e7d008a748c34825bb5cbcfec1f8e756a941c58",
@@ -7335,7 +7335,7 @@
         ],
         "language": "python",
         "path": "articulous/engines.py",
-        "sha256": "da88bc9b450c0f7bca91885d223cf3737d1324ddc9a9d3880570a41d175d604d"
+        "sha256": "5e333388af24a4de0869e1d3f8aef0a727f9aef9e89e2ce59eb26ec4839ebf92"
       },
       {
         "functions": [
@@ -25956,11 +25956,21 @@
             "line": 919,
             "name": "test_review31_150_capture_keeps_depth_first_order",
             "projection_sha256": "c9f9cde555ba4dc2074cfc306c54d165f4bdee587cc038ce9f1a3e75168ec67e"
+          },
+          {
+            "body_sha256": "62ce6432b75e182df602e043ac97a9b252b20635e32cf4d9c9c36388db93154f",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 78,
+            "end_line": 947,
+            "line": 932,
+            "name": "test_explicit_base_applies_to_both_source_forms_and_engines",
+            "projection_sha256": "810b00da8c466ce6019445297bcaf05883682109e74975d260517aa023547cf5"
           }
         ],
         "language": "python",
         "path": "tests/test_engines.py",
-        "sha256": "c54f3143869813c9122b6291ccca82df85e0f4f965c80124f84cc850e9fd0117"
+        "sha256": "76cad3704977a7882e5459fa81d89957d4ee453308b3849a916e64fd1ce601c4"
       },
       {
         "functions": [

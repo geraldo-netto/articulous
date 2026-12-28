@@ -9,6 +9,7 @@ import unittest
 
 import pytest
 from articulous import output_metrics as report
+from articulous.filesystem import regular_size
 
 REGIONS = (("header", "//header"),)
 
@@ -271,9 +272,9 @@ def test_file_stat_errors_apply_only_to_regular_files(regular):
     path.is_file.return_value = regular
     if regular:
         with pytest.raises(PermissionError, match='denied'):
-            report._regular_size(path)
+            regular_size(path)
     else:
-        assert report._regular_size(path) is None
+        assert regular_size(path) is None
 
 
 @pytest.mark.parametrize('content', [None, b'', b' ', b'<header>ok</header>'])

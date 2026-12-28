@@ -68,6 +68,18 @@ def validate_regular_file(path: Path) -> os.stat_result | None:
     return metadata
 
 
+def regular_size(path: Path) -> int | None:
+    try:
+        metadata = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        if path.is_file():
+            raise
+        return None
+    return metadata.st_size if stat.S_ISREG(metadata.st_mode) else None
+
+
 def regular_file_opener(path: str | Path, flags: int) -> int:
     validate_regular_file(Path(path))
     fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o666)

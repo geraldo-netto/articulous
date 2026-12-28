@@ -8,6 +8,7 @@ import stat
 
 from .image_contracts import ImageBackend, ImageGeneration, ImageResult, KINDS, validate_options
 from .source_files import SOURCE_STAGE_PREFIX, replace_file, require_edit_flag
+from .filesystem import regular_size
 from .source_transactions import fingerprint
 from .resource_locks import resource_lock
 
@@ -51,16 +52,8 @@ def _candidates(root, threshold, kinds):
 
 
 def _large_enough(path, threshold):
-    try:
-        metadata = path.stat()
-    except (FileNotFoundError, NotADirectoryError):
-        return False
-    except OSError:
-        # Path.is_file's suppression of stat errors varies by Python version.
-        if path.is_file():
-            raise
-        return False
-    return stat.S_ISREG(metadata.st_mode) and metadata.st_size >= threshold
+    size = regular_size(path)
+    return size is not None and size >= threshold
 
 
 def image_generation(path):

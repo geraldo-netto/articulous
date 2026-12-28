@@ -1,6 +1,5 @@
 """Local output byte accounting; gzip values are estimates, not HTTP evidence."""
 import zlib
-import stat
 from heapq import nlargest
 from collections import Counter
 from pathlib import Path
@@ -10,6 +9,7 @@ from typing import TypedDict
 import lxml.etree as etree
 from lxml import html
 
+from .filesystem import regular_size
 from .tree_entries import tree_entries
 from .html_documents import parse_html
 
@@ -80,18 +80,6 @@ def _output_entries(output):
     yield from tree_entries(output, ordered=True)
 
 
-def _regular_size(path):
-    try:
-        metadata = path.stat()
-    except (FileNotFoundError, NotADirectoryError):
-        return None
-    except OSError:
-        if path.is_file():
-            raise
-        return None
-    return metadata.st_size if stat.S_ISREG(metadata.st_mode) else None
-
-
 def scan(output: Path, *, regions=()) -> OutputMetrics:
     """Accumulate counters in one pass, retaining no page bytes or DOMs."""
     metrics: OutputMetrics = {
@@ -101,7 +89,7 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
     }
     regions = _compile_regions(regions)
     for path in _output_entries(output):
-        size = _regular_size(path)
+        size = regular_size(path)
         if size is None:
             continue
         metrics['extensions'][path.suffix or 'none'] += size

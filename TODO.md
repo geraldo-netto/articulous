@@ -104,7 +104,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW31-065 | open | low | small | API correctness — image candidate discovery admits options rejected by optimization. | `image_optimization.candidates(root, -1, {"png"})` returned a zero-byte PNG, while `optimize` rejects negative and non-integer thresholds. Share threshold validation at the public candidate boundary and retain zero and exact-size acceptance. |
-| REVIEW33-010 | open | low | small | Code duplication — regular-file classification and error policy have two implementations. | `image_optimization._large_enough` and `output_metrics._regular_size` duplicate `stat`, missing-path handling and the `is_file()` fallback after other OS errors. Share a size-or-absent helper, keeping the image threshold at its caller. Check disappearing entries, zero bytes and permission errors across supported Python versions. |
 
 
 ## Translation authoring

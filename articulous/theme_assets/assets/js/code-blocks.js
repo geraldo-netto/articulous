@@ -51,7 +51,7 @@ const CodeBlocks = (() => {
   }
 
   function mount(pre) {
-    if (pre?.nodeName !== 'PRE' || !pre.isConnected) return null;
+    if (pre?.nodeName !== 'PRE' || !pre.isConnected || !pre.parentElement) return null;
     owners.get(pre)?.dispose();
     const code = pre.querySelector(':scope > code') || pre.ownerDocument.createElement('code');
     const parent = pre.parentElement;

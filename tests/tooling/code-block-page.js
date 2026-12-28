@@ -229,7 +229,20 @@ const CodeTest = (() => {
     } finally {host.remove();}
   }
 
+  function shadowAdmission() {
+    const host = document.createElement('section');
+    document.body.append(host);
+    try {
+      const shadow = host.attachShadow({mode:'open'});
+      shadow.innerHTML = '<pre>untouched</pre>';
+      const before = shadow.innerHTML;
+      check(CodeBlocks.mount(shadow.firstElementChild) === null, 'shadow root parent rejected');
+      check(shadow.innerHTML === before, 'shadow markup preserved');
+    } finally {host.remove();}
+  }
+
   function wrapperOwnership() {
+    shadowAdmission();
     detachedWrapper();
     const host = document.createElement('section');
     host.innerHTML = '<div class="code-toolbar"><span>keep</span><pre>code</pre></div>';

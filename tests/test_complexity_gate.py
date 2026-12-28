@@ -1116,3 +1116,26 @@ def test_component_schema_requires_an_actual_integer(evidence):
         with pytest.raises(ValueError, match='version or baseline'):
             gate.check_report(root, dict(report, schema=schema))
     assert gate.check_report(root, report) == 14
+
+
+def test_complexity_paths_classify_before_reading(tmp_path):
+    (tmp_path / 'examples.py').mkdir()
+    (tmp_path / 'tests').mkdir()
+    nested = tmp_path / gate.xslt.DIRECTORY / 'folder.xsl' / 'nested.js'
+    nested.mkdir(parents=True)
+    (nested / 'example.py').touch()
+    (nested / 'page.xsl').touch()
+    prefix = nested.relative_to(tmp_path).as_posix()
+    assert gate.source_paths(tmp_path) == [prefix + '/example.py']
+    assert gate.xslt.source_paths(tmp_path) == [prefix + '/page.xsl']
+    for suffix in ('.xsl', '.py', '.mjs', '.js'):
+        path = nested / ('other' + suffix)
+        discover = gate.xslt.source_paths if suffix == '.xsl' else gate.source_paths
+        os.mkfifo(path)
+        with pytest.raises(ValueError, match='Unsupported complexity source type'):
+            discover(tmp_path)
+        path.unlink()
+        path.symlink_to('example.py')
+        with pytest.raises(ValueError, match='Unsupported complexity source type'):
+            discover(tmp_path)
+        path.unlink()

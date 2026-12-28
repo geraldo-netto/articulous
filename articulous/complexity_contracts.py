@@ -1,6 +1,7 @@
 """Source-independent schema and admission bounds for complexity evidence."""
 from dataclasses import dataclass
 import re
+import stat
 
 MAX_EVIDENCE_BYTES = 32 * 1024 * 1024
 AGGREGATE_SCHEMA = 2
@@ -8,6 +9,17 @@ AGGREGATE_SCHEMA = 2
 
 def valid_component_version(report):
     return isinstance(report, dict) and type(report.get("schema")) is int and report["schema"] == 1
+
+
+def is_source_file(path, suffixes):
+    if path.suffix not in suffixes:
+        return False
+    mode = path.lstat().st_mode
+    if stat.S_ISDIR(mode):
+        return False
+    if not stat.S_ISREG(mode):
+        raise ValueError(f'Unsupported complexity source type: {path}')
+    return True
 
 
 def require_aggregate(value):

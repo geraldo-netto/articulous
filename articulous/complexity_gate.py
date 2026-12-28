@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import complexity_native as native
 from . import complexity_xslt as xslt
-from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, require_aggregate, require_digest, require_relative, valid_component_version
+from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, is_source_file, require_aggregate, require_digest, require_relative, valid_component_version
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
 from .filesystem import atomic_output
 from .json_objects import unique_object
@@ -25,9 +25,9 @@ JS_EXPECTED = (("Function 'straight'", 1), ("Function 'choices'", 4), ("Function
 
 
 def source_paths(root):
-    paths = {path for path in root.iterdir() if path.suffix == '.py'}
+    paths = {path for path in root.iterdir() if is_source_file(path, ('.py',))}
     for directory in ('articulous', 'tests'):
-        paths.update(path for path in tree_entries(root / directory) if path.suffix in ('.py', '.js', '.mjs'))
+        paths.update(path for path in tree_entries(root / directory) if is_source_file(path, ('.py', '.js', '.mjs')))
     return sorted(path.relative_to(root).as_posix() for path in paths)
 
 

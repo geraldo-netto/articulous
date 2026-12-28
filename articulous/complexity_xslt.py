@@ -7,7 +7,7 @@ import re
 
 from lxml import etree  # type: ignore[attr-defined]
 
-from .complexity_contracts import valid_component_version
+from .complexity_contracts import is_source_file, valid_component_version
 from .complexity_python import digest
 from .complexity_xslt_calibration import calibrate, check_calibration
 from .complexity_xslt_contracts import (
@@ -142,7 +142,7 @@ def _templates(content, compiler):
 
 
 def source_paths(root):
-    return sorted(path.relative_to(root).as_posix() for path in tree_entries(root / DIRECTORY) if path.suffix == '.xsl')
+    return sorted(path.relative_to(root).as_posix() for path in tree_entries(root / DIRECTORY) if is_source_file(path, ('.xsl',)))
 
 
 def _stylesheet_bytes(path):

@@ -464,3 +464,18 @@ def test_caught_staging_error_cannot_publish_partial_bytes(tmp_path, previous):
     assert (tmp_path / 'next').read_bytes() == b'complete'
     target = tmp_path / 'file'
     assert (target.read_bytes() if target.exists() else None) == previous
+
+
+def test_fuzz_final_paths_before_staging(tmp_path):
+    import random
+
+    invalid = ['manifest.json', b'a', Path('x'), [''], ['.'], ['/out'], ['nul\0name']]
+    rng = random.Random(45)
+    invalid.extend(['dir/' * rng.randrange(8) + '../x'] for _ in range(25))
+    for paths in invalid:
+        with pytest.raises(ValueError), source_transaction(tmp_path, final_paths=paths):
+            pytest.fail('invalid final path admitted')
+    with source_transaction(tmp_path, final_paths=['a/f', Path('b/f')]) as tx:
+        for path in ('a/f', 'b/f', 'z'):
+            tx.write(path, b'file')
+        assert tx.changes() == [Path('z'), Path('a/f'), Path('b/f')]

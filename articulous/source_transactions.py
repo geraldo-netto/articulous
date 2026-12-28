@@ -72,10 +72,19 @@ def _check_overwrites(target, previous, staged, content):
         raise ValueError(f'Refusing to overwrite edited source: {staged}; review and use --force deliberately')
 
 
+def _relative_path(value):
+    path = Path(value)
+    if path.is_absolute() or not path.parts or '..' in path.parts or '\0' in str(path):
+        raise ValueError(f'Invalid source path: {path}')
+    return path
+
+
 class SourceTransaction:
     def __init__(self, output, workspace, final_paths=(), *, identity=None):
         self.output = output
-        self.final_paths = tuple(Path(path) for path in final_paths)
+        if isinstance(final_paths, (str, bytes, os.PathLike)):
+            raise ValueError('Expected a collection of final paths')
+        self.final_paths = frozenset(_relative_path(path) for path in final_paths)
         self.workspace = workspace
         self.identity = workspace_identity(workspace) if identity is None else identity
         self.stage = workspace / 'new'
@@ -90,9 +99,7 @@ class SourceTransaction:
             raise RuntimeError('Source transaction is closed')
 
     def destination(self, relative):
-        relative = Path(relative)
-        if relative.is_absolute() or not relative.parts or '..' in relative.parts:
-            raise ValueError(f'Invalid source path: {relative}')
+        relative = _relative_path(relative)
         target = self.output / relative
         current = target
         while current != self.output:
@@ -169,10 +176,9 @@ class SourceTransaction:
             relative = source.relative_to(self.stage)
             if self._changed(source, relative, metadata):
                 changes.append(relative)
-        final_paths = frozenset(self.final_paths)
 
         def publication_order(path):
-            return path in final_paths, path
+            return path in self.final_paths, path
         changes.sort(key=publication_order)
         return changes
 

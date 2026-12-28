@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {join} from 'node:path';
+import {debuggingPort} from './browser-startup.mjs';
 import {measureMode} from './page-navigation.mjs';
 
 const {connectCDP,createProfile,stopBrowser}=await import(process.env.ARTICULOUS_BROWSER_SESSION);
@@ -42,21 +42,6 @@ const chrome=spawn(process.env.ARTICULOUS_CHROMIUM,[
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
   '--remote-debugging-port=0','--user-data-dir='+profile.path,'about:blank',
 ],{stdio:['ignore','ignore','pipe']});
-let diagnostic='';
-chrome.stderr.on('data',data=>{diagnostic=(diagnostic+data).slice(-65536);});
-chrome.on('error',error=>{diagnostic=String(error);});
-
-async function debuggingPort() {
-  const deadline=Date.now()+10000;
-  while(Date.now()<deadline) {
-    try {return Number((await readFile(join(profile.path,'DevToolsActivePort'),'utf8')).split('\n')[0]);}
-    catch(error) {if(error.code!=='ENOENT') throw error;}
-    if(chrome.exitCode!==null) throw new Error('Chromium exited: '+diagnostic);
-    await new Promise(resolve=>setTimeout(resolve,10));
-  }
-  throw new Error('Chromium startup protocol timed out: '+diagnostic);
-}
-
 function pageEvents(message) {
   if(message.method==='Runtime.consoleAPICalled') {
     const values=message.params.args.map(argument=>argument.value ?? argument.description);
@@ -85,7 +70,7 @@ async function measureModes(command,native) {
 }
 
 try {
-  const port=await debuggingPort();
+  const port=await debuggingPort(profile,chrome);
   const target=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();
   const socket=new WebSocket(target.webSocketDebuggerUrl);
   const command=await connectCDP(socket);

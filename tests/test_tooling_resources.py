@@ -23,6 +23,11 @@ def test_build012_native_sources_survive_context_destruction():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_browser_startup_and_ownership():
+    result = run_browser(['node', str(ROOT / 'tooling/browser-startup-regressions.mjs')], timeout=15)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_review31_009_navigation_waits_for_the_requested_page():
     result = run_browser(['node', str(ROOT / 'tooling/page-navigation-regressions.mjs')], timeout=15)
     assert result.returncode == 0, result.stdout + result.stderr

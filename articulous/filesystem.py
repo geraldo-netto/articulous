@@ -311,17 +311,26 @@ def _generated_output(path: Path, *, permissions: int | None = None):
     mode = permissions
     if mode is None:
         mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
-    with _directory_handle(path.parent, create=True) as directory_fd:
-        with _generated_staging_file(path, directory_fd) as staged:
-            yield staged
-            validate_output_path(path)
-            current = path.parent.stat()
-            original = os.fstat(directory_fd)
-            if (current.st_dev, current.st_ino) != (original.st_dev, original.st_ino):
-                raise ValueError(f"Generated output directory changed during rendering: {path.parent}")
-            _validate_staging_file(staged, directory_fd)
-            os.fchmod(staged.fd, mode)
-            os.replace(staged.name, path.name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+    installed = False
+    try:
+        with _directory_handle(path.parent, create=True) as directory_fd:
+            with _generated_staging_file(path, directory_fd) as staged:
+                yield staged
+                _install_generated(path, staged, directory_fd, mode)
+                installed = True
+    except OSError as error:
+        if not installed:
+            raise
+        logging.warning("Installed %s but output cleanup failed: %s", path, error)
+
+
+def _install_generated(path, staged, directory_fd, mode):
+    validate_output_path(path)
+    if not os.path.samestat(path.parent.stat(), os.fstat(directory_fd)):
+        raise ValueError(f"Generated output directory changed during rendering: {path.parent}")
+    _validate_staging_file(staged, directory_fd)
+    os.fchmod(staged.fd, mode)
+    os.replace(staged.name, path.name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
 
 
 @contextmanager

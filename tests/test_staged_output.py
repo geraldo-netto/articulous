@@ -106,3 +106,14 @@ def test_failed_render_and_close_retire_temporary_name(tmp_path, monkeypatch):
     assert isinstance(failure.value.__context__, RuntimeError)
     assert list(tmp_path.iterdir()) == [target]
     assert target.read_bytes() == b'old'
+
+
+def test_installed_output_survives_cleanup_error(tmp_path, monkeypatch, caplog):
+    target = tmp_path / 'page'
+    target.write_bytes(b'old')
+    with atomic_output(target, generated=True) as staged:
+        staged.write_bytes(b'new')
+        assert isinstance(staged, StagedOutput)
+        _raise_after_close(monkeypatch, staged.fd)
+    assert target.read_bytes() == b'new'
+    assert 'output cleanup failed' in caplog.text

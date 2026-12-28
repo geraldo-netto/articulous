@@ -37,7 +37,6 @@ class OutputMigrations:
         self._parents.update(newly_checked)
 
     def _owned_file(self, path: Path) -> Path:
-        validate_output_path(path)
         if path.relative_to(self.root).as_posix() not in self.selected:
             raise ValueError(f"Output migration would remove an unowned or retained path: {path}")
         validate_regular_file(path)
@@ -58,7 +57,8 @@ class OutputMigrations:
         files = set()
         directories = {path}
         for entry in tree_entries(path):
-            validate_output_path(entry)
+            if entry.is_symlink():
+                raise ValueError(f"Generated output path contains a symlink: {entry}")
             if entry.is_dir():
                 directories.add(entry)
             else:
@@ -82,6 +82,7 @@ class OutputMigrations:
         for relative in reversed(ancestors):
             parent = self.root / relative
             if parent.exists() and not parent.is_dir():
+                validate_output_path(parent)
                 return {self._owned_file(parent)}
         return set()
 

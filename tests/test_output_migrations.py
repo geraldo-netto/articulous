@@ -159,6 +159,27 @@ def test_migration_indexes_prior_descendants_only_for_conflicting_routes(tmp_pat
     assert plan._previous_paths is None
 
 
+@pytest.mark.parametrize("stage", ["admission", "removals"])
+def test_migration_rechecks_nested_symlinks_each_pass(tmp_path, stage):
+    directory = tmp_path / "feed"
+    nested = directory / "nested"
+    nested.mkdir(parents=True)
+    old = nested / "old.xml"
+    old.write_bytes(b"keep")
+    plan = OutputMigrations(tmp_path, {"feed/nested/old.xml": "rss"}, {})
+    if stage == "removals":
+        assert plan.requires_rebuild(directory)
+    moved = tmp_path / "moved"
+    nested.rename(moved)
+    nested.symlink_to(moved, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        if stage == "admission":
+            plan.requires_rebuild(directory)
+        else:
+            plan.removals()
+    assert old.read_bytes() == b"keep"
+
+
 def test_migration_revalidates_before_removal(tmp_path):
     directory = tmp_path / "feed"
     directory.mkdir()

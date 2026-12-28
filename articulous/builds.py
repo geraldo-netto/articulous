@@ -14,8 +14,8 @@ import logging
 import os
 import shutil
 
-from .articles import ArticleStats
 from .runtime import TrackedCache
+from .articles import ArticleStats, owned_iterator
 from .cache_store import CacheSelection, lock_selected_cache
 from .composition import RouteCatalog
 from .composition_contracts import ExtraArtifact, ExtraPage, RouteReader, artifact_values, page_values
@@ -367,14 +367,15 @@ def _finish_composition(context, snapshot, composition, routes):
         return
     seen = set()
     inputs = composition.templates(snapshot, routes) if composition.templates is not None else ()
-    for item in inputs:
-        if not isinstance(item, TemplateInput) or item.path in seen:
-            raise ValueError('Template inputs must be unique TemplateInput values')
-        seen.add(item.path)
-        target = context.xsl_dir / item.path
-        validate_output_path(target)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(item.content)
+    with owned_iterator(inputs) as templates:
+        for item in templates:
+            if not isinstance(item, TemplateInput) or item.path in seen:
+                raise ValueError('Template inputs must be unique TemplateInput values')
+            seen.add(item.path)
+            target = context.xsl_dir / item.path
+            validate_output_path(target)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(item.content)
     context.stylesheet_capture.freeze()
 
 

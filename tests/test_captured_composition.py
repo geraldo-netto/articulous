@@ -204,3 +204,21 @@ def test_review30_051_overlay_refuses_circular_symlinks(tmp_path):
     (overlay / 'loop.xsl').symlink_to('loop.xsl')
     with pytest.raises(ValueError, match='Circular stylesheet dependency'):
         StylesheetOverlay(logical, overlay).resolve(logical / 'loop.xsl')
+
+
+def test_duplicate_template_closes_retained_producer(site_root, seo_config):
+    settled = []
+
+    def templates():
+        item = TemplateInput('generated.xsl', b'<ignored/>')
+        try:
+            yield item
+            yield item
+        finally:
+            settled.append(True)
+
+    source = templates()
+    composition = BuildComposition(templates=lambda *_: source)
+    with pytest.raises(ValueError, match='unique'):
+        check_build(seo_config[0], seo_config[1], site_root, composer=lambda _: composition)
+    assert settled == [True]

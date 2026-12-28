@@ -222,11 +222,11 @@ def _dated_usage(path, project):
         return None
 
 
-def _prune_root(path, cutoff, project, base):
+def _prune_root(path, cutoff, project, base, hint=None):
     try:
         with partition_directory_lock(path.parent, pruning=True), lock_file(cache_lock_path(path)):
             activity = CacheActivity(path, base)
-            usage = _locked_usage(path, project, activity)
+            usage = _locked_usage(path, project, activity, hint)
             if usage is not None and _eligible_for_pruning(usage, cutoff):
                 if os.path.lexists(activity.queue):
                     activity.validate(usage[0])
@@ -240,17 +240,22 @@ def _prune_root(path, cutoff, project, base):
     return False
 
 
-def _locked_usage(path, project, activity):
+def _locked_usage(path, project, activity, hint):
     usage = _dated_usage(path, project)
     if usage is None:
         return None
     root, used, generation, token = usage
-    if not os.path.lexists(activity_path(activity.base, root)):
+    try:
+        stamp = activity_path(activity.base, root).lstat()
+    except FileNotFoundError:
         return usage
     record = {LAST_USED_KEY: used, '__generation__': token}
     if token is None:
         record = output_cache_roots(load_cache(path)).get(root)
-    return root, activity.inactive(root, record), generation, token
+    effective = activity.inactive(root, record)
+    if hint is not None and effective is not None and effective != used:
+        hint[:] = [*generation, root, file_generation(stamp), effective]
+    return root, effective, generation, token
 
 
 def _eligible_for_pruning(usage, cutoff):
@@ -259,15 +264,17 @@ def _eligible_for_pruning(usage, cutoff):
 
 
 def _partition_usage(candidate, cutoff, cached, project, base):
-    hint = reusable_usage(candidate, cached)
+    hint = reusable_usage(candidate, cached, base)
     if hint is None:
         usage = _dated_usage(Path(candidate.path), project)
         if usage is None:
             return None
         _, used, generation, _ = usage
         hint = [*generation, used]
-    if is_expired(hint[-1], cutoff) and _prune_root(Path(candidate.path), cutoff, project, base):
-        return None
+    if is_expired(hint[-1], cutoff):
+        hint = hint.copy()
+        if _prune_root(Path(candidate.path), cutoff, project, base, hint):
+            return None
     return hint
 
 

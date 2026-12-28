@@ -4,6 +4,7 @@ from itertools import islice
 import json
 import os
 
+from .cache_activity import activity_path
 from .filesystem import atomic_output, file_generation, open_regular_file, validate_output_path
 
 _MAX_ENTRIES = 65_536
@@ -14,14 +15,26 @@ def _timestamp_is_valid(timestamp):
     return timestamp is None or type(timestamp) is int and timestamp >= 0
 
 
-def reusable_usage(entry, stored):
-    if not isinstance(stored, list) or len(stored) != 6 or not _timestamp_is_valid(stored[-1]):
+def _stamp_matches(stored, base):
+    if len(stored) == 6:
+        return True
+    if base is None or not isinstance(stored[5], str):
+        return False
+    try:
+        metadata = activity_path(base, stored[5]).lstat()
+    except (OSError, ValueError):
+        return False
+    return metadata.st_nlink == 1 and stored[6] == file_generation(metadata)
+
+
+def reusable_usage(entry, stored, base=None):
+    if not isinstance(stored, list) or len(stored) not in (6, 8) or not _timestamp_is_valid(stored[-1]):
         return None
     try:
         metadata = entry.stat(follow_symlinks=False)
     except OSError:
         return None
-    if metadata.st_nlink == 1 and stored[:5] == file_generation(metadata):
+    if metadata.st_nlink == 1 and stored[:5] == file_generation(metadata) and _stamp_matches(stored, base):
         return stored
     return None
 

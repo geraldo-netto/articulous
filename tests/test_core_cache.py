@@ -114,3 +114,53 @@ def test_journal_discovery_filters_siblings_in_one_pass(monkeypatch, tmp_path):
     monkeypatch.setattr(cache_store, '_pending_journal', lambda *_: False)
     assert not cache_store._has_pending_journal(tmp_path / 'cache', tmp_path)
     assert children == ['keep', '.keep']
+
+
+def test_touched_partition_hints_follow_stamp_replacement_and_removal(tmp_path, cache_clock, monkeypatch):
+    from articulous import cache_store
+    from unittest.mock import Mock
+    base = tmp_path / 'cache'
+    active = cache_store.partition_path(base, tmp_path / 'active')
+    active.parent.mkdir()
+    now = cache_clock[0]
+    record = {'__last_used__': now - 86401, '__generation__': 'fresh'}
+    paths = {}
+    for i in range(32):
+        root = str(tmp_path / str(i))
+        path = cache_store.partition_path(base, tmp_path / str(i))
+        path.write_text(json.dumps(cache_store.partitioned_payload({root: record}), indent=2))
+        cache_activity.CacheActivity(path, base).touch(root, record, now)
+        paths[root] = path
+
+    prune = Mock(wraps=cache_store._prune_root)
+    monkeypatch.setattr(cache_store, '_prune_root', prune)
+    for _ in range(4):
+        cache_store._expire_partitions(active, 1, tmp_path, base)
+    assert prune.call_count == len(paths)
+    first, second = list(paths)[:2]
+    cache_activity.activity_path(base, first).unlink()
+    cache_activity.CacheActivity(paths[second], base).touch(second, record, now + 1)
+    cache_store._expire_partitions(active, 1, tmp_path, base)
+    assert prune.call_count == len(paths) + 2
+    assert not paths[first].exists() and paths[second].exists()
+    cache_clock[0] += 86400
+    cache_store._expire_partitions(active, 1, tmp_path, base)
+    assert [root for root, path in paths.items() if path.exists()] == [second]
+
+
+def test_fuzz_activity_hints_require_current_stamp(tmp_path):
+    from articulous import cache_usage_index as index
+    base = tmp_path / 'cache'
+    base.touch()
+    root = str(tmp_path)
+    stamp = cache_activity.activity_path(base, root)
+    stamp.touch()
+    header = index.file_generation(base.stat())
+    generation = index.file_generation(stamp.stat())
+    rng = random.Random(33006)
+    assert index.reusable_usage(base, [*header, root, generation, 0], base)
+    for _ in range(32):
+        size = rng.randrange(0, 10)
+        value = rng.choice([None, {}, [], rng.randbytes(size).hex(), -1])
+        for tail in ([value, generation, 0], [root, value, 0], [root, generation, -1], [value, 0]):
+            assert index.reusable_usage(base, [*header, *tail], base) is None

@@ -351,3 +351,27 @@ def test_shared_python_inventory_keeps_coverage_lambda_policy():
     assert inventory(tree) == ['A.work', 'A.work.B.nested']
     with pytest.raises(ValueError, match='named function'):
         inventory(ast.parse('def f(x=lambda: 0): pass'))
+
+
+def test_malformed_coverage_records_keep_checking_live_neighbors(evidence):
+    root, report, _ = evidence
+    (root / 'code/other.py').write_text(SOURCE)
+    key = 'code/example.py'
+    report['files']['code/other.py'] = report['files'][key]
+    rng = random.Random(30123)
+    for invalid in (None, [], False, 'bad', 0, *[rng.randint(-128, 128) for _ in range(10)]):
+        for depth in range(7):
+            damaged = deepcopy({'report': report})
+            damaged['report']['files'][key] = deepcopy(report['files'][key])
+            chain = ['report', 'files', key, 'functions', 'work', 'summary']
+            if depth == 6:
+                chain[-2:] = ['']
+                depth = 4
+            parent = damaged
+            for field in chain[:depth]:
+                parent = parent[field]
+            parent[chain[depth]] = invalid
+            _, failures = check_report(root, ['code'], damaged['report'])
+            assert failures[0].startswith(key + ':')
+            assert len(failures) == (2 if depth < 2 else 1)
+    assert check(evidence) == (2, [])

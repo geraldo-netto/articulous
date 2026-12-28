@@ -22,6 +22,16 @@ def inventory(node, prefix=''):
     return names
 
 
+def _object(value, label):
+    if not isinstance(value, dict):
+        raise ValueError(f'Invalid coverage {label}, expected an object')
+    return value
+
+
+def _files(report):
+    return _object(_object(report, 'report').get('files', {}), 'files')
+
+
 def line_counters(function, field):
     counters = function.get(field)
     if not isinstance(counters, list):
@@ -35,10 +45,11 @@ def line_counters(function, field):
 
 
 def check_function(function, region, expected):
+    _object(function, 'function')
     executed = partition(function, expected)
     if executed is None:
         raise ValueError('inconsistent native counters or summary')
-    summary = function.get('summary', {})
+    summary = _object(function.get('summary', {}), 'summary')
     counts = (summary.get('covered_lines'), summary.get('missing_lines'), summary.get('num_statements'))
     if any(type(value) is not int for value in counts):
         raise ValueError('inconsistent native counters or summary')
@@ -81,7 +92,7 @@ def check_file_lines(record, lines, statements, covered):
     functions = record.get('functions', {})
     if lines[''] and '' not in functions:
         raise ValueError('missing native counters for module code')
-    if '' in functions and partition(functions[''], lines['']) != executed & lines['']:
+    if '' in functions and partition(_object(functions[''], 'module'), lines['']) != executed & lines['']:
         raise ValueError('native lines for module code disagree with the file')
     for name in sorted(covered):
         if covered[name] != executed & lines[name]:
@@ -119,8 +130,8 @@ def check_file(path, root, report, *, coverage=None):
     reporter = PythonFileReporter(str(path), coverage if coverage is not None else Coverage())
     statements = reporter.lines()
     regions = {region.name: region for region in reporter.code_regions() if region.kind == 'function'}
-    record = report.get('files', {}).get(filename, {})
-    functions = record.get('functions', {})
+    record = _object(_files(report).get(filename, {}), 'file record')
+    functions = _object(record.get('functions', {}), 'functions')
     lines = {name: statements & region.lines for name, region in regions.items()}
     lines[''] = statements.difference(*lines.values())
     covered, failures = _check_functions(filename, names, functions, regions, lines)

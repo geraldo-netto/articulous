@@ -62,3 +62,23 @@ def test_descriptor_output_roundtrip_and_invalid_modes(tmp_path):
         staged.write_bytes(b"long prior content")
         staged.write_text("café")
     assert target.read_text() == "café"
+
+
+def test_traversal_transfers_child_before_parent_close(tmp_path, monkeypatch):
+    from articulous.filesystem import _directory_handle
+
+    closed = []
+    close = os.close
+
+    def close_once(fd):
+        assert fd not in closed
+        close(fd)
+        closed.append(fd)
+        if len(closed) == 1:
+            raise OSError("released parent")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "close", close_once)
+        with pytest.raises(OSError, match="released parent"), _directory_handle(tmp_path):
+            pytest.fail("traversal should stop")
+    assert len(closed) == 2

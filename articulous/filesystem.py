@@ -132,9 +132,8 @@ def _directory_handle(path: Path, *, create: bool = False):
     fd = os.open(path.anchor, os.O_RDONLY | os.O_DIRECTORY)
     try:
         for part in path.parts[1:]:
-            child_fd = _open_directory_at(fd, part, create)
-            os.close(fd)
-            fd = child_fd
+            previous, fd = fd, _open_directory_at(fd, part, create)
+            os.close(previous)
         yield fd
     finally:
         os.close(fd)

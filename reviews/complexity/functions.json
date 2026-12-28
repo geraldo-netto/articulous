@@ -2491,14 +2491,14 @@
       {
         "functions": [
           {
-            "body_sha256": "3e4245e31f26726c4269f0ac5825e4867fc10e9bccff37c6d1fd976c6996e796",
+            "body_sha256": "42e9355080add52e6c45fefe8c9880fd0ce13a5846d7f91f7b45ba1fe20b80e1",
             "column": 0,
             "complexity": 4,
             "end_column": 48,
             "end_line": 32,
             "line": 20,
             "name": "_write_saxon_input",
-            "projection_sha256": "2456ef51550c9356823eb7c2f1adb21a54e2d3410ee792ef1375c41cd45e1c09"
+            "projection_sha256": "023f4696eeeb9d62abbd3f32bcc68b7c45be1ffcf68d1fc4a6bac9c9d77fb242"
           },
           {
             "body_sha256": "7d35a8e817dde8de2d81fae04b0dd77f34ee38b81831fa65bb82a294d26a2b2d",
@@ -2583,7 +2583,7 @@
         ],
         "language": "python",
         "path": "articulous/backends/saxon_input.py",
-        "sha256": "77f0b3fe02aaddb06cd2310760ddcfabaec7b3f690b9df0681399f013cad6407"
+        "sha256": "d46fbf89c34d4cfcc2d4c12f3d962bf5338a6f829e158f1b36e1d02ea6a70037"
       },
       {
         "functions": [
@@ -25966,11 +25966,31 @@
             "line": 932,
             "name": "test_explicit_base_applies_to_both_source_forms_and_engines",
             "projection_sha256": "810b00da8c466ce6019445297bcaf05883682109e74975d260517aa023547cf5"
+          },
+          {
+            "body_sha256": "52f1c62f6027b4231bf3d3c5c2c67472307ddea903bcbde9dda9a9796cf7dd12",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 71,
+            "end_line": 962,
+            "line": 950,
+            "name": "test_saxon_file_aliases_keep_logical_base",
+            "projection_sha256": "cf7487f8fc2851217b29a5259f512406674dd9e4eb8b9af2bbbbb5c7ba750c32"
+          },
+          {
+            "body_sha256": "f385893c6923a2cf06d6d71049754d973da629093e3eb5f2484f15218ec30c08",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 50,
+            "end_line": 975,
+            "line": 966,
+            "name": "test_saxon_rejects_special_source_aliases",
+            "projection_sha256": "34e3cde3ef15ba13c6f706996cb0f6333ac8db5137c0e523db45d97e76c55cba"
           }
         ],
         "language": "python",
         "path": "tests/test_engines.py",
-        "sha256": "76cad3704977a7882e5459fa81d89957d4ee453308b3849a916e64fd1ce601c4"
+        "sha256": "fde3adf31ef7fccc9adf501e0152fcd4895526ea43ffae0630e387df2a0bd10c"
       },
       {
         "functions": [

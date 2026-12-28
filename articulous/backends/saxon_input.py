@@ -24,8 +24,8 @@ def _write_saxon_input(target, xml_input, base_uri):
             return
         root = etree.fromstring(xml_input, parser=safe_xml_parser(), base_url=base_uri)
     else:
-        with open_regular_file(xml_input) as source:
-            uri = base_uri or xml_input.resolve().as_uri()
+        with open_regular_file(xml_input.resolve()) as source:
+            uri = base_uri or xml_input.absolute().as_uri()
             root = etree.parse(source, parser=safe_xml_parser(), base_url=uri).getroot()
     reject_entity_references(root)
     root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)

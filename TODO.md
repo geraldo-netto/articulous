@@ -52,7 +52,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-162 | open | low | small | Contradictions, compatibility — SaxonC rejects symlinked XML sources that lxml accepts. | `backends.saxon_input._write_saxon_input` opens the unresolved path with `open_regular_file`, whose no-follow open raised `ELOOP` for a symlink to a regular file. `_lxml_input` resolves it first, as `docs/engines.md` states for lxml. Choose the lxml policy for both adapters, retain special-file rejection and the logical base URI, and test both. |
 | REVIEW33-018 | open | low | medium | Lifecycle — long-lived engines retain every stylesheet revision. | `engines.XsltEngine._snapshots` retains each prepared graph and `LxmlEngine._compiled_stylesheet` keeps every compiled revision per thread. Repeated edits with a reused engine accumulate old trees. Measure retained state across revisions, define a release boundary for outstanding tokens and bound compiled reuse without invalidating planned transforms. |
 | REVIEW33-096 | open | low | small | Lifecycle — fingerprint traversal can lose the newly opened directory descriptor. | `filesystem._FingerprintWalk._switch_directory` closes the old descriptor before assigning the checked replacement to `self.fd`. If the old close raises, outer cleanup sees the old number and the new descriptor has no owner. Transfer ownership before closing the old descriptor and verify cleanup on failure while descending and ascending. |
 

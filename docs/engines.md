@@ -41,7 +41,7 @@ resolve beside the configured stylesheet path, including symlink paths;
 `xml:base` applies consistently to both capture and compilation. Every dependency
 must be a regular file and is opened without blocking on special files.
 The same rule covers XML source paths; symlinks to regular files are accepted
-by lxml, which keeps the supplied path as the document base.
+by both engines, which keep the supplied path as the document base.
 An explicit `xml_base_uri` overrides the document base for both file and byte
 inputs in either engine. Relative `xml:base` values resolve against that URI.
 Captured article documents retain their effective base URI. SaxonC preserves

@@ -945,3 +945,31 @@ def test_explicit_base_applies_to_both_source_forms_and_engines(tmp_path):
             result = BytesIO()
             _write_saxon_input(result, source, base)
             assert etree.fromstring(result.getvalue()).base == base + 'media/'
+
+
+def test_saxon_file_aliases_keep_logical_base(tmp_path):
+    from io import BytesIO
+    from articulous.backends.saxon_input import _write_saxon_input
+
+    rng = random.Random(31162)
+    target = tmp_path / 'real.xml'
+    target.write_bytes(b'<root/>')
+    for index in range(20):
+        alias = tmp_path / (str(index) + ''.join(rng.choices('é ¥#%a', k=index)))
+        alias.symlink_to(target)
+        data = BytesIO()
+        _write_saxon_input(data, alias, None)
+        assert etree.fromstring(data.getvalue()).base == alias.as_uri()
+
+
+@pytest.mark.parametrize('kind', ['fifo', 'directory', 'loop', 'missing', '/dev/null', '/dev/tty'])
+def test_saxon_rejects_special_source_aliases(tmp_path, kind):
+    from io import BytesIO
+    from articulous.backends.saxon_input import _write_saxon_input
+
+    target = tmp_path / 'target'
+    special_source(target, kind)
+    alias = tmp_path / 'alias.xml'
+    alias.symlink_to(target)
+    with pytest.raises((OSError, RuntimeError, ValueError)):
+        _write_saxon_input(BytesIO(), alias, None)

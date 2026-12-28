@@ -82,3 +82,27 @@ def test_traversal_transfers_child_before_parent_close(tmp_path, monkeypatch):
         with pytest.raises(OSError, match="released parent"), _directory_handle(tmp_path):
             pytest.fail("traversal should stop")
     assert len(closed) == 2
+
+
+def _raise_after_close(monkeypatch, descriptor):
+    close = os.close
+
+    def close_with_error(fd):
+        close(fd)
+        if fd == descriptor:
+            raise OSError("close failed")
+
+    monkeypatch.setattr(os, "close", close_with_error)
+
+
+def test_failed_render_and_close_retire_temporary_name(tmp_path, monkeypatch):
+    target = tmp_path / 'page'
+    target.write_bytes(b'old')
+    with pytest.raises(OSError, match='close failed') as failure:
+        with atomic_output(target, generated=True) as staged:
+            assert isinstance(staged, StagedOutput)
+            _raise_after_close(monkeypatch, staged.fd)
+            raise RuntimeError('failed render')
+    assert isinstance(failure.value.__context__, RuntimeError)
+    assert list(tmp_path.iterdir()) == [target]
+    assert target.read_bytes() == b'old'

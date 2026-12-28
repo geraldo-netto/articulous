@@ -296,11 +296,13 @@ def _generated_staging_file(path: Path, directory_fd: int):
     try:
         yield StagedOutput(path.parent / name, fd)
     finally:
-        os.close(fd)
         try:
-            os.unlink(name, dir_fd=directory_fd)
-        except FileNotFoundError:
-            pass
+            os.close(fd)
+        finally:
+            try:
+                os.unlink(name, dir_fd=directory_fd)
+            except FileNotFoundError:
+                pass
 
 
 @contextmanager

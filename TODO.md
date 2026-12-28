@@ -184,7 +184,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW30-137 | open | low | small | Output size — block paragraph wrappers emit empty class tokens. | `render-paragraph` always joins two values with a space, producing `class=" "` or `class=" red"` in local transforms. Following the class merge in REVIEW30-136, omit absent values and separate nonempty tokens once. Cover empty, authored-only and theme-only classes. |
-| REVIEW31-141 | open | low | small | Performance — the leading-code calculation repeatedly normalizes the entire code string. | `content.xsl:code-leading-offset` calls `normalize-space($text)` in both the blank test and the nonblank branch. Bind the first normalized character once and reuse it. Compare large nonblank blocks across processors and verify indentation, leading blank lines and whitespace-only input. |
 
 
 ## Documentation

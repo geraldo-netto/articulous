@@ -48990,7 +48990,7 @@
     "files": [
       {
         "path": "articulous/theme_assets/xsl/content.xsl",
-        "sha256": "a1ed5f4a9b8e9e357c860d014960f9db540952cb4308821258e0e4fc6c7bc08f",
+        "sha256": "341d4eb3b930f76cfa3387a453a20ba2c17353ea7b54909860bbd6489e3bbef8",
         "templates": [
           {
             "complexity": 1,
@@ -49519,24 +49519,33 @@
             "controls": [
               {
                 "instruction": "when",
-                "line": 63
+                "line": 64
               }
             ],
             "expressions": [
               {
+                "attribute": "select",
+                "booleans": 0,
+                "compiler_version": "21502",
+                "line": 62,
+                "predicates": 0,
+                "source": "substring(normalize-space($text),1,1)",
+                "trace_sha256": "1aa8474a4c218862202ca87bc9cf1a54548a588ffa9e85919a6553a914266e1d"
+              },
+              {
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 63,
+                "line": 64,
                 "predicates": 0,
-                "source": "normalize-space($text)=''",
-                "trace_sha256": "922aab2e99aa6f21283f393a73b5cdb10833fb4b1b1caf98248bfbe676d29744"
+                "source": "$first=''",
+                "trace_sha256": "cbe3d23c2deade108c3d068316c36d154a1a047636e5a26dd09fe58f2f30846f"
               },
               {
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 63,
+                "line": 64,
                 "predicates": 0,
                 "source": "$text",
                 "trace_sha256": "cab27aa8d86ab981a2da72f8056b4d5fa59e2abd938dd480bd166bf4c28c526e"
@@ -49545,16 +49554,16 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 64,
+                "line": 65,
                 "predicates": 0,
-                "source": "substring-before($text,substring(normalize-space($text),1,1))",
-                "trace_sha256": "3ee4c683adc47a79739ae7755d64cb64209f903b7d31f18d11f8b99fdb0d0b33"
+                "source": "substring-before($text,$first)",
+                "trace_sha256": "2f7292b356ec4916602e2ca56ee6a3a0b86d840d6c7c8847d47f982611c457bf"
               },
               {
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 66,
+                "line": 67,
                 "predicates": 0,
                 "source": "string($leading)",
                 "trace_sha256": "1a6aab66a14c3a20024daa9b6e92c8e9d745be7709665d738926011274843720"
@@ -49562,15 +49571,11 @@
             ],
             "line": 60,
             "name": "code-leading-offset",
-            "sha256": "ad6001cb87dfd4b546c9ca481bf1e2ff1decf1cade8f8b36490f22d51a3f64e9"
+            "sha256": "fe24258d8ab8ef8175fcade16eb21aa7accf47af2cfebc32f5646ed77cea7091"
           },
           {
             "complexity": 4,
             "controls": [
-              {
-                "instruction": "when",
-                "line": 73
-              },
               {
                 "instruction": "when",
                 "line": 74
@@ -49578,6 +49583,10 @@
               {
                 "instruction": "when",
                 "line": 75
+              },
+              {
+                "instruction": "when",
+                "line": 76
               }
             ],
             "expressions": [
@@ -49585,7 +49594,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 70,
+                "line": 71,
                 "predicates": 0,
                 "source": "0",
                 "trace_sha256": "93c39fd2eae17cb283dcbf7e0dfd088e61de5c1bb74e556d6dcdd285cf6eeef1"
@@ -49594,7 +49603,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 71,
+                "line": 72,
                 "predicates": 0,
                 "source": "floor(string-length($text) div 2)",
                 "trace_sha256": "1bd5a2bb0f68e4f2e9a611f3b6562e2ea06ea18df55a6cb79aa95197d966754f"
@@ -49603,7 +49612,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 73,
+                "line": 74,
                 "predicates": 0,
                 "source": "not(contains($text,'\n'))",
                 "trace_sha256": "cbc05f164710a903f431fc6ec5516c4579fa8f11e37b89afc45e68897eec9a03"
@@ -49612,7 +49621,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 74,
+                "line": 75,
                 "predicates": 0,
                 "source": "string-length($text)=1",
                 "trace_sha256": "f2681908144a7ce90b1bc981ef175d0cbfc98c7f2b798c9c34cbdee7e274111d"
@@ -49621,7 +49630,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 74,
+                "line": 75,
                 "predicates": 0,
                 "source": "$offset + 1",
                 "trace_sha256": "39c13aa3ef219d5ccfa9655d5a63b187edb8b5dfc487af2d1acb305e0f8d36a5"
@@ -49630,7 +49639,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 75,
+                "line": 76,
                 "predicates": 0,
                 "source": "contains(substring($text,$half + 1),'\n')",
                 "trace_sha256": "d46fa919f03df09f72bb149b70b5d9602277631b7cf0c389de7524a08d1b1921"
@@ -49639,7 +49648,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 77,
+                "line": 78,
                 "predicates": 0,
                 "source": "substring($text,$half + 1)",
                 "trace_sha256": "75a376d6ca96525dbb34f07919693ab07fb961c9723b98eec5a0bb02b6b2e3d9"
@@ -49648,7 +49657,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 78,
+                "line": 79,
                 "predicates": 0,
                 "source": "$offset + $half",
                 "trace_sha256": "f61297c1a64e6abe0effb2f79b91f4b6ef3d5b9311eb31ace827e48bb2edf234"
@@ -49657,7 +49666,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 82,
+                "line": 83,
                 "predicates": 0,
                 "source": "substring($text,1,$half)",
                 "trace_sha256": "6c3305d3099856049d0f1ec232414ae84aec971c9c7fd2e93bf19e985071c2cb"
@@ -49666,13 +49675,13 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 83,
+                "line": 84,
                 "predicates": 0,
                 "source": "$offset",
                 "trace_sha256": "1aa54ac8500aa64c80ac45f9f88839f282fb872646411591d02f12cfc6e0b5d5"
               }
             ],
-            "line": 68,
+            "line": 69,
             "name": "code-last-newline",
             "sha256": "48d4122d9f10ee903ec6e216b29dfadb95b100341f8e45e8d199c14ae7776912"
           },
@@ -49681,19 +49690,19 @@
             "controls": [
               {
                 "instruction": "when",
-                "line": 91
-              },
-              {
-                "instruction": "when",
                 "line": 92
               },
               {
+                "instruction": "when",
+                "line": 93
+              },
+              {
                 "instruction": "for-each",
-                "line": 95
+                "line": 96
               },
               {
                 "instruction": "when",
-                "line": 97
+                "line": 98
               }
             ],
             "expressions": [
@@ -49701,7 +49710,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 91,
+                "line": 92,
                 "predicates": 0,
                 "source": "$skip <= 0",
                 "trace_sha256": "62e0336eb1a2b2c8fa73f9b5709ddc6b8693849e75fc59d0beb42a6955f44f14"
@@ -49710,7 +49719,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 91,
+                "line": 92,
                 "predicates": 0,
                 "source": "$nodes",
                 "trace_sha256": "511a8efdf1c2883e1447df0a4bed49dac18806264d110bcdfb8890f724cd8920"
@@ -49719,7 +49728,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 92,
+                "line": 93,
                 "predicates": 0,
                 "source": "count($nodes) > 1",
                 "trace_sha256": "b2eb3caacb6d09765663604e127a157e484cb9845a1877b437b756abf73e13f9"
@@ -49728,7 +49737,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 93,
+                "line": 94,
                 "predicates": 0,
                 "source": "$nodes",
                 "trace_sha256": "511a8efdf1c2883e1447df0a4bed49dac18806264d110bcdfb8890f724cd8920"
@@ -49737,7 +49746,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 93,
+                "line": 94,
                 "predicates": 0,
                 "source": "$skip",
                 "trace_sha256": "02f6d0c60c6018a0145c58ed0be8aa486fba0e0074c175ec0c28ba2cb9de789d"
@@ -49746,7 +49755,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 95,
+                "line": 96,
                 "predicates": 0,
                 "source": "$nodes",
                 "trace_sha256": "511a8efdf1c2883e1447df0a4bed49dac18806264d110bcdfb8890f724cd8920"
@@ -49755,7 +49764,7 @@
                 "attribute": "test",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 97,
+                "line": 98,
                 "predicates": 0,
                 "source": "self::text()",
                 "trace_sha256": "e1cc34e031b8144f45176552f624b1d2e0497aaef3fbb1b750ab6095e80afebb"
@@ -49764,7 +49773,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 97,
+                "line": 98,
                 "predicates": 0,
                 "source": "substring(.,$skip + 1)",
                 "trace_sha256": "00c9d6fd71807f419004f8ad8ad1b493306e07a114c2de6074c5e3e2aa11a96f"
@@ -49773,7 +49782,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 98,
+                "line": 99,
                 "predicates": 0,
                 "source": "@*",
                 "trace_sha256": "f6b35097a3b191a9f4591c985905b471b94d96596abb3936c7dc7426835e35b7"
@@ -49782,7 +49791,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 98,
+                "line": 99,
                 "predicates": 0,
                 "source": "node()",
                 "trace_sha256": "eedfe02161674fff8cba688822fc32805527d69cc58824cd64f5a8010855f18c"
@@ -49791,13 +49800,13 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 98,
+                "line": 99,
                 "predicates": 0,
                 "source": "$skip",
                 "trace_sha256": "02f6d0c60c6018a0145c58ed0be8aa486fba0e0074c175ec0c28ba2cb9de789d"
               }
             ],
-            "line": 87,
+            "line": 88,
             "name": "code-trim-start",
             "sha256": "6fc226728308af9546b8be49aafb74bb4aab3173e3d63538bc1e090495f27365"
           },
@@ -49806,7 +49815,7 @@
             "controls": [
               {
                 "instruction": "for-each",
-                "line": 107
+                "line": 108
               }
             ],
             "expressions": [
@@ -49814,7 +49823,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 105,
+                "line": 106,
                 "predicates": 0,
                 "source": "floor(count($nodes) div 2)",
                 "trace_sha256": "2ad4165447d1146124e5d1c27baf97952bbfef862a17aee2c5006c38ac4c881c"
@@ -49823,7 +49832,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 106,
+                "line": 107,
                 "predicates": 1,
                 "source": "$nodes[position() <= $half]",
                 "trace_sha256": "b607d55bc4c2de15c613c456e3a7a84acb7bfce9651b48e76c29381df1ea183c"
@@ -49832,7 +49841,7 @@
                 "attribute": "select",
                 "booleans": 1,
                 "compiler_version": "21502",
-                "line": 107,
+                "line": 108,
                 "predicates": 1,
                 "source": "$left[self::text() or self::*]",
                 "trace_sha256": "d1f39631938ed7eb114992fa65aca738bbd212b7e15fe19ada639b3a2d689d80"
@@ -49841,7 +49850,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 107,
+                "line": 108,
                 "predicates": 0,
                 "source": ".",
                 "trace_sha256": "094ee5ebf5b1ddf72314d08e2716034b4f1b51f0f0b82a2404acb678a17da7d8"
@@ -49850,7 +49859,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 109,
+                "line": 110,
                 "predicates": 0,
                 "source": "$left",
                 "trace_sha256": "d12646af553e308378d53bf8f7367fad3577882530c24704613e757f4f650bf9"
@@ -49859,7 +49868,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 109,
+                "line": 110,
                 "predicates": 0,
                 "source": "$skip",
                 "trace_sha256": "02f6d0c60c6018a0145c58ed0be8aa486fba0e0074c175ec0c28ba2cb9de789d"
@@ -49868,7 +49877,7 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 112,
+                "line": 113,
                 "predicates": 1,
                 "source": "$nodes[position() > $half]",
                 "trace_sha256": "32084da38a3c0dbff7198d64e54f1838acdae3abe754eefe4672a04d8fb9e63d"
@@ -49877,13 +49886,13 @@
                 "attribute": "select",
                 "booleans": 0,
                 "compiler_version": "21502",
-                "line": 112,
+                "line": 113,
                 "predicates": 0,
                 "source": "$skip - string-length($left-text)",
                 "trace_sha256": "7a743f26c9e573e0325ef1f85c8fbfb20fbabebdd772f4b19e8190510b5f4c44"
               }
             ],
-            "line": 103,
+            "line": 104,
             "name": "code-trim-parts",
             "sha256": "030f1896f28b6c75969fdb56084947fa7fcc18dc4168070983ad5f71b21764bd"
           }

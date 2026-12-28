@@ -642,3 +642,24 @@ def test_page_references_expire_before_search(publication, monkeypatch):
     monkeypatch.setattr(site_validation, '_read_pages', observe)
     monkeypatch.setattr(site_validation, 'validate_search', check)
     assert validate_site(*publication).html_pages == 2
+
+
+def test_planned_page_probes_skip_discovered_html(tmp_path, monkeypatch):
+    from articulous import site_validation
+
+    for name in ('known.html', 'extra'):
+        (tmp_path / name).write_bytes(b'<p>ok</p>')
+    (tmp_path / 'alias.html').symlink_to('known.html')
+    calls = []
+    regular = site_validation._regular_html_alias
+
+    def observe(path):
+        calls.append(path.name)
+        return regular(path)
+
+    monkeypatch.setattr(site_validation, '_regular_html_alias', observe)
+    planned = ('known.html', 'extra', 'missing', 'alias.html', 'extra')
+    pages, names = site_validation._output_pages(tmp_path, iter(planned))
+    assert calls == ['extra', 'missing']
+    assert names == {tmp_path / name for name in planned}
+    assert set(pages) == names - {tmp_path / 'missing'}

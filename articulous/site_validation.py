@@ -118,7 +118,7 @@ def _output_pages(root, planned_paths):
         validate_relative_output(filename, reserved=())
         path = root / filename
         planned.add(path)
-        if path.is_symlink() or _regular_html_alias(path):
+        if path not in paths and (path.is_symlink() or _regular_html_alias(path)):
             paths.add(path)
     return sorted(paths), planned
 

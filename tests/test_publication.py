@@ -938,3 +938,11 @@ def test_review31_122_precommit_cleanup_error_still_fails(site_root, seo_config,
         with prepare_build(cli, config, site_root) as prepared:
             validate_generated(render_prepared(prepared))
     assert not (site_root / 'output').exists()
+
+
+def test_large_json_scalar_resets_the_batch_size(monkeypatch):
+    from articulous import publication_json
+
+    monkeypatch.setattr(publication_json, '_BATCH_BYTES', 8)
+    chunks = ['1234567', '123456789', 'a', 'bc']
+    assert list(publication_json._batches(chunks)) == [b'1234567', b'123456789', b'abc']

@@ -37665,11 +37665,21 @@
             "line": 930,
             "name": "test_review31_122_precommit_cleanup_error_still_fails.fail_private",
             "projection_sha256": "5cebde8f434f1d5e04b74a7737fc9792c796cce48dcd6c8f47ebd306102c539e"
+          },
+          {
+            "body_sha256": "7035da2ccf3b2df5db54c9d3e2a3e1d9eee0786c1d9108681ab6628d86698155",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 88,
+            "end_line": 948,
+            "line": 943,
+            "name": "test_large_json_scalar_resets_the_batch_size",
+            "projection_sha256": "c3374300e340c3d2da8bea46ab5161dbb7b162084f2d7ed14ed85d9a298fc54c"
           }
         ],
         "language": "python",
         "path": "tests/test_publication.py",
-        "sha256": "584a12d13a18f7fd0314385ed16a69cc23e5c8f53ade62b13c1437524acc3db6"
+        "sha256": "a2090ae6b6fa10811429c0e476ab9b6366c62232d67d220f76e68868bc6e6f35"
       },
       {
         "functions": [

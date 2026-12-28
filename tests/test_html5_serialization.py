@@ -268,6 +268,18 @@ def test_review28_09_script_projection_keeps_native_bytes(tmp_path, encoding):
     assert actual == before + separator + after.replace(element_close, b'', 1)
 
 
+@pytest.mark.parametrize('size', [16383, 16384, 16385, 65537])
+def test_multibyte_void_offsets_across_encoding_chunks(size):
+    import random
+    from articulous.backends.lxml_output import _project_html
+
+    rng = random.Random(31119)
+    prefix = ''.join(rng.choices('é日🧪', k=size)).encode() + b'\xf0\x80'
+    script = b'<script>"</source>"</script>'
+    body = prefix + b'<source></source>' + script + prefix + b'<br></br>'
+    assert _project_html(body, 'UTF-8') == prefix + b'<source>' + script + prefix + b'<br>'
+
+
 def test_review30_113_explicit_void_close_after_astral_utf8():
     from articulous.backends.lxml_output import _project_html
 

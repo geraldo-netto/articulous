@@ -58,11 +58,23 @@ def _native_spans(content, encoding, spans):
         yield first, last
 
 
+def _utf8_length(source, start, end):
+    size = 0
+    while start < end:
+        stop = min(end, start + 16384)
+        size += len(source[start:stop].encode('utf-8', 'surrogateescape'))
+        start = stop
+    return size
+
+
 def _utf8_spans(source, spans):
+    if source.isascii():
+        yield from spans
+        return
     previous = offset = 0
     for start, end in spans:
-        offset += len(source[previous:start].encode('utf-8', 'surrogateescape'))
-        size = len(source[start:end].encode('utf-8', 'surrogateescape'))
+        offset += _utf8_length(source, previous, start)
+        size = _utf8_length(source, start, end)
         yield offset, offset + size
         previous, offset = end, offset + size
 

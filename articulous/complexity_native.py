@@ -1,5 +1,6 @@
 """Installed analyzer adapters; owned processes read persistent source snapshots."""
 import json
+import os
 from pathlib import Path
 import re
 
@@ -17,12 +18,45 @@ def command(arguments, *, accepted=(0,)):
     return result.stdout
 
 
+_PATH_BUDGET = 64 * 1024
+
+
+def _batches(paths):
+    batch = []
+    used = 0
+    for path in paths:
+        cost = len(os.fsencode(path)) + 1
+        if batch and used + cost > _PATH_BUDGET:
+            yield batch
+            batch = []
+            used = 0
+        batch.append(path)
+        used += cost
+    yield batch
+
+
+def _python_batch(arguments, paths):
+    result = json.loads(command([*arguments, *paths]))
+    if result.get('analyzer') != 'Lizard' or not result.get('calibration'):
+        raise ValueError('Missing calibrated Python analyzer results')
+    records = result.pop('files')
+    if [row['path'] for row in records] != paths:
+        raise ValueError('Python analyzer file inventory mismatch')
+    return result, records
+
+
 def python_measurements(root, files, interpreter):
     worker = Path(__file__).with_name('complexity_python.py')
     adapter = digest(worker.read_bytes())
-    result = json.loads(command([interpreter, worker, root, *files]))
-    if result.get('analyzer') != 'Lizard' or not result.get('calibration'):
-        raise ValueError('Missing calibrated Python analyzer results')
+    arguments = [interpreter, worker, root]
+    batches = _batches(files)
+    result, records = _python_batch(arguments, next(batches))
+    for batch in batches:
+        identity, rows = _python_batch(arguments, batch)
+        if identity != result:
+            raise ValueError('Python analyzer changed during measurement')
+        records.extend(rows)
+    result['files'] = records
     if digest(worker.read_bytes()) != adapter:
         raise ValueError('Python adapter changed during measurement')
     result['adapter_sha256'] = adapter
@@ -157,7 +191,7 @@ def installed_javascript(eslint):
             'parser_sha256': digest((acorn / 'dist/acorn.js').read_bytes())}
 
 
-def javascript_results(eslint, paths):
+def _javascript_batch(eslint, paths):
     output = command(['node', eslint / 'bin/eslint.js', '--no-config-lookup', '--no-inline-config',
                       '--no-ignore', '--rule', 'complexity: [error, {max: 0, variant: classic}]',
                       '--format', 'json', *paths], accepted=(0, 1))
@@ -166,6 +200,11 @@ def javascript_results(eslint, paths):
     if len(by_path) != len(results) or set(by_path) != set(paths):
         raise ValueError('JavaScript analyzer file inventory mismatch')
     return by_path
+
+
+def javascript_results(eslint, paths):
+    return {path: row for batch in _batches(paths)
+            for path, row in _javascript_batch(eslint, batch).items()}
 
 
 def javascript_measurements(root, files, eslint):

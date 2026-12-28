@@ -237,7 +237,7 @@ def test_cc003_native_command_and_python_adapter(monkeypatch):
     result.check_returncode = lambda: (_ for _ in ()).throw(ValueError('exit'))
     with pytest.raises(ValueError, match='exit'):
         native.command(['tool'])
-    monkeypatch.setattr(native, 'command', lambda _: json.dumps({'analyzer': 'Lizard', 'calibration': [1]}))
+    monkeypatch.setattr(native, 'command', lambda _: json.dumps({'analyzer': 'Lizard', 'calibration': [1], 'files': [{'path': 'a.py'}]}))
     assert native.python_measurements(Path('.'), ['a.py'], 'python')['adapter_sha256']
 
 
@@ -875,8 +875,37 @@ def test_python_adapter_replacement_rejects_measurements(tmp_path, monkeypatch):
 
     def replace_adapter(_):
         worker.write_bytes(b'replacement')
-        return json.dumps({'analyzer': 'Lizard', 'calibration': [1]})
+        return json.dumps({'analyzer': 'Lizard', 'calibration': [1], 'files': [{'path': 'a.py'}]})
 
     monkeypatch.setattr(native, 'command', replace_adapter)
     with pytest.raises(ValueError, match='adapter changed'):
-        native.python_measurements(tmp_path, ['sample.py'], 'python')
+        native.python_measurements(tmp_path, ['a.py'], 'python')
+
+
+@pytest.mark.parametrize('fault', ['none', 'missing', 'changed'])
+def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, fault):
+    paths = ['é.py', 'b.py', 'c.py']
+    calls = []
+
+    def analyze(args, **kwargs):
+        batch = args[3:] if not kwargs else [str(args[-1])]
+        calls.append(batch)
+        if kwargs:
+            return json.dumps([{'filePath': path} for path in batch])
+        return json.dumps({'analyzer': 'Lizard', 'calibration': [1],
+                           'version': len(calls) if fault == 'changed' else 1,
+                           'files': [] if fault == 'missing' else [{'path': path} for path in batch]})
+
+    monkeypatch.setattr(native, 'command', analyze)
+    monkeypatch.setattr(native, '_PATH_BUDGET', 10)
+    if fault != 'none':
+        with pytest.raises(ValueError, match='inventory|changed'):
+            native.python_measurements(Path('.'), paths, 'python')
+        return
+    rows = native.python_measurements(Path('.'), paths, 'python')['files']
+    assert [row['path'] for row in rows] == paths
+    assert calls == [paths[:1], paths[1:]]
+    monkeypatch.setattr(native, '_PATH_BUDGET', 6)
+    js = list(map(Path, paths))
+    assert list(native.javascript_results(Path('eslint'), js)) == js
+    assert calls[2:] == [[path] for path in paths]

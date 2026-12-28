@@ -21,6 +21,26 @@ STRING_FIELDS = (
 )
 
 
+@pytest.mark.parametrize("seed", SEEDS)
+def test_uri_escapes_and_utf8_boundaries(seed):
+    from articulous.sections import decode_url_component, decode_web_url_path, validate_image_url
+    rng = random.Random(seed)
+    base = "https://example.test/"
+    for _ in range(32):
+        broken = "%" + rng.choice(["", "a", "GG", "3z"])
+        for invalid in [base + broken, base + "ok?" + broken]:
+            with pytest.raises(ValueError, match="valid percent escapes"):
+                validate_image_url(invalid)
+        invalid_utf8 = f"%{rng.randrange(128, 256):02x}"
+        validate_image_url(base + "%C3%A9?" + invalid_utf8)
+        with pytest.raises(ValueError, match="invalid UTF-8"):
+            validate_image_url(base + invalid_utf8)
+        for decode in (decode_url_component, decode_web_url_path):
+            with pytest.raises(ValueError, match="valid percent escapes"):
+                decode(broken)
+            assert decode("%C3%A9") == "é"
+
+
 def _set_field(config, path, value):
     target = config
     for key in path[:-1]:

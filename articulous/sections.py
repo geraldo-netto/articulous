@@ -112,7 +112,7 @@ def validate_index_first_pattern(pattern) -> None:
         raise ValueError('index_first must be a local directory without dot or empty segments')
     if '//' in path or not pattern.endswith('/'):
         raise ValueError('index_first must end with a single slash')
-    _validate_web_url_path(path)
+    decode_web_url_path(path)
     validate_relative_output(_relative_output_name(path, 'directory'))
 
 
@@ -146,7 +146,7 @@ def validate_expanded_route(section: str, pattern: str, *, lang: str = 'en') -> 
         raise ValueError(
             f"config urls.{spec.url_key} must be a file-style pattern"
         )
-    _validate_web_url_path(path)
+    decode_web_url_path(path)
     validate_relative_output(_relative_output_name(path, spec.output_kind))
 
 
@@ -180,38 +180,48 @@ def _validate_web_url_resource(url: str) -> None:
         raise ValueError("URL cannot contain credentials, queries, or fragments")
     if parsed.port == 0:
         raise ValueError("URL port must be positive")
-    _validate_web_url_path(parsed.path)
+    _decode_uri_path(parsed.path)
 
 
 def _validate_uri_encoding(url: str) -> None:
     if not re.fullmatch(r"[A-Za-z0-9:/?\[\]@!$&'()*+,;=._~%#-]+", url):
         raise ValueError("URL must be URI-encoded without whitespace or controls")
+    _validate_percent_escapes(url)
+
+
+def _validate_percent_escapes(url: str) -> None:
     if re.search(r"%(?![0-9A-Fa-f]{2})", url):
         raise ValueError("URL must use valid percent escapes")
 
 
 def validate_image_url(url: str) -> None:
-    _validate_absolute_web_url(url.split("?", 1)[0])
-    _validate_uri_encoding(url)
+    resource, separator, query = url.partition("?")
+    _validate_absolute_web_url(resource)
+    if separator:
+        _validate_uri_encoding(separator + query)
     if "#" in url:
         raise ValueError("Image URLs cannot contain fragments")
 
 
 def decode_url_component(component: str) -> str:
-    if re.search(r"%(?![0-9A-Fa-f]{2})", component):
-        raise ValueError("URL must use valid percent escapes")
+    _validate_percent_escapes(component)
+    return _decode_utf8(component)
+
+
+def _decode_utf8(component: str) -> str:
     try:
         return unquote(component, errors="strict")
     except UnicodeDecodeError as error:
         raise ValueError("URL component has invalid UTF-8 percent encoding") from error
 
 
-def _validate_web_url_path(path: str) -> None:
-    decode_web_url_path(path)
-
-
 def decode_web_url_path(path: str) -> str:
-    decoded = decode_url_component(path)
+    _validate_percent_escapes(path)
+    return _decode_uri_path(path)
+
+
+def _decode_uri_path(path: str) -> str:
+    decoded = _decode_utf8(path)
     if "\\" in decoded or any(ord(char) < 32 or ord(char) == 127 for char in decoded):
         raise ValueError("URL paths cannot contain backslashes or controls")
     if "//" in decoded or any(part in {".", ".."} for part in decoded.split("/")):

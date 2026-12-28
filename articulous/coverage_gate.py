@@ -128,6 +128,43 @@ def check_file_lines(record, lines, statements, covered):
             raise ValueError(f'native lines for {name} disagree with the file')
 
 
+def _source_branches(reporter):
+    exits = reporter.exit_counts()
+    excluded = reporter.excluded_lines()
+    return {(start, end) for start, end in reporter.arcs()
+            if exits.get(start, 0) > 1 and end not in excluded}
+
+
+def _region_branches(region, starts, taken, key):
+    expected = {arc for line in starts for arc in taken.get(line, ())}
+    return _arcs(region, key) == expected
+
+
+def _check_region_branches(functions, lines, executed, missing):
+    taken, skipped = {}, {}
+    for index, arcs in ((taken, executed), (skipped, missing)):
+        for arc in arcs:
+            index.setdefault(arc[0], []).append(arc)
+    for name, region in functions.items():
+        starts = lines[name]
+        if not _region_branches(region, starts, taken, 'executed_branches'):
+            raise ValueError(f'native executed branches for {name or "module"} disagree with the file')
+        if not _region_branches(region, starts, skipped, 'missing_branches'):
+            raise ValueError(f'native missing branches for {name or "module"} disagree with the file')
+
+
+def _check_source_branches(reporter, record, functions, lines):
+    if 'executed_branches' not in record:
+        if any('executed_branches' in region for region in functions.values()):
+            raise ValueError('missing native file branches')
+        return
+    executed = _arcs(record, 'executed_branches')
+    missing = _arcs(record, 'missing_branches')
+    if executed | missing != _source_branches(reporter):
+        raise ValueError('native branch arcs disagree with source')
+    _check_region_branches(functions, lines, executed, missing)
+
+
 def _function_names(source, filename):
     names = inventory(ast.parse(source, filename=filename))
     if len(names) != len(set(names)):
@@ -168,6 +205,8 @@ def check_file(path, root, report, *, coverage=None):
         failures.append(f'{filename}: missing or stale source digest')
     else:
         failures.extend(file_line_failures(filename, record, lines, statements, covered))
+    if not failures:
+        _check_source_branches(reporter, record, functions, lines)
     return len(names), failures
 
 

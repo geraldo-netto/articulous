@@ -378,6 +378,7 @@ def test_malformed_coverage_records_keep_checking_live_neighbors(evidence):
 
 
 def test_branch_partitions_match_summary_on_every_region(evidence):
+    from articulous.coverage_gate import _check_branches
     _, report, record = evidence
     entry = report['files']['code/example.py']
     rng = random.Random(30124)
@@ -385,16 +386,18 @@ def test_branch_partitions_match_summary_on_every_region(evidence):
         summary = region.setdefault('summary', {})
         region.update(executed_branches=[[2, 3]], missing_branches=[[2, -1]])
         summary.update(num_branches=2, covered_branches=1, missing_branches=1, percent_covered=100 * 6 / 7)
-        assert check(evidence) == (1, [])
+        _check_branches(region, summary)
         for bad in (None, [[]], [[2, 3]], [[0, 3]], [[2, True]], [[2, -1]] * 2, [[2, 1, 4]]):
             region['missing_branches'] = bad
-            assert 'branch' in check(evidence)[1][0]
+            with pytest.raises(ValueError, match='branch'):
+                _check_branches(region, summary)
         region['missing_branches'] = [[2, -1]]
         for number in (True, 1.0, -1, 0, *[rng.randint(2, 500) for _ in range(10)]):
             summary['missing_branches'] = number
-            assert 'branch' in check(evidence)[1][0]
+            with pytest.raises(ValueError, match='branch'):
+                _check_branches(region, summary)
         summary['missing_branches'] = 1
-        assert check(evidence) == (1, [])
+        _check_branches(region, summary)
 
 
 def test_coverage_selection_containment(evidence):
@@ -421,3 +424,28 @@ def test_stale_coverage_only_in_selected_sources(evidence):
         files[name] = {}
         assert check(evidence) == (1, [f'{name}: stale coverage source'])
         del files[name]
+
+
+def test_fuzz_source_and_region_branch_agreement(evidence):
+    root, report, record = evidence
+    source = SOURCE.replace('x = 1', 'if TrueValue:').replace('    y', '        y').replace('    z', '        z').replace('    q', '        q').replace('    return', '        return')
+    (root / 'code/example.py').write_text(source)
+    entry = report['files']['code/example.py']
+    entry['source_sha256'] = sha256(source.encode()).hexdigest()
+    for region in (entry, record):
+        region.update(executed_branches=[[2, 3]], missing_branches=[[2, -1]])
+        count = len(region['executed_lines'])
+        region.setdefault('summary', {}).update(num_branches=2, covered_branches=1, missing_branches=1,
+                                                percent_covered=100 * (count + 1) / (count + 2),
+                                                covered_lines=count, missing_lines=0, num_statements=count)
+    entry['functions'][''].update(executed_branches=[], missing_branches=[],
+                                   summary=dict(num_branches=0, covered_branches=0, missing_branches=0,
+                                                percent_covered=100, covered_lines=1, missing_lines=0, num_statements=1))
+    assert check(evidence) == (1, [])
+    rng = random.Random(35091)
+    for value in [0, -2, *[rng.randrange(7, 100000) for _ in range(16)]]:
+        entry['missing_branches'] = [[2, value]]
+        assert 'branch' in check(evidence)[1][0]
+    entry['missing_branches'] = [[2, -1]]
+    record.update(executed_branches=[[2, -1]], missing_branches=[[2, 3]])
+    assert 'disagree with the file' in check(evidence)[1][0]

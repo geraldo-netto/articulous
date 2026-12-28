@@ -654,6 +654,9 @@ caller-selected data/regions; site selectors and styling advice stay outside
 the engine. Each HTML file is read/parsed once per scan. DOMs and page bytes
 are released between files; retained size rows scale with page count and
 counters with distinct extensions, sections, regions and class strings.
+Rankings preserve first-seen ties. The scan visits each directory's files in
+name order before visiting its subdirectories in name order. Within a page
+the caller's selector order and the document order determine ties.
 Callers own the returned mutable metrics. Files containing only comments, a
 doctype or processing instructions contribute raw and estimated gzip bytes and
 have no regions or classes. Empty trees and empty HTML are valid. Invalid XPath

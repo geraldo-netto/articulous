@@ -10115,14 +10115,14 @@
             "projection_sha256": "3b53a9a2b71e5e18251be6f25e25ce312f61fcbce46f8dedbf5e6643063c9c9d"
           },
           {
-            "body_sha256": "233bad5fb65518ca3a63ff69048cea248a23e30c1706e8c2d613962cb88fe1f8",
+            "body_sha256": "f3652a82481dc3c37084ca267679445fa959951c50bff00b1201be75b6fcdff4",
             "column": 0,
             "complexity": 2,
-            "end_column": 35,
+            "end_column": 49,
             "end_line": 80,
             "line": 75,
             "name": "_output_entries",
-            "projection_sha256": "51d8d30323cc438648742423e2e034b5b1a267ba2f5de726949452bc09a6b9b4"
+            "projection_sha256": "7efcc00db44a8bbd636fdf5d9acce775f4cbbfa5e54c30cded98e07c8c3571e3"
           },
           {
             "body_sha256": "2dc8b88ff62b756adfe086a39331530384e6fc176f1e25e97d49f6987e5526b0",
@@ -10237,7 +10237,7 @@
         ],
         "language": "python",
         "path": "articulous/output_metrics.py",
-        "sha256": "2606834ff1efac147816d129342184b84f4101671498c442adbc077d569145b6"
+        "sha256": "6fc78803bb635d8b4f7d3b717776426851c0dd4d544d80fb2c86fcad7fde8375"
       },
       {
         "functions": [
@@ -15913,19 +15913,29 @@
       {
         "functions": [
           {
-            "body_sha256": "534331c5ec0f3b4895463210bade66613516cb89075836855ea8284cb89f3c12",
+            "body_sha256": "558c0f8ca05ab2cab8a914e51cc0de746074e177274e27573a537ea5c22a9431",
             "column": 0,
-            "complexity": 8,
-            "end_column": 30,
-            "end_line": 17,
-            "line": 6,
+            "complexity": 2,
+            "end_column": 74,
+            "end_line": 8,
+            "line": 7,
+            "name": "_entries",
+            "projection_sha256": "d8fc215113d8938cb86e265a8f5edb8826bf0f2f5dbb06a0ab258aca76b5341c"
+          },
+          {
+            "body_sha256": "268861d7ebbafd0daadcb1ec1a7d8438770b272be1141f51a83d78312525e01b",
+            "column": 0,
+            "complexity": 9,
+            "end_column": 69,
+            "end_line": 25,
+            "line": 11,
             "name": "tree_entries",
-            "projection_sha256": "6ad234fc7348ae7833a5268796d38659cd62e14f4639a5d88fd4b4669bd8b515"
+            "projection_sha256": "875807988e716327b7fbcd7a8f91c23b7e19cccc0562ad72cf39cc7495a57962"
           }
         ],
         "language": "python",
         "path": "articulous/tree_entries.py",
-        "sha256": "4abb8a2e6688767e8601c3aa3ad7c4df40d9673630b638b4a27fd615f6581e51"
+        "sha256": "16fa05171b79fec556b866b0f3cb178e5c28d3e4c19e5b28af9a31e959455811"
       },
       {
         "functions": [
@@ -29401,11 +29411,21 @@
             "line": 296,
             "name": "test_decoded_class_values_exclude_entity_spelling_and_delimiters",
             "projection_sha256": "26ac4643bb6292ce702438967b5686594320e4ca2a7fb686499199bcfc6c27e4"
+          },
+          {
+            "body_sha256": "44554eca82a1ed3db9bd354f88251131f297e7b107f2a157ffffe9d99c716ee1",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 64,
+            "end_line": 322,
+            "line": 307,
+            "name": "test_report_ties_keep_same_cutoff_across_opposite_creation_orders",
+            "projection_sha256": "5590b6b70e8f49e5d622d667d32a31d25a82b21425292273bf3fc74ac4e75c69"
           }
         ],
         "language": "python",
         "path": "tests/test_output_metrics.py",
-        "sha256": "4fa8d7d45731f829a9dfcfa75cebcbc20c2164c51ab7f7eda59070d5d78fe9cf"
+        "sha256": "4ee83851f80b6d5568d60afd2b3c493a6d12264c9b8f6e272ba5b06a5e93485a"
       },
       {
         "functions": [

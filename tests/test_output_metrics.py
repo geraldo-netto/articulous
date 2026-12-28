@@ -302,3 +302,21 @@ def test_decoded_class_values_exclude_entity_spelling_and_delimiters(tmp_path, c
     text = capsys.readouterr().out
     assert 'UTF-8 bytes of decoded class values' in text
     assert f'raw HTML ({5 / len(raw):.0%})' in text
+
+
+def test_report_ties_keep_same_cutoff_across_opposite_creation_orders(tmp_path, capsys):
+    results = []
+    for order in ('abcdefg', 'gfedcba'):
+        root = tmp_path / order
+        for name in order:
+            directory = root / name
+            directory.mkdir(parents=True)
+            (directory / f'asset.{name}').write_bytes(b'x')
+            (directory / 'index.html').write_text(f'<p class="{name * 40}"></p>')
+        metrics = report.scan(root, regions=[(c, f'//p[@class="{c * 40}"]') for c in order])
+        report.overall(metrics)
+        report.repeated_markup(metrics)
+        report.class_weight(metrics)
+        results.append(capsys.readouterr().out)
+    assert results[0] == results[1]
+    assert 'e' * 40 in results[0] and 'f' * 40 not in results[0]

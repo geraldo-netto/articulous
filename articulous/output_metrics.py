@@ -77,7 +77,7 @@ def _output_entries(output):
         output.stat()
     except FileNotFoundError:
         return
-    yield from tree_entries(output)
+    yield from tree_entries(output, ordered=True)
 
 
 def _regular_size(path):

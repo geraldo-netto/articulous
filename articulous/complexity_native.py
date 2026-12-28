@@ -99,20 +99,22 @@ def region_length(region):
     return region['node']['end'] - region['node']['start']
 
 
-def diagnostic_record(message, region, source):
+def diagnostic_record(message, region, encoded):
     match = DIAGNOSTIC.fullmatch(message['message'])
     if message.get('ruleId') != 'complexity' or match is None:
         raise ValueError('Unexpected JavaScript analyzer diagnostic')
     node = region['node']
-    content = source.encode('utf-16-le')[2 * node['start']:2 * node['end']].decode('utf-16-le')
+    content = encoded[2 * node['start']:2 * node['end']].decode('utf-16-le')
+    fingerprint = digest(content.encode())
     start, end = node['loc']['start'], node['loc']['end']
     return {'name': match[1], 'line': start['line'], 'column': start['column'],
             'end_line': end['line'], 'end_column': end['column'],
-            'body_sha256': digest(content.encode()), 'projection_sha256': digest(content.encode()),
+            'body_sha256': fingerprint, 'projection_sha256': fingerprint,
             'complexity': int(match[2])}
 
 
 def javascript_records(messages, tree, source):
+    encoded = source.encode('utf-16-le')
     regions = list(function_regions(tree))
     records, seen = [], set()
     for message in messages:
@@ -121,7 +123,7 @@ def javascript_records(messages, tree, source):
         if identity in seen:
             raise ValueError('Duplicate JavaScript function measurement')
         seen.add(identity)
-        records.append(diagnostic_record(message, region, source))
+        records.append(diagnostic_record(message, region, encoded))
     if len(records) != len(regions):
         raise ValueError('Missing JavaScript function measurements')
     return records

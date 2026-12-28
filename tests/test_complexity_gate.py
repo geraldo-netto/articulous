@@ -293,6 +293,19 @@ def test_cc003_javascript_fault_controls(fault):
         native.javascript_records(messages, tree, 'x' * 30)
 
 
+def test_javascript_digests_use_utf16_offsets_once_per_region(monkeypatch):
+    from unittest.mock import Mock
+
+    digest = native.digest
+    fingerprint = Mock(wraps=digest)
+    monkeypatch.setattr(native, 'digest', fingerprint)
+    nodes = [region_node(start=2, end=5), region_node(start=5, end=6)]
+    records = native.javascript_records([diagnostic(column=3), diagnostic(column=6)], nodes, '🌐a日βz')
+    assert [row['body_sha256'] for row in records] == [digest('a日β'.encode()), digest(b'z')]
+    assert all(row['body_sha256'] == row['projection_sha256'] for row in records)
+    assert fingerprint.call_count == 2
+
+
 def test_cc003_installed_javascript_metadata(tmp_path):
     eslint = tmp_path / 'eslint'
     (eslint / 'lib/rules').mkdir(parents=True)

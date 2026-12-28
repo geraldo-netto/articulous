@@ -1,4 +1,5 @@
 """API-003: storage-free composition contracts and bounded catalog borrows."""
+import sqlite3
 import subprocess
 import sys
 from unittest.mock import DEFAULT, Mock
@@ -93,3 +94,20 @@ def test_api003_reader_admission_failure_closes_unregistered_cursor():
     with pytest.raises(MemoryError, match='admission failed'):
         catalog._reader()
     cursor.close.assert_called_once_with()
+
+
+def test_catalog_count_tracks_successful_inserts_only():
+    from articulous.composition_contracts import Route
+    with composition.RouteCatalog() as catalog:
+        queries = []
+        catalog._db.set_trace_callback(queries.append)
+        assert not len(catalog)
+        for i in range(32):
+            route = Route(f'page:{i}', 'pages', f'/{i}/', f'{i}/index.html')
+            catalog.record(route)
+            with pytest.raises(sqlite3.IntegrityError):
+                catalog.record(route)
+            assert len(catalog) == i + 1
+        assert not any('COUNT(' in sql for sql in queries)
+    with pytest.raises(ValueError, match='closed'):
+        len(catalog)

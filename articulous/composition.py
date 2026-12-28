@@ -17,6 +17,7 @@ class RouteCatalog:
         self._db = sqlite3.connect('')
         self._readers = set()
         self._closed = False
+        self._count = 0
         try:
             with closing(self._db.execute('CREATE TABLE routes (key TEXT PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL)')):
                 pass
@@ -31,7 +32,7 @@ class RouteCatalog:
     def record(self, route: contracts.Route) -> None:
         self._require_open()
         with closing(self._db.execute('INSERT INTO routes VALUES (?, ?, ?)', (route.key, route.output_path, json.dumps(asdict(route))))):
-            pass
+            self._count += 1
 
     def _reader(self, query='SELECT data FROM routes ORDER BY rowid'):
         self._require_open()
@@ -76,8 +77,9 @@ class RouteCatalog:
 
     def __len__(self):
         self._require_open()
-        with closing(self._db.execute('SELECT COUNT(*) FROM routes')) as reader:
-            return reader.fetchone()[0]
+        if current_thread() is not self._thread:
+            raise sqlite3.ProgrammingError('Route count requires the catalog thread')
+        return self._count
 
     def close(self):
         self._closed = True

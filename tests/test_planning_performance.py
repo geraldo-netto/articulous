@@ -810,3 +810,26 @@ def test_task_append_failure_preserves_offsets(tmp_path, seo_config, monkeypatch
         for job in queue.admitted():
             job.run()
     assert seen == [b'first', b'last']
+
+
+def test_task_index_rejects_short_and_inconsistent_frames(tmp_path, seo_config):
+    ctx = pipeline.build_ctx_from_config(seo_config[1], False)
+    spec = xslt_tasks.TransformSpec(b'', tmp_path, tmp_path, 'test', ())
+    with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
+        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}))
+        length = queue._file.tell()
+        frame = xslt_tasks._TASK_FRAME.pack(length, length)
+        for size in range(len(frame)):
+            queue._index.seek(0)
+            queue._index.write(frame)
+            queue._index.truncate(size)
+            with pytest.raises(ValueError, match='frame 1'):
+                next(queue.admitted())
+        for size in (0, length - 1, length + 1, 2**64 - 1, length):
+            queue._index.seek(0)
+            queue._index.write(xslt_tasks._TASK_FRAME.pack(size, size))
+            if size == length:
+                assert next(queue.admitted()).charge == length
+            else:
+                with pytest.raises(ValueError, match='frame 1'):
+                    next(queue.admitted())

@@ -5,6 +5,7 @@ from functools import partial
 import hashlib
 from operator import call
 from pathlib import Path
+import os
 import pickle
 from struct import Struct
 import tempfile
@@ -171,8 +172,16 @@ class TaskQueue:
         self._file.flush()
         self._index.seek(0)
         offset = 0
-        for _ in range(self._count):
-            length, weight = _TASK_FRAME.unpack(self._index.read(_TASK_FRAME.size))
+        size = os.fstat(self._file.fileno()).st_size
+        for number in range(1, self._count + 1):
+            frame = self._index.read(_TASK_FRAME.size)
+            if len(frame) != _TASK_FRAME.size:
+                raise ValueError(f"Truncated task index frame {number}")
+            length, weight = _TASK_FRAME.unpack(frame)
+            if not length or weight < length or offset + length > size:
+                raise ValueError(f"Invalid task index frame {number}")
+            if number == self._count and offset + length != size:
+                raise ValueError(f"Incomplete task index frame {number}")
             yield WeightedTask(weight, partial(self._run_at, offset, length))
             offset += length
 

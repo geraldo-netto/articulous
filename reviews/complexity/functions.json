@@ -16436,8 +16436,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 11,
-            "end_line": 27,
-            "line": 26,
+            "end_line": 28,
+            "line": 27,
             "name": "TransformContext.dry_run",
             "projection_sha256": "80708ad76a34a8f93a7afc380124398b9cd3782ae52aa99bf396c3479ec08c15"
           },
@@ -16446,8 +16446,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 11,
-            "end_line": 31,
-            "line": 30,
+            "end_line": 32,
+            "line": 31,
             "name": "TransformContext.model_projection",
             "projection_sha256": "d88cd8859559bf3ef263a0cad64a32e8c0641fbe518b31567d253d3ef67f6b9f"
           },
@@ -16456,8 +16456,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 49,
-            "end_line": 53,
-            "line": 52,
+            "end_line": 54,
+            "line": 53,
             "name": "XsltTask.__call__",
             "projection_sha256": "d42a1d43927fa4df534e0787c8505e019ce4c2b41e65e6f5931853b831a86d6c"
           },
@@ -16466,8 +16466,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 66,
-            "end_line": 63,
-            "line": 55,
+            "end_line": 64,
+            "line": 56,
             "name": "XsltTask._run",
             "projection_sha256": "3f3c8e2c864d876e9957801bd9537e5b4e6a464bad6989108d09042017dc2fdc"
           },
@@ -16476,8 +16476,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 21,
-            "end_line": 69,
-            "line": 65,
+            "end_line": 70,
+            "line": 66,
             "name": "XsltTask.admitted_input",
             "projection_sha256": "07d16c573538fd8edcde817ae3a4a5b93cb04068cdd9fa552d1d23c3aec567d8"
           },
@@ -16486,8 +16486,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 9,
-            "end_line": 80,
-            "line": 71,
+            "end_line": 81,
+            "line": 72,
             "name": "XsltTask._transform",
             "projection_sha256": "ce744e782676b043cf69b8d40d19964edbb8fa4634d0e3328622c614e162a131"
           },
@@ -16496,8 +16496,8 @@
             "column": 4,
             "complexity": 5,
             "end_column": 57,
-            "end_line": 93,
-            "line": 82,
+            "end_line": 94,
+            "line": 83,
             "name": "XsltTask._model",
             "projection_sha256": "052b3f1ebd9f97bb35f5609f549d2746321bc6bfb15d96999e0392ba0d2d55e8"
           },
@@ -16506,8 +16506,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 32,
-            "end_line": 101,
-            "line": 96,
+            "end_line": 102,
+            "line": 97,
             "name": "input_bytes",
             "projection_sha256": "39c16d83a66d7dc5679df05669fcf2175f6f6bc98f9a88d8300552c56905965f"
           },
@@ -16516,8 +16516,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 23,
-            "end_line": 113,
-            "line": 105,
+            "end_line": 114,
+            "line": 106,
             "name": "TaskQueue.__init__",
             "projection_sha256": "b884786bdabd441ea8ef64efad08c9bcf809b617058219ed419f4ab057e811aa"
           },
@@ -16526,8 +16526,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 24,
-            "end_line": 131,
-            "line": 115,
+            "end_line": 132,
+            "line": 116,
             "name": "TaskQueue.append",
             "projection_sha256": "a2c5c11b03820e7c83c2b8448522adb0b79c34940760cd2824aec89a44c185de"
           },
@@ -16536,8 +16536,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 17,
-            "end_line": 140,
-            "line": 133,
+            "end_line": 141,
+            "line": 134,
             "name": "TaskQueue._rollback",
             "projection_sha256": "d14e53aaec45706d167f6a154fb485e38e085696cf04e85022ca528928b9f67c"
           },
@@ -16546,8 +16546,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 29,
-            "end_line": 144,
-            "line": 142,
+            "end_line": 145,
+            "line": 143,
             "name": "TaskQueue.extend",
             "projection_sha256": "747bd07e0e342c922ee8dffb62b10edca14c4b2edd0df64f4410946567021aa4"
           },
@@ -16556,8 +16556,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 26,
-            "end_line": 147,
-            "line": 146,
+            "end_line": 148,
+            "line": 147,
             "name": "TaskQueue.__len__",
             "projection_sha256": "a814ecb1fa5b67a0c972093080e234d59e8d61cd5c8d7d9ddfffe6b6bbb76c6d"
           },
@@ -16566,8 +16566,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 151,
-            "line": 149,
+            "end_line": 152,
+            "line": 150,
             "name": "TaskQueue._entry",
             "projection_sha256": "4db0e53f58d6733d93dfc763eb3122c1bfaec487426f1c05ba4a3bb13a016a5f"
           },
@@ -16576,8 +16576,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 24,
-            "end_line": 159,
-            "line": 153,
+            "end_line": 160,
+            "line": 154,
             "name": "TaskQueue.__iter__",
             "projection_sha256": "26a80a52bec882d5cc0fbc567f39fe5082ce11951d05ec3223aa6be46c92475b"
           },
@@ -16586,35 +16586,35 @@
             "column": 4,
             "complexity": 2,
             "end_column": 14,
-            "end_line": 168,
-            "line": 161,
+            "end_line": 169,
+            "line": 162,
             "name": "TaskQueue._run_at",
             "projection_sha256": "8f616a1ed9804c9fe8cd8853cb88481c6ae6a4aee39a733c972b87d5365cf82b"
           },
           {
-            "body_sha256": "126da895d00ec5415a00dc582f87945a84343c53e68adc2248e587c3497752d1",
+            "body_sha256": "3064bd39455e9d29c17982dd7a5619e8640e2efed0a309d30e524caaf97c7b42",
             "column": 4,
-            "complexity": 2,
+            "complexity": 8,
             "end_column": 28,
-            "end_line": 177,
-            "line": 170,
+            "end_line": 186,
+            "line": 171,
             "name": "TaskQueue.admitted",
-            "projection_sha256": "4ffd547d9aa8fd6db85eeae63016686b790f61f750d60c49caad334a51a64926"
+            "projection_sha256": "8473f301f99a869d73bf6afb62256c230cbd4a0b2c211aafdf5d434e0546cc51"
           },
           {
             "body_sha256": "67d071b200e91c20a4609cd1788307c7551adfb66757a2544bbd1db4dc611a55",
             "column": 4,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 180,
-            "line": 179,
+            "end_line": 189,
+            "line": 188,
             "name": "TaskQueue.close",
             "projection_sha256": "c79f7387982f114f404470e5982ebbd7f7cc7a788b2db4ccb7f9bd1db4d633c3"
           }
         ],
         "language": "python",
         "path": "articulous/xslt_tasks.py",
-        "sha256": "0692228f1bef8617a235d86f99e1d5e7b914a5a44431651516b76626af0cc20e"
+        "sha256": "dbeb0526e741d81c7956927ff2f3ea3b1f18755bb7b483fce531b5ac47c06985"
       },
       {
         "functions": [
@@ -35035,11 +35035,21 @@
             "line": 805,
             "name": "test_task_append_failure_preserves_offsets.<lambda>@805:61",
             "projection_sha256": "3254ae2261e164429c77c9f7616a7e935fa419e3b6fb920c664a906d4398b68a"
+          },
+          {
+            "body_sha256": "bac2a86dda1c09efce366d2bc878cdf3b16fe68b959286bc03c2d074417abcef",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 42,
+            "end_line": 835,
+            "line": 815,
+            "name": "test_task_index_rejects_short_and_inconsistent_frames",
+            "projection_sha256": "4ccd757ff5ab704112dcf2a2258e76720f3ee84a2e271dbda4075e64391dfdab"
           }
         ],
         "language": "python",
         "path": "tests/test_planning_performance.py",
-        "sha256": "3e5079e74e7dfdead3d792a2fb3a494a48691b62e43386a098c68ca84bf82e51"
+        "sha256": "c8fca82ba884cf1fa94608c09f81545cbe0191515dc408b010e0b075f2db3cd6"
       },
       {
         "functions": [

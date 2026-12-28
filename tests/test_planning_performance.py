@@ -227,9 +227,9 @@ def test_perf13_missing_asset_tree_journals_before_prune(site_root, monkeypatch)
     (site_root / 'assets').rmdir()
     before_delete = asset_mirror._delete_asset_entry
 
-    def check_pending(path, root):
+    def check_pending(path):
         assert load_ownership(site_root / 'output').pending
-        before_delete(path, root)
+        before_delete(path)
     monkeypatch.setattr(asset_mirror, '_delete_asset_entry', check_pending)
     pipeline.run_build(BuildRequest(), config, site_root)
     assert not (site_root / 'output/assets').exists()

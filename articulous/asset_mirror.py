@@ -6,7 +6,7 @@ from functools import cache as memoize, partial
 from pathlib import Path
 from typing import Optional, Protocol
 
-from .filesystem import assert_disjoint_trees, copy_asset_file, remove_empty_parents, update_asset_times
+from .filesystem import assert_disjoint_trees, copy_asset_file, update_asset_times
 from .output_admission import OutputContext, admit_output
 from .runtime import file_hash
 from .source_files import SOURCE_STAGE_PREFIX
@@ -165,34 +165,28 @@ def _asset_destination_paths(dest: Path, probe) -> set[str]:
     return paths
 
 
-def _prepare_asset_type(path: Path, directory: bool, root: Path) -> None:
+def _prepare_asset_type(path: Path, directory: bool) -> None:
     if path.exists() and path.is_dir() != directory:
-        _delete_asset_entry(path, root)
-
-
-def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
-    for rel, meta in new.items():
-        _prepare_asset_type(_asset_target(dest, rel), meta[0] == "d", dest)
+        _delete_asset_entry(path)
 
 
 def _copy_asset_delta(
     src: Path, dest: Path, new: dict, changes: dict[str, str], stale: set[str],
 ) -> None:
     _check_wanted_asset_type(_check_asset_component(dest), dest)
-    _prepare_asset_type(dest, True, dest.parent)
+    _prepare_asset_type(dest, True)
     dest.mkdir(parents=True, exist_ok=True)
     stale_roots = (rel for rel in stale if rel.rpartition("/")[0] not in stale)
     for rel in sorted(stale_roots):
         target = _asset_target(dest, rel)
-        _delete_asset_entry(target, dest)
-    _remove_asset_type_conflicts(dest, new)
-    for rel, meta in new.items():
-        if meta[0] != "d" and rel not in changes:
-            continue
+        _delete_asset_entry(target)
+    for rel, change in changes.items():
+        meta = new[rel]
         target = _asset_target(dest, rel)
+        _prepare_asset_type(target, meta[0] == "d")
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)
-        elif changes.get(rel) == "times":
+        elif change == "times":
             update_asset_times(src / rel, target, meta)
         else:
             copy_asset_file(src / rel, target, expected=meta)
@@ -209,7 +203,7 @@ def _prune_missing_assets(ctx: AssetContext, dest: Path, cache: Optional[dict], 
     if exists:
         if before_mutation is not None:
             before_mutation()
-        _delete_asset_entry(dest, ctx.output_dir.resolve())
+        _delete_asset_entry(dest)
         logging.info(f"Removed stale assets output: {dest}")
     if cache is not None:
         cache.pop(_ASSET_CACHE_KEY, None)
@@ -275,9 +269,8 @@ def _apply_asset_delta(ctx, cache, dest, entry, manifest, changes, stale, before
 
 
 
-def _delete_asset_entry(path: Path, root: Path) -> None:
+def _delete_asset_entry(path: Path) -> None:
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
     else:
         path.unlink(missing_ok=True)
-    remove_empty_parents(path, root)

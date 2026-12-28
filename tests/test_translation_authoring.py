@@ -689,3 +689,21 @@ def test_empty_placeholder_whitespace_skips_provider_retries():
     with client() as translator, patch.object(translator.provider, 'post', return_value='Text<z1\t\r\n/>'):
         assert translator.translate('Source<z1/>', 'aa', 'bb') == 'Text<z1\t\r\n/>'
         assert translator.calls == 1
+
+
+def test_translator_subclass_must_apply_fragment_before_stamping(tmp_path):
+    class IgnoresCallback(Translator):
+        def translate(self, text, source, target, **kwargs):
+            return 'Unused'
+
+    source, target = tmp_path / 'original.xml', tmp_path / 'generated.xml'
+    source.write_text('<entry><body><p>Keep this</p></body></entry>')
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with open_cache(':memory:') as cache:
+        translator = IgnoresCallback(Provider(), cache, prompt, normalize, record_log)
+        mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+    root = etree.parse(str(target))
+    assert root.findtext('body/p') == 'Keep this'
+    assert root.find('source-hash') is None
+    assert stats == {'units': 1, 'failed': 1}

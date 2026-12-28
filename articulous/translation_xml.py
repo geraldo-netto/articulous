@@ -12,9 +12,15 @@ from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
 
 def _translate_block(block, encoded, translator, source, target, policy):
     if isinstance(translator, Translator):
+        applied = False
+
         def accept(fragment):
-            return try_decode_fragment(block, fragment, encoded, policy)
-        return translator.translate(encoded.text, source, target, accept_fragment=accept) is not None
+            nonlocal applied
+            applied = try_decode_fragment(block, fragment, encoded, policy)
+            return applied
+
+        result = translator.translate(encoded.text, source, target, accept_fragment=accept)
+        return result is not None and applied
     result = translator.translate(encoded.text, source, target)
     return result is not None and try_decode(block, result, encoded, policy)
 

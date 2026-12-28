@@ -1,5 +1,5 @@
 """Local output byte accounting; gzip values are estimates, not HTTP evidence."""
-import gzip
+import zlib
 import stat
 from heapq import nlargest
 from collections import Counter
@@ -47,8 +47,29 @@ def _html_document(raw):
         return None
 
 
+class _ByteCount:
+    size = 0
+
+    def write(self, data):
+        self.size += len(data)
+
+
 def _region_bytes(elements):
-    return sum(len(html.tostring(element, encoding='utf-8', with_tail=False)) for element in elements)
+    counter = _ByteCount()
+    for element in elements:
+        # Tree serialization adds the doctype and siblings for a document root.
+        if not isinstance(element, etree._Element) or element.getparent() is None:
+            counter.write(html.tostring(element, encoding='utf-8', with_tail=False))
+        else:
+            etree.ElementTree(element).write(counter, encoding='utf-8', method='html', with_tail=False)
+    return counter.size
+
+
+def _gzip_size(raw):
+    compressor = zlib.compressobj(6, wbits=31)
+    with memoryview(raw) as data:
+        size = sum(len(compressor.compress(data[i:i + 65536])) for i in range(0, len(data), 65536))
+    return size + len(compressor.flush())
 
 
 def _output_entries(output):
@@ -108,7 +129,7 @@ def _count_page(path, regions, compiled, metrics: OutputMetrics):
     raw = path.read_bytes()
     metrics['sizes'].append(len(raw))
     metrics['raw'] += len(raw)
-    metrics['gzip'] += len(gzip.compress(raw, 6))
+    metrics['gzip'] += _gzip_size(raw)
     if not raw.strip():
         return
     document = _html_document(raw)
@@ -160,7 +181,7 @@ def one_page(path: Path, *, regions=()) -> None:
         print(f'{path}: empty HTML file')
         return
     document = _html_document(raw)
-    print(f'{path}: {len(raw)/1024:.0f} KB raw, {len(gzip.compress(raw, 6))/1024:.0f} KB estimated gzip')
+    print(f'{path}: {len(raw)/1024:.0f} KB raw, {_gzip_size(raw)/1024:.0f} KB estimated gzip')
     if document is None:
         return
     for label, found in _region_matches(document, regions, {}):

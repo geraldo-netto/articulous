@@ -223,3 +223,18 @@ def test_scan_compiles_only_used_selectors_once_per_scan(tmp_path, monkeypatch):
     result = report.scan(tmp_path, regions=regions)
     assert result['region_pages'] == {'first': 10, 'second': 10}
     assert compiler.call_count == 2
+
+
+def test_counted_serialization_matches_fragment_and_gzip_sizes():
+    import random
+    from lxml import html
+
+    rng = random.Random(30133)
+    for length in (0, 1, 65535, 65536, 65537, 300000):
+        raw = rng.randbytes(length)
+        assert report._gzip_size(raw) == len(gzip.compress(raw, 6))
+        body = 'é 🌍&amp;' * length
+        tree = html.fromstring(f'<!--a--><html><body><p>{body}<b>bold</b></p>tail<br></body></html><!--b-->')
+        for node in tree.iter():
+            expected = html.tostring(node, encoding='utf-8', with_tail=False)
+            assert report._region_bytes([node]) == len(expected)

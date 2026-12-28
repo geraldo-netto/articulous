@@ -10,6 +10,7 @@ from . import complexity_xslt as xslt
 from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, require_aggregate, require_digest, require_relative
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
 from .filesystem import atomic_output
+from .json_objects import unique_object
 from .tree_entries import tree_entries
 
 EVIDENCE = 'reviews/complexity/functions.json'
@@ -49,7 +50,7 @@ def load_json(path):
     with path.open('rb') as source:
         payload = source.read(MAX_EVIDENCE_BYTES + 1)
     _check_evidence_capacity(len(payload))
-    return json.loads(payload)
+    return json.loads(payload, object_pairs_hook=unique_object)
 
 
 def _check_evidence_capacity(size):

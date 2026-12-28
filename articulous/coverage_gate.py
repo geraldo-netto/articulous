@@ -9,6 +9,7 @@ from pathlib import Path
 from coverage import Coverage
 from coverage.python import PythonFileReporter
 
+from .json_objects import unique_object
 from .python_definitions import definitions
 from .tree_entries import tree_entries
 
@@ -241,7 +242,11 @@ def main(argv=None):
     parser.add_argument('--root', type=Path, default=Path.cwd())
     parser.add_argument('--directory', action='append', required=True)
     args = parser.parse_args(argv)
-    count, failures = check_report(args.root, args.directory, json.loads(args.report.read_text()))
+    try:
+        report = json.loads(args.report.read_text(), object_pairs_hook=unique_object)
+    except ValueError as error:
+        raise SystemExit(f'{args.report}: {error}') from error
+    count, failures = check_report(args.root, args.directory, report)
     if failures:
         raise SystemExit('\n'.join(failures))
     print(f'{count} maintained Python functions: all have native counters and at least 80% executable-line coverage')

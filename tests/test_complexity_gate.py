@@ -1092,3 +1092,19 @@ def test_measurement_batches_use_pinned_parser_and_preserve_scope_boundaries(tmp
     for path, (fingerprint, tree) in compact.items():
         assert fingerprint == worker.digest(path.read_bytes())
         assert spans(full[path]) == spans(tree)
+
+
+def test_duplicate_evidence_keys_rejected_before_inventory_validation(tmp_path):
+    from articulous import coverage_gate
+
+    path = tmp_path / 'evidence.json'
+    for depth in (0, 1, 2, 9):
+        prefix, suffix = '{"nested":' * depth, '}' * depth
+        for second in ('0', 'true', '[]', '{}', '1'):
+            path.write_text(prefix + '{"score":0,"sc\\u006fre":' + second + '}' + suffix)
+            with pytest.raises(ValueError, match='duplicate key'):
+                gate.load_json(path)
+            with pytest.raises(SystemExit, match='duplicate key'):
+                coverage_gate.main([str(path), '--directory', '.'])
+        path.write_text(prefix + '{"score":0,"scores":[0,0]}' + suffix)
+        assert gate.load_json(path) == json.loads(path.read_text())

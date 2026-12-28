@@ -113,12 +113,29 @@ def diagnostic_record(message, region, encoded):
             'complexity': int(match[2])}
 
 
+def _matching_regions(messages, regions):
+    ordered = sorted(regions, key=lambda item: item['start'])
+    active = []
+    cursor = 0
+    previous = (0, 0)
+    for message in messages:
+        position = message['line'], message['column'] - 1
+        if position < previous:
+            yield message, diagnostic_region(message, regions)
+            continue
+        previous = position
+        while cursor < len(ordered) and ordered[cursor]['start'] <= position:
+            active.append(ordered[cursor])
+            cursor += 1
+        active = [item for item in active if position < item['end']]
+        yield message, diagnostic_region(message, active)
+
+
 def javascript_records(messages, tree, source):
     encoded = source.encode('utf-16-le')
     regions = list(function_regions(tree))
     records, seen = [], set()
-    for message in messages:
-        region = diagnostic_region(message, regions)
+    for message, region in _matching_regions(messages, regions):
         identity = region['kind'], region['node']['start'], region['node']['end']
         if identity in seen:
             raise ValueError('Duplicate JavaScript function measurement')

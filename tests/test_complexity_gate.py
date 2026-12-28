@@ -848,3 +848,11 @@ def test_ascii_evidence_matches_exact_byte_limit(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='capacity'):
         gate.write_report(path, {'title': payload['title'] + 'a'})
     assert path.read_bytes() == expected
+
+
+def test_javascript_scope_sweep_handles_unordered_nested_diagnostics():
+    nodes = [region_node(start=index, end=index + 10) for index in range(0, 1000, 10)]
+    nodes.append(region_node(start=2, end=5))
+    messages = [diagnostic(column=3), *(diagnostic(column=node['start'] + 1) for node in nodes[:-1])]
+    records = native.javascript_records(iter(messages), nodes, 'x' * 1000)
+    assert [row['column'] for row in records] == [2, *range(0, 1000, 10)]

@@ -4852,22 +4852,42 @@
             "projection_sha256": "edee8eb30b800d4add695cd30c30957bbc6163a786b94ecf650325564f0df9d2"
           },
           {
-            "body_sha256": "aa927b4a44bb8a6d97c40f8c278469d34fdd48258601e5ad254bc2a73a9bf7b8",
+            "body_sha256": "23b5f829d2bcd99171d1e17d2ebb0f5fca323d9f24ece342a9dbfb499b983287",
+            "column": 0,
+            "complexity": 7,
+            "end_column": 57,
+            "end_line": 131,
+            "line": 116,
+            "name": "_matching_regions",
+            "projection_sha256": "f9f12ef224e279e431e029ba79d1341b43b6fdafc156dd9f4e8397fd06fb2b21"
+          },
+          {
+            "body_sha256": "549809ec4c76e94f2d9f9628d863b113128d7ee1038a2cd58ef3b4d6fb3c6759",
+            "column": 34,
+            "complexity": 1,
+            "end_column": 60,
+            "end_line": 117,
+            "line": 117,
+            "name": "_matching_regions.<lambda>@117:34",
+            "projection_sha256": "74af2e4e867483a43a9959cf711574aaeacc82597624319c1073d171dce3f2fc"
+          },
+          {
+            "body_sha256": "66957383ae8fdab1a5481b9440677d6fcc61090809a9a4f639a6ad1ba2cc2fa5",
             "column": 0,
             "complexity": 4,
             "end_column": 18,
-            "end_line": 129,
-            "line": 116,
+            "end_line": 146,
+            "line": 134,
             "name": "javascript_records",
-            "projection_sha256": "0c5bdb8bdde1e831f4c4b531e19e51f91c5bb852249c6eb94d146b4ddb2894e0"
+            "projection_sha256": "f183302307c6b610a7684c5a525c5ddee16e25572bcdbd6b7ca75f571c08f205"
           },
           {
             "body_sha256": "07c7aa30af00a68de665aa0a896a0df840ea65eafa2a96bf07cf9b88c966d5ae",
             "column": 0,
             "complexity": 1,
             "end_column": 76,
-            "end_line": 137,
-            "line": 132,
+            "end_line": 154,
+            "line": 149,
             "name": "installed_javascript",
             "projection_sha256": "a5de5462a1eacbcbd788945582d7194751d045392729defc39026f69002a53e9"
           },
@@ -4876,8 +4896,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 18,
-            "end_line": 148,
-            "line": 140,
+            "end_line": 165,
+            "line": 157,
             "name": "javascript_results",
             "projection_sha256": "92b5cf63c9f4d1bdc33ba9b5992bc239f20920b09b286e38a2e8c29407ec9df1"
           },
@@ -4886,8 +4906,8 @@
             "column": 0,
             "complexity": 7,
             "end_column": 40,
-            "end_line": 161,
-            "line": 151,
+            "end_line": 178,
+            "line": 168,
             "name": "javascript_measurements",
             "projection_sha256": "0c24e4bb2c9f56203668931a9ba4cd5c25d6bc84e87c14a441fc0a96e9af5d1d"
           },
@@ -4896,15 +4916,15 @@
             "column": 0,
             "complexity": 4,
             "end_column": 74,
-            "end_line": 173,
-            "line": 164,
+            "end_line": 190,
+            "line": 181,
             "name": "javascript_file",
             "projection_sha256": "7385ae1a2d396c476dbd626fc4d1ef2e71af41e241f5212737202651824adf9b"
           }
         ],
         "language": "python",
         "path": "articulous/complexity_native.py",
-        "sha256": "2aafb4a530e3f20d2a278ff552d7fd8df0865a03a823296e64edfedbe66ea5b3"
+        "sha256": "fd3bc84536968df42d1250fc7d5462f9254ae289521f519c61bc4c5f4855920f"
       },
       {
         "functions": [
@@ -20830,11 +20850,21 @@
             "line": 841,
             "name": "test_ascii_evidence_matches_exact_byte_limit",
             "projection_sha256": "8995e6360241dc4163c4f3fb2c99d362037d82b783fe19bdafd470f35368eff4"
+          },
+          {
+            "body_sha256": "95c104a6902fddad019ac8eb0a6f727023b4e6b01e026294124a4fb470da3e4c",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 73,
+            "end_line": 858,
+            "line": 853,
+            "name": "test_javascript_scope_sweep_handles_unordered_nested_diagnostics",
+            "projection_sha256": "d464145ddff9031a9e78e6986c9579e556270d4851c72d07880afed026dad668"
           }
         ],
         "language": "python",
         "path": "tests/test_complexity_gate.py",
-        "sha256": "5f6e583450ba715aae906529d6d8bd56b365d0ef2477fa1a3ae1add81dd93091"
+        "sha256": "51038c05848e8fbfb6dd69e77dd4c029764ae5e9ba58a5aa491eb85ece946679"
       },
       {
         "functions": [

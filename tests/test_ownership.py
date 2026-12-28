@@ -43,6 +43,20 @@ def test_ownership_identity_and_entries_are_validated(tmp_path, override):
         load_ownership(output)
 
 
+def test_committed_ownership_reuses_decoded_routes_without_indexing_empty_translations(tmp_path, monkeypatch):
+    from articulous import ownership
+
+    class Paths(dict):
+        def values(self):
+            pytest.fail('empty translations need no membership index')
+
+    data = current_manifest(tmp_path)
+    data['paths'] = Paths({'rss.xml': 'rss'})
+    routes = {'rss': Route('rss', 'rss', '/rss.xml', 'rss.xml')}
+    monkeypatch.setattr(ownership, '_decode_routes', lambda *_: routes)
+    assert ownership._decode_ownership(tmp_path, data).routes is routes
+
+
 def test_empty_output_needs_no_ownership(tmp_path):
     output = tmp_path / "output"
     output.mkdir()

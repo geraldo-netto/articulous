@@ -121,14 +121,15 @@ def _current_ownership(output_dir, data, paths):
     pending = data['pending']
     published = _admitted_paths(output_dir, paths, data.get('existing'), pending)
     routes = _decode_routes(data.get('routes'), paths)
-    retained = {key: route for key, route in routes.items() if route.output_path in published}
-    if not pending and len(retained) != len(published):
+    if pending:
+        routes = {key: route for key, route in routes.items() if route.output_path in published}
+    elif len(routes) != len(published):
         raise ValueError('Incomplete output route metadata')
     generation = _generation(data.get('generation', ...), pending)
     translations = data.get('translations', ...)
     if pending and translations is None:
         translations = {}
-    return Ownership(published, pending, retained, generation, _translation_metadata(translations, published))
+    return Ownership(published, pending, routes, generation, _translation_metadata(translations, published))
 
 
 def _generation(value, pending):
@@ -146,6 +147,8 @@ def _valid_translation_pair(pair):
 def _translation_metadata(values, paths):
     if not isinstance(values, dict):
         raise ValueError('Invalid translation ownership metadata')
+    if not values:
+        return values
     owned = set(paths.values())
     for key, pair in values.items():
         if key not in owned or not key.startswith('article:') or not _valid_translation_pair(pair):

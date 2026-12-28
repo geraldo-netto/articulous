@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeGuard, TypeVar
 from weakref import ReferenceType, ref
 
 from .composition_contracts import Route
@@ -59,13 +59,17 @@ class StagedPublicationInput:
     verify: Callable[[], None]
 
 
-def accepts_staged_publication(operation):
+StagedPublisher = Callable[[StagedPublicationInput], None]
+_Operation = TypeVar('_Operation', bound=Callable[..., None])
+
+
+def accepts_staged_publication(operation: _Operation) -> _Operation:
     """Opt this publish operation into borrowed, pre-serialized state files."""
-    operation.staged_publication_owner = ref(operation)
+    setattr(operation, 'staged_publication_owner', ref(operation))
     return operation
 
 
-def uses_staged_publication(operation):
+def uses_staged_publication(operation: Callable[[PublicationInput], None]) -> TypeGuard[StagedPublisher]:
     owner = getattr(operation, 'staged_publication_owner', None)
     return isinstance(owner, ReferenceType) and owner() is getattr(operation, '__func__', operation)
 

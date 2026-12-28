@@ -4,18 +4,24 @@ from contextlib import closing
 import json
 import stat
 from types import MappingProxyType
+from typing import TypeVar
 from uuid import uuid4
 
 from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, selected_roots
-from .publication_contracts import PublicationBackend, PublicationInput, StagedPublicationInput, uses_staged_publication
+from .publication_contracts import (
+    PublicationBackend, PublicationInput, StagedPublicationInput, StagedPublisher, uses_staged_publication,
+)
 from .ownership import ownership_payload
 from .publication_json import ObjectMembers, stage_json
 from .build_contracts import ValidatedBuild
-from .builds import _owned_validated, _publication_workspace
+from .builds import _BuildState, _owned_validated, _publication_workspace
 from .output_cache import refresh_output_cache
 from .runtime import load_cache
 from .translations import translation_history
+
+
+_Source = TypeVar('_Source', PublicationInput, StagedPublicationInput)
 
 
 def _cache_payload(prepared, generation, activity):
@@ -49,7 +55,7 @@ def _ordered_translations(prepared):
         yield from translation_history(prepared.cache, (key for key, _ in rows))
 
 
-def _stage_publication(checked, prepared, directory, activity, verify):
+def _stage_publication(checked, prepared, directory, activity, verify) -> StagedPublicationInput:
     catalog = prepared.routes
     generation = uuid4().hex
     cache = _cache_payload(prepared, generation, activity)
@@ -97,7 +103,7 @@ def _staged_identity(root):
     return None
 
 
-def _handoff(checked, backend, owner, verify):
+def _handoff(checked: ValidatedBuild, backend: PublicationBackend, owner: _BuildState, verify: Callable[[], None]):
     owner.settle_readers()
     backend.recover(owner.destination, owner.cache_path)
     activity = CacheActivity(owner.cache_path, owner.cache_selection.base)
@@ -110,7 +116,8 @@ def _handoff(checked, backend, owner, verify):
         _invoke_backend(owner, publish, source)
 
 
-def _handoff_serialized(checked, owner, activity, publish, verify):
+def _handoff_serialized(checked: ValidatedBuild, owner: _BuildState, activity: CacheActivity,
+                        publish: StagedPublisher, verify: Callable[[], None]):
     completed = False
 
     def committed():
@@ -123,7 +130,7 @@ def _handoff_serialized(checked, owner, activity, publish, verify):
         completed = True
 
 
-def _invoke_backend(owner, publish, source):
+def _invoke_backend(owner: _BuildState, publish: Callable[[_Source], None], source: _Source):
     try:
         publish(source)
     finally:

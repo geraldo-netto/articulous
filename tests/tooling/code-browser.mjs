@@ -58,8 +58,7 @@ async function debuggingPort() {
   throw new Error('Chromium startup protocol timed out: '+diagnostic);
 }
 
-function pageEvents(event) {
-  const message=JSON.parse(event.data);
+function pageEvents(message) {
   if(message.method==='Runtime.exceptionThrown') console.error(JSON.stringify(message.params.exceptionDetails));
   if(message.method==='Runtime.consoleAPICalled') {
     const values=message.params.args.map(argument=>argument.value ?? argument.description);
@@ -93,10 +92,10 @@ try {
   const target=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();
   const socket=new WebSocket(target.webSocketDebuggerUrl);
   const command=await connectCDP(socket);
-  socket.addEventListener('message',pageEvents);
+  const unsubscribe=command.subscribe(pageEvents);
   try {
     const report=await measure(command,socket);
     await writeFile(process.env.ARTICULOUS_CODE_COVERAGE,JSON.stringify(report,null,2)+'\n');
     console.log(JSON.stringify({cases:report.cases.length,functions:report.coverage.length,browser:report.browser.product}));
-  } finally {socket.removeEventListener('message',pageEvents);command.dispose();socket.close();}
+  } finally {unsubscribe();command.dispose();socket.close();}
 } finally {await stopBrowser(chrome,server,profile);}

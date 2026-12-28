@@ -1,6 +1,6 @@
 // REV-095: disconnects, missing replies and dead/stubborn children are bounded.
 import assert from 'node:assert/strict';
-import {EventEmitter} from 'node:events';
+import {EventEmitter,getEventListeners} from 'node:events';
 import childProcess from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
 import {PassThrough} from 'node:stream';
@@ -30,6 +30,28 @@ for(const failure of ['close','error','timeout']) {
  const command=await opening;const reply=command('Test');socket.reply({id:socket.sent.id,result:{ok:true}});assert.deepEqual(await reply,{ok:true});
  const failed=command('Fail');socket.reply({id:socket.sent.id,error:{message:'bad'}});await assert.rejects(failed,/bad/);
  socket.reply({id:999,result:{}});socket.reply({method:'Event'});socket.close();await assert.rejects(command('Closed'),/closed/);
+}
+{
+ const socket=new Socket();socket.readyState=1;
+ const command=await connectCDP(socket,100);
+ const {collector}=await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
+ const native=collector(command,new Map([['/fixture.js',Buffer.from('')]]),socket);
+ const first=[],second=[];
+ const unsubscribe=command.subscribe(event=>first.push(event));
+ command.subscribe(event=>second.push(event));
+ assert.equal(getEventListeners(socket,'message').length,1);
+ socket.reply({method:'Debugger.scriptParsed',params:{scriptId:'1',url:'http://localhost/fixture.js'}});
+ assert.equal(socket.sent.method,'Debugger.getScriptSource');
+ assert.equal(first[0],second[0]);
+ socket.reply({id:socket.sent.id,result:{scriptSource:''}});
+ unsubscribe();native.dispose();
+ socket.reply({method:'Runtime.exceptionThrown'});
+ assert.deepEqual([first.length,second.length],[1,2]);
+ const pending=command('Await');
+ socket.dispatchEvent(new MessageEvent('message',{data:'{'}));
+ await assert.rejects(pending,/message error/);
+ assert.equal(getEventListeners(socket,'message').length,0);
+ assert.throws(()=>command.subscribe(()=>{}),/message error/);
 }
 for(const dead of [true,false]) {
  const child=new EventEmitter();child.exitCode=null;child.signalCode=dead?'SIGTERM':null;

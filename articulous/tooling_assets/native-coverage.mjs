@@ -2,6 +2,13 @@
 import assert from 'node:assert/strict';
 import {parseJavaScript} from './javascript-syntax.mjs';
 
+function subscribe(command, socket, listener) {
+  if (command.subscribe) return command.subscribe(listener);
+  const receive = event => listener(JSON.parse(event.data));
+  socket.addEventListener('message', receive);
+  return () => socket.removeEventListener('message', receive);
+}
+
 // Capture on scriptParsed, before navigation can destroy the owning context.
 // Cache by native ID, never by URL: each measured version must match its file bytes.
 function scriptSources(command, expected, socket) {
@@ -13,21 +20,20 @@ function scriptSources(command, expected, socket) {
     }
     return sources.get(scriptId);
   }
-  function parsed(event) {
-    const message = JSON.parse(event.data);
+  function parsed(message) {
     if (message.method !== 'Debugger.scriptParsed') return;
     const script = message.params;
     if (!script.url.startsWith('http')) return;
     if (expected.has(new URL(script.url).pathname)) retain(script.scriptId);
   }
-  socket.addEventListener('message', parsed);
+  const unsubscribe = subscribe(command, socket, parsed);
   async function sourceFor(scriptId) {
     const result = await retain(scriptId);
     if (result.error) throw result.error;
     return result.source;
   }
   sourceFor.dispose = () => {
-    socket.removeEventListener('message', parsed);
+    unsubscribe();
     sources.clear();
   };
   return sourceFor;

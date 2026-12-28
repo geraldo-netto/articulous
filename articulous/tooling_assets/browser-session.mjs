@@ -12,16 +12,23 @@ export async function connectCDP(socket, timeout = 10000) {
     for(const [event,listener] of listeners)socket.addEventListener(event,listener);
   });
   let sequence=0, closed;
-  const pending=new Map();
+  const pending=new Map(), subscribers=new Set();
   const stop=error=>{
     closed=error;
     for(const operation of pending.values()){clearTimeout(operation.timer);operation.reject(error);}
     pending.clear();
+    subscribers.clear();
     for (const [event, listener] of listeners) socket.removeEventListener(event, listener);
   };
   function message(event) {
     let reply;
-    try {reply=JSON.parse(event.data);} catch {stop(new Error('CDP message error'));return;}
+    try {
+      reply=JSON.parse(event.data);
+      if (reply?.method) for (const listener of subscribers) listener(reply);
+    } catch (error) {
+      stop(new Error('CDP message error',{cause:error}));
+      return;
+    }
     const operation=pending.get(reply?.id);
     if(!operation)return;
     pending.delete(reply.id);clearTimeout(operation.timer);
@@ -37,6 +44,11 @@ export async function connectCDP(socket, timeout = 10000) {
     try {socket.send(JSON.stringify({id,method,params}));}
     catch(error){pending.delete(id);clearTimeout(timer);reject(error);}
   });
+  command.subscribe=listener=>{
+    if (closed) throw closed;
+    subscribers.add(listener);
+    return ()=>subscribers.delete(listener);
+  };
   command.dispose=()=>stop(new Error('CDP session disposed'));
   return command;
 }

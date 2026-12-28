@@ -125,12 +125,15 @@ def _compile_regions(regions):
     return result
 
 
-def _region_matches(document, regions):
+def _region_sizes(document, regions):
+    sizes = Counter()
     for label, selector in regions:
         matches = selector(document)
         if not isinstance(matches, list) or not all(isinstance(getattr(node, 'tag', None), str) for node in matches):
             raise ValueError(f'Region {label!r} ({selector.path!r}) must select HTML elements')
-        yield label, matches
+        if matches:
+            sizes[label] += _region_bytes(matches)
+    return sizes.items()
 
 
 def _count_page(path, regions, metrics: OutputMetrics):
@@ -143,10 +146,9 @@ def _count_page(path, regions, metrics: OutputMetrics):
     document = _html_document(raw)
     if document is None:
         return
-    for label, found in _region_matches(document, regions):
-        if found:
-            metrics['regions'][label] += _region_bytes(found)
-            metrics['region_pages'][label] += 1
+    for label, size in _region_sizes(document, regions):
+        metrics['regions'][label] += size
+        metrics['region_pages'][label] += 1
     _class_metrics(document, metrics)
 
 
@@ -221,8 +223,7 @@ def one_page(path: Path, *, regions=()) -> None:
     print(f'{path}: {len(raw)/1024:.0f} KiB raw, {_gzip_size(raw)/1024:.0f} KiB estimated gzip')
     if document is None:
         return
-    for label, found in _region_matches(document, regions):
-        size = _region_bytes(found)
+    for label, size in _region_sizes(document, regions):
         if size:
             print(f'   {label:22} {size/1024:7.1f} KiB  {size/len(raw):5.0%} (UTF-8 reserialization / raw file bytes)')
 

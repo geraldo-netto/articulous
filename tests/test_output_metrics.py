@@ -366,3 +366,18 @@ def test_region_selectors_must_return_element_lists(tmp_path):
     for selector in ('//missing', '//header', '//header[1]'):
         report.scan(tmp_path, regions=(('heading', selector),))
         report.one_page(page, regions=(('heading', selector),))
+
+
+def test_shared_region_label_sums_bytes_and_counts_pages_once(tmp_path, capsys):
+    page = tmp_path / 'page.html'
+    content = '<header>a</header><footer>b</footer>'
+    page.write_text(content)
+    for n in (1, 2, 4, 17):
+        regions = [('main', '//header'), ('main', '//footer')] * n
+        metrics = report.scan(tmp_path, regions=regions)
+        assert metrics['regions']['main'] == len(content) * n
+        assert metrics['region_pages']['main'] == 1
+        report.one_page(page, regions=regions)
+        output = capsys.readouterr().out
+        assert output.count('main') == 1
+        assert f'{n * 100}%' in output

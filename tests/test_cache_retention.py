@@ -43,6 +43,21 @@ def test_dg01_default_retention_boundary(site_root, cache_clock, age, expires):
     assert (output / 'rss.xml').read_bytes() == old_output
 
 
+def test_refresh_isolates_borrowed_cache_and_accepts_a_private_snapshot(tmp_path, cache_clock):
+    from articulous.output_cache import refresh_output_cache
+
+    active = str(tmp_path / 'output')
+    activity = CacheActivity(_cache(tmp_path), _cache(tmp_path))
+    roots = {}
+    live = {'one': 1}
+    refresh_output_cache(roots, active, live, 3, activity)
+    assert roots[active] == live and roots[active] is not live
+    private = dict(live, __generation__='new')
+    refresh_output_cache(roots, active, private, 3, activity, transfer=True)
+    assert roots[active] is private
+    assert '__generation__' not in live
+
+
 def test_dg01_noop_build_refreshes_activity_and_prunes_inactive_roots(site_root, cache_clock):
     request = BuildRequest()
     active = _output_config(site_root, 'output')

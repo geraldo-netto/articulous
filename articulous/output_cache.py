@@ -43,14 +43,14 @@ def is_expired(used, cutoff):
     return used is not None and (cutoff is None or used <= cutoff)
 
 
-def refresh_output_cache(roots, active_root, cache, retention_days, activity):
+def refresh_output_cache(roots, active_root, cache, retention_days, activity, *, transfer=False):
     now = _now()
     previous = roots.get(active_root)
     used = activity.used(active_root, previous)
     expired = list(_expired_roots(roots, active_root, _cutoff(now, retention_days), activity))
     if cache_changed(cache) or expired:
         cache[LAST_USED_KEY] = max(now, used or 0)
-        roots[active_root] = dict(cache)
+        roots[active_root] = cache if transfer else dict(cache)
         for root in expired:
             del roots[root]
             activity.retire(root)

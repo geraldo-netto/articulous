@@ -24,7 +24,7 @@ def _cache_payload(prepared, generation, activity):
     roots = selected_roots(load_cache(selected.path), root, selected.partitioned)
     cache = dict(prepared.cache)
     cache['__generation__'] = generation
-    refresh_output_cache(roots, root, cache, prepared.context.cache_retention_days, activity)
+    refresh_output_cache(roots, root, cache, prepared.context.cache_retention_days, activity, transfer=True)
     return cache_payload(selected, roots)
 
 

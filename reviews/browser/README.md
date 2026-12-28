@@ -49,3 +49,12 @@ native process exit before releasing the profile. The outer process-group fence
 also covers partial startup, failure and cancellation; unknown obligations use
 the existing retained recovery path. Linux is the validated supervision backend;
 these checks establish no Windows/macOS native support or unrestricted leak proof.
+
+## Revision f638ac4
+
+`code-coverage-f638ac4.json` preserves the Chromium 159.0.8154.112 run from
+`tests/test_code_browser.py` with Node 24.18.0. The report lists all 23
+scenarios, including failed initialization, rollback, toolbar-only operation
+and ownership changes. Its 34 coverage records all measured 100% executable
+line coverage. The source hashes identify the exact adapter and clipboard
+plugin at this revision. The earlier report above remains historical.

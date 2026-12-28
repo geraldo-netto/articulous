@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tarfile
 import sys
 import venv
@@ -23,7 +24,14 @@ BUILD_PYTHON = os.environ.get('ARTICULOUS_BUILD_PYTHON', sys.executable)
 
 
 def command(arguments):
-    return run_owned([str(value) for value in arguments], tooling=False).stdout.strip()
+    try:
+        return run_owned([str(value) for value in arguments], tooling=False).stdout.strip()
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr or error.stdout or ''
+        if isinstance(detail, bytes):
+            detail = detail.decode(errors='replace')
+        error.add_note(detail[-4096:])
+        raise
 
 
 def package_inventory():
@@ -55,6 +63,8 @@ def unpack_source(archive, destination):
 
 @pytest.fixture(scope='module')
 def distributions(tmp_path_factory):
+    command([BUILD_PYTHON, '-I', '-m', 'pip', '--version'])
+    command([BUILD_PYTHON, '-I', '-c', 'from setuptools import build_meta'])
     workspace = tmp_path_factory.mktemp('distributions')
     source = workspace / 'source'
     source.mkdir()
@@ -150,3 +160,11 @@ def test_review29_12_wheel_requires_native_function_positions(distributions):
     coverage = next(req for req in map(Requirement, requirements) if req.name == 'coverage')
     assert '7.13.0' not in coverage.specifier
     assert '7.13.1' in coverage.specifier
+
+
+def test_failed_distribution_command_shows_bounded_diagnostic():
+    script = "import sys; sys.stderr.write('x' * 5000 + 'install failed'); sys.exit(2)"
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        command([sys.executable, '-I', '-c', script])
+    note, = failed.value.__notes__
+    assert len(note) == 4096 and note.endswith('install failed')

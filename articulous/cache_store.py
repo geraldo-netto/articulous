@@ -123,11 +123,13 @@ def _has_pending_journal(base: Path, project: Path) -> bool:
         raise error
 
     for folder, dirs, _ in os.walk(project, onerror=failed):
-        for name in tuple(dirs):
-            if name.startswith('.') and is_journal_directory(Path(folder) / name):
-                dirs.remove(name)
-                if _pending_journal(Path(folder) / name, base):
-                    return True
+        retained = []
+        for name in dirs:
+            if not name.startswith('.') or not is_journal_directory(Path(folder) / name):
+                retained.append(name)
+            elif _pending_journal(Path(folder) / name, base):
+                return True
+        dirs[:] = retained
     return False
 
 

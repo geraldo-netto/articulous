@@ -189,3 +189,23 @@ async function checkNoisyNativeFence(python,server) {
   });
  } finally {await rm(profile.path,{recursive:true,force:true});}
 }
+
+for (const mode of ['callback','throw','timeout']) {
+  const profile=await createProfile('articulous-failed-cleanup-');
+  const native=new Error('unable to fence'), http=new Error('unable to close');
+  const server={closeAllConnections(){},close(done){
+    if(mode==='throw') throw http;
+    if(mode==='callback') done(http);
+  }};
+  try {
+    await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,profile,20,async()=>{throw native;}),error=>{
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.cause,native);
+      assert.equal(error.errors[0],native);
+      if(mode==='timeout') assert.match(error.errors[1].message,/timed out/);
+      else assert.equal(error.errors[1],http);
+      return true;
+    });
+    await access(profile.path);
+  } finally {await rm(profile.path,{recursive:true,force:true});}
+}

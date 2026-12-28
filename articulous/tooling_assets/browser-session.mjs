@@ -131,24 +131,38 @@ function nativePhase(phase, timeout) {
   return awaitNativePhase(child,timeout);
 }
 
-export async function stopBrowser(chrome,server,profile,timeout=2000,control=nativePhase) {
-  let fenced=false;
-  try {
-    if(chrome.exitCode===null && chrome.signalCode===null){
-      await control('terminate',timeout);
-      if(!await exited(chrome,timeout)){
-        await control('fence',timeout);
-        if(!await exited(chrome,timeout))throw new Error('Chromium did not exit after SIGKILL');
-      }
+async function fenceBrowser(chrome,timeout,control) {
+  if(chrome.exitCode===null && chrome.signalCode===null){
+    await control('terminate',timeout);
+    if(!await exited(chrome,timeout)){
+      await control('fence',timeout);
+      if(!await exited(chrome,timeout))throw new Error('Chromium did not exit after SIGKILL');
     }
-    await control('fence',timeout);
-    fenced=true;
-  } finally {
-    server.closeAllConnections();
-    await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(new Error('HTTP server close timed out')),timeout);
-      server.close(()=>{clearTimeout(timer);resolve();});
-    });
-    if (fenced) await removeProfile(profile);
   }
+  await control('fence',timeout);
+}
+
+async function closeServer(server,timeout) {
+  let timer;
+  try {
+    await new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(new Error('HTTP server close timed out')),timeout);
+      server.close(error=>error ? reject(error) : resolve());
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function stopBrowser(chrome,server,profile,timeout=2000,control=nativePhase) {
+  const failures=[];
+  try {await fenceBrowser(chrome,timeout,control);}
+  catch(error) {failures.push(error);}
+  try {server.closeAllConnections();}
+  catch(error) {failures.push(error);}
+  try {await closeServer(server,timeout);}
+  catch(error) {failures.push(error);}
+  if(failures.length===1) throw failures[0];
+  if(failures.length) throw new AggregateError(failures,'Browser teardown failed',{cause:failures[0]});
+  await removeProfile(profile);
 }

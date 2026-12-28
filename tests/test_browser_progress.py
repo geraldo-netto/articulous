@@ -84,6 +84,23 @@ class BrowserProgress(unittest.TestCase):
         self.assertEqual(4, result.stderr.count("settled"))
         self.assertTrue(messages)
 
+    def test_last_complete_marker_matches_line_scanner(self):
+        import random
+
+        rng = random.Random(31051)
+        prefix = '[BUILD-013] settled '
+        candidates = [b'diagnostic', b'', b'no ' + prefix.encode(), (prefix + 'café').encode(),
+                      prefix.encode() + b'\xff', (prefix + '🪴').encode()]
+        for size in (0, 1, 2, 4, 17, 65536):
+            raw = b'\n'.join(rng.choices(candidates, k=size))
+            text = raw.decode(errors='replace')
+            stages = [line for line in text.split('\n')[:-1] if line.startswith(prefix)]
+            for data in (raw, text):
+                latest = browser_process.settled_checkpoint(data, 'prior', lambda _: None)
+                self.assertEqual(latest, stages[-1] if stages else 'prior')
+        quiet = b'heartbeat\n' * 100000 + prefix.encode() + b'unfinished'
+        self.assertEqual(browser_process.settled_checkpoint(quiet, 'prior', lambda _: None), 'prior')
+
     def test_build013_invalid_checkpoint_rejected_before_launch(self):
         for value in (None, False, 0, -1, float("nan"), float("inf"), "1"):
             with self.subTest(value=value), self.assertRaises(ValueError):

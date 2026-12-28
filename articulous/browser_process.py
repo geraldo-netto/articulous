@@ -44,10 +44,22 @@ def report_progress(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
+def _latest_stage(output, previous, newline, marker):
+    end = output.rfind(newline)
+    if end < 0:
+        return previous
+    start = output.rfind(newline + marker, 0, end) + 1
+    if not start and not output.startswith(marker):
+        return previous
+    line = output[start:output.find(newline, start)]
+    return line.decode(errors='replace') if isinstance(line, bytes) else line
+
+
 def settled_checkpoint(stderr: str | bytes | None, previous: str, report) -> str:
-    output = stderr.decode(errors='replace') if isinstance(stderr, bytes) else (stderr or '')
-    stages = [line for line in output.split('\n')[:-1] if line.startswith('[BUILD-013] settled ')]
-    latest = stages[-1] if stages else previous
+    if isinstance(stderr, bytes):
+        latest = _latest_stage(stderr, previous, b'\n', b'[BUILD-013] settled ')
+    else:
+        latest = _latest_stage(stderr or '', previous, '\n', '[BUILD-013] settled ')
     if latest != previous:
         report(latest)
     else:

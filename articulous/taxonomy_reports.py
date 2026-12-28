@@ -183,7 +183,11 @@ def _matching_positions(matches, prior, equal):
         return equal
     if len(matches) == 1:
         return prior[next(iter(matches))]
-    return sorted(position for value in matches for position in prior[value])
+    postings = [prior[value] for value in matches]
+    # The merge heap costs more than sorting short runs of references.
+    if sum(map(len, postings)) >= 32 * len(postings):
+        return heapq.merge(*postings)
+    return sorted(position for run in postings for position in run)
 
 
 def _indexed_positions(normalized, threshold):

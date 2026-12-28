@@ -188,6 +188,17 @@ def test_review28_53_realistic_alphabet_limits_pair_scorers(monkeypatch, shape, 
     assert checks < limit
 
 
+def test_dense_postings_stream_in_pair_order_and_count_every_match():
+    names = ['abcde', 'ABCDE', 'abcdf', 'ABCDF'] * 20
+    expected = list(_direct_candidates(names, 0.8))
+    assert list(reports.duplicate_candidates(names)) == expected
+    assert reports.duplicate_summary(names) == (len(expected), sorted(expected, reverse=True)[:20])
+    postings = {'a': range(0, 100000, 2), 'b': range(1, 100000, 2)}
+    positions = reports._matching_positions(set(postings), postings, [])
+    assert iter(positions) is positions
+    assert list(positions) == list(range(100000))
+
+
 def test_review28_53_parallel_overlap_counters_match_scalar_counts():
     from itertools import product
 

@@ -14194,22 +14194,22 @@
             "projection_sha256": "b2da1a2ff5ccb56f0e23da4a3d194f66e68c7b275a5ce8c16ca02b31258595ec"
           },
           {
-            "body_sha256": "47fbf7d13bc9afbc89e0cac1d57fef956af354e34cc08abb2e7254baf136aa0e",
+            "body_sha256": "b135f4beac079cf113b462d098bf7a2d15e950599b127a9d788914bad64c06be",
             "column": 0,
-            "complexity": 5,
-            "end_column": 77,
-            "end_line": 186,
+            "complexity": 7,
+            "end_column": 67,
+            "end_line": 190,
             "line": 181,
             "name": "_matching_positions",
-            "projection_sha256": "f9c8ae786f614f3e32d24092b856caab7aa406f9530e0bf72890c0e87e286bfa"
+            "projection_sha256": "6f139d2399d9f54d2d01779af38259b0022875e4e14ea4fac9e89bc0851d45a0"
           },
           {
             "body_sha256": "58a21bc742b3c1517bf5d457dfd9c89e3f3bdaf565a6bcdfa3566b873e8e38e5",
             "column": 0,
             "complexity": 5,
             "end_column": 30,
-            "end_line": 199,
-            "line": 189,
+            "end_line": 203,
+            "line": 193,
             "name": "_indexed_positions",
             "projection_sha256": "15395ebeb3b5d53426aa38e707d7beffa690aab024c85f8e1b1169b2b950fdaa"
           },
@@ -14218,8 +14218,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 30,
-            "end_line": 207,
-            "line": 202,
+            "end_line": 211,
+            "line": 206,
             "name": "_exact_positions",
             "projection_sha256": "47e3363aa9ba16a4be7e0c87da2f06486b95e97b20feb663a09aef9a444b1e9c"
           },
@@ -14228,8 +14228,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 39,
-            "end_line": 215,
-            "line": 210,
+            "end_line": 219,
+            "line": 214,
             "name": "_candidate_positions",
             "projection_sha256": "8ca96abc36e170c334f41e57194db863a77c88f6a15fa486666f84c040ca0b33"
           },
@@ -14238,8 +14238,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 64,
-            "end_line": 229,
-            "line": 218,
+            "end_line": 233,
+            "line": 222,
             "name": "_score_candidates",
             "projection_sha256": "9427e263a2bd7c542057d2004b87c565f3292841ef5c088560983b7453ceab2f"
           },
@@ -14248,8 +14248,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 82,
-            "end_line": 240,
-            "line": 232,
+            "end_line": 244,
+            "line": 236,
             "name": "duplicate_candidates",
             "projection_sha256": "304b2c25170a9236637d22fa0a73f033366163ee89920b0253647576027ec98c"
           },
@@ -14258,8 +14258,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 71,
-            "end_line": 245,
-            "line": 244,
+            "end_line": 249,
+            "line": 248,
             "name": "near_duplicates",
             "projection_sha256": "dd1c7bf6de3e3bf1dd8f1db89fc41806806cde014c0b54c565ba923af5494aad"
           },
@@ -14268,15 +14268,15 @@
             "column": 0,
             "complexity": 6,
             "end_column": 44,
-            "end_line": 259,
-            "line": 248,
+            "end_line": 263,
+            "line": 252,
             "name": "duplicate_summary",
             "projection_sha256": "5055f13b4f70bf9de696a792e7d12ea215b3dc0591caf46267506c3adc76fb5b"
           }
         ],
         "language": "python",
         "path": "articulous/taxonomy_reports.py",
-        "sha256": "37355e1f86db9968c3add3be4ac787c1993f1d9ed71bafed3afde1424614253b"
+        "sha256": "24daa989bee88aef3741d14da65aaa1366e13ec806182cd32ae994f8a328bfd7"
       },
       {
         "functions": [
@@ -40262,19 +40262,29 @@
             "projection_sha256": "857885d7be641a2b566458c765cd13e4c6d6c8c75131eaf2d243bf6405f5666f"
           },
           {
+            "body_sha256": "46639deebb83c2a3e14cfa47a23d699ebf996ace584318dc854d7dc2b5f7a27e",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 49,
+            "end_line": 199,
+            "line": 191,
+            "name": "test_dense_postings_stream_in_pair_order_and_count_every_match",
+            "projection_sha256": "ccb9666257818af357d8c25bc4503b442f840332b15edac7659480a056a4b456"
+          },
+          {
             "body_sha256": "9aafd74d6081948001b2f2efd2de957ce52bf94a37779719afc21372367f84e1",
             "column": 0,
             "complexity": 8,
             "end_column": 65,
-            "end_line": 201,
-            "line": 191,
+            "end_line": 212,
+            "line": 202,
             "name": "test_review28_53_parallel_overlap_counters_match_scalar_counts",
             "projection_sha256": "84439350e5812da5973d78dfad6b2fee4d578a84377d06f125efc9f056fdf1c8"
           }
         ],
         "language": "python",
         "path": "tests/test_taxonomy_reports.py",
-        "sha256": "d7ce8803ced4807b95c12132daffc572868cf0da14f3f102a3ed3a3c7527b4d1"
+        "sha256": "95908a1f0c9db56eaa5a45c93b1c7b669e9205388b6009453a5b01370d68057f"
       },
       {
         "functions": [

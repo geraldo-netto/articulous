@@ -41,13 +41,21 @@ def translate_blocks(blocks, translator, source, target, stats, policy, log):
             encoded.close()
 
 
+def _translate_scalar(value, translator, source, target, stats):
+    if not value or not value.strip():
+        return None
+    result = translator.translate(value, source, target, keep_placeholders=False)
+    stats['units'] += 1
+    if result is None:
+        stats['failed'] += 1
+    return result
+
+
 def translate_loose(body, blocks, translator, source, target, stats, policy, log):
     for element, kind in loose_text_nodes(body, blocks, policy=policy):
         original = getattr(element, kind)
-        result = translator.translate(original, source, target, keep_placeholders=False)
-        stats['units'] += 1
+        result = _translate_scalar(original, translator, source, target, stats)
         if result is None:
-            stats['failed'] += 1
             continue
         leading = original[:len(original) - len(original.lstrip())]
         trailing = original[len(original.rstrip()):]
@@ -58,15 +66,9 @@ def translate_attributes(body, translator, source, target, stats, policy, log):
     for element in translatable_elements(body, policy):
         for name in policy.translatable_attributes:
             value = element.get(name)
-            if value and value.strip():
-                result = translator.translate(value, source, target, keep_placeholders=False)
-                stats['units'] += 1
-                if result is not None:
-                    element.set(name, result)
-                else:
-                    stats['failed'] += 1
-
-
+            result = _translate_scalar(value, translator, source, target, stats)
+            if result is not None:
+                element.set(name, result)
 
 
 def translate_body(body, translator, source, target, stats, policy, log):
@@ -98,13 +100,9 @@ def set_field(root, name, value, attributes):
 def translate_metadata(root, layout, translator, source, target, stats):
     for name in layout.prose_fields:
         value = _prose_value(root, name, layout.metadata_attributes)
-        if value and value.strip():
-            result = translator.translate(value, source, target, keep_placeholders=False)
-            stats['units'] += 1
-            if result is not None:
-                set_field(root, name, result, layout.metadata_attributes)
-            else:
-                stats['failed'] += 1
+        result = _translate_scalar(value, translator, source, target, stats)
+        if result is not None:
+            set_field(root, name, result, layout.metadata_attributes)
 
 
 def clear_hash(root, name):

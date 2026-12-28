@@ -741,3 +741,17 @@ def test_cache_failed_batch_is_atomic(tmp_path):
     with open_cache(path) as cache:
         assert cache.get('ok') is None
         assert cache.get('bad') is None
+
+
+@pytest.mark.parametrize('failed', [False, True])
+def test_scalar_accounting_includes_only_nonblank_metadata_loose_text_and_attributes(tmp_path, failed):
+    source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
+    source.write_text('<entry><title>Name</title><blank> </blank><body> Text <img alt="Alt" title=" "/> </body></entry>')
+    layout = XmlTranslationLayout(('title', 'blank'), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=empty if failed else echo):
+        mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+    root = etree.parse(str(target)).getroot()
+    assert root.findtext('body') == ' Text '
+    assert root.findtext('source-hash') == (None if failed else digest(source.read_bytes()))
+    assert stats == {'units': 3, 'failed': 3 if failed else 0}

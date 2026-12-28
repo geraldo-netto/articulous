@@ -23,7 +23,8 @@ from urllib.parse import quote
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 from .slugs import normalize_slug
-from .sections import bare_pattern, output_path_from_pattern, url_key_for_section, validate_index_first_pattern
+from .sections import bare_pattern, output_path_from_pattern as build_output_path_from_pattern
+from .sections import url_key_for_section, validate_index_first_pattern
 
 
 class SiteModelCtx(Protocol):
@@ -176,11 +177,6 @@ class TagIndex:
 # ------------------------------------------------------------
 # URL helpers
 # ------------------------------------------------------------
-
-def build_output_path_from_pattern(section: str, pattern: str, **kwargs) -> Path:
-    """Resolve a section URL pattern into its relative output path."""
-    return output_path_from_pattern(section, pattern, **kwargs)
-
 
 def section_pattern(ctx: SiteModelCtx, section: str, lang: str | None) -> str:
     """The URL pattern for ``section`` as it applies to ``lang``.

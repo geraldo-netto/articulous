@@ -17,14 +17,13 @@ from articulous.models import (
     Sitemap,
     TagPage,
     build_index_models,
-    build_output_path_from_pattern,
     build_rss_model,
     build_search_model,
     build_sitemap_model,
     build_tags_models,
     build_url_from_pattern,
 )
-from articulous.sections import validate_url_pattern
+from articulous.sections import output_path_from_pattern, validate_url_pattern
 
 
 def _ctx(**overrides):
@@ -68,7 +67,7 @@ def _art(slug, lang="en", tags=(), url=None):
 # --- URL helpers ---
 
 def test_build_output_path_from_pattern_directory_section():
-    p = build_output_path_from_pattern(
+    p = output_path_from_pattern(
         "articles", "/{lang}/articles/{slug}/", lang="en", slug="x",
     )
     assert p == Path("en/articles/x/index.html")
@@ -80,7 +79,7 @@ def test_build_output_path_from_pattern_directory_section():
 ])
 def test_file_pattern_url_matches_output_path(section, pattern):
     validate_url_pattern(section, pattern)
-    output = build_output_path_from_pattern(section, pattern)
+    output = output_path_from_pattern(section, pattern)
     url = build_url_from_pattern("https://example.test/", pattern)
     assert url == f"https://example.test/{output.as_posix()}"
     assert output.suffix in {".xml", ".json"}

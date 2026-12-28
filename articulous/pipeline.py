@@ -59,7 +59,6 @@ from .models import (
     IndexOptions,
     Sitemap,
     build_index_models,
-    build_output_path_from_pattern,
     build_rss_model,
     build_search_model,
     build_sitemap_model,
@@ -89,6 +88,7 @@ from .sections import (
     PER_LANG_SECTIONS,
     SECTION_NAMES,
     SECTION_XSL,
+    output_path_from_pattern,
     section_is_per_lang,
     url_origin,
     validate_sitemap_location,
@@ -809,7 +809,7 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
         tasks = TaskQueue(ctx, cache)
 
     for art in lang_articles:
-        relative_path = build_output_path_from_pattern(
+        relative_path = output_path_from_pattern(
             "articles", section_pattern(ctx, "articles", art.lang), lang=art.lang, slug=art.slug,
         )
         output = admit_output(ctx, ctx.output_dir / relative_path)

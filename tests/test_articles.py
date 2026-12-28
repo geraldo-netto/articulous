@@ -444,3 +444,16 @@ def test_review29_09_offset_components_bound_article_and_schedule(tmp_path, comp
     assert state is not None
     assert state.policy.page == (number < 60)
     assert (parse_article_xml(path) is not None) == (number < 60)
+
+
+def test_ignored_body_and_extension_text_stay_in_tree():
+    root = etree.Element("article")
+    for tag in ("body", "extension"):
+        etree.SubElement(root, tag).text = " " + "x" * 1_000_000 + " "
+    etree.SubElement(root, "tag").text = " actual "
+    tracemalloc.start()
+    try:
+        assert _read_article_fields(root)["tags"] == ["actual"]
+        assert tracemalloc.get_traced_memory()[1] < 100_000
+    finally:
+        tracemalloc.stop()

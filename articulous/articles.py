@@ -159,7 +159,9 @@ def _track_singleton_field(tag, seen: set) -> None:
 
 
 def _field_text(child) -> str:
-    if len(child) and child.tag in _SCALAR_FIELDS:
+    if child.tag not in _SCALAR_FIELDS:
+        return ""
+    if len(child):
         return scalar_text(child).strip()
     return (child.text or "").strip()
 

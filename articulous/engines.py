@@ -208,6 +208,7 @@ class _DeferredEngine(XsltEngine):
     def __init__(self, engine, overlay):
         super().__init__()
         self._engine = engine
+        self._atomic_writer = type(engine) in (LxmlEngine, SaxonCEngine)
         self._overlay = overlay
         self._paths = {}
         self._frozen = False
@@ -243,9 +244,10 @@ class _DeferredEngine(XsltEngine):
 
     def _do_transform(self, xml_input, xsl_path, output_path, stylesheet_fingerprint=None,
                       xml_base_uri=None, parameters=None):
-        self._engine.run(xml_input, xsl_path, output_path,
-                         stylesheet_fingerprint=self.resolve_stylesheet_fingerprint(xsl_path, ''),
-                         xml_base_uri=xml_base_uri, parameters=parameters)
+        revision = self.resolve_stylesheet_fingerprint(xsl_path, '')
+        transform = self._engine._do_transform if self._atomic_writer else self._engine.run
+        transform(xml_input, xsl_path, output_path, stylesheet_fingerprint=revision,
+                  xml_base_uri=xml_base_uri, parameters=parameters)
 
 
 def _lxml_input(xml_input, base_uri):

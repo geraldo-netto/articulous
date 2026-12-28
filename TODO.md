@@ -83,7 +83,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-012 | open | low | small | Lifecycle, concurrency — CLI handler replacement can interleave and leak resources on failure. | `cli.setup_logging` opens a file before detaching and closing existing handlers one at a time. Serialize the swap and guarantee cleanup of uninstalled handlers on exceptions. Exercise overlapping setups and an old handler whose close fails while preserving host handlers. |
 | UNUSED-01 | wont_fix | low | — | Unused functions: Keep `deep_merge` as a shared configuration helper | Used by `config.load_or_create_config` and `config.normalize_configuration`, with direct unit tests; keep. |
 
 

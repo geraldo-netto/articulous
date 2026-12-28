@@ -2,6 +2,8 @@
 Command-line parsing and build dispatch.
 """
 import argparse
+from contextlib import ExitStack
+from threading import RLock
 import logging
 import sys
 from pathlib import Path
@@ -14,6 +16,7 @@ from .sections import SECTION_HELP, SECTION_NAMES
 from .configuration_contracts import BuildRequest
 
 
+_LOG_SETUP = RLock()
 _LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
 
 
@@ -132,25 +135,35 @@ def setup_logging(config, project_root: Path, verbose: bool = False):
     log_file = config["logging"].get("file")
     file_path = _resolve_log_file(project_root, log_file) if log_file else None
 
-    formatter = logging.Formatter(_LOG_FORMAT)
-    handlers: list[logging.Handler] = [_ConsoleLogHandler()]
-    if file_path is not None:
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        destination = _AppendLogHandler(file_path, encoding="utf-8")
-        destination.setLevel(level)
-        handlers.append(destination)
+    with _LOG_SETUP, ExitStack() as pending:
+        console = _ConsoleLogHandler()
+        pending.callback(console.close)
+        handlers: list[logging.Handler] = [console]
+        if file_path is not None:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            destination = _AppendLogHandler(file_path, encoding="utf-8")
+            pending.callback(destination.close)
+            destination.setLevel(level)
+            handlers.append(destination)
+        _install_handlers(handlers, level, pending)
+        pending.pop_all()
 
+    logging.debug("Logging initialized")
+
+
+def _install_handlers(handlers, level, pending):
     root = logging.getLogger()
-    for handler in root.handlers[:]:
-        if isinstance(handler, (_ConsoleLogHandler, _AppendLogHandler)):
-            root.removeHandler(handler)
-            handler.close()
+    with ExitStack() as old:
+        for handler in root.handlers[:]:
+            if isinstance(handler, (_ConsoleLogHandler, _AppendLogHandler)):
+                root.removeHandler(handler)
+                old.callback(handler.close)
+    formatter = logging.Formatter(_LOG_FORMAT)
     root.setLevel(level)
     for handler in handlers:
         handler.setFormatter(formatter)
+        pending.callback(root.removeHandler, handler)
         root.addHandler(handler)
-
-    logging.debug("Logging initialized")
 
 
 def main(argv=None) -> None:

@@ -4709,8 +4709,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 34,
-            "end_line": 53,
-            "line": 20,
+            "end_line": 56,
+            "line": 23,
             "name": "parse_cli_args",
             "projection_sha256": "e4a8985304b7aa2e76041689293b559a1137ad980ab7179a89f5b77d45a73b30"
           },
@@ -4719,8 +4719,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 5,
-            "end_line": 62,
-            "line": 56,
+            "end_line": 65,
+            "line": 59,
             "name": "build_request",
             "projection_sha256": "d44786c987eb35663d210c71e000f2f9a7175eae775abb80f511623988fc8135"
           },
@@ -4729,8 +4729,8 @@
             "column": 0,
             "complexity": 8,
             "end_column": 19,
-            "end_line": 83,
-            "line": 65,
+            "end_line": 86,
+            "line": 68,
             "name": "_parse_only_sections",
             "projection_sha256": "935f2244b7f8fd1b260ba5d24052bb2801a6869afbe203cdccabcea032e8d103"
           },
@@ -4739,8 +4739,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 51,
-            "end_line": 92,
-            "line": 86,
+            "end_line": 95,
+            "line": 89,
             "name": "_warn_empty_selection",
             "projection_sha256": "effec8da161f34e897faf35d7460ae72aaf48514d14578db1a5559ca9df2ecf7"
           },
@@ -4749,8 +4749,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 33,
-            "end_line": 99,
-            "line": 95,
+            "end_line": 102,
+            "line": 98,
             "name": "_resolve_log_level",
             "projection_sha256": "43bc541f4f8a02771bee97b5f5267375052839ec7894e10e1b0f9bc6d73126a2"
           },
@@ -4759,8 +4759,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 19,
-            "end_line": 110,
-            "line": 102,
+            "end_line": 113,
+            "line": 105,
             "name": "_resolve_log_file",
             "projection_sha256": "62336e3b0824f9720a1fa2835fe14f155c68d525112ca9a4c5d3feb3cf7eec94"
           },
@@ -4769,8 +4769,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 115,
-            "line": 114,
+            "end_line": 118,
+            "line": 117,
             "name": "_ConsoleLogHandler.__init__",
             "projection_sha256": "02cb4154f0beb83e7778532d3d80235c1f326227ef56d6d0820e6700b25f7c5e"
           },
@@ -4779,35 +4779,45 @@
             "column": 4,
             "complexity": 1,
             "end_column": 9,
-            "end_line": 123,
-            "line": 119,
+            "end_line": 126,
+            "line": 122,
             "name": "_AppendLogHandler._open",
             "projection_sha256": "2a11c72e666875032a750dc3ef9d883e1053c54c78aad49cbbf6dd30fbff1567"
           },
           {
-            "body_sha256": "1ad80199100df253c7b26d0912c2948e3e225bcff1eef0ec0d6250fc9fb35a9d",
+            "body_sha256": "9621d493bffc162de37b6e045f468d1acb5f7ee3b89b4c8bcb785188761a9942",
             "column": 0,
-            "complexity": 7,
+            "complexity": 4,
             "end_column": 40,
-            "end_line": 153,
-            "line": 126,
+            "end_line": 151,
+            "line": 129,
             "name": "setup_logging",
-            "projection_sha256": "6cc86347fee31e42ace9339b4cecbd04a03ba22f1bb2e1dd99ee6031f12cc16e"
+            "projection_sha256": "f0b4b2aa60e8164138f1a41adac9e2dda3e60eae6bddc304cd41b7122b42b50e"
+          },
+          {
+            "body_sha256": "be85444adb7e6397c6e19b61e861bfbfc7c1a0b28fce399876964bd08c524a73",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 32,
+            "end_line": 166,
+            "line": 154,
+            "name": "_install_handlers",
+            "projection_sha256": "c44aeeedeff6d32911b5c750917ed8a62fab7839470470e2da87c9251b6d0a57"
           },
           {
             "body_sha256": "026346fee4bdfb1c33f1ff809f60eb704c06f917e75a9e241c1a791d1356357a",
             "column": 0,
             "complexity": 4,
             "end_column": 52,
-            "end_line": 171,
-            "line": 156,
+            "end_line": 184,
+            "line": 169,
             "name": "main",
             "projection_sha256": "4542b7f2291a4485f38f6765fe149c5e23ca736b665a4a167fb5b935f6057eb8"
           }
         ],
         "language": "python",
         "path": "articulous/cli.py",
-        "sha256": "3e98c853145bfc78e2a493620a588f43bc23204244c0727a1ed88c909b317511"
+        "sha256": "d48c434ec4d744dc7acd1d2030f338887b9124443144dc092b637593a8ed4792"
       },
       {
         "functions": [
@@ -21308,11 +21318,41 @@
             "line": 294,
             "name": "test_cli_native_partial_build_ignores_unselected_stylesheets",
             "projection_sha256": "c7fcf7eea96ef223ff15cdd231c0c06c85a38652393c35e2f154946ed30fef82"
+          },
+          {
+            "body_sha256": "71372219eab857cd2330e3cde5c1faf596ed5694ce5dce1172dc59fb70aa7112",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 73,
+            "end_line": 316,
+            "line": 306,
+            "name": "test_concurrent_logging_has_one_owned_pair",
+            "projection_sha256": "78fffd660923488d207935379cce9954efcd5ac66b933c9de6aa865b08c2d8a4"
+          },
+          {
+            "body_sha256": "b8dee3a3cefdddc6946f3348bf3578f788bb9393317f6e686835a1b500e6ca21",
+            "column": 0,
+            "complexity": 6,
+            "end_column": 97,
+            "end_line": 338,
+            "line": 319,
+            "name": "test_failed_retirement_closes_uninstalled_log",
+            "projection_sha256": "a96f72ab678df356c511e18f913c935336893d48aea82a3882ef710858fb5900"
+          },
+          {
+            "body_sha256": "dff915efa2c192a48c15be6b56ce62306600ff029bc6ca34e0490c8d93671026",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 25,
+            "end_line": 331,
+            "line": 329,
+            "name": "test_failed_retirement_closes_uninstalled_log.remember",
+            "projection_sha256": "88f9b489314ce375c20dab748d21540048af1cfbc781189bacc5fe15006c71cf"
           }
         ],
         "language": "python",
         "path": "tests/test_cli.py",
-        "sha256": "35c57aa68f75b19bae0f7e370c8d44a0d6e50c10deffc864564dd2738933b44f"
+        "sha256": "54d99abd3e41eda1753463a4afc099139ff301d6ab4584552c45904feaf2c5a3"
       },
       {
         "functions": [

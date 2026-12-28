@@ -301,3 +301,38 @@ def test_cli_native_partial_build_ignores_unselected_stylesheets(site_root):
     assert (site_root / 'output/search.json').is_file()
     with pytest.raises(FileNotFoundError, match='xsl_dir'):
         main(['--only', 'rss'])
+
+
+def test_concurrent_logging_has_one_owned_pair(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as pool:
+        jobs = [pool.submit(setup_logging, {'logging': {'level': 'INFO', 'file': f'{i}.log'}}, tmp_path)
+                for i in range(12)]
+        for job in jobs:
+            job.result(timeout=5)
+    handlers = logging.getLogger().handlers
+    for kind in (_ConsoleLogHandler, _AppendLogHandler):
+        assert sum(isinstance(h, kind) for h in handlers) == 1
+    setup_logging({'logging': {'level': 'INFO', 'file': None}}, tmp_path)
+
+
+def test_failed_retirement_closes_uninstalled_log(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    root = logging.getLogger()
+    setup_logging({'logging': {'level': 'INFO', 'file': 'old.log'}}, tmp_path)
+    old = next(h for h in root.handlers if isinstance(h, _AppendLogHandler))
+    console = next(h for h in root.handlers if isinstance(h, _ConsoleLogHandler))
+    monkeypatch.setattr(console, 'close', Mock(side_effect=OSError('retire')))
+    opened = []
+    original = _AppendLogHandler._open
+
+    def remember(handler):
+        opened.append(original(handler))
+        return opened[-1]
+
+    monkeypatch.setattr(_AppendLogHandler, '_open', remember)
+    with pytest.raises(OSError, match='retire'):
+        setup_logging({'logging': {'level': 'INFO', 'file': 'next.log'}}, tmp_path)
+    assert old.stream is None
+    assert opened[0].closed
+    assert not any(isinstance(h, (_AppendLogHandler, _ConsoleLogHandler)) for h in root.handlers)

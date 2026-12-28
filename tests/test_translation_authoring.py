@@ -11,7 +11,7 @@ from articulous.backends import translation_http
 from articulous.translation_cache import SqliteCache, open_cache
 from articulous.translation_client import Translator
 from articulous.translation_contracts import TranslationJob, XmlTranslationLayout
-from articulous.translation_jobs import (collect_variants, file_budget, pending_jobs, resolve_original,
+from articulous.translation_jobs import (collect_variants, file_budget, pending_jobs, original_resolver,
                                          run_jobs, select_original, validate_languages)
 from articulous.translation_xml import mirror_xml
 from articulous.markup_contracts import MarkupPolicy
@@ -213,19 +213,18 @@ def test_i18n002_original_selection_and_confinement(tmp_path):
     mirror.write_text('mirror')
     def read(path):
         return ('aa', None) if path == source else ('bb', source)
-    def resolve(path):
-        return resolve_original(path, tmp_path, read)
+    resolve = original_resolver(tmp_path, read)
     assert select_original({'bb': mirror}, 'bb', resolve) == ('aa', source)
     assert select_original({'aa': source, 'bb': mirror}, 'aa', resolve) == ('aa', source)
     with pytest.raises(ValueError, match='unavailable'):
         select_original({}, 'aa', resolve)
     with pytest.raises(ValueError, match='escapes'):
-        resolve_original(source, tmp_path / 'elsewhere', read)
-    assert resolve_original(mirror, tmp_path, no_origin) is None
+        original_resolver(tmp_path / 'elsewhere', read)(source)
+    assert original_resolver(tmp_path, no_origin)(mirror) is None
     def cyclic(path):
         return 'bb', path
-    assert resolve_original(mirror, tmp_path, cyclic) is None
-    assert resolve_original(tmp_path / 'missing', tmp_path, read) is None
+    assert original_resolver(tmp_path, cyclic)(mirror) is None
+    assert resolve(tmp_path / 'missing') is None
 
 
 def no_origin(path):
@@ -316,7 +315,7 @@ def test_review28_47_configured_identifiers_preserve_translation_paths(tmp_path)
         paths[code] = directory / 'entry.xml'
         paths[code].write_text('article')
     assert collect_variants(tmp_path, tuple(codes)) == {'entry.xml': paths}
-    assert resolve_original(paths['pt_BR'], tmp_path, lambda _: ('pt_BR', None)) == ('pt_BR', paths['pt_BR'])
+    assert original_resolver(tmp_path, lambda _: ('pt_BR', None))(paths['pt_BR']) == ('pt_BR', paths['pt_BR'])
 
 
 @pytest.mark.parametrize('pair', [('en', 'EN'), ('pt_BR', 'PT_br')])
@@ -387,7 +386,7 @@ def test_audit1121_06_resolves_each_provenance_hop_once(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, 'resolve', counted)
     def origin(path):
         return ('en', paths[1]) if path == paths[0] else ('en', None)
-    assert resolve_original(paths[0], tmp_path, origin) == ('en', paths[1])
+    assert original_resolver(tmp_path, origin)(paths[0]) == ('en', paths[1])
     assert calls == [tmp_path, *paths]
 
 
@@ -858,3 +857,30 @@ def test_text_policy_diagnostics(markup):
         translator.log = logs.append
         assert translator.translate('input', 'aa', 'bb', markup, accept=lambda text: False) is None
     assert 'translation rejected by policy' in logs[-1]
+
+
+@pytest.mark.parametrize('ending', ['missing', 'cycle', 'original'])
+def test_fuzz_provenance_shared_tails_read_once(tmp_path, ending):
+    import random
+
+    paths = [tmp_path / str(index) for index in range(64)]
+    for path in paths:
+        path.touch()
+    links = dict(zip(paths, paths[1:]))
+    links[paths[-1]] = {'missing': tmp_path / 'absent', 'cycle': paths[5], 'original': None}[ending]
+    reads = []
+
+    def read(path):
+        reads.append(path)
+        return 'original', links[path]
+
+    variants = {path.name: path for path in random.Random(58).sample(paths, len(paths))}
+    resolve = original_resolver(tmp_path, read)
+    if ending == 'original':
+        assert select_original(variants, 'original', resolve) == ('original', paths[-1])
+    else:
+        with pytest.raises(ValueError, match='unavailable'):
+            select_original(variants, 'original', resolve)
+    assert sorted(reads) == sorted(paths)
+    links[paths[0]] = None
+    assert original_resolver(tmp_path, read)(paths[0]) == ('original', paths[0])

@@ -25,10 +25,27 @@ def collect_variants(content, languages):
     return catalog
 
 
-def resolve_original(path, root, read_origin):
+def original_resolver(root, read_origin):
+    """Build a resolver for one stable discovery pass over a content tree."""
     root = root.resolve()
+    terminals = {}
+
+    def resolve(path):
+        chain = []
+        result = _trace_original(path, root, read_origin, terminals, chain)
+        for visited in chain:
+            terminals[visited] = result
+        return result
+
+    return resolve
+
+
+def _trace_original(path, root, read_origin, terminals, chain):
     seen = set()
-    while path.is_file():
+    while path not in terminals:
+        chain.append(path)
+        if not path.is_file():
+            return None
         resolved = path.resolve()
         if resolved in seen:
             return None
@@ -42,7 +59,7 @@ def resolve_original(path, root, read_origin):
         if source is None:
             return language, path
         path = source
-    return None
+    return terminals[path]
 
 
 def select_original(variants, default_language, resolve):

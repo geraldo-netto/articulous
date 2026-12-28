@@ -5,7 +5,8 @@ import time
 
 import pytest
 
-from articulous import article_store, asset_mirror, pipeline
+from articulous.sitemaps import SitemapLimits
+from articulous import article_store, asset_mirror
 from articulous.builds import prepare_build, render_prepared, validate_generated
 from articulous.extensions import BuildComposition
 from test_publication import detached_input
@@ -66,7 +67,7 @@ def _projection_outputs(cli, config, root, composer=None):
 
 def test_noop_composer_preserves_discovery_order_and_shard_bytes(site_root, seo_config, monkeypatch):
     cli, config = seo_config
-    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 2)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=2))
     order = []
 
     def compose(snapshot):

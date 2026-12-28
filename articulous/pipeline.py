@@ -94,6 +94,7 @@ from .sections import (
     validate_sitemap_location,
 )
 from .sitemaps import (
+    LIMITS as SITEMAP_LIMITS,
     PreparedSitemapEntry, SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
     sitemap_entry as _sitemap_entry, validate_index, write_document, write_index,
 )
@@ -103,8 +104,6 @@ from .translations import TranslationStore, translation_history
 from .structured_data import article_jsonld
 
 
-_SITEMAP_MAX_URLS = 50_000
-_SITEMAP_MAX_BYTES = 52_428_800
 _RENDER_INPUT_BUDGET = 64 * 1024 * 1024
 
 
@@ -566,7 +565,7 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
         return
     write_document(
         output_path, _source_values(source), "urlset", _native_sitemap_entry,
-        _SITEMAP_MAX_URLS, _SITEMAP_MAX_BYTES,
+        *SITEMAP_LIMITS,
     )
 
 
@@ -1065,7 +1064,7 @@ class _SitemapIndex:
 
 
 def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest):
-    shards = partition_sitemap(workspace, source, _SITEMAP_MAX_URLS, _SITEMAP_MAX_BYTES)
+    shards = partition_sitemap(workspace, source, *SITEMAP_LIMITS)
     if len(shards) == 1:
         return _single_native_section(
             "sitemap", shards[0], ctx.output_dir / sitemap.output_path,

@@ -18,6 +18,7 @@ from typing import cast
 import lxml.etree as etree
 import pytest
 
+from articulous.sitemaps import SitemapLimits
 from articulous.articles import Article, ArticleStats
 from articulous.article_store import ArticleStore
 from articulous.asset_mirror import copy_assets
@@ -1070,7 +1071,7 @@ def test_native_sitemap_counts_utf8_bytes(tmp_path, monkeypatch):
     build_sitemap_section(urls, ctx, {})[0]()
     output = ctx.output_dir / "sitemap.xml"
     previous = output.read_bytes()
-    monkeypatch.setattr("articulous.pipeline._SITEMAP_MAX_BYTES", len(previous))
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=len(previous)))
     build_sitemap_section(urls, ctx, {})[0]()
     with pytest.raises(ValueError, match="50 MiB"):
         build_sitemap_section(["https://e.test/%C3%A9%C3%A9/"], ctx, {})[0]()

@@ -4,13 +4,18 @@ import json
 import struct
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 from xml.sax.saxutils import escape
 
 from .filesystem import TempWorkspace
 
 
-MAX_URLS = 50_000
-MAX_BYTES = 52_428_800
+class SitemapLimits(NamedTuple):
+    max_urls: int = 50_000
+    max_bytes: int = 52_428_800
+
+
+LIMITS = SitemapLimits()
 
 
 def sitemap_entry(value) -> tuple[str, str]:
@@ -63,11 +68,11 @@ def write_document(output, values, tag, render, max_urls, max_bytes) -> None:
 
 
 def write_index(output, urls) -> None:
-    write_document(output, urls, "sitemapindex", _index_entry, MAX_URLS, MAX_BYTES)
+    write_document(output, urls, "sitemapindex", _index_entry, *LIMITS)
 
 
 def validate_index(urls) -> None:
-    for _ in _document_parts(urls, "sitemapindex", _index_entry, MAX_URLS, MAX_BYTES):
+    for _ in _document_parts(urls, "sitemapindex", _index_entry, *LIMITS):
         pass
 
 

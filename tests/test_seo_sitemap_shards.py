@@ -8,6 +8,7 @@ import pytest
 
 import articulous.pipeline as pipeline
 import articulous.sitemaps as sitemaps
+from articulous.sitemaps import SitemapLimits
 from articulous.filesystem import TempWorkspace
 
 
@@ -19,7 +20,7 @@ def _shard_files(root):
 
 def test_seo08_count_shards_are_deterministic_and_shrinking_prunes(site_root, seo_config, monkeypatch):
     cli, config = seo_config
-    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 2)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=2))
     pipeline.run_build(cli, config, site_root)
     shards = _shard_files(site_root)
     assert len(shards) == 2
@@ -38,7 +39,7 @@ def test_seo08_count_shards_are_deterministic_and_shrinking_prunes(site_root, se
 
 def test_seo08_failed_shard_keeps_old_index_and_recovers(site_root, seo_config, monkeypatch):
     cli, config = seo_config
-    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 1)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=1))
     pipeline.run_build(cli, config, site_root)
     index = site_root / "output/sitemap.xml"
     before = index.read_bytes()
@@ -69,7 +70,7 @@ def test_seo08_failed_shard_keeps_old_index_and_recovers(site_root, seo_config, 
 def test_seo08_dry_run_does_not_publish_shards(site_root, seo_config, monkeypatch):
     cli, config = seo_config
     cli.dry_run = True
-    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 1)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=1))
     pipeline.run_build(cli, config, site_root)
     assert not (site_root / "output").exists()
 
@@ -79,7 +80,7 @@ def test_seo08_exact_count_boundaries_use_bounded_memory(count, expected):
     with TempWorkspace() as workspace:
         tracemalloc.start()
         try:
-            shards = sitemaps.partition_sitemap(workspace, repeat("https://example.test/a/", count), 50_000, sitemaps.MAX_BYTES)
+            shards = sitemaps.partition_sitemap(workspace, repeat("https://example.test/a/", count), 50_000, sitemaps.LIMITS.max_bytes)
             assert [sum(1 for _ in shard.values()) for shard in shards] == expected
             _, peak = tracemalloc.get_traced_memory()
         finally:
@@ -116,7 +117,7 @@ def test_seo08_unshardable_entry_and_empty_envelope_limits(tmp_path):
 @pytest.mark.parametrize("kind", ["truncated", "short-entry", "changed", "empty-frame", "oversized-frame"])
 def test_seo08_corrupt_spool_is_rejected(kind):
     with TempWorkspace() as workspace:
-        shard = sitemaps.partition_sitemap(workspace, ["https://example.test/a/"], 50_000, sitemaps.MAX_BYTES)[0]
+        shard = sitemaps.partition_sitemap(workspace, ["https://example.test/a/"], 50_000, sitemaps.LIMITS.max_bytes)[0]
         original = shard.path.read_bytes()
         controls = {
             "truncated": b"",
@@ -131,9 +132,9 @@ def test_seo08_corrupt_spool_is_rejected(kind):
             list(shard.values())
 
 
-@pytest.mark.parametrize("limit", ["MAX_URLS", "MAX_BYTES"])
+@pytest.mark.parametrize("limit", ["max_urls", "max_bytes"])
 def test_seo08_index_limits_are_enforced(tmp_path, monkeypatch, limit):
-    monkeypatch.setattr(sitemaps, limit, 1)
+    monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: 1}))
     with pytest.raises(ValueError, match="50,000 URL|50 MiB"):
         sitemaps.write_index(tmp_path / "index.xml", ["https://example.test/a.xml", "https://example.test/b.xml"])
 
@@ -143,7 +144,7 @@ def test_perf38_scope_rejection_precedes_early_shard_size_error(site_root, seo_c
     ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
     good = ctx.base_url + '/' + 'a' * 120
     outside = 'https://other.test/outside'
-    monkeypatch.setattr(pipeline, '_SITEMAP_MAX_BYTES', 145)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=145))
     with TempWorkspace() as workspace:
         with pytest.raises(ValueError, match='outside its host'):
             pipeline.build_sitemap_section([good, outside], ctx, {}, workspace)
@@ -189,22 +190,22 @@ def _assert_invalid_sitemap_limits(workspace, output, url, count, size):
         sitemaps.write_document(output, [url], "urlset", sitemaps.native_entry, count, size)
 
 
-@pytest.mark.parametrize("limit", ["MAX_URLS", "MAX_BYTES"])
+@pytest.mark.parametrize("limit", ["max_urls", "max_bytes"])
 @pytest.mark.parametrize("dry_run", [True, False])
 def test_sitemap_index_preflight_rejects_excess_before_mutation(site_root, seo_config, monkeypatch, limit, dry_run):
     from articulous.ownership import ownership_path
 
     cli, config = seo_config
-    monkeypatch.setattr(pipeline, "_SITEMAP_MAX_URLS", 1)
+    monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=1))
     pipeline.run_build(cli, config, site_root)
     root = site_root / "output"
     index = root / "sitemap.xml"
     before = {path: path.read_bytes() for path in [index, ownership_path(root), *_shard_files(site_root)]}
     cli.dry_run = dry_run
-    exact = 3 if limit == "MAX_URLS" else len(before[index])
-    monkeypatch.setattr(sitemaps, limit, exact)
+    exact = 3 if limit == "max_urls" else len(before[index])
+    monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: exact}))
     pipeline.run_build(cli, config, site_root)
-    monkeypatch.setattr(sitemaps, limit, exact - 1)
+    monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: exact - 1}))
     with pytest.raises(ValueError, match="50,000 URL or 50 MiB"):
         pipeline.run_build(cli, config, site_root)
     assert {path: path.read_bytes() for path in before} == before
@@ -215,9 +216,9 @@ def test_sitemap_index_preflight_counts_xml_escape_and_utf8_bytes(tmp_path, monk
     output = tmp_path / "index.xml"
     sitemaps.write_index(output, [url])
     exact = output.stat().st_size
-    monkeypatch.setattr(sitemaps, "MAX_BYTES", exact)
+    monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(max_bytes=exact))
     sitemaps.validate_index([url])
-    monkeypatch.setattr(sitemaps, "MAX_BYTES", exact - 1)
+    monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(max_bytes=exact - 1))
     with pytest.raises(ValueError, match="50 MiB"):
         sitemaps.validate_index([url])
 
@@ -241,7 +242,7 @@ def test_sitemap_shard_keeps_fingerprint_of_prepared_rows(tmp_path, monkeypatch)
         fingerprint = hashlib.sha256(b"".join(sink.encoded_lines())).hexdigest()
         monkeypatch.setattr(sitemaps.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
         with pipeline.closing(pipeline._prepared_sitemap_source(sink)) as rows:
-            shard, = sitemaps.partition_sitemap(workspace, rows, 2, sitemaps.MAX_BYTES)
+            shard, = sitemaps.partition_sitemap(workspace, rows, 2, sitemaps.LIMITS.max_bytes)
         sink.close()
         assert shard.fingerprint == fingerprint
         output = tmp_path / "sitemap.xml"

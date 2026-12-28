@@ -6,6 +6,7 @@ import random
 
 import pytest
 
+from articulous.sitemaps import SitemapLimits
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.filesystem import validate_path_length
@@ -64,7 +65,7 @@ def test_fuzz_sitemap_count_limit_preserves_prior_publication(site_root, monkeyp
     cache = {}
     for _ in range(5):
         limit = rng.randint(2, 20)
-        monkeypatch.setattr("articulous.pipeline._SITEMAP_MAX_URLS", limit)
+        monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_urls=limit))
         urls = [f"https://example.test/page-{index}/" for index in range(limit)]
         before = _publish_sitemap(ctx, cache, urls)
         previous_cache = copy.deepcopy(cache)
@@ -86,13 +87,13 @@ def test_fuzz_sitemap_byte_limit_and_neighbors(site_root, monkeypatch, seed):
         before = _publish_sitemap(ctx, cache, urls)
         previous_cache = copy.deepcopy(cache)
         with monkeypatch.context() as patch:
-            patch.setattr("articulous.pipeline._SITEMAP_MAX_BYTES", len(before) - 1)
+            patch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=len(before) - 1))
             with pytest.raises(ValueError, match="50 MiB"):
                 _publish_sitemap(ctx, cache, urls)
             assert (ctx.output_dir / "sitemap.xml").read_bytes() == before
             assert cache == previous_cache
             for limit in (len(before), len(before) + 1):
-                patch.setattr("articulous.pipeline._SITEMAP_MAX_BYTES", limit)
+                patch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=limit))
                 assert _publish_sitemap(ctx, cache, urls) == before
 
 

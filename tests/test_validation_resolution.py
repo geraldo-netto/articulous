@@ -161,7 +161,7 @@ class ResolutionScope(unittest.TestCase):
         (self.output / 'second.html').write_text(
             f'<link rel="canonical" href="{self.base}/second.html"><a href="#first">missing</a>')
         self.plan.page_urls['second.html'] = self.base + '/second.html'
-        with patch.object(validation, '_MAX_VERIFIED_LINKS', 1):
+        with patch.object(link_resolution, '_MAX_LINK_CACHE_ENTRIES', 1):
             with self.assertRaises(ValueError) as failure:
                 validation.validate_site(self.output, self.base, self.plan)
         self.assertEqual(str(failure.exception), 'second.html: missing fragment #first')
@@ -413,6 +413,28 @@ def test_page_groups_keep_sorted_aliases_and_share_references(tmp_path):
     assert pages[tmp_path / 'other.html'].anchors == {'two'}
 
 
+def test_hot_navigation_survives_incremental_eviction(tmp_path):
+    base = 'https://example.test'
+    paths = link_resolution.ValidationPaths(base)
+    redirects = link_resolution.RedirectResolver(tmp_path, base, {}, paths)
+    (tmp_path / 'menu.html').touch()
+    with (
+        patch.object(link_resolution, '_MAX_LINK_CACHE_ENTRIES', 3),
+        patch.object(link_resolution, '_local_target', wraps=link_resolution._local_target) as resolve,
+        patch.object(Path, 'is_file', autospec=True, side_effect=Path.is_file) as exists,
+    ):
+        for index in range(10):
+            for name in ('/menu.html', f'/{index}.html'):
+                validation.resolved_path(tmp_path, base + name, base, paths)
+                redirects.link(base + name, [], 'index')
+                if not redirects.already_verified(name):
+                    redirects.remember_rooted_link(name)
+            assert len(redirects.verified) <= 3
+    assert list(redirects.verified) == ['/8.html', '/menu.html', '/9.html']
+    assert resolve.call_count == 11
+    assert exists.call_args_list.count(call(tmp_path / 'menu.html')) == 1
+
+
 def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
     base = 'https://example.test'
     path_cache = {}
@@ -423,7 +445,7 @@ def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
         name = f'/{index}.html'
         redirects.link(base + name + '#x', failures, 'index')
         assert len(redirects.links) <= limit and len(path_cache) <= limit
-    assert (len(redirects.links), len(path_cache)) == (3, 3)
+    assert (len(redirects.links), len(path_cache)) == (limit, limit)
     target = tmp_path / 'last.html'
     target.touch()
     refs = validation.PageReferences((), (), frozenset({'yes'}))

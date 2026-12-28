@@ -1,4 +1,5 @@
 """Resolve local publication URLs, fragments and redirects for a single validation pass."""
+from collections import OrderedDict
 from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
@@ -11,7 +12,7 @@ from .sections import decode_url_component, decode_web_url_path, url_origin
 class ValidationPaths:
     def __init__(self, base, cache=None):
         self.base = base
-        self.cache = {} if cache is None else cache
+        self.cache = OrderedDict() if cache is None else cache
         self.pages = {}
 
     def clear(self):
@@ -75,9 +76,19 @@ def _local_target(output, value, parsed, paths):
 _MAX_LINK_CACHE_ENTRIES = 4096
 
 
+def _reuse(cache, key):
+    if key not in cache:
+        return False
+    if isinstance(cache, OrderedDict):
+        cache.move_to_end(key)
+    else:
+        cache[key] = cache.pop(key)
+    return True
+
+
 def _remember_link_resolution(cache, key, value):
     if len(cache) >= _MAX_LINK_CACHE_ENTRIES:
-        cache.clear()
+        cache.pop(next(iter(cache)))
     cache[key] = value
 
 
@@ -87,7 +98,7 @@ def resolved_path(output, value, base, resolved_paths):
     parsed = urlsplit(urljoin(base.rstrip('/') + '/', value))
     key = output, base, parsed.scheme, parsed.netloc, parsed.path
     paths = resolved_paths if isinstance(resolved_paths, ValidationPaths) else ValidationPaths(base, resolved_paths)
-    if key not in paths.cache:
+    if not _reuse(paths.cache, key):
         _remember_link_resolution(paths.cache, key, _local_target(output, value, parsed, paths))
     return paths.cache[key]
 
@@ -119,7 +130,18 @@ class RedirectResolver:
         publication = paths if isinstance(paths, ValidationPaths) else ValidationPaths(base)
         self.prefix = publication.parsed.path.rstrip('/')
         self.suffixes = {}
-        self.links = {}
+        self.links = OrderedDict()
+        self.verified = OrderedDict()
+
+    def already_verified(self, value):
+        return _reuse(self.verified, value)
+
+    def remember_rooted_link(self, value):
+        if not value.startswith(('/', 'https://', 'http://')):
+            return
+        parts = urlsplit(value)
+        if parts.netloc or parts.path.startswith('/'):
+            _remember_link_resolution(self.verified, value, None)
 
     def _route(self, url):
         path = urlsplit(url).path
@@ -198,7 +220,7 @@ class RedirectResolver:
     def link(self, resolved, failures, label):
         url = resolved.partition('#')[0]
         key = url.partition('?')[0]
-        if key not in self.links:
+        if not _reuse(self.links, key):
             result = self._link_target(url, failures, label)
             if result[0] is None:
                 return result

@@ -196,35 +196,21 @@ def page_references(document: ReferenceSource) -> PageReferences:
     )
 
 
-_MAX_VERIFIED_LINKS = 4096
-
-
-def _remember_rooted_link(verified, value):
-    if not value.startswith(('/', 'https://', 'http://')):
-        return
-    parts = urlsplit(value)
-    if parts.netloc or parts.path.startswith('/'):
-        if len(verified) >= _MAX_VERIFIED_LINKS:
-            verified.clear()
-        verified.add(value)
-
-
-def _check_page_links(redirects, targets, path, references, failures, label, verified):
+def _check_page_links(redirects, targets, path, references, failures, label):
     page_url = redirects.base + page_route(redirects.output, path)
     reference_base = document_base(page_url, references.base_href)
     shared = references.base_href is None
     for value in references.links:
-        if shared and value in verified:
+        if shared and redirects.already_verified(value):
             continue
         previous = len(failures)
         check_link(redirects.output, value, reference_base, redirects.base, redirects, targets, failures, label)
         if shared and previous == len(failures):
-            _remember_rooted_link(verified, value)
+            redirects.remember_rooted_link(value)
 
 
 def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
     redirects = RedirectResolver(output, base, plan.redirects, resolved_paths)
-    verified = set()
     targets = {physical_path(path, resolved_paths): references for path, references in pages.items()}
     for filename in plan.page_urls:
         if output / filename not in pages:
@@ -233,10 +219,10 @@ def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
         for path, references in pages.items():
             filename = path.relative_to(output).as_posix()
             _check_page(plan, filename, references, failures)
-            _check_page_links(redirects, targets, path, references, failures, filename, verified)
+            _check_page_links(redirects, targets, path, references, failures, filename)
         redirects.validate_unreferenced(targets, failures)
     finally:
-        verified.clear()
+        redirects.verified.clear()
         redirects.links.clear()
 
 

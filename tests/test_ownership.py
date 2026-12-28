@@ -1,10 +1,11 @@
 """Ownership recovery must preserve provenance or stop the build."""
 import json
+from pathlib import Path
 
 import pytest
 
 from articulous.composition_contracts import Route
-from articulous.ownership import load_ownership, ownership_path, save_ownership
+from articulous.ownership import load_ownership, ownership_path, save_ownership, validate_owned_output
 
 
 def current_manifest(output):
@@ -83,6 +84,48 @@ def test_ownership_save_does_not_rewrite_unchanged_state(tmp_path):
     save_ownership(output, entries, routes=routes, generation="a" * 32, translations={})
     assert path.stat().st_mtime_ns == before
     assert load_ownership(output).paths == entries
+
+
+def test_owned_tree_checks_each_component_once_per_traversal(tmp_path, monkeypatch):
+    output = tmp_path / 'output'
+    entries = {f'en/news/{index}/index.html': str(index) for index in range(500)}
+    routes = {key: Route(key, 'page', f'https://example.org/{path}', path) for path, key in entries.items()}
+    for path in entries:
+        (output / path).parent.mkdir(parents=True)
+        (output / path).touch()
+    (output / 'assets').mkdir()
+    save_ownership(output, entries, routes=routes, generation="a" * 32, translations={})
+    components = {output, *output.parents, *output.rglob('*')}
+    checked = []
+    is_symlink = Path.is_symlink
+
+    def counted(path):
+        checked.append(path)
+        return is_symlink(path)
+
+    monkeypatch.setattr(Path, 'is_symlink', counted)
+    assert validate_owned_output(output).paths == entries
+    assert set(checked) == components
+    assert len(checked) == len(components)
+    (output / 'assets' / 'link').symlink_to(tmp_path)
+    with pytest.raises(ValueError, match='symlink'):
+        validate_owned_output(output)
+
+
+def test_owned_tree_propagates_stat_failures(tmp_path, monkeypatch):
+    output = tmp_path / 'output'
+    (output / 'assets').mkdir(parents=True)
+    save_ownership(output, {}, routes={}, generation="b" * 32, translations={})
+    is_symlink = Path.is_symlink
+
+    def unavailable(path):
+        if path == output / 'assets':
+            raise PermissionError
+        return is_symlink(path)
+
+    monkeypatch.setattr(Path, 'is_symlink', unavailable)
+    with pytest.raises(PermissionError):
+        validate_owned_output(output)
 
 
 def test_version_one_ownership_requires_recovery(tmp_path):

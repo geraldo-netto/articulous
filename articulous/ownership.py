@@ -11,7 +11,7 @@ from .json_objects import unique_object
 from .tree_entries import tree_entries
 from .filesystem import (
     ensure_parent_dir, file_generation, open_regular_file, private_directory,
-    validate_output_path, validate_regular_file,
+    validate_output_component, validate_output_path, validate_regular_file,
 )
 from .publication_json import ObjectMembers, stage_json
 from .composition_contracts import Route
@@ -226,7 +226,7 @@ def journal_ownership(output_dir: Path, previous: dict, planned: dict, *, routes
 
 
 def _validate_owned_entry(path, destination, allowed, parents):
-    validate_output_path(path)
+    validate_output_component(path)
     relative = path.relative_to(destination)
     if relative.parts[0] == 'assets':
         return

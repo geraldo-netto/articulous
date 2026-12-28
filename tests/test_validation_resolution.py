@@ -377,6 +377,20 @@ def test_encoding_probe_preserves_context_at_feed_boundaries():
             assert not _declares_encoding(padding + meta[:-1])
 
 
+def test_page_groups_keep_sorted_aliases_and_share_references(tmp_path):
+    target = tmp_path / 'middle.html'
+    target.write_text('<p id="one">first</p>')
+    (tmp_path / 'other.html').write_text('<p id="two">second</p>')
+    for name in ('z.html', 'a.html', 'extra.html'):
+        (tmp_path / name).symlink_to(target)
+    failures = []
+    pages = validation.read_pages(tmp_path, failures, planned_paths=('z.html', 'a.html'))
+    assert failures == []
+    assert [path.name for path in pages] == ['a.html', 'middle.html', 'z.html', 'other.html']
+    assert pages[tmp_path / 'a.html'] is pages[target] is pages[tmp_path / 'z.html']
+    assert pages[tmp_path / 'other.html'].anchors == {'two'}
+
+
 def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
     base = 'https://example.test'
     path_cache = {}

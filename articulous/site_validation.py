@@ -175,13 +175,36 @@ def _output_pages(root, planned_paths):
     return sorted(paths), planned
 
 
+@dataclass(slots=True)
+class _PageGroup:
+    source: Path
+    first: Path
+    aliases: set[Path] | None = None
+
+    def add(self, path):
+        if path != self.first:
+            if self.aliases is None:
+                self.aliases = {self.first}
+            self.aliases.add(path)
+
+    def store(self, pages, references):
+        if self.aliases is None:
+            pages[self.first] = references
+        else:
+            for path in sorted(self.aliases):
+                pages[path] = references
+
+
 def _group_page_paths(root, planned_paths):
     paths, planned = _output_pages(root, planned_paths)
     groups = {}
     for path in paths:
         physical = _physical_path(path)
-        source, logical = groups.setdefault(physical, (path, set()))
-        logical.add(path if path in planned else physical)
+        logical = path if path in planned else physical
+        if physical in groups:
+            groups[physical].add(logical)
+        else:
+            groups[physical] = _PageGroup(path, logical)
     return groups.values()
 
 
@@ -198,12 +221,12 @@ def read_pages(output, failures, html_errors=None, *, planned_paths=()):
     pages = {}
     root = output.resolve()
     groups = _group_page_paths(root, planned_paths)
-    sources = [path for path, _ in groups]
+    sources = [group.source for group in groups]
     with closing(_page_reads(root, sources, html_errors is not None)) as results:
-        for (path, logical), page in zip(groups, results, strict=True):
-            _record_page(page, path, root, failures, html_errors)
+        for group, page in zip(groups, results, strict=True):
+            _record_page(page, group.source, root, failures, html_errors)
             if page.references is not None:
-                pages.update(dict.fromkeys(sorted(logical), page.references))
+                group.store(pages, page.references)
     return pages
 
 

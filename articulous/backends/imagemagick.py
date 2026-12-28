@@ -6,8 +6,7 @@ import tempfile
 
 from contextlib import contextmanager
 from ..source_files import workspace_identity
-from ..process_contracts import NativeCleanupError
-from .processes import defer_workspace_cleanup, release_workspace
+from ..native_workspace import workspace_lifetime
 from ..browser_process import run_owned
 from ..image_contracts import KINDS, validate_options
 
@@ -50,18 +49,5 @@ class ImageMagick:
     @contextmanager
     def workspace(self):
         workspace = Path(tempfile.mkdtemp(prefix='articulous-image-'))
-        identity = workspace_identity(workspace)
-        deferred = False
-        try:
+        with workspace_lifetime(workspace, workspace_identity(workspace), 'Image'):
             yield workspace
-        except NativeCleanupError as error:
-            deferred = True
-            try:
-                defer_workspace_cleanup(error.token, workspace, identity)
-            except BaseException as transfer_error:
-                error.add_note(f'Image workspace requires manual recovery: {workspace}')
-                raise error from transfer_error
-            raise
-        finally:
-            if not deferred:
-                release_workspace(workspace, identity)

@@ -82,14 +82,14 @@ def test_life004_unknown_converter_fence_retains_borrowed_workspace(tmp_path):
 def test_review28_32_life004_failed_handoff_keeps_token_and_manual_workspace(tmp_path):
     from articulous.process_contracts import NativeCleanupError
     from articulous.backends import processes
-    from articulous.backends import imagemagick
+    from articulous import native_workspace
     from articulous.source_files import cleanup_workspace, workspace_identity
     executable = tmp_path / 'convert'
     executable.write_text('#!' + sys.executable + '\npass\n')
     executable.chmod(0o700)
     before = set(processes._RETAINED)
     workspace, identity = None, None
-    defer = imagemagick.defer_workspace_cleanup
+    defer = native_workspace.defer_workspace_cleanup
     def fail_target_handoff(token, path, expected):
         if path == workspace:
             raise OSError('handoff')
@@ -97,7 +97,7 @@ def test_review28_32_life004_failed_handoff_keeps_token_and_manual_workspace(tmp
     try:
         with patch.dict(os.environ, PATH=str(tmp_path) + os.pathsep + os.environ['PATH']):
             with patch.object(processes, 'await_group_exit', side_effect=TimeoutError('missing fence')):
-                with patch.object(imagemagick, 'defer_workspace_cleanup', side_effect=fail_target_handoff):
+                with patch.object(native_workspace, 'defer_workspace_cleanup', side_effect=fail_target_handoff):
                     with pytest.raises(NativeCleanupError, match='manual recovery') as retained:
                         with ImageMagick().workspace() as workspace:
                             identity = workspace_identity(workspace)

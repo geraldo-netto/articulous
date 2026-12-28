@@ -1175,8 +1175,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 36,
-            "end_line": 29,
-            "line": 17,
+            "end_line": 28,
+            "line": 16,
             "name": "ImageMagick._literal_paths",
             "projection_sha256": "308e479611e280c6299df037f3e8ae94bbcba70b8fae8c944f6f8219466e0076"
           },
@@ -1185,8 +1185,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 35,
-            "line": 31,
+            "end_line": 34,
+            "line": 30,
             "name": "ImageMagick.dimensions",
             "projection_sha256": "b1dbd24201c7e44e9a29b589196fe267f5a3853d8b0e25db14fdc57e73a60d31"
           },
@@ -1195,25 +1195,25 @@
             "column": 4,
             "complexity": 2,
             "end_column": 94,
-            "end_line": 48,
-            "line": 37,
+            "end_line": 47,
+            "line": 36,
             "name": "ImageMagick.shrink",
             "projection_sha256": "eb81be7fff773a578d69308a767614ddf9170a7a6df02c62a0841a25b49b4e11"
           },
           {
-            "body_sha256": "2c83c66c8a50f85bb246e664738b67bb3302b35326a04cc7051d5611f3deb88c",
+            "body_sha256": "71b772ed2a31baeb89f1427583013d95d52a24567fc6e5980701eb59c1cb49b6",
             "column": 4,
-            "complexity": 5,
-            "end_column": 54,
-            "end_line": 67,
-            "line": 51,
+            "complexity": 1,
+            "end_column": 27,
+            "end_line": 53,
+            "line": 50,
             "name": "ImageMagick.workspace",
-            "projection_sha256": "3b1c460a95a9b25c633e7d12e9e3cd2d09d2b8f304a4da915ae32dc4df84e1ec"
+            "projection_sha256": "15be2775e601b8d34d2871a89e86b831af1dd737496aad8467964d9b5e695891"
           }
         ],
         "language": "python",
         "path": "articulous/backends/imagemagick.py",
-        "sha256": "e73fa3dd4afb073d3c22012c4c74642b97df9531a8f1ed60c83b10ec8aa2f704"
+        "sha256": "84b239a254d1ef1d5cc9c88b387bd77e586b0809378f70353255f74430d2f649"
       },
       {
         "functions": [
@@ -9099,19 +9099,29 @@
             "projection_sha256": "a796c26e9448fccd6523258ca72a634708959e2bec433933a7d1a11094940258"
           },
           {
-            "body_sha256": "e6be6f9719ec8f2ae95b4f6c0dc1bd3bc467dce23e4531482d4f513c2f5b0761",
+            "body_sha256": "aef5e020196bc601f6dfad56fc7a6b914f32b6f4e5a1f7b8ed8bd31e5fa9de9e",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 38,
+            "end_line": 24,
+            "line": 21,
+            "name": "native_workspace",
+            "projection_sha256": "b7fc939375ae63eea3ed8b07c899937d5fe30d77b90c2302ef22ec50618442bc"
+          },
+          {
+            "body_sha256": "6a022131778dfa4f9a7e5e3982c6c6d494f74b1ba07bfeb426eb0479a727a29f",
             "column": 0,
             "complexity": 5,
             "end_column": 50,
-            "end_line": 36,
-            "line": 21,
-            "name": "native_workspace",
-            "projection_sha256": "77fafdfd95db4a10a320fb263c359042195c32f4f02fa1fb94c0b54bcaf2abdd"
+            "end_line": 42,
+            "line": 28,
+            "name": "workspace_lifetime",
+            "projection_sha256": "78a5f6efcbf8893b72f2715789173c1b9939beabf3e871526f5b299a76133493"
           }
         ],
         "language": "python",
         "path": "articulous/native_workspace.py",
-        "sha256": "eea44770a2d17a51b6edf5dfb4021323eb4ccff5f6baa132bd6c8f43dbc57b60"
+        "sha256": "698d38d17479bc39dc761a2103eab9de4baf1b35fb1fedcc4b086f94dd59bbc7"
       },
       {
         "functions": [
@@ -22167,14 +22177,14 @@
             "projection_sha256": "c59813de9e9cd18e79e158c14154d6bb3671a04ce74719397685044a45b80115"
           },
           {
-            "body_sha256": "8c4a88c0fae9560a4e61c1b5bd3400cc2f5213b70cf7e629249496192ba47db1",
+            "body_sha256": "f7f10976a3ab2967d510946e6ec2bed5339e7a3e90cb5eb9d1266cea2f0fc879",
             "column": 0,
             "complexity": 6,
             "end_column": 50,
             "end_line": 116,
             "line": 82,
             "name": "test_review28_32_life004_failed_handoff_keeps_token_and_manual_workspace",
-            "projection_sha256": "caf84a4e191f285dab26265a93835bc4af3b400433cdeafc535b26a377f17632"
+            "projection_sha256": "57889f413fa04149b4940b6537cec6cf32a8a6c9e9491d536984071e29e072d1"
           },
           {
             "body_sha256": "92d3038ac2603cc7d16eb73c0eb9c8e740f01def108e1d26bb5a8be549fbc187",
@@ -22199,7 +22209,7 @@
         ],
         "language": "python",
         "path": "tests/test_converter_cancellation.py",
-        "sha256": "22a59a09cd14459d41d3501da153360c016eb7f2b1afa5afe28048658a1821c9"
+        "sha256": "5eb675f58190e944b9214bb7fc8b553d354bdd0f2961dfab541d117ef28506df"
       },
       {
         "functions": [

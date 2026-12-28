@@ -20,15 +20,21 @@ def _allocate_inputs():
 @contextmanager
 def native_workspace():
     directory, identity = _allocate_inputs()
+    with workspace_lifetime(directory, identity, 'Native input'):
+        yield TempWorkspace(directory)
+
+
+@contextmanager
+def workspace_lifetime(directory, identity, label):
     deferred = False
     try:
-        yield TempWorkspace(directory)
+        yield directory
     except NativeCleanupError as error:
         deferred = True
         try:
             defer_workspace_cleanup(error.token, directory, identity)
         except BaseException as transfer_error:
-            error.add_note(f'Native input workspace requires manual recovery: {directory}')
+            error.add_note(f'{label} workspace requires manual recovery: {directory}')
             raise error from transfer_error
         raise
     finally:

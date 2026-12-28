@@ -276,3 +276,16 @@ def test_foreign_route_rejection_settles_on_next_owner_access(site_root, seo_con
                 pool.submit(next, iterator).result(timeout=5)
         assert len(prepared.routes)
         assert not catalog._readers
+
+
+def test_validation_releases_completed_plan_and_projection(site_root, seo_config):
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+        plan = builds._owned_prepared(prepared).plan
+        projection = weakref.ref(plan.projection)
+        assert plan
+        staged = builds.render_prepared(prepared)
+        assert not plan
+        assert projection() is None
+        with pytest.raises(ValueError, match='projection is closed'):
+            _ = plan.projection
+        builds.validate_generated(staged)

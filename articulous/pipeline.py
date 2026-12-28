@@ -831,19 +831,25 @@ class StreamProjection:
 class BuildPlan(dict):
     def __init__(self, plan: dict, projection: StreamProjection):
         super().__init__(plan)
-        self.projection = projection
+        self._projection: StreamProjection | None = projection
         self._queues_closed = False
-        self._projection_closed = False
+
+    @property
+    def projection(self) -> StreamProjection:
+        if self._projection is None:
+            raise ValueError("Build projection is closed")
+        return self._projection
 
     def close_queues(self):
         if not self._queues_closed:
             _close_task_queues(self)
+            self.clear()
             self._queues_closed = True
 
     def _close_projection(self):
-        if not self._projection_closed:
-            _cleanup_stream_projection(self.projection)
-            self._projection_closed = True
+        if self._projection is not None:
+            _cleanup_stream_projection(self._projection)
+            self._projection = None
 
     def close(self):
         try:
@@ -1480,8 +1486,9 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
                 del retained
                 outputs = incremental_outputs.prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan)
                 del current_manifest, old_manifest, ownership
-                _run_plan(plan, ctx)
+                plan.render(ctx)
                 _log_article_stats(stats, projection)
+                del projection
                 if not ctx.dry_run:
                     _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents)
             finally:

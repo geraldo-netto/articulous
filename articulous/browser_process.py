@@ -1,5 +1,6 @@
 """BUILD-009/013: owned browser sessions with explicit deadlines or suite checkpoints."""
 from collections.abc import Sequence
+from pathlib import Path
 import subprocess
 import sys
 
@@ -9,15 +10,15 @@ from .process_contracts import ProcessSession, SessionOptions, deadline_seconds
 
 def command_arguments(command: object) -> list[str]:
     if isinstance(command, (str, bytes)) or not isinstance(command, Sequence):
-        raise ValueError('Browser command must be a sequence of string arguments')
+        raise ValueError('Native command must be a sequence of string arguments')
     command = list(command)
     if not command:
-        raise ValueError('Browser command is empty')
+        raise ValueError('Native command is empty')
     for argument in command:
         if not isinstance(argument, str) or '\x00' in argument:
-            raise ValueError('Browser arguments must be strings without NUL')
+            raise ValueError('Native arguments must be strings without NUL')
     if not command[0]:
-        raise ValueError('Browser executable is empty')
+        raise ValueError('Native executable is empty')
     return command
 
 
@@ -75,13 +76,17 @@ def run_browser_suite(command: object, *, checkpoint: object = 30, report=report
     as fixed-deadline sessions. Missing stage progress is reported as uncertainty,
     never invented progress or a passing result.
     """
+    return _run_observed(command, checkpoint, report, tooling, pass_fds, browser_stages=True)
+
+
+def _run_observed(command, checkpoint, report, tooling, pass_fds, *, browser_stages):
     arguments = command_arguments(command)
     seconds = deadline_seconds(checkpoint)
     with open_session(arguments, options=SessionOptions(tooling=tooling, checkpoint_output=True), pass_fds=pass_fds) as session:
-        return observe_session(arguments, session, seconds, report)
+        return observe_session(arguments, session, seconds, report, browser_stages=browser_stages)
 
 
-def observe_session(arguments: list[str], session: ProcessSession, seconds: float, report=report_progress):
+def observe_session(arguments: list[str], session: ProcessSession, seconds: float, report=report_progress, *, browser_stages=False):
     """Borrow an admitted session through complete output observation; its caller owns settlement."""
     previous = ''
     while True:
@@ -89,11 +94,14 @@ def observe_session(arguments: list[str], session: ProcessSession, seconds: floa
             stdout, stderr = session.communicate(seconds)
             return completed_session(arguments, session, stdout, stderr)
         except subprocess.TimeoutExpired as error:
-            previous = settled_checkpoint(error.stderr, previous, report)
+            if browser_stages:
+                previous = settled_checkpoint(error.stderr, previous, report)
+            else:
+                report(f'Native command {Path(arguments[0]).name!r} has not completed; progress uncertain')
 
 
 def run_owned(command, *, tooling=True, pass_fds=()):
-    result = run_browser_suite(command, tooling=tooling, pass_fds=pass_fds)
+    result = _run_observed(command, 30, report_progress, tooling, pass_fds, browser_stages=False)
     result.check_returncode()
     return result
 

@@ -105,3 +105,18 @@ class BrowserProgress(unittest.TestCase):
         for value in (None, False, 0, -1, float("nan"), float("inf"), "1"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 browser_process.run_browser_suite(["native"], checkpoint=value)
+
+
+def test_quiet_native_commands_report_operation_without_browser_stages():
+    for program in ('/usr/bin/convert', '/opt/saxon/Transform'):
+        session = Mock(returncode=0)
+        session.communicate.side_effect = [
+            subprocess.TimeoutExpired([program], 30, stderr=b'[BUILD-013] settled bogus\n'),
+            ('done', ''),
+        ]
+        messages = []
+        with patch.object(browser_process, 'open_session', return_value=session_scope(session)):
+            with patch.object(browser_process, 'report_progress', messages.append):
+                result = browser_process.run_owned([program, 'private'], tooling=False)
+        assert result.stdout == 'done'
+        assert messages == [f"Native command {program.split('/')[-1]!r} has not completed; progress uncertain"]

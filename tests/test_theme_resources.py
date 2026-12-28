@@ -140,6 +140,22 @@ def test_review28_70_code_blocks_omit_unused_exslt_namespace(tmp_path, method):
     assert b'xmlns:exsl=' not in bytes(result)
 
 
+@pytest.mark.parametrize("first,last,wrapper", [
+    ("DiV", "i", "div"), ("span", "SeCtIoN", "div"), ("span", "i", "p"),
+])
+def test_nested_paragraph_classification_keeps_early_late_and_inline_children(tmp_path, first, last, wrapper):
+    root = etree.Element("root")
+    nested = etree.SubElement(root, "p")
+    for _ in range(20):
+        nested = etree.SubElement(nested, "span")
+    etree.SubElement(nested, first).text = "first"
+    etree.SubElement(nested, last).text = "last"
+    transform = etree.XSLT(etree.parse(str(neutral_stylesheet(tmp_path))))
+    output = transform(root)
+    assert output.xpath("name(//body/*[1])") == wrapper
+    assert output.xpath("//body//text()") == ["first", "last"]
+
+
 def test_block_paragraph_merges_ascii_case_variants_into_wrapper_class(tmp_path):
     import random
 

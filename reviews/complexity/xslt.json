@@ -68,8 +68,8 @@
         ],
         "name": "simple",
         "source": "a/b",
-        "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a",
-        "version": "20910"
+        "trace_sha256": "2c98c5343efd0d8320c14a9691886f8bc7426dcb4d7ffa77086f6e65acb0f30c",
+        "version": "21502"
       },
       {
         "actual": [
@@ -83,7 +83,7 @@
         "name": "boolean",
         "source": "a and b or c",
         "trace_sha256": "007e02b91e61e065c45ccfe1e5d3e0d459712fede87feadebb88f8f4a3f358c1",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -97,7 +97,7 @@
         "name": "keyword-names",
         "source": "@and or $and",
         "trace_sha256": "cd1046c08c87c3e86f07a2ac9ffc0590e4d271e8d3732cb6fde4867307a9140a",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -111,7 +111,7 @@
         "name": "literal-tokens",
         "source": "contains(\"and or [\", \"and\")",
         "trace_sha256": "5708619a32d9ff1a25011738ff3aa7aaa20ecc970bc2207b49c737d5f97e7322",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -125,7 +125,7 @@
         "name": "literal-lines",
         "source": "contains(\"line\n  AND\n  PREDICATE\", \"text\")",
         "trace_sha256": "5708619a32d9ff1a25011738ff3aa7aaa20ecc970bc2207b49c737d5f97e7322",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -139,7 +139,7 @@
         "name": "nested-predicates",
         "source": "a[b[c]]",
         "trace_sha256": "e509ee574da012a3a6407f9f1465e19867902fc1c10b1ab8e23cb46156f07286",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -153,7 +153,7 @@
         "name": "successive-predicates",
         "source": "a[b][c]",
         "trace_sha256": "9da9c6074b95ac44aa02c6c585c6b631028a3c216fcc8b975f16f165cbe5bb9a",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -167,7 +167,7 @@
         "name": "filter",
         "source": "(a|b)[true()][false()]",
         "trace_sha256": "ed267d6043b13651cec9ae95a89817a451f7006d186cf80b85c8ada515ad85d1",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -180,8 +180,8 @@
         ],
         "name": "union",
         "source": "a|b",
-        "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a",
-        "version": "20910"
+        "trace_sha256": "aa2677bffba0b46b5c22bdbf0351189c68fdc424dfcda7b70d1af22d643ef2ef",
+        "version": "21502"
       },
       {
         "actual": [
@@ -195,7 +195,7 @@
         "name": "qualified-names",
         "source": "ns:and and ns:or",
         "trace_sha256": "4685967ee94d21eb797471b3424c82fa49c6b8385431cbb7065dfb4c6fa88ca5",
-        "version": "20910"
+        "version": "21502"
       },
       {
         "actual": [
@@ -208,8 +208,8 @@
         ],
         "name": "comparison",
         "source": "a != b and c > 1",
-        "trace_sha256": "478e64f7f2aeb9b2ddd29420ea0c89cb2e742a09c780085608441cbe13d8bb38",
-        "version": "20910"
+        "trace_sha256": "1fc06d0e63494cc7c1742cf3bf00a0bd8d77b1e33933bacdef1873964a48970a",
+        "version": "21502"
       },
       {
         "actual": [
@@ -222,15 +222,15 @@
         ],
         "name": "arithmetic",
         "source": "1 + 2 * 3 div 4 mod 2",
-        "trace_sha256": "6cb90f129ec4800428ac91f6fd51b3097e572d2293b936dc1f788fb1112a41b1",
-        "version": "20910"
+        "trace_sha256": "cd999e00a52d93eaaba6554c21b91d0cab8b913947ce6c454faa92cdfc9a1c11",
+        "version": "21502"
       }
     ]
   },
   "files": [
     {
       "path": "articulous/theme_assets/xsl/content.xsl",
-      "sha256": "3adf5596d087b175cf2603ad01ad9e10aa56cc8a21b390d05e0c8f62734fedba",
+      "sha256": "b0b8c40cb7a7e32cccdfa08f97a0453e2dc621728cbec64459fcd1aa510ff603",
       "templates": [
         {
           "complexity": 1,
@@ -239,7 +239,7 @@
             {
               "attribute": "match",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 1,
               "predicates": 0,
               "source": "@*|node()",
@@ -248,7 +248,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 1,
               "predicates": 0,
               "source": "@*|node()",
@@ -260,7 +260,7 @@
           "sha256": "c64a2b2ab10fef5ba169c0b0eeb4982a5df6bf9cab215a72c926771366f9901e"
         },
         {
-          "complexity": 8,
+          "complexity": 9,
           "controls": [
             {
               "instruction": "when",
@@ -279,7 +279,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 3,
               "predicates": 0,
               "source": "''",
@@ -288,16 +288,16 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 3,
-              "predicates": 1,
-              "source": "descendant::*[contains('|address|article|aside|blockquote|details|dialog|div|dl|fieldset|figcaption|figure|footer|form|h1|h2|h3|h4|h5|h6|header|hgroup|hr|iframe|main|menu|nav|ol|p|pre|section|table|ul|',concat('|',translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'|'))]",
-              "trace_sha256": "b5ca908163a797056423d48e8e91f59287575c48ac45481679b553b1eeb2f2b7"
+              "predicates": 2,
+              "source": "descendant::*[contains('|address|article|aside|blockquote|details|dialog|div|dl|fieldset|figcaption|figure|footer|form|h1|h2|h3|h4|h5|h6|header|hgroup|hr|iframe|main|menu|nav|ol|p|pre|section|table|ul|',concat('|',translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'|'))][1]",
+              "trace_sha256": "2e1d4d73901787499daf6a177fa45f72531413a564b94a06845840cf74450d57"
             },
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 4,
               "predicates": 0,
               "source": "$blocks",
@@ -306,16 +306,16 @@
             {
               "attribute": "select",
               "booleans": 1,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 5,
               "predicates": 1,
               "source": "@*[namespace-uri()='' and translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='class']",
-              "trace_sha256": "6c0c9551d2eb2420b1c2fce20a9b170cc72bd5d99d4d952eacf94dcf749eee63"
+              "trace_sha256": "d34a3602feac4c91d1001a6a37dafcfd2280079eddd1273fabc31b43e36b6795"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 6,
               "predicates": 0,
               "source": "$paragraph-class",
@@ -324,7 +324,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 6,
               "predicates": 0,
               "source": "$classes",
@@ -333,25 +333,25 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 6,
               "predicates": 0,
               "source": "position() > 1",
-              "trace_sha256": "2f2c5156d7a689d8a5cc4714c96bf1310acbc24648c012c5b3fca1f9efc9b656"
+              "trace_sha256": "f2ac08e676180fe480ad875c8118efb818c38e76120483fd0766acd3ce0dffbb"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 6,
               "predicates": 0,
               "source": ".",
-              "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a"
+              "trace_sha256": "094ee5ebf5b1ddf72314d08e2716034b4f1b51f0f0b82a2404acb678a17da7d8"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 7,
               "predicates": 1,
               "source": "@*[count(.|$classes) != count($classes)]|node()",
@@ -360,7 +360,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 9,
               "predicates": 0,
               "source": "@*|node()",
@@ -369,7 +369,7 @@
           ],
           "line": 2,
           "name": "render-paragraph",
-          "sha256": "37aeac058216ccbf3d043371b08ca588933ac0f6feb7d4b603088358ffb910f2"
+          "sha256": "6fc593a8768b891248c5a9d628dd1795a60e65b0823d3d24f3824edb0bbb5220"
         },
         {
           "complexity": 1,
@@ -378,7 +378,7 @@
             {
               "attribute": "match",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 11,
               "predicates": 0,
               "source": "comment()|processing-instruction()",
@@ -396,7 +396,7 @@
             {
               "attribute": "match",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 12,
               "predicates": 1,
               "source": "*[contains('|script|style|base|meta|link|object|embed|animate|set|animatemotion|animatetransform|discard|',concat('|',translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'|'))]",
@@ -419,7 +419,7 @@
             {
               "attribute": "match",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 13,
               "predicates": 0,
               "source": "@*",
@@ -428,7 +428,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 14,
               "predicates": 0,
               "source": "name()",
@@ -437,7 +437,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 15,
               "predicates": 0,
               "source": "translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')",
@@ -446,7 +446,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 16,
               "predicates": 0,
               "source": "$name",
@@ -455,16 +455,16 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 17,
               "predicates": 0,
               "source": "string($allowed)='yes'",
-              "trace_sha256": "272992850d72b9ad1a1d569f43931c70de5dfb18a175b4522d62b2a39055dd36"
+              "trace_sha256": "a72cdf935dbe156bd859558feff796492c23615f181783639a1404b8ab40d9b1"
             },
             {
               "attribute": "name",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 18,
               "predicates": 0,
               "source": "$attribute",
@@ -473,7 +473,7 @@
             {
               "attribute": "namespace",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 18,
               "predicates": 0,
               "source": "namespace-uri()",
@@ -482,11 +482,11 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 18,
               "predicates": 0,
               "source": ".",
-              "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a"
+              "trace_sha256": "094ee5ebf5b1ddf72314d08e2716034b4f1b51f0f0b82a2404acb678a17da7d8"
             }
           ],
           "line": 13,
@@ -513,7 +513,7 @@
             {
               "attribute": "test",
               "booleans": 1,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 24,
               "predicates": 0,
               "source": "starts-with($name,'on') or contains('|style|srcdoc|',concat('|',$name,'|'))",
@@ -522,16 +522,16 @@
             {
               "attribute": "test",
               "booleans": 1,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 25,
               "predicates": 0,
               "source": "$name='width' or $name='height'",
-              "trace_sha256": "c4d7e6a89bc7faaddee02707c04b27d5b3bb1dfc5136ff0d2c7f974464c17e4d"
+              "trace_sha256": "48b6ce54eace1244cdecc30bc543f5eeda8595bd15dcc48166e483f77e56bb72"
             },
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 26,
               "predicates": 0,
               "source": "contains('|href|src|action|formaction|poster|',concat('|',$name,'|'))",
@@ -540,7 +540,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 26,
               "predicates": 0,
               "source": "$name",
@@ -563,11 +563,11 @@
             {
               "attribute": "test",
               "booleans": 4,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 31,
               "predicates": 0,
               "source": "namespace-uri()='' and namespace-uri(..)='' and translate(local-name(..),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='img' and string(.)!='' and translate(.,'0123456789','')=''",
-              "trace_sha256": "2af3a97c155bcf0fb55dc630367b4c38d685393deb9b629912cf2ec5596dce9d"
+              "trace_sha256": "dfeba7f9eaa53e1ee691c7ebc37df2a71a0aa594cf7a29aab41a21045b726ec6"
             }
           ],
           "line": 30,
@@ -594,7 +594,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 35,
               "predicates": 0,
               "source": "translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ \t\n\r','abcdefghijklmnopqrstuvwxyz')",
@@ -603,7 +603,7 @@
             {
               "attribute": "test",
               "booleans": 1,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 37,
               "predicates": 0,
               "source": "starts-with($value,'javascript:') or starts-with($value,'vbscript:')",
@@ -612,7 +612,7 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 38,
               "predicates": 0,
               "source": "starts-with($value,'data:')",
@@ -621,11 +621,11 @@
             {
               "attribute": "test",
               "booleans": 2,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 39,
               "predicates": 0,
               "source": "$name='src' and translate(local-name(..),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='img' and starts-with($value,'data:image/')",
-              "trace_sha256": "c1743d0195075c91e7a430d2daa82cf9bd65977ca8e922dcae29b7decc0c23c0"
+              "trace_sha256": "3b4470f8964c0b16f8f7ad149352fc551795897c9826b2cddda91693e309a348"
             }
           ],
           "line": 33,
@@ -644,7 +644,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 46,
               "predicates": 0,
               "source": "$copy-label",
@@ -653,7 +653,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 47,
               "predicates": 0,
               "source": "$success-label",
@@ -662,7 +662,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 48,
               "predicates": 0,
               "source": "$error-label",
@@ -671,34 +671,34 @@
             {
               "attribute": "select",
               "booleans": 1,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 49,
               "predicates": 1,
               "source": "@*[translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')!='tabindex' and not(contains('|data-toolbar-order|data-prismjs-copy|data-prismjs-copy-success|data-prismjs-copy-error|',concat('|',translate(name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'|')))]",
-              "trace_sha256": "f2b03a54cecef06ea109555a4d20e696dd1126d679b5bfb46cc33863ffafbf76"
+              "trace_sha256": "41095b59d1b09f117078fc69a873e4d152e66e9e5e690316b89239dbc939744c"
             },
             {
               "attribute": "test",
               "booleans": 2,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 51,
               "predicates": 1,
               "source": "count(*)=1 and code and not(text()[normalize-space()])",
-              "trace_sha256": "d5b52a66932007234a60363d27c75b781d3759b4e65454059b7a072b7c71634b"
+              "trace_sha256": "2b17c6a16793c2bb693848d6a8ce25905d5942f23d5a6f2a800f51be948eb253"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 51,
               "predicates": 0,
               "source": "code",
-              "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a"
+              "trace_sha256": "11054310f7838bb6f06fcfed6348ceee167870d56f492150ef3ce69e49f266bf"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 52,
               "predicates": 0,
               "source": "node()",
@@ -707,7 +707,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 54,
               "predicates": 0,
               "source": "string($code-content)",
@@ -716,7 +716,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 55,
               "predicates": 0,
               "source": "exsl:node-set($code-content)/node()",
@@ -725,7 +725,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 55,
               "predicates": 0,
               "source": "number($skip)",
@@ -743,11 +743,11 @@
             {
               "attribute": "match",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 58,
               "predicates": 0,
               "source": "pre//br",
-              "trace_sha256": "e8aca25ab582d77b75ad6959ff997b71e7b0e4e5d3b1bfda198b82020ac2667a"
+              "trace_sha256": "2763d8fff8b3ec92ebb8119dcf1981539f7894dbd63ca0e6d8a196306ffb800e"
             }
           ],
           "line": 58,
@@ -766,16 +766,16 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 63,
               "predicates": 0,
               "source": "normalize-space($text)=''",
-              "trace_sha256": "afffdd720d5c0542dffe8baa53198efd5bfae1e21a699bb4d177da5c2f39fc07"
+              "trace_sha256": "922aab2e99aa6f21283f393a73b5cdb10833fb4b1b1caf98248bfbe676d29744"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 63,
               "predicates": 0,
               "source": "$text",
@@ -784,7 +784,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 64,
               "predicates": 0,
               "source": "substring-before($text,substring(normalize-space($text),1,1))",
@@ -793,7 +793,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 66,
               "predicates": 0,
               "source": "string($leading)",
@@ -824,7 +824,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 70,
               "predicates": 0,
               "source": "0",
@@ -833,16 +833,16 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 71,
               "predicates": 0,
               "source": "floor(string-length($text) div 2)",
-              "trace_sha256": "04007970bc9d1179fab12a85f5f42380633821de9e2c28c9649cb624d16e2443"
+              "trace_sha256": "1bd5a2bb0f68e4f2e9a611f3b6562e2ea06ea18df55a6cb79aa95197d966754f"
             },
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 73,
               "predicates": 0,
               "source": "not(contains($text,'\n'))",
@@ -851,43 +851,43 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 74,
               "predicates": 0,
               "source": "string-length($text)=1",
-              "trace_sha256": "6dcb903794b90a9f338ea95a198445d724cf530ae3c8007fbada99ecbfaf66ba"
+              "trace_sha256": "f2681908144a7ce90b1bc981ef175d0cbfc98c7f2b798c9c34cbdee7e274111d"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 74,
               "predicates": 0,
               "source": "$offset + 1",
-              "trace_sha256": "c0adbd0d4446fb8dac776d74f4f114e46ae01c2996bf8653f5a18562ee37d554"
+              "trace_sha256": "39c13aa3ef219d5ccfa9655d5a63b187edb8b5dfc487af2d1acb305e0f8d36a5"
             },
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 75,
               "predicates": 0,
               "source": "contains(substring($text,$half + 1),'\n')",
-              "trace_sha256": "79eb12a975a07b82b1be30bbb15a67e0cddc3ae957777f75db4eb13a8460c938"
+              "trace_sha256": "d46fa919f03df09f72bb149b70b5d9602277631b7cf0c389de7524a08d1b1921"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 77,
               "predicates": 0,
               "source": "substring($text,$half + 1)",
-              "trace_sha256": "8905e24448fa69d75f1c960e2f13c12a0a4f69651a382e095d2b01831829b0a9"
+              "trace_sha256": "75a376d6ca96525dbb34f07919693ab07fb961c9723b98eec5a0bb02b6b2e3d9"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 78,
               "predicates": 0,
               "source": "$offset + $half",
@@ -896,7 +896,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 82,
               "predicates": 0,
               "source": "substring($text,1,$half)",
@@ -905,7 +905,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 83,
               "predicates": 0,
               "source": "$offset",
@@ -940,16 +940,16 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 91,
               "predicates": 0,
               "source": "$skip <= 0",
-              "trace_sha256": "7325ea702c84622e08741c858c28a6b8c4ab61951e79b9215ef2a110910409a6"
+              "trace_sha256": "62e0336eb1a2b2c8fa73f9b5709ddc6b8693849e75fc59d0beb42a6955f44f14"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 91,
               "predicates": 0,
               "source": "$nodes",
@@ -958,16 +958,16 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 92,
               "predicates": 0,
               "source": "count($nodes) > 1",
-              "trace_sha256": "7fecb3481d3fd20ab49545aa855377809ff36ec48de8b86689197966328bc3d1"
+              "trace_sha256": "b2eb3caacb6d09765663604e127a157e484cb9845a1877b437b756abf73e13f9"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 93,
               "predicates": 0,
               "source": "$nodes",
@@ -976,7 +976,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 93,
               "predicates": 0,
               "source": "$skip",
@@ -985,7 +985,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 95,
               "predicates": 0,
               "source": "$nodes",
@@ -994,7 +994,7 @@
             {
               "attribute": "test",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 97,
               "predicates": 0,
               "source": "self::text()",
@@ -1003,16 +1003,16 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 97,
               "predicates": 0,
               "source": "substring(.,$skip + 1)",
-              "trace_sha256": "c47d0ee08fe98cfafbf1fedb072170f7fbcf44dfaa332a58952ec61d29eb5477"
+              "trace_sha256": "00c9d6fd71807f419004f8ad8ad1b493306e07a114c2de6074c5e3e2aa11a96f"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 98,
               "predicates": 0,
               "source": "@*",
@@ -1021,7 +1021,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 98,
               "predicates": 0,
               "source": "node()",
@@ -1030,7 +1030,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 98,
               "predicates": 0,
               "source": "$skip",
@@ -1048,16 +1048,16 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 105,
               "predicates": 0,
               "source": "floor(count($nodes) div 2)",
-              "trace_sha256": "28639e9f8a85b9e992d73e208ebbd125d21d796e6cdd3e98e3fe666a25dae67c"
+              "trace_sha256": "2ad4165447d1146124e5d1c27baf97952bbfef862a17aee2c5006c38ac4c881c"
             },
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 106,
               "predicates": 1,
               "source": "$nodes[position() <= $half]",
@@ -1066,7 +1066,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 108,
               "predicates": 0,
               "source": "exsl:node-set($left)/node()",
@@ -1075,7 +1075,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 108,
               "predicates": 0,
               "source": "$skip",
@@ -1084,7 +1084,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 111,
               "predicates": 1,
               "source": "$nodes[position() > $half]",
@@ -1093,7 +1093,7 @@
             {
               "attribute": "select",
               "booleans": 0,
-              "compiler_version": "20910",
+              "compiler_version": "21502",
               "line": 111,
               "predicates": 0,
               "source": "$skip - string-length($left)",

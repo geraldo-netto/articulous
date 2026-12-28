@@ -143,3 +143,25 @@ def test_sort_failure_settles_retained_article_iterator(monkeypatch):
         with pytest.raises(OSError, match='full') as error:
             store.sorted('en')
         assert error.traceback and getattr(source, "gi_frame") is None
+
+
+@pytest.mark.parametrize('borrowed', [False, True])
+def test_sort_merges_release_only_owned_groups(monkeypatch, borrowed):
+    from articulous import article_store
+
+    monkeypatch.setattr(article_store, '_SORT_MERGE_FAN_IN', 2)
+    chunks = [(i, 1) for i in range(5)]
+    released = []
+    workspace = Mock()
+    workspace.discard.side_effect = released.append
+
+    def merge(owner, group, order):
+        if group[0][0] == 2:
+            assert released == ([] if borrowed else [0, 1])
+        return (tuple(item[0] for item in group), sum(item[1] for item in group))
+
+    monkeypatch.setattr(article_store, '_merge_chunk_group', merge)
+    result = article_store.consolidate_sorted_chunks(workspace, chunks, keep_inputs=borrowed)
+    assert result[-1] == (((4,), 1) if borrowed else (4, 1))
+    assert sum(count for _, count in result) == 5
+    assert (0 in released) != borrowed

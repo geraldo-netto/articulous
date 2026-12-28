@@ -63,13 +63,16 @@ def _merge_chunk_group(workspace: TempWorkspace, chunks, order) -> tuple[Path, i
 
 def consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=False, **order):
     while len(chunks) > _SORT_MERGE_FAN_IN:
-        merged = [
-            _merge_chunk_group(workspace, chunks[start:start + _SORT_MERGE_FAN_IN], order)
-            for start in range(0, len(chunks), _SORT_MERGE_FAN_IN)
-        ]
-        if not keep_inputs:
-            for path, _ in chunks:
-                workspace.discard(path)
+        merged = []
+        for start in range(0, len(chunks), _SORT_MERGE_FAN_IN):
+            group = chunks[start:start + _SORT_MERGE_FAN_IN]
+            if len(group) == 1 and not keep_inputs:
+                merged.append(group[0])
+                continue
+            merged.append(_merge_chunk_group(workspace, group, order))
+            if not keep_inputs:
+                for path, _ in group:
+                    workspace.discard(path)
         keep_inputs = False
         chunks = merged
     return chunks

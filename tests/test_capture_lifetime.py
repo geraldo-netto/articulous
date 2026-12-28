@@ -123,6 +123,23 @@ def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_ro
     assert all(not path.exists() for path in paths)
 
 
+def test_capture_orders_have_independent_handles_and_one_cutoff(site_root, seo_config):
+    cli, config = seo_config
+    with capture_site(cli, config, site_root) as snapshot:
+        assert isinstance(snapshot, Snapshot)
+        discovery = snapshot.discovery_articles()
+        language = snapshot.original_articles("en")
+        global_order = snapshot.original_articles()
+        readers = (discovery, language, global_order)
+        first = [next(reader) for reader in readers]
+        assert first[0] == next(snapshot.discovery_articles())
+        assert first[1] == next(snapshot.original_articles("en"))
+        assert first[2] == next(snapshot.original_articles())
+    for reader in readers:
+        with pytest.raises(ValueError, match="closed"):
+            next(reader)
+
+
 def test_review011_sort_failure_settles_owned_files_on_context_exit(site_root, seo_config, monkeypatch):
     cli, config = seo_config
     write = article_store._write_sorted_article_chunk

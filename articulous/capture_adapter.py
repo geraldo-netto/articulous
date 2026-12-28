@@ -5,7 +5,7 @@ from os import fsencode
 
 from .articles import ArticleStats
 from .extensions import CapturedArticle
-from .article_store import ArticleStore, consolidate_sorted_chunks, merge_sorted_chunks
+from .article_store import ArticleStore
 from .pipeline import _article_input, _article_stream_factory
 
 
@@ -64,12 +64,10 @@ class Snapshot:
             self._batches[language] = self._store.sorted(language)
         return self._batches[language]
 
-    def _read_ordered(self, key, runs):
+    def _read_ordered(self, key, *, sorted_batch=None):
         if key not in self._ordered_runs:
-            self._ordered_runs[key] = consolidate_sorted_chunks(
-                self._store._workspace, list(runs), keep_inputs=True, key=key, reverse=False,
-            )
-        yield from merge_sorted_chunks(self._ordered_runs[key], key=key, reverse=False)
+            self._ordered_runs[key] = self._store.ordered_spools(self.languages, key, sorted_batch=sorted_batch)
+        yield from self._ordered_runs[key]
 
     def _read_original(self, language):
         if language is not None:
@@ -78,21 +76,10 @@ class Snapshot:
             with closing(iter(self.sorted_batch(language))) as articles:
                 yield from articles
             return
-        runs = (run for lang in self.languages for run in self.sorted_batch(lang)._chunks)
-        yield from self._read_ordered(_capture_order, runs)
-
-    def _read_discovery(self):
-        runs = self._discovery_runs()
-        yield from self._read_ordered(_discovery_order, runs)
-
-    def _discovery_runs(self):
-        for lang in self.languages:
-            spool = self._store.raw_spool(lang)
-            if spool:
-                yield spool.path, spool.count
+        yield from self._read_ordered(_capture_order, sorted_batch=self.sorted_batch)
 
     def discovery_articles(self):
-        return self._tracked_articles(self._read_discovery())
+        return self._tracked_articles(self._read_ordered(_discovery_order))
 
     def original_articles(self, language=None):
         return self._tracked_articles(self._read_original(language))

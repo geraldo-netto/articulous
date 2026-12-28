@@ -1,5 +1,6 @@
 """Own source snapshots, per-language spools and bounded external article sorting."""
 from collections import OrderedDict
+from collections.abc import Callable
 from contextlib import ExitStack, closing
 from dataclasses import dataclass, replace
 import hashlib
@@ -74,6 +75,15 @@ def consolidate_sorted_chunks(workspace: TempWorkspace, chunks, *, keep_inputs=F
         keep_inputs = False
         chunks = merged
     return chunks
+
+
+@dataclass(frozen=True)
+class _OrderedSpools:
+    chunks: list[tuple[Path, int]]
+    key: Callable
+
+    def __iter__(self):
+        yield from merge_sorted_chunks(self.chunks, key=self.key, reverse=False)
 
 
 @dataclass(frozen=True)
@@ -152,6 +162,16 @@ class ArticleStore:
         spool = self.raw_spool(lang)
         if spool is not None:
             yield from spool
+
+    def ordered_spools(self, languages, key, *, sorted_batch=None):
+        chunks = []
+        for language in languages:
+            if sorted_batch is not None:
+                chunks.extend(sorted_batch(language)._chunks)
+            elif spool := self.raw_spool(language):
+                chunks.append((spool.path, spool.count))
+        runs = consolidate_sorted_chunks(self._workspace, chunks, keep_inputs=True, key=key, reverse=False)
+        return _OrderedSpools(runs, key)
 
     def sorted(self, lang: str) -> SortedArticleBatch:
         chunks: list[tuple[Path, int]] = []

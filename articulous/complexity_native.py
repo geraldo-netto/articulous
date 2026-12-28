@@ -69,61 +69,20 @@ def python_measurements(root, files, interpreter):
     return result
 
 
+_INVENTORY = Path(__file__).with_name('tooling_assets') / 'javascript-inventory.mjs'
+
+
 def active_javascript_parser():
-    module = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
-    script = ("import {createRequire} from 'node:module';"
-              "const require=createRequire(process.argv[1]);"
-              "const name=process.env.ARTICULOUS_ACORN||'acorn';"
-              "process.stdout.write(JSON.stringify([require(name).version, require.resolve(name)]));")
-    version, source = json.loads(command(['node', '--input-type=module', '-e', script, module.as_uri()]))
+    version, source = json.loads(command(['node', _INVENTORY, 'parser']))
     return version, digest(Path(source).read_bytes())
 
 
 def javascript_tree(path):
-    parser = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
-    script = ("import {readFileSync} from 'node:fs';"
-              "const {parseJavaScript}=await import(process.argv[1]);"
-              "const {tree}=parseJavaScript(readFileSync(process.argv[2],'utf8'),false);"
-              "process.stdout.write(JSON.stringify(tree,(_,value)=>typeof value==='bigint'?null:value));")
-    return json.loads(command(['node', '--input-type=module', '-e', script, parser.as_uri(), path]))
-
-
-_SCOPE_SCRIPT = """
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-const {parseJavaScript} = await import(process.argv[1]);
-const kinds = new Set(JSON.parse(process.argv[2]));
-const results = [];
-for (const path of process.argv.slice(3)) {
-  const bytes = readFileSync(path);
-  const body = [];
-  try {
-    const {tree} = parseJavaScript(bytes.toString('utf8'), false);
-    const stack = [tree];
-    while (stack.length) {
-      const current = stack.pop();
-      const {type, start, end, loc, value} = current;
-      if (kinds.has(type) || type === 'StaticBlock') body.push({type, start, end, loc});
-      if (type === 'PropertyDefinition' && value) {
-        body.push({type, start, end, loc, value:{start:value.start,end:value.end,loc:value.loc}});
-      }
-      for (const child of Object.values(current)) {
-        if (child && typeof child === 'object') stack.push(child);
-      }
-    }
-  } catch (error) {
-    throw new Error(path + ': ' + error.message, {cause:error});
-  }
-  results.push([path, createHash('sha256').update(bytes).digest('hex'), {type:'Program', body}]);
-}
-process.stdout.write(JSON.stringify(results));
-"""
+    return json.loads(command(['node', _INVENTORY, 'tree', path]))
 
 
 def javascript_inventories(paths):
-    parser = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
-    arguments = ['node', '--input-type=module', '-e', _SCOPE_SCRIPT, parser.as_uri(),
-                 json.dumps(sorted(FUNCTION_TYPES))]
+    arguments = ['node', _INVENTORY, 'inventory', json.dumps(sorted(FUNCTION_TYPES))]
     for batch in _batches(paths):
         rows = json.loads(command([*arguments, *batch]))
         if [Path(path) for path, _, _ in rows] != batch:

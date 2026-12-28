@@ -1019,3 +1019,12 @@ def test_batched_inventory_source_change(javascript_entry, monkeypatch):
     monkeypatch.setattr(native, 'javascript_inventories', change)
     with pytest.raises(ValueError, match='Stale complexity source'):
         gate._check_files(root, [entry], {})
+
+
+def test_javascript_adapter_is_measurable_source():
+    root = Path(__file__).resolve().parents[1]
+    path = native._INVENTORY
+    assert path.relative_to(root).as_posix() in gate.source_paths(root)
+    fingerprint, tree = dict(native.javascript_inventories([path]))[path]
+    assert fingerprint == worker.digest(path.read_bytes())
+    assert len(list(native.function_regions(tree))) >= 4

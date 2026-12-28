@@ -226,7 +226,7 @@ def test_test002_missing_native_wait_evidence_cannot_release_workspace():
 
 
 @pytest.mark.parametrize('diagnostic_error', [False, True])
-def test_life005_interrupted_cleanup_preserves_exact_recovery_owner(tmp_path, diagnostic_error):
+def test_life005_interrupted_cleanup_preserves_exact_recovery_owner(tmp_path, diagnostic_error, capsys):
     from unittest.mock import Mock
     from articulous.process_contracts import RecoveryToken
     scratch, borrowed = tmp_path / 'native', tmp_path / 'borrowed'
@@ -252,6 +252,7 @@ def test_life005_interrupted_cleanup_preserves_exact_recovery_owner(tmp_path, di
         assert borrowed.exists()
         processes.recover_session(token)
         assert not borrowed.exists() and token not in processes._RETAINED
+        assert 'cleanup failed' not in capsys.readouterr().err
     finally:
         processes._RETAINED.pop(token, None)
         cleanup(scratch, reservation.workspace.identity)

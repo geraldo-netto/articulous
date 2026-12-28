@@ -257,6 +257,10 @@ def defer_workspace_cleanup(token, path, identity):
 
 def cleanup_recovery(reservation):
     for workspace in (reservation.workspace, *reservation.borrowed):
+        try:
+            workspace.path.lstat()
+        except FileNotFoundError:
+            continue
         cleanup_workspace(workspace.path, workspace.identity)
         if workspace.path.exists() or workspace.path.is_symlink():
             raise RuntimeError(f'Native workspace cleanup is incomplete: {workspace.path}')

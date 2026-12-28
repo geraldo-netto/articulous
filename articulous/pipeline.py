@@ -75,6 +75,7 @@ from .runtime import (
     file_hash,
     load_cache,
     run_parallel_tasks,
+    run_timed,
     save_cache,
     _admitted_rebuild,
     _worker_count,
@@ -371,6 +372,31 @@ def _make_xslt_task(
     return XsltTask(spec, engine, ctx, cache)
 
 
+class _NativeWrite(NamedTuple):
+    path: Path
+    key: str
+    fingerprint: tuple
+    source: object
+
+
+def _plan_native_write(source, output_path, cache_key, engine, ctx, cache, manifest, route=None):
+    output_path, relpath = _record_planned_output(
+        manifest, ctx, cache_key, output_path, route,
+    )
+    fingerprint = (writers.source_hash(source), engine.cache_identity, relpath)
+    if not _needs_output_rebuild(ctx, cache_key, cache, fingerprint, output_path):
+        return None
+
+    return _NativeWrite(output_path, cache_key, fingerprint, source)
+
+
+def _write_native(entry, writer, ctx, cache):
+    if not ctx.dry_run:
+        with atomic_output(entry.path, generated=True) as staged:
+            writer(staged, entry.source)
+    update_cache(cache, entry.key, entry.fingerprint)
+
+
 def _make_native_task(
     *,
     source,
@@ -383,20 +409,10 @@ def _make_native_task(
     manifest: Optional[OutputRecorder] = None,
     route: Route | None = None,
 ) -> Optional[Callable]:
-    output_path, relpath = _record_planned_output(
-        manifest, ctx, cache_key, output_path, route,
-    )
-    fingerprint = (writers.source_hash(source), engine.cache_identity, relpath)
-    if not _needs_output_rebuild(ctx, cache_key, cache, fingerprint, output_path):
+    entry = _plan_native_write(source, output_path, cache_key, engine, ctx, cache, manifest, route)
+    if entry is None:
         return None
-
-    def task(output_path=output_path):
-        if not ctx.dry_run:
-            with atomic_output(output_path, generated=True) as staged:
-                writer(staged, source)
-        update_cache(cache, cache_key, fingerprint)
-
-    invoke = timed(cache_key, task)
+    invoke = timed(cache_key, partial(_write_native, entry, writer, ctx, cache))
     return WeightedTask(len(source), invoke) if isinstance(source, bytes) else invoke
 
 
@@ -738,29 +754,29 @@ def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest)
             "sitemap", shards[0], ctx.output_dir / sitemap.output_path,
             _write_native_sitemap, ctx, cache, manifest,
         )
-    tasks = []
     index_source = replace(index, shards=tuple(shards))
-    for index, shard in enumerate(shards, start=1):
-        location = index_source.location(index, shard)
+    pending = []
+    engine = ctx.engine_for("sitemap")
+    for number, shard in enumerate(index_source.shards, start=1):
+        location = index_source.location(number, shard)
         validate_sitemap_location(location.url)
-        task = _make_native_task(
-            source=shard, output_path=ctx.output_dir / sitemap.output_path.parent / location.filename,
-            cache=cache, cache_key=f"sitemap:shard:{index}", engine=ctx.engine_for("sitemap"),
-            writer=_write_native_sitemap, ctx=ctx, manifest=manifest,
-        )
-        if task is not None:
-            tasks.append(task)
-    tasks.extend(_single_native_section(
+        path = ctx.output_dir / sitemap.output_path.parent / location.filename
+        entry = _plan_native_write(shard, path, f"sitemap:shard:{number}", engine, ctx, cache, manifest)
+        if entry is not None:
+            pending.append(entry)
+    index_tasks = _single_native_section(
         "sitemap", index_source, ctx.output_dir / sitemap.output_path, write_index, ctx, cache, manifest,
-    ))
-    return [_sequential_tasks(tasks)] if tasks else []
+    )
+    if not pending:
+        return index_tasks
+    return [partial(_write_sitemap_batch, pending, index_tasks, ctx, cache)]
 
 
-def _sequential_tasks(tasks):
-    def run():
-        for task in tasks:
-            task()
-    return run
+def _write_sitemap_batch(pending, index_tasks, ctx, cache):
+    for entry in pending:
+        run_timed(entry.key, partial(_write_native, entry, _write_native_sitemap, ctx, cache))
+    for task in index_tasks:
+        task()
 
 
 def build_search_section(items, ctx: BuildCtx, cache, workspace=None, manifest=None):

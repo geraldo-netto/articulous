@@ -72,7 +72,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-032 | open | low | medium | Scalability — planning a large sitemap constructs one nested callable per dirty shard. | `pipeline._build_partitioned_sitemap` keeps individual timed task closures plus a sequential wrapper and a second collection of slices. Store compact dirty shard descriptors and execute them through one writer loop. Preserve per-shard cache updates, index-last ordering and unchanged-shard skips. |
 
 
 ## Configuration

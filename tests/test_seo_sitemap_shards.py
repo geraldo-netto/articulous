@@ -333,3 +333,22 @@ def test_long_escaped_index_links_match_truncated_shard_files(site_root, seo_con
         filename = unquote(urlsplit(url).path).lstrip('/')
         assert filename.startswith(stem[:40] + '-')
         assert (root / filename).is_file()
+
+
+def test_dirty_shards_share_one_writer_and_publish_index_last(site_root, seo_config, monkeypatch):
+    from unittest.mock import Mock
+    ctx = pipeline.build_ctx_from_config(seo_config[1], False)
+    monkeypatch.setattr(pipeline, 'SITEMAP_LIMITS', SitemapLimits(max_urls=1))
+    timed = Mock(wraps=pipeline.timed)
+    monkeypatch.setattr(pipeline, 'timed', timed)
+    cache = {}
+    urls = [ctx.base_url + f'/{i}' for i in range(32)]
+    with TempWorkspace() as workspace:
+        task, = pipeline.build_sitemap_section(urls, ctx, cache, workspace)
+        assert timed.call_count == 1
+        task()
+        assert list(cache) == [*(f'sitemap:shard:{i}' for i in range(1, 33)), 'sitemap']
+        _shard_files(site_root)[10].unlink()
+        task, = pipeline.build_sitemap_section(urls, ctx, cache, workspace)
+        task()
+        assert all(path.exists() for path in _shard_files(site_root))

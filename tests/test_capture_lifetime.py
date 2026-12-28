@@ -100,6 +100,26 @@ def test_review011_repeated_reads_reuse_sorted_spools(site_root, seo_config):
     assert all(not path.exists() for path in paths)
 
 
+@pytest.mark.parametrize("damage", [b"", b"corrupted"])
+def test_capture_reuses_and_verifies_content_slices(site_root, seo_config, damage):
+    cli, config = seo_config
+    with capture_site(cli, config, site_root) as snapshot:
+        first = snapshot.articles()
+        saved = next(first).source_xml
+        reader = snapshot._reader
+        assert reader.mode == "rb"
+        assert next(snapshot.articles()).source_xml == saved
+        assert list(first)
+        assert snapshot._reader is reader
+        assert reader.tell() == 0
+        with open(reader.name, "wb") as target:
+            target.write(damage)
+        with pytest.raises(ValueError, match="changed or truncated"):
+            next(snapshot.articles())
+    assert reader.closed
+    assert isinstance(saved, bytes) and saved
+
+
 def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_root, seo_config):
     import lxml.etree as etree
     for path in (site_root / 'content').rglob('*.xml'):

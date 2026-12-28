@@ -54,6 +54,12 @@ class ArticleSnapshot:
         with open_regular_file(self.path) as source:
             source.seek(self.offset)
             content = source.read(self.size + int(self.whole_file))
+        return self._verified(content)
+
+    def read_slice(self, reader) -> bytes:
+        return self._verified(os.pread(reader.fileno(), self.size, self.offset))
+
+    def _verified(self, content: bytes) -> bytes:
         if hashlib.sha256(content).hexdigest() != self.fingerprint:
             raise ValueError(f"Article snapshot changed or truncated: {self.path}")
         return content

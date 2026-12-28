@@ -3,9 +3,10 @@ from contextlib import ExitStack, closing
 from datetime import datetime, timezone
 from os import fsencode
 
-from .articles import ArticleStats
+from .articles import ArticleSnapshot, ArticleStats
 from .extensions import CapturedArticle
 from .article_store import ArticleStore
+from .filesystem import regular_file_opener
 from .pipeline import _article_input, _article_stream_factory
 
 
@@ -26,6 +27,7 @@ class Snapshot:
         self._captured_at = datetime.now(timezone.utc)
         self._invalid_articles = 0
         self._store = ArticleStore(workspace)
+        self._reader = None
         self._batches = {}
         self._ordered_runs = {}
         self._active = set()
@@ -99,11 +101,21 @@ class Snapshot:
             self._active.discard(source)
             source.close()
 
+    def _content(self, article):
+        source = article.source_xml
+        if not isinstance(source, ArticleSnapshot) or source.whole_file:
+            return _article_input(article)
+        if self._reader is None:
+            self._reader = open(source.path, 'rb', opener=regular_file_opener)
+        if self._reader.name != str(source.path):
+            return source.read_bytes()
+        return source.read_slice(self._reader)
+
     def articles(self, language=None):
         for article in self.original_articles(language):
             yield CapturedArticle(
                 article.title, article.slug, article.lang, article.date, article.datetime,
-                article.description, article.tags, article.url, article.policy, _article_input(article),
+                article.description, article.tags, article.url, article.policy, self._content(article),
                 article.modified, article.author, article.image, article.indexing, article.translation,
                 article.display_date,
             )
@@ -112,6 +124,8 @@ class Snapshot:
         self._closed = True
         with ExitStack() as cleanup:
             cleanup.callback(self._store.close)
+            if self._reader is not None:
+                cleanup.callback(self._reader.close)
             cleanup.callback(self._batches.clear)
             cleanup.callback(self._ordered_runs.clear)
             cleanup.callback(self._active.clear)

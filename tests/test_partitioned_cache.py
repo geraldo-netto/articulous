@@ -539,6 +539,18 @@ def test_perf41_missing_candidate_makes_its_hint_unusable(tmp_path, cache_clock)
         assert cache_usage_index.reusable_usage(entry, observation) is None
 
 
+@pytest.mark.parametrize('slack', [-1, 0, 1])
+def test_expiry_index_framing_at_byte_limit(tmp_path, monkeypatch, slack):
+    index = tmp_path / 'expiry-v1'
+    entries = {'a' * 64 + '.json': [1, 2, 3, 4, 5, None]}
+    payload = json.dumps(entries, separators=(',', ':')).encode()
+    message = sha256(payload).hexdigest().encode() + b'\n' + payload
+    index.write_bytes(b'old')
+    monkeypatch.setattr(cache_usage_index, '_MAX_FILE_BYTES', len(message) + slack)
+    cache_usage_index.save_usage_index(index, {}, entries.items())
+    assert index.read_bytes() == (message if slack >= 0 else b'old')
+
+
 def test_perf41_oversized_index_is_optional(tmp_path, cache_clock, monkeypatch):
     monkeypatch.setattr(cache_usage_index, '_MAX_FILE_BYTES', 32)
     active, index = _expiry_fixture(tmp_path)

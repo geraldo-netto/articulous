@@ -53,11 +53,13 @@ def read_usage_index(path):
 
 def _write_index(path, entries):
     payload = json.dumps(entries, separators=(',', ':')).encode()
-    message = sha256(payload).hexdigest().encode() + b'\n' + payload
-    if len(message) > _MAX_FILE_BYTES:
+    header = sha256(payload).hexdigest().encode() + b'\n'
+    if len(header) + len(payload) > _MAX_FILE_BYTES:
         return
     with atomic_output(path, generated=True) as target:
-        target.write_bytes(message)
+        with target.open('wb') as stream:
+            stream.write(header)
+            stream.write(payload)
 
 
 def save_usage_index(path, previous, candidates):

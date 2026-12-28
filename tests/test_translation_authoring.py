@@ -425,7 +425,7 @@ def test_translation_job_aliases_fail_before_any_callback(tmp_path):
         with pytest.raises(ValueError, match='Duplicate translation target'):
             run_jobs([job, duplicate], execute.append)
     assert execute == []
-    distinct = TranslationJob(target, nested / 'item.xml', 'aa', 'bb', 'two')
+    distinct = TranslationJob(tmp_path / 'other.xml', nested / 'item.xml', 'aa', 'bb', 'two')
     run_jobs([job, distinct], execute.append)
     assert execute == [job, distinct]
 
@@ -622,3 +622,25 @@ def test_seeded_cache_text_round_trips_and_foreign_blobs_stay_invalid(tmp_path):
             cache.put(str(index), value)
     with open_cache(path) as cache:
         assert [cache.get(str(index)) for index in range(len(values))] == values
+
+
+def test_seeded_translation_job_dependencies_fail_before_execution(tmp_path):
+    import random
+
+    alias = tmp_path / 'alias'
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    a, b, c = (tmp_path / name for name in ('a', 'b', 'c'))
+    first = TranslationJob(a, b, 'aa', 'bb', 'first')
+    rng = random.Random(33024)
+    calls = []
+    for _ in range(32):
+        source = rng.choice((b, alias / 'b'))
+        second = TranslationJob(source, rng.choice((a, c)), 'bb', 'cc', 'second')
+        jobs = [first, second]
+        rng.shuffle(jobs)
+        with pytest.raises(ValueError, match='another job target'):
+            run_jobs(jobs, calls.append)
+    assert calls == []
+    shared = TranslationJob(alias / 'a', c, 'aa', 'cc', 'shared')
+    run_jobs([first, shared], calls.append)
+    assert calls == [first, shared]

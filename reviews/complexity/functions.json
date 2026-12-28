@@ -15378,19 +15378,29 @@
             "projection_sha256": "7941859aa73ba03fa3c11bed24f2ccd97958038f0c91f4ea50433594595a5295"
           },
           {
-            "body_sha256": "f6b4525cc7af976cc60a0f092bcdcd9ec9d0de94446aabc6eb054ed6d518e842",
+            "body_sha256": "01d5028df3dc2208496e443a2405d1dba3f6c0617cc7f486ce87d7a65f0ccb8b",
             "column": 0,
-            "complexity": 7,
-            "end_column": 20,
-            "end_line": 91,
+            "complexity": 6,
+            "end_column": 23,
+            "end_line": 92,
             "line": 83,
+            "name": "_destinations",
+            "projection_sha256": "8bfa25b6adf2e06c6864e5e85ac4cc355f86b2f8e77c13b2b86f269b55361388"
+          },
+          {
+            "body_sha256": "0089b01d344d151129f239d7da6615951f918616b20d7c00518b5fd449c85c71",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 20,
+            "end_line": 101,
+            "line": 95,
             "name": "run_jobs",
-            "projection_sha256": "076f6e7ac2f29c1331f70d222290d141ccf80062d977566ccc641a24235bd472"
+            "projection_sha256": "ed434a45a7dba29cbe84bd7fb7b9f0d77e02121551b448291b7badf6288852e3"
           }
         ],
         "language": "python",
         "path": "articulous/translation_jobs.py",
-        "sha256": "449b5f90926ce52cbd227063732ec6e401c8a717f926e31ddf5eafea09027336"
+        "sha256": "cc8cc07d5bb246e7efa5451092bf6df0e4c9ff7dd637f8258e7c2ea72654ff98"
       },
       {
         "functions": [
@@ -43460,14 +43470,14 @@
             "projection_sha256": "772c2d1b440fca59b79545d160840932a23f53578f56c82f316d613a824242a9"
           },
           {
-            "body_sha256": "1a6613d4f8b9bf69fc48ef5662e258194f88ace1cee58e6bc5505ec6bb0b6dae",
+            "body_sha256": "d8c557ab00262787660a00803cb1573b23a302c8328363339b90c32a8dec4b3c",
             "column": 0,
             "complexity": 2,
             "end_column": 37,
             "end_line": 430,
             "line": 411,
             "name": "test_translation_job_aliases_fail_before_any_callback",
-            "projection_sha256": "4550fecadd769d0564c9a22cd1da577f7c324b221154031c93fd6d0a0cc50720"
+            "projection_sha256": "4f664f4122045dcc6d71ca6092267104aada1aedc09ec72ceb939f52b5281483"
           },
           {
             "body_sha256": "a1e1e4b2dc31e609b43211fd8d99859ac66fe38bcb3955bc309d1cf028d13b43",
@@ -43668,11 +43678,21 @@
             "line": 612,
             "name": "test_seeded_cache_text_round_trips_and_foreign_blobs_stay_invalid",
             "projection_sha256": "bcfad3c8022f1444a9443e48f14b5f260bdda1da53d8cfe20373253fa41cc77b"
+          },
+          {
+            "body_sha256": "575e4be1f0a94880c9e867ce5d5688c246431efbaeef1fbfdf40bd2d91d928b1",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 35,
+            "end_line": 646,
+            "line": 627,
+            "name": "test_seeded_translation_job_dependencies_fail_before_execution",
+            "projection_sha256": "28b469a243843d0d72c675f5f0acc3fe1f48a2a266aea41983805b5339241086"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "29947b10a9ebd95fbbf890bd24d4f11eff3398c7ef73055b371fa3ba799f182d"
+        "sha256": "1afdb3b923affe3a9d3de2b79380228fa6a99a6ce87f02a45b7ba9dab2443cf5"
       },
       {
         "functions": [

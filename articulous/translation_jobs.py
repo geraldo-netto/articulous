@@ -80,10 +80,20 @@ def file_budget(jobs, limit):
     return list(jobs[:limit] if limit else jobs)
 
 
-def run_jobs(jobs, execute):
+def _destinations(jobs):
     destinations = [job.target.resolve() for job in jobs]
-    if len(set(destinations)) != len(destinations):
+    targets = set(destinations)
+    if len(targets) != len(destinations):
         raise ValueError('Duplicate translation target')
+    for job, destination in zip(jobs, destinations, strict=True):
+        source = job.source.resolve()
+        if source != destination and source in targets:
+            raise ValueError(f'Translation source is another job target: {job.source}')
+    return destinations
+
+
+def run_jobs(jobs, execute):
+    destinations = _destinations(jobs)
     snapshots = [fingerprint(job.target) for job in jobs]
     for job, destination, snapshot in zip(jobs, destinations, snapshots, strict=True):
         if job.target.resolve() != destination or fingerprint(job.target) != snapshot:

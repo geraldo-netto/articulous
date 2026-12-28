@@ -896,7 +896,7 @@ It returns provider text exactly as stored, including unpaired surrogates that
 the caller's normalization removes.
 `translation_jobs` shares bounded file-budget selection, provenance-chain
 confinement, handwritten/current-target filtering and queued target-change
-fences. The caller chooses corpus, languages, source preference, paths, current
+fences. A job cannot use another queued target as its source. The caller chooses corpus, languages, source preference, paths, current
 checks and execution callback; dry-run stays outside cache/provider acquisition.
 `translation_xml.mirror_xml` translates caller-configured XML fields and markup,
 checks captured source/target state again before atomic replacement, and stamps

@@ -43,6 +43,7 @@ _MISSING = object()
 class TrackedCache(dict):
     def __init__(self, entries=()):
         super().__init__(entries)
+        self.write_lock = threading.Lock()
         self.dirty = False
 
     def mark_clean(self) -> None:
@@ -160,7 +161,7 @@ def _admitted_rebuild(key, cache, new_hashes, force, output_path):
 
 def update_cache(cache: dict, key: str, new_hashes: tuple) -> None:
     """Thread-safe cache write. Workers commit their own entries on success."""
-    with _cache_lock:
+    with cache.write_lock if isinstance(cache, TrackedCache) else _cache_lock:
         cache[key] = list(new_hashes)
 
 

@@ -14,6 +14,7 @@ import os
 import shutil
 
 from .articles import ArticleStats
+from .runtime import TrackedCache
 from .cache_store import CacheSelection, lock_selected_cache
 from .composition import RouteCatalog
 from .composition_contracts import ExtraArtifact, ExtraPage, RouteReader, artifact_values, page_values
@@ -404,7 +405,7 @@ def _registered_cleanup(callbacks, release):
 
 
 def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
-    cache = {}
+    cache = TrackedCache()
     owner: _BuildState | None = None
     parent = original.output_dir.parent
     parent.mkdir(parents=True, exist_ok=True)

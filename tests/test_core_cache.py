@@ -305,3 +305,12 @@ def test_ordered_partition_reuses_fingerprint_storage():
     unordered = dict(reversed(list(record.items())))
     ordered = partitioned_payload({'root': unordered})['__output_roots__']['root']
     assert list(ordered.items()) == list(record.items())
+
+
+def test_disjoint_task_caches_do_not_share_write_lock():
+    from concurrent.futures import ThreadPoolExecutor
+
+    first, second = runtime.TrackedCache(), runtime.TrackedCache()
+    with ThreadPoolExecutor(1) as pool, first.write_lock:
+        pool.submit(runtime.update_cache, second, 'key', (1,)).result(timeout=5)
+    assert not first.dirty and second.dirty and second['key'] == [1]

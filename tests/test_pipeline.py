@@ -2787,3 +2787,30 @@ def test_incremental_request_preserves_admitted_filters(site_root):
     output = site_root / 'output'
     assert list(output.rglob('*.html')) == [output / 'en/articles/first-post/index.html']
     assert not (output / 'rss.xml').exists()
+
+
+def test_native_search_commits_only_the_planned_prefix(tmp_path):
+    from contextlib import closing
+
+    ctx = _ctx_for(tmp_path)
+    output = ctx.output_dir / 'search.json'
+    output.parent.mkdir(exist_ok=True, parents=True)
+    output.write_bytes(b'original')
+    with TempWorkspace() as workspace, closing(SearchSink(workspace)) as sink:
+        sink.append_item({'title': 'one'})
+        sink.append_item({'title': 'two'})
+        sink.flush()
+        data = sink.path.read_bytes()
+        for corrupt in [data[:i] for i in range(len(data))] + [data.replace(b'two', b'ten')]:
+            cache = {}
+            task = build_search_section(sink, ctx, cache, workspace)[0]
+            sink.path.write_bytes(corrupt)
+            with pytest.raises(ValueError, match='changed or truncated'):
+                task()
+            assert output.read_bytes() == b'original'
+            assert not cache
+        sink.path.write_bytes(data)
+        task = build_search_section(sink, ctx, {}, workspace)[0]
+        sink.append_item({'title': 'later'})
+        task()
+        assert json.loads(output.read_bytes()) == [{'title': 'one'}, {'title': 'two'}]

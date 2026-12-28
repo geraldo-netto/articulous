@@ -312,6 +312,17 @@ def _encode_json_line(value) -> bytes:
     return (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def _verified_lines(lines, count, fingerprint):
+    digest = hashlib.sha256()
+    seen = 0
+    for line in lines:
+        seen += 1
+        digest.update(line)
+        yield line
+    if seen != count or digest.hexdigest() != fingerprint:
+        raise ValueError("Projection spool changed or truncated")
+
+
 class _JsonLinesSink:
     def __init__(self, workspace: TempWorkspace):
         self._workspace = workspace
@@ -552,7 +563,8 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
 def _search_rows(source: _NativeSearchSource):
     if isinstance(source.rows, SearchSink):
         with closing(source.rows.encoded_lines()) as lines:
-            yield from map(_search_row_view, islice(lines, source.count))
+            prefix = islice(lines, source.count)
+            yield from map(_search_row_view, _verified_lines(prefix, source.count, source.fingerprint))
         return
     yield from map(_search_row_view, source.rows)
 

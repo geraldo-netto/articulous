@@ -331,3 +331,13 @@ def test_overlapping_coverage_selections(evidence, selection):
 def test_required_module_region(evidence):
     del evidence[1]['files']['code/example.py']['functions']['']
     assert check(evidence) == (1, ['code/example.py: missing native counters for module code'])
+
+
+def test_each_coverage_counter_pair_read_once(evidence, monkeypatch):
+    from unittest.mock import Mock
+    from articulous import coverage_gate
+
+    counters = Mock(wraps=coverage_gate.line_counters)
+    monkeypatch.setattr(coverage_gate, 'line_counters', counters)
+    assert check(evidence) == (1, [])
+    assert counters.call_count == 6

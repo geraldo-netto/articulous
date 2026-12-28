@@ -33,25 +33,26 @@ def line_counters(function, field):
         raise ValueError('invalid or missing native ' + field)
     if any(type(line) is not int or line < 1 for line in counters):
         raise ValueError('invalid or missing native ' + field)
-    if len(counters) != len(set(counters)):
+    unique = set(counters)
+    if len(counters) != len(unique):
         raise ValueError('inconsistent native counters or summary')
-    return set(counters)
+    return unique
 
 
-def check_function(function, region, statements):
-    executed = line_counters(function, 'executed_lines')
-    missing = line_counters(function, 'missing_lines')
-    expected = statements & region.lines
+def check_function(function, region, expected):
+    executed = partition(function, expected)
+    if executed is None:
+        raise ValueError('inconsistent native counters or summary')
     summary = function.get('summary', {})
     counts = (summary.get('covered_lines'), summary.get('missing_lines'), summary.get('num_statements'))
     if any(type(value) is not int for value in counts):
         raise ValueError('inconsistent native counters or summary')
-    if (executed & missing or executed | missing != expected
-            or type(function.get('start_line')) is not int
+    if (type(function.get('start_line')) is not int
             or function.get('start_line') != region.start
-            or counts != (len(executed), len(missing), len(expected))):
+            or counts != (len(executed), len(expected) - len(executed), len(expected))):
         raise ValueError('inconsistent native counters or summary')
     check_summary_percentages(summary, len(executed), len(expected))
+    return executed
 
 
 def check_summary_percentages(summary, covered, total):
@@ -78,18 +79,18 @@ def partition(counters, expected):
     return executed if not executed & missing and executed | missing == expected else None
 
 
-def check_file_lines(record, regions, statements):
+def check_file_lines(record, lines, statements, covered):
     executed = partition(record, statements)
     if executed is None:
         raise ValueError('inconsistent native file lines')
     functions = record.get('functions', {})
-    lines = {name: statements & region.lines for name, region in regions.items()}
-    lines[''] = statements.difference(*lines.values())
     if lines[''] and '' not in functions:
         raise ValueError('missing native counters for module code')
-    for name in sorted(functions.keys() & lines.keys()):
-        if partition(functions[name], lines[name]) != executed & lines[name]:
-            raise ValueError(f'native lines for {name or "module code"} disagree with the file')
+    if '' in functions and partition(functions[''], lines['']) != executed & lines['']:
+        raise ValueError('native lines for module code disagree with the file')
+    for name in sorted(covered):
+        if covered[name] != executed & lines[name]:
+            raise ValueError(f'native lines for {name} disagree with the file')
 
 
 def _function_names(source, filename):
@@ -108,28 +109,19 @@ def check_file(path, root, report, *, coverage=None):
     regions = {region.name: region for region in reporter.code_regions() if region.kind == 'function'}
     record = report.get('files', {}).get(filename, {})
     functions = record.get('functions', {})
-    failures = []
-    for name in names:
-        if name not in functions:
-            failures.append(f'{filename}:{name}: missing native counters')
-            continue
-        try:
-            check_function(functions[name], regions[name], statements)
-        except ValueError as error:
-            failures.append(f'{filename}:{name}: {error}')
-    unexpected = set(functions) - set(names) - {''}
-    if unexpected:
-        failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
+    lines = {name: statements & region.lines for name, region in regions.items()}
+    lines[''] = statements.difference(*lines.values())
+    covered, failures = _check_functions(filename, names, functions, regions, lines)
     if record.get('source_sha256') != sha256(source).hexdigest():
         failures.append(f'{filename}: missing or stale source digest')
     else:
-        failures.extend(file_line_failures(filename, record, regions, statements))
+        failures.extend(file_line_failures(filename, record, lines, statements, covered))
     return len(names), failures
 
 
-def file_line_failures(filename, record, regions, statements):
+def file_line_failures(filename, record, lines, statements, covered):
     try:
-        check_file_lines(record, regions, statements)
+        check_file_lines(record, lines, statements, covered)
     except ValueError as error:
         return [f'{filename}: {error}']
     return []
@@ -185,3 +177,20 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
+
+def _check_functions(filename, names, functions, regions, lines):
+    covered = {}
+    failures = []
+    for name in names:
+        if name not in functions:
+            failures.append(f'{filename}:{name}: missing native counters')
+            continue
+        try:
+            covered[name] = check_function(functions[name], regions[name], lines[name])
+        except ValueError as error:
+            failures.append(f'{filename}:{name}: {error}')
+    unexpected = set(functions) - set(names) - {''}
+    if unexpected:
+        failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
+    return covered, failures

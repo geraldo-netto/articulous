@@ -184,4 +184,3 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-061 | open | low | small | Documentation — analyzer examples depend on one maintainer’s cache layout. | `reviews/complexity/README.md` and `docs/development.md` hard-code /home/netto and a cache identifier. Give portable environment-based examples and a version check for the installed tools. Keep recorded historical execution paths in evidence records. |

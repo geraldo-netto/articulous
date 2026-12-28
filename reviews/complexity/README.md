@@ -4,13 +4,24 @@ CC-003 uses installed Lizard 1.23.0 for Python and cached ESLint 10.8.1
 (`complexity`, classic variant) for JavaScript. No package installation, network
 access or modification of the cached analyzers is required.
 
-From the repository root:
+From the repository root, follow the [locked Acorn setup](../../docs/development.md#run-the-checks).
+Set `LIZARD_PYTHON` to an interpreter containing Lizard and `ESLINT` to the
+absolute ESLint package directory. The examples default to user-local installs.
+Verify Lizard 1.23.0, ESLint v10.8.1 and Acorn 8.17.0 in both locations before measuring.
 
 ```sh
-export ARTICULOUS_ACORN=/home/netto/.npm/_npx/515228b7c8d004a2/node_modules/acorn
+export ARTICULOUS_ACORN="$PWD/node_modules/acorn"
+export LIZARD_PYTHON="${LIZARD_PYTHON:-$HOME/.local/share/articulous-tools/lizard/bin/python}"
+export ESLINT="${ESLINT:-$HOME/.local/share/articulous-tools/eslint/node_modules/eslint}"
+"$LIZARD_PYTHON" -c 'from importlib.metadata import version; print(version("lizard"))'
+node "$ESLINT/bin/eslint.js" --version
+node -p 'require(process.env.ARTICULOUS_ACORN).version'
+node -p 'require(process.env.ESLINT + "/../acorn").version'
+```
+
+```sh
 .venv/bin/python -m articulous.complexity_gate measure \
-  --python-analyzer /usr/bin/python3 \
-  --eslint /home/netto/.npm/_npx/515228b7c8d004a2/node_modules/eslint
+  --python-analyzer "$LIZARD_PYTHON" --eslint "$ESLINT"
 .venv/bin/python -m articulous.complexity_gate check
 ```
 
@@ -30,12 +41,13 @@ boundaries and body/projection hashes, and rejects changes during parsing.
 Missing, extra and mismatched JavaScript functions fail even when the enclosing
 file hash still matches. Record ordering is immaterial. Remeasure after source edits. `xslt.json` remains
 the standalone XSLT workflow's snapshot; the aggregate embeds its own measured
-XSLT component. CI runs the aggregate check using installed test dependencies;
-it does not install Lizard or ESLint to check committed evidence. The manual CI
+XSLT component. CI checks both snapshots using installed test dependencies.
+Checking committed evidence requires neither Lizard nor ESLint. The manual CI
 workflow explicitly installs the lockfile-pinned Acorn verification dependency;
 local checks reuse the installed parser selected by `ARTICULOUS_ACORN` and perform
 no installation or network transfer. Parser workers borrow persistent source files
-through owned process settlement; parsed trees are released after each file check.
+through process settlement. A worker returns compact scope inventories for a batch
+of files and releases each full syntax tree after extracting its scopes.
 
 The inventory includes root Python entry points, all Python files under
 `articulous` and `tests`, and maintained JS/MJS in those trees. Stock Prism JS is

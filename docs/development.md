@@ -143,6 +143,8 @@ gaps rather than treating missing results as passes. Unsupported syntax fails
 acceptance rather than receiving an estimated or missing score.
 The [offline complexity workflow](../reviews/complexity/README.md) records calibrated
 Lizard/ESLint and native XPath/XSLT measurements in one source-bound report.
+For remeasurement, set `LIZARD_PYTHON` and `ESLINT` to your installed interpreter
+and package paths and run the version checks in that workflow.
 `python -m articulous.complexity_gate check` validates every language component
 without downloads. The standalone XSLT check also verifies `xslt.json`.
 

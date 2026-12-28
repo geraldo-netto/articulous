@@ -504,7 +504,12 @@ function deferredSelection(){
 {
  let reads=0,readsBeforeRender;
  const f=fixture({load:async()=>rows.slice(0,3),
-  match:items=>new Proxy(items,{get(target,key){if(/^\d+$/.test(String(key)))reads++;return target[key];}})});
+  batchSize:2,
+  match:items=>new Proxy(items,{get(target,key){
+   assert.notEqual(key,'slice','render batches borrow the frozen match array');
+   if(/^\d+$/.test(String(key)))reads++;
+   return target[key];
+  }})});
  f.options.renderer.create=()=>{readsBeforeRender=reads;return [];};
  await f.controller.search('title');
  assert.equal(readsBeforeRender,3,'REVIEW31-024 frozen matches are scanned once for gaps');

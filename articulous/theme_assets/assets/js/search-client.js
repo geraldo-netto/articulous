@@ -201,8 +201,10 @@ globalThis.SearchClient = (() => {
       return Object.isFrozen(matches) && !matches.includes(undefined) ? matches : snapshotEntries(matches);
     }
 
-    function appendBatch(container, items, current) {
-      for (const item of items) {
+    function appendBatch(container, items, offset, current) {
+      const end = Math.min(offset+batchSize,items.length);
+      for (let index=offset;index<end;index++) {
+        const item = items[index];
         if (!active(current)) return false;
         renderer.append(container, item);
       }
@@ -216,7 +218,7 @@ globalThis.SearchClient = (() => {
         if (!active(current)) return null;
         if (offset) await schedule(lifetime.signal);
         if (!active(current)) return null;
-        if (!appendBatch(container, matches.slice(offset,offset+batchSize),current)) return null;
+        if (!appendBatch(container,matches,offset,current)) return null;
       }
       return container;
     }

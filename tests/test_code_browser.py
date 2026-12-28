@@ -21,7 +21,7 @@ def test_review009_native_code_and_clipboard_lifetimes(tmp_path, monkeypatch):
     assert set(report['cases']) == {
         'admission', 'grammarAdmission', 'normalization', 'success', 'rejection', 'defaultLabels', 'cutoffBeforeWrite',
         'detachedAdmission', 'detachedSettlement', 'movedWrapper', 'changedWrapperClass', 'staleTimer', 'wrapperOwnership', 'initialization',
-        'failedMount', 'failedInitialization', 'stale-success', 'stale-error', 'unsupported', 'toolbar-only', 'missing-toolbar', 'missing-prism',
+        'failedMount', 'failedInitialization', 'failedRollback', 'stale-success', 'stale-error', 'unsupported', 'toolbar-only', 'missing-toolbar', 'missing-prism',
     }
     assert report['browser']['product']
     assert {row['file'] for row in report['coverage']} == set(report['sources'])

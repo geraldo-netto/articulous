@@ -282,6 +282,38 @@ const CodeTest = (() => {
     }
   }
 
+  function failedRollback() {
+    const host = document.createElement('section');
+    host.innerHTML = '<pre>first</pre><pre>second</pre><pre>third</pre>';
+    document.body.append(host);
+    const last = host.lastElementChild, before = last.outerHTML;
+    const plugin = Prism.plugins.copyToClipboard, dispose = plugin.dispose;
+    const hooks = Prism.hooks.all.complete;
+    const failure = new Error('injected highlight error'), retired = [];
+    let caught;
+    hooks.push(({element}) => {
+      if (element.parentElement !== last) return;
+      plugin.dispose = code => {
+        dispose(code);
+        retired.push(code.textContent);
+        throw new Error(code.textContent);
+      };
+      throw failure;
+    });
+    try {CodeBlocks.init(host);}
+    catch (error) {caught = error;}
+    finally {
+      hooks.pop();
+      plugin.dispose = dispose;
+      host.remove();
+    }
+    check(caught.cause.cause === failure, 'highlight cause preserved');
+    check(caught.cause.errors[1].message === 'third', 'failed mount cleanup preserved');
+    check(caught.errors.slice(1).map(error=>error.message).join() === 'second,first', 'batch errors preserved');
+    check(retired.join() === 'third,second,first', 'all cleanup attempted in reverse');
+    check(last.outerHTML === before && !host.querySelector('.code-toolbar'), 'rollback completed');
+  }
+
   async function initialization() {
     const host = document.createElement('section');
     host.id = 'code-admission';
@@ -339,7 +371,7 @@ const CodeTest = (() => {
   async function normal() {
     const cases = [admission,grammarAdmission,normalization,success,rejection,defaultLabels,cutoffBeforeWrite,
       detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,
-      failedMount,failedInitialization,initialization];
+      failedMount,failedInitialization,failedRollback,initialization];
     for (const run of cases) {
       await run();
       console.log('[BUILD-013] settled '+run.name);

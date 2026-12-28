@@ -55,18 +55,22 @@ const CodeBlocks = (() => {
     const code = pre.querySelector(':scope > code') || pre.ownerDocument.createElement('code');
     const parent = pre.parentElement;
     const restore = saveMarkup(pre, code);
-    let completed = false, controller;
     try {
       highlight(pre, code);
-      completed = true;
-    } finally {
-      controller = own(pre, code, parent);
-      if (!completed) {
-        controller.dispose();
-        restore();
-      }
+    } catch (error) {
+      rollback(error, [own(pre, code, parent).dispose, restore]);
     }
-    return controller;
+    return own(pre, code, parent);
+  }
+
+  function rollback(error, actions) {
+    const errors = [error];
+    for (const action of actions) {
+      try {action();}
+      catch (failure) {errors.push(failure);}
+    }
+    if (errors.length === 1) throw error;
+    throw new AggregateError(errors, 'Code block rollback failed', {cause:error});
   }
 
   function own(pre, code, parent) {
@@ -79,9 +83,10 @@ const CodeBlocks = (() => {
       if (owners.get(pre) !== controller) return;
       owners.delete(pre);
       if (!wrapper) return;
-      Prism.plugins.copyToClipboard?.dispose(code);
-      unwrap();
+      try {Prism.plugins.copyToClipboard?.dispose(code);}
+      finally {unwrap();}
     }
+
     function unwrap() {
       if (pre.parentElement !== wrapper || !wrapper.classList.contains('code-toolbar')) return;
       if (toolbar?.parentElement === wrapper) toolbar.remove();
@@ -102,8 +107,7 @@ const CodeBlocks = (() => {
       }
       return controllers;
     } catch (error) {
-      for (const controller of controllers.reverse()) controller.dispose();
-      throw error;
+      rollback(error, controllers.reverse().map(controller => controller.dispose));
     }
   }
   return {language, mount, init};

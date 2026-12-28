@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from articulous import site_validation as validation
+from articulous import link_resolution as validation
 
 
 BASE = 'https://example.test'
@@ -50,7 +50,7 @@ def test_perf19_suffixes_match_existing_graph_walk(tmp_path, seed):
                  for route in routes}
     redirects.update({'/cycle/': '/cycle-two/#other', '/cycle-two/': '/cycle/',
                       '/loop-entry/': '/cycle-two/', '/first/': '/next/#', '/next/': '/done/?x=y'})
-    memo = validation._RedirectResolver(tmp_path, BASE, redirects, {})
+    memo = validation.RedirectResolver(tmp_path, BASE, redirects, {})
     for route in [*redirects, '/unaltered/']:
         for fragment in ('', '#incoming', '#incoming%20space'):
             assert_result(tmp_path, memo, redirects, route, fragment)
@@ -58,7 +58,7 @@ def test_perf19_suffixes_match_existing_graph_walk(tmp_path, seed):
 
 def test_perf19_evaluates_shared_suffix_one_time(tmp_path):
     redirects = {f'/{index}/': f'/{index+1}/' for index in range(64)}
-    memo = validation._RedirectResolver(tmp_path, BASE, redirects, {})
+    memo = validation.RedirectResolver(tmp_path, BASE, redirects, {})
     target = tmp_path / '0/index.html'
     with patch.object(validation, 'resolved_path', wraps=validation.resolved_path) as resolver:
         for index in range(128):

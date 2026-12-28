@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import call, patch
 import pytest
-from articulous import site_validation as validation
+from articulous import link_resolution, site_validation as validation
 from articulous.validation_contracts import ValidationPlan
 
 
@@ -32,7 +32,7 @@ class ResolutionScope(unittest.TestCase):
             + body + '</body></html>')
 
     def test_perf017_each_resolved_url_is_computed_once(self):
-        with patch.object(validation, 'local_path', wraps=validation.local_path) as resolve:
+        with patch.object(link_resolution, 'local_path', wraps=link_resolution.local_path) as resolve:
             result = validation.validate_site(self.output, self.base, self.plan)
         self.assertEqual(2, result.html_pages)
         self.assertEqual(2, resolve.call_count, 'PERF-017 repeated target resolution')
@@ -71,7 +71,7 @@ class ResolutionScope(unittest.TestCase):
     def test_perf18_fragment_and_query_variants_share_the_path(self):
         source = ''.join(f'<a href="target.html?view={index}#anchor">target</a>' for index in range(100))
         self.page(source)
-        with patch.object(validation, 'local_path', wraps=validation.local_path) as resolve:
+        with patch.object(link_resolution, 'local_path', wraps=link_resolution.local_path) as resolve:
             validation.validate_site(self.output, self.base, self.plan)
         self.assertEqual(2, resolve.call_count)
 
@@ -394,9 +394,9 @@ def test_page_groups_keep_sorted_aliases_and_share_references(tmp_path):
 def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
     base = 'https://example.test'
     path_cache = {}
-    redirects = validation._RedirectResolver(tmp_path, base, {}, path_cache)
+    redirects = link_resolution.RedirectResolver(tmp_path, base, {}, path_cache)
     failures = []
-    limit = validation._MAX_LINK_CACHE_ENTRIES
+    limit = link_resolution._MAX_LINK_CACHE_ENTRIES
     for index in range(limit + 3):
         name = f'/{index}.html'
         redirects.link(base + name + '#x', failures, 'index')

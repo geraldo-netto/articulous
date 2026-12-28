@@ -319,7 +319,7 @@ def test_audit1121_20_directory_index_alias_checks_target_fragments(tmp_path, ro
 def test_fragment_directives_are_split_before_percent_decoding(tmp_path):
     import random
     from urllib.parse import quote
-    from articulous.site_validation import _check_fragment
+    from articulous.link_resolution import _check_fragment
     from articulous.validation_contracts import PageReferences
 
     rng = random.Random(60)

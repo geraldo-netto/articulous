@@ -264,3 +264,18 @@ def test_review31_034_seeded_file_line_partitions(evidence):
         assert (check(evidence)[1] == []) is accepted
     entry.update(executed_lines=[2, 3, 4, 5, 6], missing_lines=[1])
     assert check(evidence) == (1, [])
+
+
+def test_coverage_configuration_reused_only_within_one_report(evidence, monkeypatch):
+    from unittest.mock import Mock
+
+    root, report, _ = evidence
+    factory = Mock(wraps=Coverage)
+    monkeypatch.setattr('articulous.coverage_gate.Coverage', factory)
+    for index in range(12):
+        name = f'code/other{index}.py'
+        (root / name).write_text(SOURCE)
+        report['files'][name] = report['files']['code/example.py']
+    for invocation in (1, 2):
+        assert check(evidence) == (13, [])
+        assert factory.call_count == invocation

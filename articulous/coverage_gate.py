@@ -90,13 +90,18 @@ def check_file_lines(record, regions, statements):
             raise ValueError(f'native lines for {name or "module code"} disagree with the file')
 
 
-def check_file(path, root, report):
-    filename = path.relative_to(root).as_posix()
-    source = path.read_bytes()
+def _function_names(source, filename):
     names = inventory(ast.parse(source, filename=filename))
     if len(names) != len(set(names)):
         raise ValueError('Ambiguous callable names; native counters cannot distinguish definitions')
-    reporter = PythonFileReporter(str(path), Coverage())
+    return names
+
+
+def check_file(path, root, report, *, coverage=None):
+    filename = path.relative_to(root).as_posix()
+    source = path.read_bytes()
+    names = _function_names(source, filename)
+    reporter = PythonFileReporter(str(path), coverage if coverage is not None else Coverage())
     statements = reporter.lines()
     regions = {region.name: region for region in reporter.code_regions() if region.kind == 'function'}
     record = report.get('files', {}).get(filename, {})
@@ -138,6 +143,7 @@ def check_report(root: Path, directories, report):
     """Borrow source/report for this call; retain only bounded scalar diagnostics."""
     failures = []
     count = 0
+    coverage = Coverage()
     for directory in directories:
         source = root / directory
         if not source.is_dir():
@@ -149,7 +155,7 @@ def check_report(root: Path, directories, report):
             continue
         for path in paths:
             try:
-                measured, errors = check_file(path, root, report)
+                measured, errors = check_file(path, root, report, coverage=coverage)
             except (SyntaxError, ValueError) as error:
                 failures.append(f'{path.relative_to(root)}: {error}')
                 continue

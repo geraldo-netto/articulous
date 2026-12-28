@@ -6392,22 +6392,32 @@
             "projection_sha256": "99d673529cfe70cf891c0d678a90cd43d820bc6c1944e28f415ac45cd834d064"
           },
           {
-            "body_sha256": "e8ee0d488d34b19b1af455f4958ccbe1dea2bd77ce8ee4ae2061dd20c2b29269",
+            "body_sha256": "c640e0a8c31215c8edd6e79b8f529385a23452a75265925d0e9dc160859ff923",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 16,
+            "end_line": 97,
+            "line": 93,
+            "name": "_function_names",
+            "projection_sha256": "c31af317d959b5f82db27fd34034b2f53418413b0d1929958603c5c26a93d3c5"
+          },
+          {
+            "body_sha256": "1f94819ab74228a96edf8cfa437551ce768a362fb22f54b2adff8888f6c42339",
             "column": 0,
             "complexity": 9,
             "end_column": 31,
-            "end_line": 120,
-            "line": 93,
+            "end_line": 125,
+            "line": 100,
             "name": "check_file",
-            "projection_sha256": "2562f42a73bbc43d435225a88d6fa9bf7631190ead46fd5c5e9b51b8d6f3a65b"
+            "projection_sha256": "32cecf3d6e80e04cf01e8670cdc9c82269b33584a1dd9b0e8c7485142933a00c"
           },
           {
             "body_sha256": "be299b19a6c288e50f478a8cef3d64a3351eac8829bb6286e3ec238f7618a1f4",
             "column": 0,
             "complexity": 2,
             "end_column": 13,
-            "end_line": 128,
-            "line": 123,
+            "end_line": 133,
+            "line": 128,
             "name": "file_line_failures",
             "projection_sha256": "256d40968177d792166f0f2879ed063791d5eb29729233ccd2ea92b67516e6b9"
           },
@@ -6416,35 +6426,35 @@
             "column": 0,
             "complexity": 5,
             "end_column": 84,
-            "end_line": 134,
-            "line": 131,
+            "end_line": 139,
+            "line": 136,
             "name": "_coverage_sources",
             "projection_sha256": "f3c6cb5efbb183979377d6f213ea1a536f59c58caa62a42ef875c26fc86df3ab"
           },
           {
-            "body_sha256": "ab5157cc591aa26140027015db458ff504443e5cb8bc801c07e1e0722229f30c",
+            "body_sha256": "9b0885a089bde6dbc0eb41f85990af4cbdd0db532941323c781ba7574be4eb20",
             "column": 0,
             "complexity": 6,
             "end_column": 26,
-            "end_line": 158,
-            "line": 137,
+            "end_line": 164,
+            "line": 142,
             "name": "check_report",
-            "projection_sha256": "638fa9383f1e47299a22154a169bd0f44e72c3c56799dde3aedd7750b3f92291"
+            "projection_sha256": "f7dfc74c0d9eeb211ca0f0097d8fc78c6df9972ddaff5577cec06ff5dea2f592"
           },
           {
             "body_sha256": "83294bb976d9b9f14c3cff79a0f8448d99f87ae1125e60efca17ec371a47406b",
             "column": 0,
             "complexity": 2,
             "end_column": 12,
-            "end_line": 171,
-            "line": 161,
+            "end_line": 177,
+            "line": 167,
             "name": "main",
             "projection_sha256": "bbc282a9c80bb436fceaf56b1f3732862bf3f1ffc175cc4f1bb801c81239b223"
           }
         ],
         "language": "python",
         "path": "articulous/coverage_gate.py",
-        "sha256": "6ddbffed5e6208cbb505249f086e56414f56f6d92a8398a969b605fb74ba06a1"
+        "sha256": "363601351cfae50aba5b89984d83cec9e77ebcfb3e0be1b2810cdd272b78e354"
       },
       {
         "functions": [
@@ -22342,11 +22352,21 @@
             "line": 256,
             "name": "test_review31_034_seeded_file_line_partitions",
             "projection_sha256": "ebf7fe9f836de4cab189b92e7dd1b17003ae03845bd96eb1cd732fac7460cf21"
+          },
+          {
+            "body_sha256": "a7eee7b118278d23071523b24637c19c5fa9ea27ff3897b88f1b4e2ea8f5deb3",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 47,
+            "end_line": 281,
+            "line": 269,
+            "name": "test_coverage_configuration_reused_only_within_one_report",
+            "projection_sha256": "f0cf484a9d76c5f6aa25b61a06c8297fd8e962a69d1a454912dfcea2a040305f"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "76c541021b95fba8f5bd85dabed1ecf9436554a8b725056abcec8d6b6e853b30"
+        "sha256": "9b172e44316ac2e5b90c19baed5d4d81c355536232c738e767b92d88e0474a91"
       },
       {
         "functions": [

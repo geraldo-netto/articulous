@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from .filesystem import atomic_output, open_regular_file, validate_output_path
+from .json_objects import unique_object
 from .output_cache import CACHE_ROOTS_KEY, last_used
 from .publication_paths import retirement_path, transaction_path
 
@@ -114,7 +115,7 @@ class CacheActivity:
         data = _read_regular(self.queue)
         if data is None:
             return {}
-        pending = json.loads(data)
+        pending = json.loads(data, object_pairs_hook=unique_object)
         if not isinstance(pending, dict) or not pending or not all(
             _valid_stamp(stamp, activity_path(self.base, root).name) for root, stamp in pending.items()
         ):

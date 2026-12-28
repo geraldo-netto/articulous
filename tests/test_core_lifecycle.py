@@ -96,3 +96,15 @@ def test_foreign_route_reads_reject_before_sqlite(site_root, seo_config):
                     pool.submit(operation, *arguments).result(timeout=5)
         assert len(view) == len(list(view))
     assert prepared.closed
+
+
+def test_count_failure_prevents_handoff(site_root, seo_config, monkeypatch):
+    backend = IndependentBackend()
+
+    def failed_count(self):
+        raise RuntimeError('catalog count')
+
+    monkeypatch.setattr(builds.RouteCatalog, '__len__', failed_count)
+    with pytest.raises(RuntimeError, match='catalog count'):
+        publication.build_site(*seo_config, site_root, backend=backend)
+    assert backend.received == []

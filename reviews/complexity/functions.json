@@ -12167,29 +12167,29 @@
             "projection_sha256": "c3e9c43d2237a82c0abe1d014a81ef1ac391f5d2a7fd76ff7ef6c1da234709ca"
           },
           {
-            "body_sha256": "2ff9a3e62628060db43340a53ee9e4f73c2fabed66f7ffd6ef3d5657a2e042aa",
+            "body_sha256": "b959bd2aebe6c70596f3d9af769331c33223403eb4e76ab0ca12931b06a45add",
             "column": 0,
             "complexity": 1,
-            "end_column": 74,
-            "end_line": 79,
+            "end_column": 21,
+            "end_line": 80,
             "line": 71,
             "name": "build_site",
-            "projection_sha256": "9c07b3b46ea7db52b0fd5792dd2ed3ef4adbcafc1b1138193ae052f1b00d25f1"
+            "projection_sha256": "bf5cac253bce65172b68feb31176f41c3af56e8ab4fb8457867592c403b7e51b"
           },
           {
             "body_sha256": "5dc76977ddde74a509c9baeb02d6f1aa37bd5ad84fc7758f108821ab539b6b03",
             "column": 0,
             "complexity": 1,
             "end_column": 13,
-            "end_line": 90,
-            "line": 83,
+            "end_line": 91,
+            "line": 84,
             "name": "lock_site",
             "projection_sha256": "fc3a58bf38d4027bf4e028317ce4431dea8b6f92d8c0896b7b248f95a81efab3"
           }
         ],
         "language": "python",
         "path": "articulous/publication.py",
-        "sha256": "0f60f005b0d595d46c79b10e758b3be0348a59263522938bb4680a733ad6393e"
+        "sha256": "a1855ebf15c8c354e4314c3c12003aa57ae842c1c6014a5e64f405a744574539"
       },
       {
         "functions": [
@@ -22987,11 +22987,31 @@
             "line": 86,
             "name": "test_foreign_route_reads_reject_before_sqlite",
             "projection_sha256": "f4e2a1f97c62fb1bd0105ed9a7d0adf1379e6e5ee68dcfa77ef8f9929b9c9137"
+          },
+          {
+            "body_sha256": "32d9d28c93b5ee6a48cd9fed245a310fe50e87f338e7383cac4d49a34e85ca13",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 33,
+            "end_line": 110,
+            "line": 101,
+            "name": "test_count_failure_prevents_handoff",
+            "projection_sha256": "8a0bd0aae103269d56c9bf014fe013b771d69af92cea379c43d8634cf4285ff5"
+          },
+          {
+            "body_sha256": "d59b33103f29e45009dea734340fbebd02258e951cbdba43ca7bb62b79f072a3",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 43,
+            "end_line": 105,
+            "line": 104,
+            "name": "test_count_failure_prevents_handoff.failed_count",
+            "projection_sha256": "08c69d8f91ed2f314e329623a1ce3da97eefca16d32af1f8277baa9669a51111"
           }
         ],
         "language": "python",
         "path": "tests/test_core_lifecycle.py",
-        "sha256": "474502edf265da5dd6f8d7301ea4bb5a93455d0d41649426277607b2d20e2944"
+        "sha256": "b1ead975232cbb1e80aeaa04c681ffd06e1ffb86334147196254c2105d4ded40"
       },
       {
         "functions": [

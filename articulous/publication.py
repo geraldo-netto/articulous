@@ -75,8 +75,9 @@ def build_site(cli: BuildOptions, config: ConfigurationInput, project_root: Path
     with prepare_build(cli, config, project_root, extra_pages=extra_pages, extra_artifacts=extra_artifacts,
                        backend=selected, composer=composer) as prepared:
         checked = _render_validated(prepared, validators)
+        report = ValidationReport(len(prepared.routes), checked.diagnostics)
         _publish_current(checked, selected)
-        return ValidationReport(len(prepared.routes), checked.diagnostics)
+        return report
 
 
 @contextmanager

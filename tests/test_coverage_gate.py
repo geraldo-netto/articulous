@@ -375,3 +375,23 @@ def test_malformed_coverage_records_keep_checking_live_neighbors(evidence):
             assert failures[0].startswith(key + ':')
             assert len(failures) == (2 if depth < 2 else 1)
     assert check(evidence) == (2, [])
+
+
+def test_branch_partitions_match_summary_on_every_region(evidence):
+    _, report, record = evidence
+    entry = report['files']['code/example.py']
+    rng = random.Random(30124)
+    for region in (entry, record, entry['functions']['']):
+        summary = region.setdefault('summary', {})
+        region.update(executed_branches=[[2, 3]], missing_branches=[[2, -1]])
+        summary.update(num_branches=2, covered_branches=1, missing_branches=1, percent_covered=100 * 6 / 7)
+        assert check(evidence) == (1, [])
+        for bad in (None, [[]], [[2, 3]], [[0, 3]], [[2, True]], [[2, -1]] * 2, [[2, 1, 4]]):
+            region['missing_branches'] = bad
+            assert 'branch' in check(evidence)[1][0]
+        region['missing_branches'] = [[2, -1]]
+        for number in (True, 1.0, -1, 0, *[rng.randint(2, 500) for _ in range(10)]):
+            summary['missing_branches'] = number
+            assert 'branch' in check(evidence)[1][0]
+        summary['missing_branches'] = 1
+        assert check(evidence) == (1, [])

@@ -61,6 +61,33 @@ def check_function(function, region, expected):
     return executed
 
 
+def _arcs(record, key):
+    values = record.get(key)
+    if not isinstance(values, list):
+        raise ValueError('invalid native ' + key)
+    arcs = set()
+    for pair in values:
+        if not isinstance(pair, list) or len(pair) != 2 or any(type(n) is not int or not n for n in pair):
+            raise ValueError('invalid native ' + key)
+        arcs.add(tuple(pair))
+    if len(arcs) != len(values):
+        raise ValueError('duplicate native ' + key)
+    return arcs
+
+
+def _check_branches(record, summary):
+    if not any(key in record for key in ('executed_branches', 'missing_branches')) and not any(
+            key in summary for key in ('num_branches', 'covered_branches', 'missing_branches')):
+        return
+    executed = _arcs(record, 'executed_branches')
+    missing = _arcs(record, 'missing_branches')
+    totals = (summary.get('covered_branches'), summary.get('missing_branches'), summary.get('num_branches'))
+    if executed & missing or any(type(n) is not int for n in totals):
+        raise ValueError('inconsistent native branch counters')
+    if totals != (len(executed), len(missing), len(executed) + len(missing)):
+        raise ValueError('inconsistent native branch summary')
+
+
 def check_summary_percentages(summary, covered, total):
     branches = summary.get('num_branches', 0)
     taken = summary.get('covered_branches', 0)
@@ -80,6 +107,7 @@ def check_percent(percent, executed, expected):
 
 
 def partition(counters, expected):
+    _check_branches(counters, _object(counters.get('summary', {}), 'summary'))
     executed = line_counters(counters, 'executed_lines')
     missing = line_counters(counters, 'missing_lines')
     return executed if not executed & missing and executed | missing == expected else None

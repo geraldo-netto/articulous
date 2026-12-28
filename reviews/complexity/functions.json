@@ -8745,19 +8745,19 @@
             "projection_sha256": "0062833cf79a65f911acc0ead4180cfec8dc2512d18ef02eff2184179988f60d"
           },
           {
-            "body_sha256": "72f0482a1ccbd69d23ea6450862a01f29595d76866348036418642d7786e1fc8",
+            "body_sha256": "df82af4c110c3db3b9aebcd9a31ed91d5cad09fad2b3e0ef6f52ce3d8df87a71",
             "column": 0,
             "complexity": 6,
             "end_column": 70,
-            "end_line": 126,
+            "end_line": 127,
             "line": 106,
             "name": "optimize",
-            "projection_sha256": "1815d58d041f897fb438f5328d52020715c877322adbbadbb720fe157e38a7ca"
+            "projection_sha256": "1b4f5b87e4fd73ebb1a897e465d2a8ac955bc9ab9940321546be39cbaccce1ce"
           }
         ],
         "language": "python",
         "path": "articulous/image_optimization.py",
-        "sha256": "538d6b5438f2b0010225d3ae68d247fb050e75858457289264fee1dff35327de"
+        "sha256": "d312e6866af8e7e9e59c94b188193598bf609e4a97baadf08d3e458c0d1215ba"
       },
       {
         "functions": [
@@ -28516,14 +28516,14 @@
             "projection_sha256": "c5453775fac8bea615a3de59105b490db7cdad59169061db80833eb41ebe5a9f"
           },
           {
-            "body_sha256": "ab9228b230777fb5f3c2dcf1c9ddcb8a254ecc11763fe9015c7ff7d38769e92e",
+            "body_sha256": "626855162e6c9a979acd8ebcc05c3787ff257a4daec188a464111fd232b954e9",
             "column": 0,
             "complexity": 2,
             "end_column": 42,
             "end_line": 408,
             "line": 391,
             "name": "test_image_admission_hashes_once_and_checks_generation",
-            "projection_sha256": "2e8839f8913890e2405438805ed6190686bce33a39f6d8f3318667c03c2df3e5"
+            "projection_sha256": "ac9a69d6574023cceaf1a838e877b06847f6a1cc007698591892cf5b28b9872a"
           },
           {
             "body_sha256": "6a12562ee4e31896470aba528ae906fe8cc65f805b9cd50f726b9d7128a859e4",
@@ -28634,11 +28634,21 @@
             "line": 551,
             "name": "test_fuzz_image_kind_snapshot",
             "projection_sha256": "3dd6db8dc8bae9f9c9e73dea86420839e9795567b0795224157b912ed123ee9f"
+          },
+          {
+            "body_sha256": "362f60d178ef98cc506526428991691fff43938d4e0a8a89d25e048bbcea982a",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 73,
+            "end_line": 580,
+            "line": 572,
+            "name": "test_optimization_reads_source_twice",
+            "projection_sha256": "7e2c94bdbdf6e3be9bdca7ff6f9b11df2a19e241781e151f6cf79363835932bf"
           }
         ],
         "language": "python",
         "path": "tests/test_image_optimization.py",
-        "sha256": "482be19a4b9dbbef16f8dc1cdb22ed912ccc7c75f82f57bc617081bbd60d21d6"
+        "sha256": "7b073dd69ccbd772ec48d75769fa14e2e636ce776d4f20efbc43dbf794efdae1"
       },
       {
         "functions": [

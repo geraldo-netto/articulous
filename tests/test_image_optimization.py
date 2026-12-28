@@ -394,7 +394,7 @@ def test_image_admission_hashes_once_and_checks_generation(tmp_path):
     root, source, backend = image_case(tmp_path)
     with patch('articulous.image_optimization.fingerprint', wraps=fingerprint) as measured:
         apply_images(root, backend)
-        assert [call.args for call in measured.call_args_list] == [(source,)] * 3
+        assert [call.args for call in measured.call_args_list] == [(source,)] * 2
 
     def change_during_capture(path):
         digest = fingerprint(path)
@@ -566,3 +566,15 @@ def test_fuzz_image_kind_snapshot(tmp_path):
     assert list(paths) == [other]
     assert [r.path for r in results] == [other]
     assert other.read_bytes() == b'new'
+
+
+@pytest.mark.parametrize('apply,size', [(True, 1), (False, 1), (True, 20)])
+def test_optimization_reads_source_twice(tmp_path, apply, size):
+    from articulous.source_transactions import fingerprint
+
+    root, source, backend = image_case(tmp_path)
+    backend.content = b'x' * size
+    with patch('articulous.image_optimization.fingerprint', wraps=fingerprint) as read:
+        result, = optimize(root, backend, largest=1, quality=82, threshold=0, kinds={'jpeg'}, apply=apply)
+    assert [call.args for call in read.call_args_list] == [(source,), (source,)]
+    assert result.before * read.call_count == 2 * len(b'original source')

@@ -154,7 +154,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-048 | open | low | medium | Performance — applied images are read in full three times for source verification. | `image_optimization.optimize` hashes at capture and after conversion, then `apply_image` hashes again under the lock. For smaller outputs being installed, consolidate post-conversion checks under the lock while retaining final generation and content verification. Measure bytes read for applied and skipped images. |
 
 
 ## Translation authoring

@@ -1,7 +1,7 @@
 """TAG-007: literal taxonomy requirements, independent of XML and Articulous."""
 from dataclasses import dataclass
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 
 
 def text_field(value: object, allow_blank: bool = False) -> None:
@@ -79,14 +79,6 @@ class _PatternIndex:
                     required.update(name for name, pattern in self.candidates(text)
                                     if name not in required and pattern.search(text))
         return required
-
-
-def required_tags(group: Sequence[TagSummary], patterns: Mapping[str, re.Pattern]) -> set[str]:
-    required = _assigned_tags(group)
-    for name, pattern in patterns.items():
-        if any(pattern.search(row.title) or pattern.search(row.description) for row in group):
-            required.add(name)
-    return required
 
 
 def summary_groups(summaries: object) -> dict[str, list[TagSummary]]:

@@ -13994,22 +13994,12 @@
             "projection_sha256": "f31f8ba837f6e6031857c71985af930a9b817d9793198d7efb9fed149adc0ee7"
           },
           {
-            "body_sha256": "ca0c53522b83475ffd69aa7f7d83e6204db723deeaf07a4ff0bf2083eb03f8f7",
-            "column": 0,
-            "complexity": 5,
-            "end_column": 19,
-            "end_line": 89,
-            "line": 84,
-            "name": "required_tags",
-            "projection_sha256": "37939b65b1814ed166cbd4964b43a57153ff26e6f60e52b552695bb375e2cd7c"
-          },
-          {
             "body_sha256": "80758252fd33bb34d7517fa9263142bd65f614842f5113b94958e2a2ab71cee7",
             "column": 0,
             "complexity": 6,
             "end_column": 17,
-            "end_line": 104,
-            "line": 92,
+            "end_line": 96,
+            "line": 84,
             "name": "summary_groups",
             "projection_sha256": "a4532d254b7fa63f831e2c9a3553b8418308f82304409d4b41ce5d7938cc3354"
           },
@@ -14018,15 +14008,15 @@
             "column": 0,
             "complexity": 7,
             "end_column": 18,
-            "end_line": 118,
-            "line": 107,
+            "end_line": 110,
+            "line": 99,
             "name": "missing_tags",
             "projection_sha256": "dce3caae6f82a678ce534ad69b6d1b73dc6d786083368cd2a8e21e23fb6be0c1"
           }
         ],
         "language": "python",
         "path": "articulous/taxonomy_completeness.py",
-        "sha256": "a4b6b91bf89c67bcdb0438cc40f4d2b7e146ad5d0f5c7e69e84113a332173597"
+        "sha256": "d7490827283112b2a87e76fa074d8dca08ac794c56e9a67d7bdf47a29ca130e3"
       },
       {
         "functions": [],
@@ -40388,22 +40378,32 @@
             "projection_sha256": "a202953db8e5bc29d8c0f961095d5a760127cb7182a84c3a45465b010d759aec"
           },
           {
-            "body_sha256": "7d754e6c0266bf4ceff40810f0c716e2520781c1300afc505490725dfeb971c9",
+            "body_sha256": "9c1493702bb65d6f157556ebc2a5334c20cb96609dde4e67f56fc4b56c05939f",
+            "column": 0,
+            "complexity": 7,
+            "end_column": 19,
+            "end_line": 139,
+            "line": 134,
+            "name": "_required_tags",
+            "projection_sha256": "86f14e69a5c64dff8abd608d9200fe63202111d1c73138ce3f0652c86ef2c76f"
+          },
+          {
+            "body_sha256": "697a466147afe0638da408af679864daafde4955afccfff5b95e7ae2122500a6",
             "column": 0,
             "complexity": 6,
             "end_column": 17,
-            "end_line": 144,
-            "line": 134,
+            "end_line": 152,
+            "line": 142,
             "name": "_full_scan_missing",
-            "projection_sha256": "22497d3e7ecde94c11ec9b61585e917597da2586f05e1abfc9bccc521637a887"
+            "projection_sha256": "26fd8e9fcfe132f619fdebf44854a2949260269714413f24457ef1863d3421f8"
           },
           {
             "body_sha256": "21f2cd1b4a43b44802d27c0d4c82c52e6f95afc8d119bdf9ba9b08769f0b9a97",
             "column": 0,
             "complexity": 3,
             "end_column": 31,
-            "end_line": 170,
-            "line": 147,
+            "end_line": 178,
+            "line": 155,
             "name": "test_review28_52_sparse_vocabulary_checks_only_matching_anchors",
             "projection_sha256": "8008a45acfe71a9602b33eacbf1510d822d533ec68d66998229f8b22439a9aca"
           },
@@ -40412,8 +40412,8 @@
             "column": 8,
             "complexity": 1,
             "end_column": 48,
-            "end_line": 161,
-            "line": 160,
+            "end_line": 169,
+            "line": 168,
             "name": "test_review28_52_sparse_vocabulary_checks_only_matching_anchors.CountedPattern.__init__",
             "projection_sha256": "fcfeb6744afdd11efe3539e5ac7ace39d3040f76a60974a7b812c84ae94131af"
           },
@@ -40422,8 +40422,8 @@
             "column": 8,
             "complexity": 1,
             "end_column": 44,
-            "end_line": 166,
-            "line": 163,
+            "end_line": 174,
+            "line": 171,
             "name": "test_review28_52_sparse_vocabulary_checks_only_matching_anchors.CountedPattern.search",
             "projection_sha256": "b73a346c73bdc69c34654e23908f1abb0702e317fb76f8a91378422cda95b9a8"
           },
@@ -40432,8 +40432,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 69,
-            "end_line": 188,
-            "line": 173,
+            "end_line": 196,
+            "line": 181,
             "name": "test_review28_52_unicode_and_punctuation_match_full_scan",
             "projection_sha256": "49c33732f0d978f72a66309f52649d224887581e02bd429bab84d050a9150f7b"
           },
@@ -40442,35 +40442,35 @@
             "column": 0,
             "complexity": 4,
             "end_column": 85,
-            "end_line": 203,
-            "line": 191,
+            "end_line": 211,
+            "line": 199,
             "name": "test_review28_52_every_unicode_codepoint_matching_an_ascii_word_character",
             "projection_sha256": "cc412bd7f0901db8375becc04912875a6ddc772dd203127471d979a5cd662a57"
           },
           {
-            "body_sha256": "6f18c1351ddf7c9ef6ddd6704906fe20f85a8af5cdba8f8609833bd30bc18285",
+            "body_sha256": "a20885af733ca64169f189e49e36a4d10d47e4c9c1b2a8b142c21881a0067bcb",
             "column": 0,
             "complexity": 1,
             "end_column": 5,
-            "end_line": 213,
-            "line": 206,
+            "end_line": 221,
+            "line": 214,
             "name": "test_review28_52_custom_patterns_remain_independent_of_tag_spelling",
-            "projection_sha256": "6d81948ec55335308fe8bd6c72309d929229098e5e05fa4fb31f09c9d16437b0"
+            "projection_sha256": "d33fbd81365e422821305810fec66b22ba3a40de7b7ccd413b0099b9cbcd23ad"
           },
           {
             "body_sha256": "d21d6d7ab1eeac13570fe6fe0a6144554a82bdcf3b007d81d7607f169cb48ebe",
             "column": 0,
             "complexity": 1,
             "end_column": 66,
-            "end_line": 222,
-            "line": 216,
+            "end_line": 230,
+            "line": 224,
             "name": "test_review28_52_unindexed_vocabulary_and_empty_vocabulary",
             "projection_sha256": "69f84fcbd77cfa08a714f0b82b9a3b75b45aecd1a0bf9f969411e8b252cd3895"
           }
         ],
         "language": "python",
         "path": "tests/test_taxonomy_completeness.py",
-        "sha256": "4a1b4c0606dfbba872eb57cb00b7c9b58f2c3d17090a4b1739d091c2f282ddd3"
+        "sha256": "d0d54bcacb801a07d1c4ce0d8729a3ff51db8f4af7199f60dbec7ad7a1bcbf74"
       },
       {
         "functions": [

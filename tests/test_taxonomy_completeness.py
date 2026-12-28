@@ -131,13 +131,21 @@ class TagCompleteness(unittest.TestCase):
                 )
 
 
+def _required_tags(group, patterns):
+    required = {tag for summary in group for tag in summary.tags}
+    for name, pattern in patterns.items():
+        if any(pattern.search(row.title) or pattern.search(row.description) for row in group):
+            required.add(name)
+    return required
+
+
 def _full_scan_missing(records):
-    from articulous.taxonomy_completeness import required_tags, summary_groups, tag_pattern
+    from articulous.taxonomy_completeness import summary_groups, tag_pattern
 
     patterns = {tag: tag_pattern(tag) for row in records for tag in row.tags}
     result = {}
     for group in summary_groups(records).values():
-        expected = required_tags(group, patterns)
+        expected = _required_tags(group, patterns)
         for row in group:
             if names := tuple(sorted(expected.difference(row.tags))):
                 result[row.source] = names
@@ -205,10 +213,10 @@ def test_review28_52_every_unicode_codepoint_matching_an_ascii_word_character():
 
 def test_review28_52_custom_patterns_remain_independent_of_tag_spelling():
     import re
-    from articulous.taxonomy_completeness import TagSummary, required_tags
+    from articulous.taxonomy_completeness import TagSummary
 
     fields = [TagSummary('a', 'one', 'match', '', ('assigned',))]
-    assert required_tags(fields, {'alias': re.compile('match'), 'empty': re.compile('^$')}) == {
+    assert _required_tags(fields, {'alias': re.compile('match'), 'empty': re.compile('^$')}) == {
         'alias', 'empty', 'assigned',
     }
 

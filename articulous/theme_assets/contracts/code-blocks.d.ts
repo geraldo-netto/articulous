@@ -4,5 +4,5 @@ export interface CodeBlockController { dispose(): void; }
 export interface CodeBlocksAPI {
   language(code: HTMLElement): string;
   mount(pre: HTMLPreElement | null): CodeBlockController | null;
-  init(doc: Document, selector?: string): CodeBlockController[];
+  init(doc: ParentNode, selector?: string): CodeBlockController[];
 }

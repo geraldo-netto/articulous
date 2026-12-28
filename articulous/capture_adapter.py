@@ -117,12 +117,16 @@ class Snapshot:
     def articles(self, language=None):
         with closing(self.original_articles(language)) as articles:
             for article in articles:
-                yield CapturedArticle(
-                    article.title, article.slug, article.lang, article.date, article.datetime,
-                    article.description, article.tags, article.url, article.policy, self._content(article),
-                    article.modified, article.author, article.image, article.indexing, article.translation,
-                    article.display_date,
-                )
+                yield self._capture_article(article)
+
+    def _capture_article(self, article):
+        return CapturedArticle(
+            title=article.title, slug=article.slug, lang=article.lang, date=article.date,
+            datetime=article.datetime, description=article.description, tags=article.tags,
+            url=article.url, policy=article.policy, source_xml=self._content(article),
+            modified=article.modified, author=article.author, image=article.image,
+            indexing=article.indexing, translation=article.translation, display_date=article.display_date,
+        )
 
     def close(self):
         self._closed = True

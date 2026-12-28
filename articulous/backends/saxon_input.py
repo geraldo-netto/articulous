@@ -43,13 +43,15 @@ def _expanded_name(node, name: str) -> Optional[str]:
     return None if namespace is None else f"{{{namespace}}}{local}"
 
 
-def _parameter_declarations(root, expanded: str):
-    return [node for node in root.iterchildren("{http://www.w3.org/1999/XSL/Transform}param")
-            if _expanded_name(node, node.get("name", "").strip()) == expanded]
+def _parameter_declarations(root):
+    declarations = {}
+    for node in root.iterchildren("{http://www.w3.org/1999/XSL/Transform}param"):
+        expanded = _expanded_name(node, node.get("name", "").strip())
+        declarations.setdefault(expanded, []).append(node)
+    return declarations
 
 
-def _materialize_parameter(root, name: str, expanded: str, value: str) -> None:
-    nodes = _parameter_declarations(root, expanded)
+def _materialize_parameter(root, name: str, nodes, value: str) -> None:
     if not nodes:
         nodes = [etree.Element("{http://www.w3.org/1999/XSL/Transform}param", name=name)]
         root.insert(0, nodes[0])
@@ -84,6 +86,7 @@ def _argument_cost(name: str, value: str) -> int:
 
 def _saxon_parameters(root, parameters) -> dict[str, str]:
     command_parameters = {}
+    declarations = None
     remaining = _SAXON_ARGUMENT_BYTES
     entries = [(_argument_cost(expanded, parameters[name]), expanded, name)
                for expanded, name in _expanded_parameters(root, parameters).items()]
@@ -94,7 +97,9 @@ def _saxon_parameters(root, parameters) -> dict[str, str]:
             command_parameters[expanded] = value
             remaining -= cost
         else:
-            _materialize_parameter(root, name, expanded, value)
+            if declarations is None:
+                declarations = _parameter_declarations(root)
+            _materialize_parameter(root, name, declarations.get(expanded), value)
     return command_parameters
 
 

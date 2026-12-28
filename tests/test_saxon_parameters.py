@@ -129,3 +129,19 @@ def test_review31_115_supplied_name_fuzz(seed):
                 _saxon_parameters(root, parameters)
         else:
             assert _saxon_parameters(root, parameters).keys() == expanded
+
+
+def test_embedding_indexes_declarations_once_and_only_when_needed(monkeypatch):
+    from unittest.mock import Mock
+    from articulous.backends import saxon_input
+    root = etree.fromstring(STYLESHEET.format('<xsl:param name="name0"/>' * 2))
+    index = Mock(wraps=saxon_input._parameter_declarations)
+    monkeypatch.setattr(saxon_input, '_parameter_declarations', index)
+    assert _saxon_parameters(root, {'name0': 'short'}) == {'name0': 'short'}
+    index.assert_not_called()
+    monkeypatch.setattr(saxon_input, '_SAXON_ARGUMENT_BYTES', 0)
+    parameters = {f'name{i}': str(i) for i in range(500)}
+    assert _saxon_parameters(root, parameters) == {}
+    index.assert_called_once_with(root)
+    assert literal_values(root) == parameters
+    assert [node.get('select') for node in root if node.get('name') == 'name0'] == ["'0'", "'0'"]

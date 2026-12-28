@@ -166,6 +166,7 @@ def _selection_names(value, name):
         return None
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
         raise ConfigurationError(f'{name} must be a sequence of names')
+    value = tuple(value)
     if any(not isinstance(item, str) or not item for item in value):
         raise ConfigurationError(f'{name} must contain nonempty string names')
     return tuple(dict.fromkeys(value))

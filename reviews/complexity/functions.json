@@ -6959,22 +6959,22 @@
             "projection_sha256": "80708ad76a34a8f93a7afc380124398b9cd3782ae52aa99bf396c3479ec08c15"
           },
           {
-            "body_sha256": "a685cd4bc0e6cf207bbbc2690a07f5bf4c9444cafb7383374e2e771765fbeb89",
+            "body_sha256": "d36b4f930d41244a9216b16c36e7165339c564ce570b390a84c686f94cc9adb2",
             "column": 0,
             "complexity": 7,
             "end_column": 38,
-            "end_line": 171,
+            "end_line": 172,
             "line": 164,
             "name": "_selection_names",
-            "projection_sha256": "b63f0cb6fafbd5cf8850363baf8dd4ee817c1b6e1ea1b7d4694a4d224fcb858b"
+            "projection_sha256": "b5bb5d13a04a815c65d203e2763d58992575012be4521f0ad05f303ccb86c85a"
           },
           {
             "body_sha256": "6ab3cce24d878fc4ffbeebb707c6d4d3f9fa02bce4b08e5e60a9faa654f0cfd1",
             "column": 4,
             "complexity": 5,
             "end_column": 66,
-            "end_line": 192,
-            "line": 184,
+            "end_line": 193,
+            "line": 185,
             "name": "BuildRequest.__post_init__",
             "projection_sha256": "89d12c5ed7efc167c7e12dfe8fcbcb1fc82bca546e67f30abd432ff731a00b24"
           },
@@ -6983,15 +6983,15 @@
             "column": 0,
             "complexity": 4,
             "end_column": 57,
-            "end_line": 197,
-            "line": 195,
+            "end_line": 198,
+            "line": 196,
             "name": "_request_sections",
             "projection_sha256": "ff3ed87db5d7e9b5eb7e383edfa4f5c608ca8b173e93b2b84e52e35d5a94de99"
           }
         ],
         "language": "python",
         "path": "articulous/configuration_contracts.py",
-        "sha256": "27687a38a36afa970d96ab806001f1ba183fb31bdba3d950f4a75a52042a713c"
+        "sha256": "2320ab81797406820657ceac846bab4e0164c60f893a9749bb0c862759b634e4"
       },
       {
         "functions": [
@@ -24341,11 +24341,31 @@
             "line": 115,
             "name": "test_review28_45_admission_preserves_url_resource_and_input",
             "projection_sha256": "c2ef988626dff8325ae9f682304611243823191d1c4991966bbf9e6df1646838"
+          },
+          {
+            "body_sha256": "263e22465d77c201815548cdeaf678179cee421af9e18601c96cc261e8f6da21",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 51,
+            "end_line": 140,
+            "line": 124,
+            "name": "test_selection_captured_once_before_validation",
+            "projection_sha256": "4f37c424a9c42eb891a590934e254f58c4406aeb0c7884f0bde8fae96af5144a"
+          },
+          {
+            "body_sha256": "3a33a2072fec9789e21bfb0eec591b75ee20f6d59a2c950aa3443236fac598b2",
+            "column": 8,
+            "complexity": 1,
+            "end_column": 30,
+            "end_line": 132,
+            "line": 129,
+            "name": "test_selection_captured_once_before_validation.Changing.__iter__",
+            "projection_sha256": "abb775fcf143039f66f910a441e3a7a8cfcf992f2736362287b4906316ff0f56"
           }
         ],
         "language": "python",
         "path": "tests/test_configuration_contracts.py",
-        "sha256": "a5a4a9e00aa5930e2e57ef915dccc7b77cd0bdcc826f7dd049ff35d2ed768d09"
+        "sha256": "c88870c27ea8359da366ccbe1cbb9f7c5deaa2c2f4320cd26bd4408f04b2ecda"
       },
       {
         "functions": [

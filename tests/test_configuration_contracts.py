@@ -119,3 +119,22 @@ def test_review28_45_admission_preserves_url_resource_and_input(base):
     expected = base.replace('hTtPs:', 'https:', 1)
     assert admitted['site']['base_url'] == expected
     assert value['site']['base_url'] == base
+
+
+def test_selection_captured_once_before_validation():
+    from random import Random
+    from articulous.configuration_contracts import BuildRequest, ConfigurationError
+
+    class Changing(list):
+        def __iter__(self):
+            items = self[:]
+            self[:] = [None]
+            return iter(items)
+
+    rng = Random(35010)
+    for size in (0, 1, 25):
+        good = [str(rng.getrandbits(32)) for _ in range(size)]
+        assert BuildRequest(only_slugs=Changing(good)).only_slugs == tuple(good)
+        good.insert(rng.randrange(size + 1), '')
+        with pytest.raises(ConfigurationError):
+            BuildRequest(only_slugs=Changing(good))

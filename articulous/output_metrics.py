@@ -1,5 +1,6 @@
 """Local output byte accounting; gzip values are estimates, not HTTP evidence."""
 import gzip
+import stat
 from heapq import nlargest
 from collections import Counter
 from pathlib import Path
@@ -58,6 +59,18 @@ def _output_entries(output):
     yield from tree_entries(output)
 
 
+def _regular_size(path):
+    try:
+        metadata = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        if path.is_file():
+            raise
+        return None
+    return metadata.st_size if stat.S_ISREG(metadata.st_mode) else None
+
+
 def scan(output: Path, *, regions=()) -> OutputMetrics:
     """Accumulate counters in one pass, retaining no page bytes or DOMs."""
     metrics: OutputMetrics = {
@@ -67,9 +80,9 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
     }
     regions = tuple(regions)
     for path in _output_entries(output):
-        if not path.is_file():
+        size = _regular_size(path)
+        if size is None:
             continue
-        size = path.stat().st_size
         metrics['extensions'][path.suffix or 'none'] += size
         metrics['sections'][path.relative_to(output).parts[0]] += size
         if path.suffix != '.html':

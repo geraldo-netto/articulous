@@ -187,3 +187,24 @@ def test_scan_releases_page_before_next_read(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, 'read_bytes', next_read)
     assert report.scan(tmp_path, regions=REGIONS)['region_pages'] == {'header': 3}
     assert len(pages) == 3
+
+
+def test_scan_one_stat_per_asset(tmp_path, monkeypatch):
+    from collections import Counter
+
+    directory = tmp_path / 'assets'
+    directory.mkdir()
+    for i in range(512):
+        (directory / f'{i}.bin').write_bytes(b'x' * (i % 3))
+    (directory / 'missing').symlink_to('absent')
+    calls = Counter()
+    stat = Path.stat
+
+    def observe(path, **kwargs):
+        calls[path] += 1
+        return stat(path, **kwargs)
+
+    monkeypatch.setattr(Path, 'stat', observe)
+    assert report.scan(tmp_path)['extensions'] == {'.bin': 511}
+    assert len(calls) == 515
+    assert set(calls.values()) == {1}

@@ -188,14 +188,17 @@ class SourceTransaction:
             try:
                 restore_source(change)
             except (OSError, ValueError) as error:
+                error.add_note(f'Failed to restore {change.target}')
                 errors.append(error)
         for directory in reversed(directories):
             try:
                 directory.rmdir()
             except OSError as error:
+                error.add_note(f'Failed to remove {directory}')
                 errors.append(error)
         if errors:
-            raise RuntimeError(f'Import rollback needs recovery; retained workspace: {self.workspace}') from errors[0]
+            cause = errors[0] if len(errors) == 1 else ExceptionGroup('Source rollback failures', errors)
+            raise RuntimeError(f'Import rollback needs recovery; retained workspace: {self.workspace}') from cause
         self.recovery_required = False
 
 

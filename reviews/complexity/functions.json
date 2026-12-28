@@ -14061,22 +14061,22 @@
             "projection_sha256": "92f7283358a35abf312703624a05a8295e05676d4cfee6082d9047f1186675b2"
           },
           {
-            "body_sha256": "15b253c55ebb450af78f53ad12f3658921f65c4b20d9d38b060f8dc56a253b27",
+            "body_sha256": "693fa589423f16322900d1bd1f8998fe204eecd72897918fb624d4f7b900befd",
             "column": 4,
-            "complexity": 6,
+            "complexity": 7,
             "end_column": 38,
-            "end_line": 199,
+            "end_line": 202,
             "line": 184,
             "name": "SourceTransaction.rollback",
-            "projection_sha256": "7a729d8365de6e89e9c7fff0ded89b5843ddba5c78d87bb91c056ff02f2e7b21"
+            "projection_sha256": "f62807c54a05a29281e62a074d280769b64460095106b91efec58097facfdf33"
           },
           {
             "body_sha256": "5fc5536857ba5f16334d55909ca97236570f7071b863e38ef848a0519ce5ee6f",
             "column": 0,
             "complexity": 3,
             "end_column": 33,
-            "end_line": 209,
-            "line": 202,
+            "end_line": 212,
+            "line": 205,
             "name": "make_parents",
             "projection_sha256": "42e2fbf9042738d49604d391f8d6d791201cd44fd8a0246d1e85ce553a8532f0"
           },
@@ -14085,15 +14085,15 @@
             "column": 0,
             "complexity": 7,
             "end_column": 50,
-            "end_line": 230,
-            "line": 213,
+            "end_line": 233,
+            "line": 216,
             "name": "source_transaction",
             "projection_sha256": "dbcacf913c7cee9a85c993e87cc049821c3547c52c0fce33afa6614d1526038f"
           }
         ],
         "language": "python",
         "path": "articulous/source_transactions.py",
-        "sha256": "fce4102a0ca1c10ff65abe61daca82103eed61ad8798be936b04dbdcb30cedd8"
+        "sha256": "982e082a65ad32fb98efab0bd78848c6c86603d6ff2d88365d4693cef3b0f2dc"
       },
       {
         "functions": [
@@ -40713,11 +40713,31 @@
             "line": 86,
             "name": "test_rollback_retains_workspace_when_moved_original_is_missing.lose_backup",
             "projection_sha256": "45a569fc2b61f9d4a0798e9697ff099318a4e8f906cc39afd364f5f5cb2f1c3f"
+          },
+          {
+            "body_sha256": "3416144379d4c4f1107b962afce844d9bed9dcf7d83dfc8a6676f7a6b88bb70d",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 5,
+            "end_line": 128,
+            "line": 104,
+            "name": "test_rollback_reports_all_conflicts_and_publication_error",
+            "projection_sha256": "55af99eea44616d13b9c7cbc1c1c100e44521a137e4c6e7f33a212814251866c"
+          },
+          {
+            "body_sha256": "12c2c107371471804ae8282d46f0b9f04572bcf4d3ebb83decba37a78033179f",
+            "column": 4,
+            "complexity": 2,
+            "end_column": 41,
+            "end_line": 113,
+            "line": 108,
+            "name": "test_rollback_reports_all_conflicts_and_publication_error.fail_install",
+            "projection_sha256": "ce92aec7dd63139215ca2bbf0d3fa2fabe43e8ed563ea27c9ddbc1b4baa0067c"
           }
         ],
         "language": "python",
         "path": "tests/test_source_rollback_conflicts.py",
-        "sha256": "3e9e2f392584dab5eece9fdd4f0deba599d22e7e9ddd3ed60d32e6b02e4870de"
+        "sha256": "1b78976b9c022427bf83d2cb60f2bada24f08aa2113072631ecf55c7627dd289"
       },
       {
         "functions": [

@@ -99,3 +99,30 @@ def test_rollback_retains_workspace_when_moved_original_is_missing(tmp_path, mon
     assert transaction is not None
     assert transaction.workspace.is_dir()
     assert target.read_bytes() == b'new'
+
+
+def test_rollback_reports_all_conflicts_and_publication_error(tmp_path, monkeypatch):
+    root = tmp_path / 'root'
+    replace = Path.replace
+
+    def fail_install(path, destination):
+        if path.name == 'z':
+            (root / 'a').write_bytes(b'owner edit')
+            (root / 'b').write_bytes(b'other edit')
+            raise OSError('last install failed')
+        return replace(path, destination)
+
+    monkeypatch.setattr(Path, 'replace', fail_install)
+    with pytest.raises(RuntimeError, match='retained workspace') as caught:
+        with source_transaction(root) as transaction:
+            for name in ('a', 'b', 'z'):
+                transaction.write(name, b'new')
+    assert transaction.workspace.is_dir()
+    assert str(caught.value.__context__) == 'last install failed'
+    group = caught.value.__cause__
+    assert isinstance(group, ExceptionGroup)
+    assert [error.__notes__ for error in group.exceptions] == [
+        [f'Failed to restore {root / "b"}'],
+        [f'Failed to restore {root / "a"}'],
+        [f'Failed to remove {root}'],
+    ]

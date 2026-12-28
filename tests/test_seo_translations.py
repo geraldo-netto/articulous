@@ -302,10 +302,10 @@ def test_filter_validation_reuses_markup_for_retained_group_members():
                                       lang=lang, slug="post", indexable=True,
                                       url=f"https://example.test/{lang}/post")
             store.add(article, index == 0)
-        markup = store.markup("group")
-        history = {f"article:{lang}:post": ("group", markup) for lang in ("en", "fr", "it", "de")}
         queries = []
         store._database.set_trace_callback(queries.append)
+        markup = store.markup("group")
+        history = {f"article:{lang}:post": ("group", markup) for lang in ("en", "fr", "it", "de")}
         store.validate_filters(history, _select_english_translation)
     assert sum(query.startswith("SELECT locale, url") for query in queries) == 1
 
@@ -325,3 +325,25 @@ def test_filter_history_is_released_after_failed_and_successful_checks():
 
 def _select_english_translation(key):
     return key.startswith("article:en:")
+
+
+def test_translation_markup_cache_is_bounded_and_invalidated():
+    from contextlib import closing
+    from types import SimpleNamespace
+    from articulous.translations import TranslationStore
+
+    with closing(TranslationStore()) as store:
+        visits = []
+        store._database.set_trace_callback(visits.append)
+        for _ in range(10):
+            for group in ('one', 'two', 'three'):
+                assert store.markup(group) == ''
+        assert len(visits) == 3
+        store.add(SimpleNamespace(translation='two', policy=SimpleNamespace(page=True),
+                                  lang='en', slug='post', indexable=True,
+                                  url='https://example.test/en/post'), True)
+        assert 'hreflang="en"' in store.markup('two')
+        for index in range(300):
+            store.markup(str(index))
+        assert len(store._markup) == 128
+    assert not store._markup

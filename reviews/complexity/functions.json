@@ -15753,8 +15753,8 @@
             "column": 0,
             "complexity": 9,
             "end_column": 72,
-            "end_line": 20,
-            "line": 12,
+            "end_line": 21,
+            "line": 13,
             "name": "hreflang",
             "projection_sha256": "58ff4e0cba142994bee7069d05cdee0750f1d3fa299c1b057d20a03fe8643eba"
           },
@@ -15763,8 +15763,8 @@
             "column": 0,
             "complexity": 8,
             "end_column": 15,
-            "end_line": 29,
-            "line": 23,
+            "end_line": 30,
+            "line": 24,
             "name": "_cached_translation",
             "projection_sha256": "7fe60897438ce60ed93fb8134e4fb034c8c10d446375d9812b8ca2d35c51360d"
           },
@@ -15773,58 +15773,58 @@
             "column": 0,
             "complexity": 4,
             "end_column": 27,
-            "end_line": 35,
-            "line": 32,
+            "end_line": 36,
+            "line": 33,
             "name": "translation_history",
             "projection_sha256": "5f117184a8bed0ed0e9702182e8b14c876fb367ca3d931c38d73bea33ee187e7"
           },
           {
-            "body_sha256": "2fec5401732f94a9b3855eccffc9770e8b90b63cb04a8df66674b7ee45723fa5",
+            "body_sha256": "f68c74b01e047197c30db66ada519f6c03f533163872bc8002342263578b5487",
             "column": 4,
             "complexity": 2,
             "end_column": 17,
-            "end_line": 45,
-            "line": 39,
+            "end_line": 47,
+            "line": 40,
             "name": "TranslationStore.__init__",
-            "projection_sha256": "694c2fd724f9663eb66d27ddb5c4ec25b24d14cb0a05057bae297c552e259545"
+            "projection_sha256": "b4ec47d90bf78216f0d6427966dc2fad5e830fa80d8ffe308cd0c0efc4c59a69"
           },
           {
             "body_sha256": "9ed58625ab922e1a1249c4aff52599ba915d6e58045a62a4e69c8109e94e8378",
             "column": 4,
             "complexity": 2,
             "end_column": 20,
-            "end_line": 55,
-            "line": 47,
+            "end_line": 57,
+            "line": 49,
             "name": "TranslationStore._initialize",
             "projection_sha256": "da7be4da5ebaf8161bd25ddfec1bc82d547cb5b16bb6f076cafe2df593504d17"
           },
           {
-            "body_sha256": "2becb256e29a0720f62043277e760ad9baefba0d3f883295b7349984555998d7",
+            "body_sha256": "ceaff9f787f0efcde62156bdded6a2a1b8607194eb7e3d0466bf8b91a8f76151",
             "column": 4,
             "complexity": 5,
             "end_column": 115,
-            "end_line": 67,
-            "line": 57,
+            "end_line": 70,
+            "line": 59,
             "name": "TranslationStore.add",
-            "projection_sha256": "9e763e414b1872a571c6c66b891172a1848dd75a5d737072d383045db025ed6f"
+            "projection_sha256": "8ac9e70504f25753c776a592be8dfe107ce2fdd832083aa0a904a207620276fc"
           },
           {
-            "body_sha256": "f4ba9cd6e4a8d5ddc11e8e945128566d1ed828ef56d1a9366b45092067c10afb",
+            "body_sha256": "15a68fb3599ab1896c056455c64cae4f6eb7ea66452ac1b748c0f0463c03b030",
             "column": 4,
-            "complexity": 2,
-            "end_column": 127,
-            "end_line": 71,
-            "line": 69,
+            "complexity": 5,
+            "end_column": 21,
+            "end_line": 82,
+            "line": 72,
             "name": "TranslationStore.markup",
-            "projection_sha256": "8d3047609cd156d6cd66eebdda67ffd28cea32b928267ef9ca755b3de6d004f2"
+            "projection_sha256": "d1b80c28f612319497372be20166c9c9f3e9f588bdd96f341b98a6f6d8216b7f"
           },
           {
             "body_sha256": "e1738f8f0eecd5363b7df9f39d3bce2ad4a532f80676a5c006b189f3f138672a",
             "column": 4,
             "complexity": 2,
             "end_column": 20,
-            "end_line": 79,
-            "line": 73,
+            "end_line": 90,
+            "line": 84,
             "name": "TranslationStore.validate_filters",
             "projection_sha256": "15837fbb3adf5b014a9c2929a21b82285a1d29306e58e9abafa5a1f325c65e60"
           },
@@ -15833,25 +15833,25 @@
             "column": 4,
             "complexity": 6,
             "end_column": 103,
-            "end_line": 102,
-            "line": 81,
+            "end_line": 113,
+            "line": 92,
             "name": "TranslationStore._compare_history",
             "projection_sha256": "0da9a86a58146c24dee2cd7fb5e1192981740ba9f680c76153bff8264f342b38"
           },
           {
-            "body_sha256": "bb583fd0403b3e7c931e873536c5964642aa9b28712008c030a086526fad1105",
+            "body_sha256": "de1f85bd2a3827d0b71809c293c1f162922148796020112e4f18f2aca3d775df",
             "column": 4,
             "complexity": 1,
             "end_column": 30,
-            "end_line": 105,
-            "line": 104,
+            "end_line": 117,
+            "line": 115,
             "name": "TranslationStore.close",
-            "projection_sha256": "74057718a748a1e38e147f7158b2c3e1bba50bd6ce60fcaf436eb475bbc3f9bd"
+            "projection_sha256": "b69654026cd3117abf77136b41ceee2206cfc137b5bc29f2d6081a42b318fa30"
           }
         ],
         "language": "python",
         "path": "articulous/translations.py",
-        "sha256": "cef6f27248f36e95d0d118ceaeb35fc9ac76eca0f3b3d416920412d43d24504b"
+        "sha256": "701830dc119ab12b03d83ba9a782226a586ff2e4d6e1b2591f7bee2f5da4f37f"
       },
       {
         "functions": [
@@ -40385,14 +40385,14 @@
             "projection_sha256": "5fa3bb8ac093be6ef18114a9ad786b720f1e5988a09d125eebb213e2269ee483"
           },
           {
-            "body_sha256": "2ef0ce94ac336d96b38497519501c5521f0950a52c9ef5fe615955901f0ee3a2",
+            "body_sha256": "371f4f5c310ee3dc48a857e76b8ad21d4f6a41544f38ae3eda0ee0126736847a",
             "column": 0,
             "complexity": 4,
             "end_column": 80,
             "end_line": 310,
             "line": 294,
             "name": "test_filter_validation_reuses_markup_for_retained_group_members",
-            "projection_sha256": "293210254e1559a03475745b8b6cc0d2e52d0aba5b7f019a6af5533ab48969de"
+            "projection_sha256": "3299597a7bbef23dcc4d5880e527656bbada94773c2cac0cbeb3c6c1d80b3165"
           },
           {
             "body_sha256": "fb24140c40a1135116ea279afc676f68ede086b8e568fce495bbb7d2373dc884",
@@ -40413,11 +40413,21 @@
             "line": 326,
             "name": "_select_english_translation",
             "projection_sha256": "63e71b04ea7b4db309bdcf47025d72e9dcd71f3814a21a3989b2eec10322890b"
+          },
+          {
+            "body_sha256": "d67eb58ff27c536a53731afe552c3346b06b6125b6250cd4f6182451299a1a19",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 28,
+            "end_line": 349,
+            "line": 330,
+            "name": "test_translation_markup_cache_is_bounded_and_invalidated",
+            "projection_sha256": "a1de3d388ebd0de2ab984380c8a2aabb88763f80336e64b8148d04664c53cb0a"
           }
         ],
         "language": "python",
         "path": "tests/test_seo_translations.py",
-        "sha256": "78ad1043d7a9fd5029b0fb9e5948de7e26a8838d744c1f87df11ba69ea6db2c2"
+        "sha256": "f44be13021664015fda6bc042121f63c95da3a17512efaef2f4a03e1c3900d3f"
       },
       {
         "functions": [

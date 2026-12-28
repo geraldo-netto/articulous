@@ -1,6 +1,7 @@
 """Explicit translation groups and reciprocal-link consistency."""
 import re
 import sqlite3
+from collections import OrderedDict
 from contextlib import closing
 from html import escape
 from itertools import groupby
@@ -38,6 +39,7 @@ def translation_history(cache, planned):
 class TranslationStore:
     def __init__(self):
         self._database = sqlite3.connect("")
+        self._markup: OrderedDict[str, str] = OrderedDict()
         try:
             self._initialize()
         except BaseException:
@@ -63,12 +65,21 @@ class TranslationStore:
             self._database.execute("INSERT INTO pages VALUES (?, ?, ?, ?, ?, ?)", (
                 f"article:{article.lang}:{article.slug}", article.translation, locale, article.url, selected, eligible,
             ))
+            self._markup.pop(article.translation, None)
         except sqlite3.IntegrityError as error:
             raise ValueError(f"Duplicate translation identifier/locale: {article.translation}/{locale}") from error
 
     def markup(self, group: str) -> str:
+        if group in self._markup:
+            self._markup.move_to_end(group)
+            return self._markup[group]
         rows = self._database.execute("SELECT locale, url FROM pages WHERE group_id = ? AND eligible = 1 ORDER BY locale", (group,))
-        return "".join(f'<link rel="alternate" hreflang="{locale}" href="{escape(url, quote=True)}"/>' for locale, url in rows)
+        markup = "".join(f'<link rel="alternate" hreflang="{locale}" href="{escape(url, quote=True)}"/>' for locale, url in rows)
+        if len(markup) <= 8192:
+            self._markup[group] = markup
+            if len(self._markup) > 128:
+                self._markup.popitem(last=False)
+        return markup
 
     def validate_filters(self, history, selected) -> None:
         self._database.execute("CREATE TABLE previous (id TEXT PRIMARY KEY, group_id TEXT, markup TEXT, selected INTEGER)")
@@ -102,4 +113,5 @@ class TranslationStore:
                     raise ValueError("A full build is required to update reciprocal translation links")
 
     def close(self) -> None:
+        self._markup.clear()
         self._database.close()

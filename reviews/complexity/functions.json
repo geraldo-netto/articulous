@@ -16203,19 +16203,19 @@
             "projection_sha256": "8c1f46b83ea330a9210b05b093abb7a64796f0f6c7610bd884db8b0497ff11ee"
           },
           {
-            "body_sha256": "b75837dbaab82cc97ec17107a8660ec04cb31524c53e08211537a1158fb649eb",
+            "body_sha256": "8a2644c148bb097048c52616259b7b2f40358ebfb18eebda5011a8ef490755a0",
             "column": 0,
-            "complexity": 6,
+            "complexity": 7,
             "end_column": 78,
-            "end_line": 168,
+            "end_line": 170,
             "line": 145,
             "name": "mirror_xml",
-            "projection_sha256": "f60e89a8a2a68f6fc8cf62bcc93f2ba7624490db97358f7a1b2b0ec5768b0c5e"
+            "projection_sha256": "7be5a75927675f169ea297870a2eb86f84e8758f323d122eb8306d92f4056b05"
           }
         ],
         "language": "python",
         "path": "articulous/translation_xml.py",
-        "sha256": "d72e69ccd4b255f28f83ab0ac52fc4be66603a76b36f793b17fa737d386e9adf"
+        "sha256": "361f7670559ada57cce86120d21ca40351c8170a64458aa0d7abe217464d1bd7"
       },
       {
         "functions": [
@@ -46380,11 +46380,21 @@
             "line": 780,
             "name": "test_fuzz_translation_layout_field_roles",
             "projection_sha256": "a6d137e84682c8c9c6fd826945bf1570c0f2fe5a80826f2c0b825e9d9cf7feba"
+          },
+          {
+            "body_sha256": "e5fae9c68bc28eb4c750e688903c98b2a664d328fb4dbed62438789709f1efb3",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 36,
+            "end_line": 812,
+            "line": 798,
+            "name": "test_fuzz_mirror_duplicate_fields_before_translation",
+            "projection_sha256": "7be47d2aea521451a7d1ffa3c1a1aa351d879f2d78d05354da97f5cd05cc9c0a"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "3b402f975748f00e091df196c5e252c3203666f2dc9d788fb5417988218b461a"
+        "sha256": "5efc833dbedd098e65525d6c58b42755429cb3311c4957c29380e7bed9ef5ffc"
       },
       {
         "functions": [

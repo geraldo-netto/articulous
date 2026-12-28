@@ -7,7 +7,7 @@ from .markup import block_units, encode_block, has_encoded_prose, try_decode, tr
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
-from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
+from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text, singleton_element
 
 
 def _translate_block(block, encoded, translator, source, target, policy):
@@ -153,6 +153,8 @@ def mirror_xml(source_path, target_path, source_language, target_language, trans
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     tree = etree.parse(io.BytesIO(snapshot), parser)
     root = tree.getroot()
+    for name in layout.fields(False):
+        singleton_element(root, name)
     clear_hash(root, layout.hash_element)
     translate_metadata(root, layout, translator, source_language, target_language, stats)
     if layout.language_element is not None:

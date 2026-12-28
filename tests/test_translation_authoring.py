@@ -793,3 +793,20 @@ def test_fuzz_translation_layout_field_roles():
         with pytest.raises(ValueError):
             replace(original, **change)
     assert replace(original, metadata_attributes=True, prose_fields=('lang',)).fields(True) == ['source-hash', 'lang']
+
+
+def test_fuzz_mirror_duplicate_fields_before_translation(tmp_path):
+    import random
+
+    source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
+    layout = XmlTranslationLayout(('title',), False, False, 'lang', digest)
+    rng = random.Random(55)
+    with client() as translator:
+        for name in layout.fields(False):
+            for count in (2, rng.randrange(3, 10)):
+                duplicate = f'<{name}>value</{name}>' * count
+                source.write_text(f'<entry><title>Title</title>{duplicate}</entry>')
+                with pytest.raises(ValueError, match='Duplicate XML'):
+                    mirror_xml(source, target, 'aa', 'bb', translator, {'failed': 0}, layout, MarkupPolicy(), record_log)
+                assert not target.exists()
+        assert translator.calls == 0

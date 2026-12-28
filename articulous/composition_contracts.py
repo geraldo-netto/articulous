@@ -22,6 +22,7 @@ class Route:
         validate_relative_output(self.output_path)
         if not isinstance(self.key, str) or not self.key or not isinstance(self.section, str) or not self.section:
             raise ValueError('Route key and section must be nonempty strings')
+        self.key.encode('utf-8')
         if self.language is not None and not isinstance(self.language, str):
             raise ValueError('Route language must be a string or None')
         if self.category not in ('article', 'static', 'listing', 'excluded') or type(self.sitemap) is not bool:

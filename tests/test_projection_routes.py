@@ -141,3 +141,16 @@ def test_partial_rss_only_claims_selected_articles(site_root, seo_config, rss_ro
     if '{lang}' in rss_route:
         assert '<title>Second Post</title>' in text
         assert '<title>Premier article</title>' in (site_root / 'output/fr/rss.xml').read_text()
+
+
+def test_route_keys_are_encodable_by_both_route_stores():
+    import random
+    from articulous.composition_contracts import Route
+
+    rng = random.Random(35077)
+    for code in (0xD800, 0xDFFF, *(rng.randrange(0xD800, 0xE000) for _ in range(25))):
+        with pytest.raises(ValueError):
+            Route('item' + chr(code), 'pages', '/x', 'x')
+    for code in (0xD7FF, 0xE000, 0x1F60A, 0x10FFFF):
+        key = 'item' + chr(code)
+        assert Route(key, 'pages', '/x', 'x').key == key

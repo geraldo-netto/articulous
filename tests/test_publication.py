@@ -741,6 +741,7 @@ def test_review28_39_failed_json_writes_release_catalog_readers(site_root, seo_c
     cli, config = seo_config
     original = Path.open
     retained = []
+    monkeypatch.setattr('articulous.publication_json._BATCH_BYTES', 128)
     with prepare_build(cli, config, site_root) as prepared:
         checked = validate_generated(render_prepared(prepared))
         routes = publication_adapter._owned_validated(checked)._staged._owner.routes
@@ -766,6 +767,25 @@ def test_review28_39_failed_json_writes_release_catalog_readers(site_root, seo_c
                 assert not routes._readers
         publish_validated(checked)
         assert not routes._readers
+
+
+def test_large_publication_batches_maintain_bytes_and_digest(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from articulous.publication_json import stage_json
+    from unittest.mock import Mock
+
+    path = tmp_path / 'state'
+    data = {str(i): [i, {'key': 'café', 'emoji': '🌏'}] for i in range(3000)}
+    data['large'] = ['x' * 131072, 'y' * 131072]
+    expected = json.dumps(data, sort_keys=True, indent=2).encode()
+    with path.open('xb') as stream, monkeypatch.context() as fault:
+        write = Mock(wraps=stream.write)
+        fault.setattr(stream, 'write', write)
+        fault.setattr(Path, 'open', lambda *_: stream)
+        result = stage_json(path, data, sorted_keys=True)
+    assert 1 < write.call_count <= 1 + len(expected) // 65536
+    assert path.read_bytes() == expected
+    assert result.digest == sha256(expected).hexdigest()
 
 
 @pytest.mark.parametrize('sorted_keys', [False, True])

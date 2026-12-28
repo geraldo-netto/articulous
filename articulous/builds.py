@@ -323,7 +323,7 @@ def _capture_context(private, original, extra_pages, cache, extra_artifacts=()):
                    extra_artifacts=extra_artifacts)
 
 
-def _composition_context(stack, context, composer, original):
+def _composition_context(callbacks, context, composer, original):
     if composer is None:
         return context, None, None
     if not callable(composer):
@@ -333,8 +333,10 @@ def _composition_context(stack, context, composer, original):
     capture = StylesheetCapture(StylesheetOverlay(original.xsl_dir, overlay))
     context = replace(context, xsl_dir=overlay, stylesheet_capture=capture,
                       engines={name: capture.wrap(engine) for name, engine in context.engines.items()})
-    snapshot = Snapshot(context, stack.enter_context(TempWorkspace()))
-    stack.callback(snapshot.close)
+    workspace = TempWorkspace()
+    callbacks.append(workspace.cleanup)
+    snapshot = Snapshot(context, workspace)
+    callbacks.append(snapshot.close)
     composition = composer(snapshot)
     if not isinstance(composition, BuildComposition):
         raise ValueError('Build composer must return BuildComposition')
@@ -375,7 +377,19 @@ def _finish_artifacts(context, snapshot, composition, routes, manifest, plan, ca
     plan.setdefault('artifacts', []).extend(tasks)
 
 
-def _registered_cleanup(stack, release):
+def _release_resources(callbacks, committed):
+    def release(callback):
+        try:
+            callback()
+        except Exception:
+            if not committed():
+                raise
+            logging.warning('Publication committed; cleanup pending for %s', getattr(callback, '__qualname__', type(callback).__name__), exc_info=True)
+
+    release_all(release, reversed(callbacks))
+
+
+def _registered_cleanup(callbacks, release):
     pending = True
 
     def close():
@@ -384,7 +398,8 @@ def _registered_cleanup(stack, release):
             release()
             pending = False
 
-    return stack.callback(close)
+    callbacks.append(close)
+    return close
 
 
 def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
@@ -397,20 +412,22 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
         return owner is not None and owner.committed
 
     private = stack.enter_context(_publication_workspace(parent, committed))
+    callbacks = []
+    stack.callback(_release_resources, callbacks, committed)
     context = _capture_context(private, original, pages, cache, artifacts)
-    context, snapshot, composition = _composition_context(stack, context, composer, original)
+    context, snapshot, composition = _composition_context(callbacks, context, composer, original)
     workspace = TempWorkspace()
-    release_workspace = _registered_cleanup(stack, workspace.cleanup)
+    release_workspace = _registered_cleanup(callbacks, workspace.cleanup)
     routes = RouteCatalog()
-    close_routes = _registered_cleanup(stack, routes.close)
+    close_routes = _registered_cleanup(callbacks, routes.close)
     manifest = OutputManifest(context, route_store=routes)
     stream = snapshot.discovery_articles if snapshot is not None else article_stream_factory(context, ArticleStats())
     plan = collect_tasks(stream, cli, context,
                           cache, workspace, manifest)
-    stack.callback(plan.close)
+    callbacks.append(plan.close)
     owner = _BuildState(context, original.output_dir, selected,
                         routes, manifest, plan, cache, release_workspace, close_routes, backend)
-    stack.callback(owner.close)
+    callbacks.append(owner.close)
     view = _RouteView(owner)
     _finish_artifacts(context, snapshot, composition, view, manifest, plan, cache)
     _finish_composition(context, snapshot, composition, view)

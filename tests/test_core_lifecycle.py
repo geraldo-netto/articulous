@@ -108,3 +108,30 @@ def test_count_failure_prevents_handoff(site_root, seo_config, monkeypatch):
     with pytest.raises(RuntimeError, match='catalog count'):
         publication.build_site(*seo_config, site_root, backend=backend)
     assert backend.received == []
+
+
+@pytest.mark.parametrize('publish', [False, True])
+def test_preparation_close_failures_observe_commit(site_root, seo_config, monkeypatch, caplog, publish):
+    close_routes = builds.RouteCatalog.close
+    close_plan = builds.BuildPlan.close
+
+    def routes(self):
+        close_routes(self)
+        raise OSError('route failure')
+
+    def spool(self):
+        close_plan(self)
+        raise OSError('spool failure')
+
+    monkeypatch.setattr(builds.RouteCatalog, 'close', routes)
+    monkeypatch.setattr(builds.BuildPlan, 'close', spool)
+    if publish:
+        backend = IndependentBackend()
+        publication.build_site(*seo_config, site_root, backend=backend)
+        assert backend.received
+        assert 'route failure' in caplog.text and 'spool failure' in caplog.text
+        assert 'Publication committed; cleanup pending' in caplog.text
+    else:
+        with pytest.raises(ExceptionGroup) as failures:
+            builds.check_build(*seo_config, site_root)
+        assert {str(exc) for exc in failures.value.exceptions} == {'route failure', 'spool failure'}

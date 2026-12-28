@@ -346,6 +346,10 @@ class _JsonLinesSink:
         self.count += 1
 
     def encoded_lines(self):
+        with closing(self._raw_lines()) as lines:
+            yield from _verified_lines(lines, self.count, self.fingerprint())
+
+    def _raw_lines(self):
         self.flush()
         if self._file is not None:
             with self.path.open("rb") as source:
@@ -562,7 +566,7 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
 
 def _search_rows(source: _NativeSearchSource):
     if isinstance(source.rows, SearchSink):
-        with closing(source.rows.encoded_lines()) as lines:
+        with closing(source.rows._raw_lines()) as lines:
             prefix = islice(lines, source.count)
             yield from map(_search_row_view, _verified_lines(prefix, source.count, source.fingerprint))
         return

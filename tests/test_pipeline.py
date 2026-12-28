@@ -2814,3 +2814,38 @@ def test_native_search_commits_only_the_planned_prefix(tmp_path):
         sink.append_item({'title': 'later'})
         task()
         assert json.loads(output.read_bytes()) == [{'title': 'one'}, {'title': 'two'}]
+
+
+@pytest.mark.parametrize('engine', ['native', 'lxml'])
+def test_sitemap_rejects_complete_row_loss(tmp_path, engine):
+    from contextlib import closing
+
+    ctx = _ctx_for(tmp_path, engines={'sitemap': engine})
+    with TempWorkspace() as workspace, closing(SitemapSink(workspace)) as urls:
+        urls.append_url('https://e.test/a/')
+        urls.append_url('https://e.test/b/')
+        urls.flush()
+        urls.path.write_bytes(urls.path.read_bytes().splitlines(keepends=True)[0])
+        with pytest.raises(ValueError, match='changed or truncated'):
+            build_sitemap_section(urls, ctx, {}, workspace)
+
+
+@pytest.mark.parametrize('damaged_pass', [1, 2])
+def test_search_checks_each_xslt_pass(tmp_path, monkeypatch, damaged_pass):
+    from contextlib import closing
+
+    ctx = _ctx_for(tmp_path, engines={'search': 'lxml'})
+    with TempWorkspace() as workspace, closing(SearchSink(workspace)) as sink:
+        sink.append_item(dict(title='A', description='', tags=[], url='https://e.test/'))
+        read = sink._raw_lines
+        passes = 0
+
+        def replaced():
+            nonlocal passes
+            passes += 1
+            for line in read():
+                yield line.replace(b'A', b'B') if passes == damaged_pass else line
+
+        monkeypatch.setattr(sink, '_raw_lines', replaced)
+        with pytest.raises(ValueError, match='changed or truncated'):
+            build_search_section(sink, ctx, {}, workspace)

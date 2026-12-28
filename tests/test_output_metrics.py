@@ -253,3 +253,32 @@ def test_bounded_page_median_preserves_exact_values_and_input_order():
             assert sizes == original
     sizes = [0] * 4096 + [2**48] * 4096
     assert report._page_median(sizes, max(sizes)) == 2**47
+
+
+def test_document_root_region_keeps_html_fragment_serialization():
+    root = report.html.document_fromstring('<!DOCTYPE html><html><body>é</body></html>')
+    expected = report.html.tostring(root, encoding='utf-8', with_tail=False)
+    assert report._region_bytes([root]) == len(expected)
+
+
+@pytest.mark.parametrize('regular', [True, False])
+def test_file_stat_errors_apply_only_to_regular_files(regular):
+    from unittest.mock import Mock
+
+    path = Mock()
+    path.stat.side_effect = PermissionError('denied')
+    path.is_file.return_value = regular
+    if regular:
+        with pytest.raises(PermissionError, match='denied'):
+            report._regular_size(path)
+    else:
+        assert report._regular_size(path) is None
+
+
+def test_xpath_compilation_fallback_uses_document_result_once(monkeypatch):
+    from unittest.mock import Mock
+
+    document = report.html.document_fromstring('<header>title</header>')
+    monkeypatch.setattr(report.etree, 'XPath', Mock(side_effect=report.etree.XPathSyntaxError('unavailable')))
+    regions = [('header', '//header')]
+    assert list(report._region_matches(document, regions, {})) == [('header', document.xpath('//header'))]

@@ -66,7 +66,7 @@
       <xsl:when test="$first=''"><xsl:value-of select="$text"/></xsl:when>
       <xsl:otherwise><xsl:value-of select="substring-before($text,$first)"/></xsl:otherwise>
     </xsl:choose></xsl:variable>
-    <xsl:call-template name="code-last-newline"><xsl:with-param name="text" select="string($leading)"/></xsl:call-template>
+    <xsl:call-template name="code-last-newline"><xsl:with-param name="text" select="translate(string($leading),'&#13;','&#10;')"/></xsl:call-template>
   </xsl:template>
   <xsl:template name="code-last-newline">
     <xsl:param name="text"/>

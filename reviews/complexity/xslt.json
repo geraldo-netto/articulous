@@ -230,7 +230,7 @@
   "files": [
     {
       "path": "articulous/theme_assets/xsl/content.xsl",
-      "sha256": "26803c947aa17bd0911b66ff5f59a96e14d71491ef08f4d59f6a9f6f7dbd7c03",
+      "sha256": "7660865d619ed82982ee4c14d4dba73cc6f62fcd155e88939cfdb09ccb932000",
       "templates": [
         {
           "complexity": 1,
@@ -814,13 +814,13 @@
               "compiler_version": "21502",
               "line": 69,
               "predicates": 0,
-              "source": "string($leading)",
-              "trace_sha256": "1a6aab66a14c3a20024daa9b6e92c8e9d745be7709665d738926011274843720"
+              "source": "translate(string($leading),'\r','\n')",
+              "trace_sha256": "02abd8714eb8d72f80fbd108cb3a9d77692f1d02cd2ee60f5958cfe17bb5586b"
             }
           ],
           "line": 62,
           "name": "code-leading-offset",
-          "sha256": "fe24258d8ab8ef8175fcade16eb21aa7accf47af2cfebc32f5646ed77cea7091"
+          "sha256": "0e7c18d6788b3f573160ccd808b7e57b7751429cc3460f0ceb66b5f15d0d8899"
         },
         {
           "complexity": 4,

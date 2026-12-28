@@ -114,7 +114,7 @@ def test_review006_seeded_text_and_markup_boundaries(tmp_path):
             etree.SubElement(code, 'span', title=str(offset)).text = text[offset:offset + 3]
         engine.run(etree.tostring(root), stylesheet, output)
         document = html.parse(str(output), parser=html.HTMLParser(encoding='utf-8'))
-        expected = re.sub(r'^(?:[ \t\r]*\n)+', '', text)
+        expected = re.sub(r'^(?:[ \t]*[\r\n])+', '', text)
         assert document.xpath('string(//pre)') == expected.replace('\r\n', '\n').replace('\r', '\n')
         assert document.xpath('//span/@title') == list(map(str, range(0, len(text), 3)))
 
@@ -233,3 +233,13 @@ def test_skipped_wide_code_prefix_preserves_nested_markup_and_final_indent(tmp_p
     assert result.xpath("string(//pre)") == " \t  code"
     assert result.xpath("//pre/span/@title") == list(map(str, range(1024)))
     assert result.xpath("//pre/span/b/@id") == [f"bold-{n}" for n in range(1024)]
+
+
+def test_fuzz_code_line_breaks_across_inline_markup(tmp_path):
+    transform = etree.XSLT(etree.parse(str(neutral_stylesheet(tmp_path))))
+    rng = random.Random(35103)
+    for count in (0, 1, 2, 1024, *[rng.randrange(8) for _ in range(16)]):
+        prefix = ''.join(rng.choices(('&#13;', '&#10;', '&#13;<b>&#10;</b>'), k=count))
+        root = etree.XML(f'<root><pre>{prefix}<i>  </i>text&#13;next</pre></root>')
+        pre = transform(root).xpath('//pre')[0]
+        assert ''.join(pre.itertext()) == '  text\rnext'

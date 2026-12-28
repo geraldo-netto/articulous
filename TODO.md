@@ -127,7 +127,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-103 | open | low | small | Correctness — bare carriage returns in code are ignored by leading-line trimming. | `theme_assets/xsl/content.xsl:code-last-newline` searches only for LF. An XML character reference for CR survives source parsing and is treated as a line break in HTML. Handle CR and CRLF consistently with LF and preserve indentation following the final break, including across nested inline elements. |
 | REVIEW35-104 | open | low | small | Performance — code trimming normalizes the entire rendered example to inspect its first character. | `content.xsl:code-leading-offset` builds `normalize-space($text)` even for a long block beginning with visible text. Fast-path an empty or non-whitespace first character before computing the leading offset. Compare large one-line examples and indented multiline markup. |
 
 

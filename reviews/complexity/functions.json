@@ -46428,14 +46428,14 @@
             "projection_sha256": "a830da10010fcc1b5a0e5c549e6aa565f4d0b25785af0ad0465e0ae3d57c7b67"
           },
           {
-            "body_sha256": "44766d2d460dc02d2de40962189bed984c27489f190f07e70b814104af2ea603",
+            "body_sha256": "582bb2ffebc68aff4acac85840532e65d5a9c112b86f53d6dbd92151b05679d6",
             "column": 0,
             "complexity": 4,
             "end_column": 88,
             "end_line": 119,
             "line": 103,
             "name": "test_review006_seeded_text_and_markup_boundaries",
-            "projection_sha256": "13af62be5ab56edfe7dadcb4fe40f851d38c921f202dbaeceb85f6d5e14f1d64"
+            "projection_sha256": "d3a41e94125ba0babf85262a93ea89d4c0a8b9208f07fc52a77c7ce2671e40ac"
           },
           {
             "body_sha256": "e5832c2643fae99d077611eca5369746b3863d8a5a4ffbccc4304ffbd77de0b8",
@@ -46516,11 +46516,21 @@
             "line": 222,
             "name": "test_skipped_wide_code_prefix_preserves_nested_markup_and_final_indent",
             "projection_sha256": "a8490448fa70308cb4a101048ced7938bfdae8c8252f58b91607a65e02487d4e"
+          },
+          {
+            "body_sha256": "af63eb7d78791e162b33099c73b0471ce2abd46bb66519a6027ae76367742fce",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 56,
+            "end_line": 245,
+            "line": 238,
+            "name": "test_fuzz_code_line_breaks_across_inline_markup",
+            "projection_sha256": "777299d42e82f72c2aa993def67e65aa5e64e3ddede3286fbc8d2f67edd8db58"
           }
         ],
         "language": "python",
         "path": "tests/test_theme_resources.py",
-        "sha256": "f33de3c70ef7cc69e7121e44a3a91f6ff80ce89388ab8d99188a8b6ef8cfa63c"
+        "sha256": "cf7f96c847dc56e43c64dbc2caea0239ae7dbaed30fd31b1256842fd569df973"
       },
       {
         "functions": [
@@ -55042,7 +55052,7 @@
     "files": [
       {
         "path": "articulous/theme_assets/xsl/content.xsl",
-        "sha256": "26803c947aa17bd0911b66ff5f59a96e14d71491ef08f4d59f6a9f6f7dbd7c03",
+        "sha256": "7660865d619ed82982ee4c14d4dba73cc6f62fcd155e88939cfdb09ccb932000",
         "templates": [
           {
             "complexity": 1,
@@ -55626,13 +55636,13 @@
                 "compiler_version": "21502",
                 "line": 69,
                 "predicates": 0,
-                "source": "string($leading)",
-                "trace_sha256": "1a6aab66a14c3a20024daa9b6e92c8e9d745be7709665d738926011274843720"
+                "source": "translate(string($leading),'\r','\n')",
+                "trace_sha256": "02abd8714eb8d72f80fbd108cb3a9d77692f1d02cd2ee60f5958cfe17bb5586b"
               }
             ],
             "line": 62,
             "name": "code-leading-offset",
-            "sha256": "fe24258d8ab8ef8175fcade16eb21aa7accf47af2cfebc32f5646ed77cea7091"
+            "sha256": "0e7c18d6788b3f573160ccd808b7e57b7751429cc3460f0ceb66b5f15d0d8899"
           },
           {
             "complexity": 4,

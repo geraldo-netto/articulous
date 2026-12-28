@@ -514,10 +514,11 @@ def _write_sitemap_model_file(
 
 def _write_search_json_xml(out, sink: SearchSink) -> None:
     out.write("[\n")
-    for index, item in enumerate(sink.values()):
-        if index:
-            out.write(",\n")
-        out.write(_xml_escape(json.dumps(item, ensure_ascii=False)))
+    with closing(sink.encoded_lines()) as lines:
+        for index, line in enumerate(lines):
+            if index:
+                out.write(",\n")
+            out.write(_xml_escape(str(_search_row_view(line), "utf-8")))
     out.write("\n]")
 
 

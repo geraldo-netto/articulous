@@ -554,6 +554,29 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
     assert actual.read_bytes() == ("[\n" + ",\n".join(encoded) + "\n]").encode()
 
 
+@pytest.mark.parametrize("count", [0, 1, 3])
+def test_search_model_reuses_serialized_json(count, monkeypatch):
+    from contextlib import closing
+    from unittest.mock import Mock
+    from xml.sax.saxutils import escape
+    from articulous.filesystem import TempWorkspace
+
+    rows = [{"title": f"日本 {i}", "description": "<&\n>", "tags": ['"世界"'], "url": "/?a=b&c",
+             "extra": {"nested": [None, i]}} for i in range(count)]
+    encoded = "[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n]"
+    items = "".join(pipeline._search_item_xml(row) for row in rows)
+    with TempWorkspace() as workspace, closing(pipeline.SearchSink(workspace)) as sink:
+        for row in rows:
+            sink.append_item(row)
+        loads = Mock(wraps=json.loads)
+        with monkeypatch.context() as patch:
+            patch.setattr(pipeline.json, "loads", loads)
+            patch.setattr(pipeline.json, "dumps", lambda *_args, **_kwargs: pytest.fail("row serialized again"))
+            model = pipeline._write_search_model_file(workspace, "", sink)
+        assert loads.call_count == count
+        assert model.read_bytes() == f"<search><json>{escape(encoded)}</json>{items}</search>".encode()
+
+
 def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_config, monkeypatch, caplog):
     import logging
 

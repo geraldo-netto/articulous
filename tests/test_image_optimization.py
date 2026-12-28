@@ -326,7 +326,7 @@ def test_candidate_discovery_skips_vanished_files_and_symlink_loops(tmp_path):
     vanished = tmp_path / 'gone.png'
     loop = tmp_path / 'loop.png'
     loop.symlink_to(loop)
-    with patch('articulous.image_optimization.tree_entries', return_value=iter((vanished, loop))):
+    with patch('articulous.image_optimization._ordered_files', return_value=iter((vanished, loop))):
         assert list(candidates(tmp_path, 0, {'png'})) == []
 
 
@@ -489,3 +489,19 @@ def test_empty_image_selection_skips_discovery_and_backend(tmp_path, empty):
         assert list(optimize(missing, backend, largest=200, quality=80, threshold=1, kinds=empty)) == []
         with pytest.raises(ValueError):
             list(optimize(missing, backend, largest=0, quality=80, threshold=1, kinds=empty))
+
+
+def test_image_candidates_are_lazy_and_ordered_by_path_components(tmp_path):
+    import os
+
+    paths = [tmp_path / name for name in ('z/a.jpg', 'a/z.jpg', 'a.jpg', 'a/b/c.jpg', 'a/b.JPG')]
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    (tmp_path / 'link').symlink_to(tmp_path / 'a', target_is_directory=True)
+    with patch('articulous.image_optimization.os.scandir', wraps=os.scandir) as scans:
+        images = candidates(tmp_path, 0, {'jpeg'})
+        first = next(images)
+        assert len(scans.call_args_list) == 3
+        assert [first, *images] == sorted(paths)
+        assert len(scans.call_args_list) == 4

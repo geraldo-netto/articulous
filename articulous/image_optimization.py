@@ -1,11 +1,11 @@
 """Explicit source-image optimization; the build asset mirror never calls it."""
 import hashlib
 import os
+from operator import attrgetter
 from pathlib import Path
 import shutil
 import stat
 
-from .tree_entries import tree_entries
 from .image_contracts import ImageBackend, ImageGeneration, ImageResult, KINDS, validate_options
 from .source_files import SOURCE_STAGE_PREFIX, replace_file, require_edit_flag
 from .source_transactions import fingerprint
@@ -25,10 +25,29 @@ def validate_kinds(kinds):
         raise ValueError('Image kinds must be a collection of supported image kinds')
 
 
+def _sorted_directory(directory):
+    with os.scandir(directory) as entries:
+        return iter(sorted(entries, key=attrgetter('name')))
+
+
+def _ordered_files(root):
+    stack = [_sorted_directory(root)]
+    while stack:
+        entry = next(stack[-1], None)
+        if entry is None:
+            stack.pop()
+        elif not entry.is_dir(follow_symlinks=False):
+            yield Path(entry.path)
+        elif not entry.name.startswith(SOURCE_STAGE_PREFIX):
+            if not stat.S_ISDIR(os.lstat(entry.path).st_mode):
+                raise ValueError(f'Image directory changed during discovery: {entry.path}')
+            stack.append(_sorted_directory(entry.path))
+
+
 def _candidates(root, threshold, kinds):
-    entries = tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX)
-    yield from sorted(path for path in entries
-                      if KINDS.get(path.suffix.lower()) in kinds and _large_enough(path, threshold))
+    for path in _ordered_files(root):
+        if KINDS.get(path.suffix.lower()) in kinds and _large_enough(path, threshold):
+            yield path
 
 
 def _large_enough(path, threshold):

@@ -175,8 +175,8 @@ def test_scan_releases_page_before_next_read(tmp_path, monkeypatch):
     read = Path.read_bytes
     pages = []
 
-    def observe(raw):
-        page = parse(raw)
+    def observe(raw, parsers):
+        page = parse(raw, parsers)
         pages.append(weakref.ref(page))
         return page
 
@@ -385,3 +385,17 @@ def test_shared_region_label_sums_bytes_and_counts_pages_once(tmp_path, capsys):
         output = capsys.readouterr().out
         assert output.count('main') == 1
         assert f'{n * 100}%' in output
+
+
+def test_scan_parser_reuse_across_failures_and_encodings(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    factory = Mock(wraps=report.HTMLParsers)
+    monkeypatch.setattr(report, 'HTMLParsers', factory)
+    pages = [b'<header>caf\xc3\xa9</header>', b'<!-- empty -->',
+             b'<meta charset="iso-8859-1"><header>caf\xe9</header>']
+    for index, content in enumerate(pages * 25):
+        (tmp_path / f'{index}.html').write_bytes(content)
+    result = report.scan(tmp_path, regions=REGIONS)
+    assert result['regions']['header'] == 50 * len('<header>café</header>'.encode())
+    assert factory.call_count == 1

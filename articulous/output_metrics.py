@@ -11,7 +11,7 @@ from lxml import html
 
 from .filesystem import regular_size
 from .tree_entries import tree_entries
-from .html_documents import parse_html
+from .html_documents import HTMLParsers, parse_html
 
 
 class OutputMetrics(TypedDict):
@@ -40,9 +40,9 @@ def _class_metrics(document, metrics: OutputMetrics):
                 metrics['recipes'][value] += 1
 
 
-def _html_document(raw):
+def _html_document(raw, parsers=None):
     try:
-        return parse_html(raw)
+        return parse_html(raw, parsers)
     except etree.ParserError:
         return None
 
@@ -88,6 +88,7 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         'raw': 0, 'gzip': 0, 'class_bytes': 0,
     }
     regions = _compile_regions(regions)
+    parsers = HTMLParsers()
     for path in _output_entries(output):
         size = regular_size(path)
         if size is None:
@@ -96,7 +97,7 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         metrics['sections'][path.relative_to(output).parts[0]] += size
         if path.suffix != '.html':
             continue
-        _count_page(path, regions, metrics)
+        _count_page(path, regions, metrics, parsers)
     return metrics
 
 
@@ -131,14 +132,14 @@ def _region_sizes(document, regions):
     return sizes.items()
 
 
-def _count_page(path, regions, metrics: OutputMetrics):
+def _count_page(path, regions, metrics: OutputMetrics, parsers):
     raw = path.read_bytes()
     metrics['sizes'].append(len(raw))
     metrics['raw'] += len(raw)
     metrics['gzip'] += _gzip_size(raw)
     if not raw.strip():
         return
-    document = _html_document(raw)
+    document = _html_document(raw, parsers)
     if document is None:
         return
     for label, size in _region_sizes(document, regions):

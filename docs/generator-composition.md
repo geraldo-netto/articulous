@@ -797,11 +797,13 @@ host typos.
 Validation borrows a stable staged tree and caller-owned expectation mappings
 for one synchronous call. `read_pages` consumes `planned_paths` once. Planned
 aliases keep their logical paths and share the parsed references of their target.
-At 64 or more HTML candidates and two or more
-available CPUs, Articulous parses pages on two threads. Each batch contains
+The parallelism threshold counts distinct physical HTML inputs after grouping
+aliases. At 64 or more physical inputs and two or more available CPUs,
+Articulous parses pages on two threads. Each batch contains
 up to 16 pages and 1 MiB of source, with a larger individual page in its own
-batch. At most three batches are submitted at a time. The error callback
-runs on the caller thread in filename order, and the workers join before
+batch. At most three batches are submitted at a time. For each physical input with
+available source bytes, the optional error callback runs once on the caller
+thread, in order of the first filename in each group. The workers join before
 return or exception. Link, search and sitemap checks run on the caller thread.
 Compact records own plain strings, never parser DOM
 references. File parsers close their inputs before return; retained state is

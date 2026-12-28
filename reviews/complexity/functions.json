@@ -45550,11 +45550,21 @@
             "line": 460,
             "name": "test_review33_059_xml_encoding_probe",
             "projection_sha256": "c7d63f92cd388fd096facd9a62f40c67c8034f3d95f57db0c155815b934d8b73"
+          },
+          {
+            "body_sha256": "82b278fef236182ad7f244352ed27795bd47c7ea2920722544a74f0070a35ca7",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 23,
+            "end_line": 494,
+            "line": 480,
+            "name": "test_parallel_threshold_counts_physical_page_groups",
+            "projection_sha256": "8ab27b1b101ee5455845b3b6873cf8a523dc0e6dab57b8ed41467690d126f643"
           }
         ],
         "language": "python",
         "path": "tests/test_validation_resolution.py",
-        "sha256": "f6b413296bb027925f69ab11238dd95d0a7c5fa9382255729bba7d0ffdad502c"
+        "sha256": "f094221a625fd7914508d74266b658f4bf83c045c92ed63484560ff3644a218b"
       },
       {
         "functions": [

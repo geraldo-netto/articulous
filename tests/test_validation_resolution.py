@@ -474,3 +474,21 @@ def test_review33_059_xml_encoding_probe():
         assert _use_utf8_fallback(raw)
         assert parse_html(raw).xpath('string(//p/@id)') == 'café'
         assert not _use_utf8_fallback(b'\xef\xbb\xbf' + raw)
+
+
+@pytest.mark.parametrize('count', [63, 64])
+def test_parallel_threshold_counts_physical_page_groups(tmp_path, count):
+    for index in range(count):
+        (tmp_path / f'{index}.html').write_text(f'<p>{index}</p>')
+    aliases = [f'alias{i}.html' for i in range(4)]
+    for name in aliases:
+        (tmp_path / name).symlink_to('0.html')
+    calls = []
+    failures = []
+    with patch.object(validation, 'available_cpus', return_value=2), patch.object(
+            validation, 'ThreadPoolExecutor', wraps=validation.ThreadPoolExecutor) as pool:
+        pages = validation.read_pages(tmp_path, failures, calls.append, planned_paths=iter(aliases))
+    assert pool.call_count == int(count == 64)
+    assert len(calls) == count
+    assert len(pages) == count + len(aliases)
+    assert not failures

@@ -2,6 +2,7 @@
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+import os
 from fnmatch import fnmatch
 from graphlib import TopologicalSorter
 import lxml.etree as etree
@@ -58,36 +59,31 @@ def _optional_scalar(root, name):
     return None if node is None else scalar_text(node)
 
 
-def _glob_documents(root, parts, visited):
-    head, *tail = parts
-    if head == '**':
-        yield from _recursive_documents(root, tail, visited)
-        return
-    for path in root.iterdir():
-        if fnmatch(path.name, head):
-            if not tail:
-                if path.is_file():
-                    yield path
-            elif not path.name.startswith(SOURCE_STAGE_PREFIX) and path.is_dir():
-                yield from _glob_documents(path, tail, visited)
+def _advance_pattern(parts, positions, entry):
+    matched = set()
+    for pos in positions:
+        while parts[pos] == '**':
+            if not entry.is_symlink():
+                matched.add(pos)
+            pos += 1
+        if fnmatch(entry.name, parts[pos]):
+            matched.add(pos + 1)
+    return matched
 
 
-def _recursive_documents(root, tail, visited):
-    first = 0
-    while tail[first] == '**':
-        first += 1
-    tail = tail[first:]
-    state = root, len(tail)
-    if state in visited:
-        return
-    visited.add(state)
-    if len(tail) == 1:
-        yield from _recursive_file_matches(root, tail[0])
-        return
-    yield from _glob_documents(root, tail, visited)
-    for directory in tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX):
-        if not directory.is_symlink() and directory.is_dir():
-            yield from _glob_documents(directory, tail, visited)
+def _glob_documents(root, parts):
+    pending = [(root, {0})]
+    while pending:
+        directory, positions = pending.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                matched = _advance_pattern(parts, positions, entry)
+                if len(parts) in matched:
+                    if entry.is_file():
+                        yield Path(entry.path)
+                    matched.remove(len(parts))
+                if matched and not entry.name.startswith(SOURCE_STAGE_PREFIX) and entry.is_dir():
+                    pending.append((Path(entry.path), matched))
 
 
 def _recursive_file_matches(root, pattern):
@@ -96,7 +92,7 @@ def _recursive_file_matches(root, pattern):
             yield path
 
 
-def _document_paths(root, pattern):
+def _pattern_parts(pattern):
     path = Path(pattern)
     if path.is_absolute() or not path.parts or '..' in path.parts:
         raise ValueError('Expected a relative taxonomy file pattern')
@@ -104,7 +100,14 @@ def _document_paths(root, pattern):
         raise ValueError('Expected a taxonomy pattern selecting files')
     if any('**' in part and part != '**' for part in path.parts):
         raise ValueError('Recursive wildcards must be entire path components')
-    return sorted(set(_glob_documents(root, path.parts, set())))
+    return path.parts
+
+
+def _document_paths(root, pattern):
+    parts = _pattern_parts(pattern)
+    if set(parts[:-1]) == {'**'}:
+        return sorted(_recursive_file_matches(root, parts[-1]))
+    return sorted(_glob_documents(root, parts))
 
 
 def _stage_tags(path, relative, transaction, layout, mapping, staged):

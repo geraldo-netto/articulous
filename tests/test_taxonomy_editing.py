@@ -389,9 +389,9 @@ def test_separated_recursive_components_enumerate_each_matching_state_once(tmp_p
         file.touch()
         files.append(file)
     pattern = '**/dir/**/dir/**/*.xml'
-    with patch.object(taxonomy_editing, 'tree_entries', wraps=taxonomy_editing.tree_entries) as walk:
+    with patch.object(taxonomy_editing.os, 'scandir', wraps=taxonomy_editing.os.scandir) as walk:
         assert taxonomy_editing._document_paths(tmp_path, pattern) == sorted(files[1:])
-        assert sum(entry.args == (parent,) for entry in walk.call_args_list) == 2
+        assert [call.args[0] for call in walk.call_args_list] == [tmp_path, *(p.parent for p in files)]
 
 
 def test_comment_split_provenance_fields_read_and_refresh(provenance_root):
@@ -453,3 +453,18 @@ def test_plain_layout_does_not_accumulate_provenance(provenance_root):
         edits = apply_map(provenance_root, {'old': 'new'}, TaxonomyLayout('tag', '*/*.xml'))
     assert current.call_args.args[0] == {}
     assert (edits.rewritten, edits.refreshed) == (3, 0)
+
+
+def test_fuzz_recursive_globs_match_independent_expansion(tmp_path):
+    import random
+    from articulous.taxonomy_editing import _document_paths
+
+    rng = random.Random(52)
+    for _ in range(24):
+        directory = tmp_path.joinpath(*rng.choices(('a', 'b', 'c'), k=rng.randrange(1, 6)))
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / 'entry.xml').touch()
+    for _ in range(40):
+        parts = rng.choices(('**', 'a', 'b', '?', '*'), k=rng.randrange(1, 6))
+        pattern = '/'.join([*parts, '*.xml'])
+        assert _document_paths(tmp_path, pattern) == sorted(set(tmp_path.glob(pattern)))

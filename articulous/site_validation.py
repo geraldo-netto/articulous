@@ -406,10 +406,12 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     try:
         pages = _read_pages(output, failures, html_errors, plan.page_urls, resolved_paths.pages)
         validate_pages(output, base, plan, pages, failures, resolved_paths)
+        page_count = len(pages)
+        del pages
         search = validate_search(output, plan, failures, base)
         sitemap = validate_sitemap(output, base, plan, failures, resolved_paths)
         if failures:
             raise ValueError('\n'.join(failures))
-        return ValidationResult(len(pages), search, sitemap)
+        return ValidationResult(page_count, search, sitemap)
     finally:
         resolved_paths.clear()

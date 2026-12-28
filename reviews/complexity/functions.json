@@ -13583,19 +13583,19 @@
             "projection_sha256": "1d77f4d9bcadb00a7b86e4ef10e3c24d4213e43bc0605962312b0dc0a879c042"
           },
           {
-            "body_sha256": "820ce4ddb7908c9194ec2d59299c1c9c450d1520cc64562d13f7b93442520920",
+            "body_sha256": "d9fb0db784e4f17d7bf3603ad55b4b0c78ddca019efa62ed5c979cf5a327e2ec",
             "column": 0,
             "complexity": 3,
             "end_column": 30,
-            "end_line": 415,
+            "end_line": 417,
             "line": 400,
             "name": "validate_site",
-            "projection_sha256": "acad3457cd7db5adc5101744197c5c5f97e6dbbce6037836644a5190ce8895be"
+            "projection_sha256": "77bcdd0b97910226aafc28c28b0202c0e7841954e3672b13c26d89ba910dc764"
           }
         ],
         "language": "python",
         "path": "articulous/site_validation.py",
-        "sha256": "117f02f99427b5556a27d06d61cb54881fce29594395b172f24aa2e85f824b50"
+        "sha256": "c98c5e47efb725198d9405f0e04483623af5685c98902c58df45e3d419f25faa"
       },
       {
         "functions": [
@@ -39992,11 +39992,41 @@
             "line": 604,
             "name": "test_search_stream_rejects_seeded_malformed_array_framing",
             "projection_sha256": "bd74635ee6b7ff3c52d9b2144a705b2f12e75c1c5d1c8a9fd39769c71f9c6077"
+          },
+          {
+            "body_sha256": "6a82770356d8b84b0e09c32985e9fe98b3e3f9d0c621b9e82ca5e125bed69057",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 54,
+            "end_line": 644,
+            "line": 622,
+            "name": "test_page_references_expire_before_search",
+            "projection_sha256": "bc2698afb5601745ab8b062f1ad7d463b43ef1492449c66ac7ca5d6d31f40e20"
+          },
+          {
+            "body_sha256": "78a89e7d3f59ff8a33b260d0f9545ecfcc5a3aa530d238f83da7db32cbfd7d18",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 20,
+            "end_line": 636,
+            "line": 633,
+            "name": "test_page_references_expire_before_search.observe",
+            "projection_sha256": "5d7ffc49fb9f883de7a7644a38b6645c3bc78bcc4c8d55555b727b33fcdcf37e"
+          },
+          {
+            "body_sha256": "df8b9b22be48cfa93728989e2a985beded76ea5edec6f8af9ad3892ea95a8d43",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 28,
+            "end_line": 640,
+            "line": 638,
+            "name": "test_page_references_expire_before_search.check",
+            "projection_sha256": "ff0f188f4f163c0fc5f6c03c9410c4cbe55eb729cd749619f01f56a28254eba7"
           }
         ],
         "language": "python",
         "path": "tests/test_site_validation.py",
-        "sha256": "43a947b0e21d3ba8a66261754afea15823d2c1a4533c111035cc8a736a3114ce"
+        "sha256": "ee851334993ed2a033e054d83add26ee4d7445ebbf4faea1c103a9e053030c2f"
       },
       {
         "functions": [

@@ -617,3 +617,28 @@ def test_search_stream_rejects_seeded_malformed_array_framing(publication, monke
         failures = []
         assert site_validation.validate_search(root, plan, failures) == 0
         assert failures and failures[0].startswith(plan.search_path)
+
+
+def test_page_references_expire_before_search(publication, monkeypatch):
+    from articulous import site_validation
+    import weakref
+
+    class Pages(dict):
+        pass
+
+    read = site_validation._read_pages
+    search = site_validation.validate_search
+    references = []
+
+    def observe(*args):
+        pages = Pages(read(*args))
+        references.append(weakref.ref(pages))
+        return pages
+
+    def check(*args):
+        assert references[0]() is None
+        return search(*args)
+
+    monkeypatch.setattr(site_validation, '_read_pages', observe)
+    monkeypatch.setattr(site_validation, 'validate_search', check)
+    assert validate_site(*publication).html_pages == 2

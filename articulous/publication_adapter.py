@@ -58,8 +58,7 @@ def _ordered_translations(prepared):
 def _stage_publication(checked, prepared, directory, activity, verify) -> StagedPublicationInput:
     catalog = prepared.routes
     generation = uuid4().hex
-    cache = _cache_payload(prepared, generation, activity)
-    cache_file = stage_json(directory / 'cache.json', cache)
+    cache_file = stage_json(directory / 'cache.json', _cache_payload(prepared, generation, activity))
     translations = ObjectMembers(_ordered_translations(prepared))
     owners = ownership_payload(prepared.destination, ObjectMembers(catalog.output_paths(inverse=True)),
                                ObjectMembers(catalog.serialized_routes()), generation=generation,

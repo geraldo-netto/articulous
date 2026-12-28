@@ -2,10 +2,11 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from threading import Event
+import weakref
 
 import pytest
 
-from articulous import builds, publication
+from articulous import builds, publication, publication_adapter
 from test_publication_contract import IndependentBackend
 from articulous.build_contracts import BuildError
 
@@ -135,3 +136,27 @@ def test_preparation_close_failures_observe_commit(site_root, seo_config, monkey
         with pytest.raises(ExceptionGroup) as failures:
             builds.check_build(*seo_config, site_root)
         assert {str(exc) for exc in failures.value.exceptions} == {'route failure', 'spool failure'}
+
+
+def test_publication_cache_released_before_ownership(site_root, seo_config, monkeypatch):
+    stage = publication_adapter.stage_json
+    payload = publication_adapter._cache_payload
+    refs = []
+
+    class Payload(dict):
+        pass
+
+    def observe(*args):
+        data = Payload(payload(*args))
+        refs.append(weakref.ref(data))
+        return data
+
+    def check(path, data, **kwargs):
+        if path.name == 'ownership.json':
+            assert refs[0]() is None
+        return stage(path, data, **kwargs)
+
+    monkeypatch.setattr(publication_adapter, '_cache_payload', observe)
+    monkeypatch.setattr(publication_adapter, 'stage_json', check)
+    publication.build_site(*seo_config, site_root)
+    assert len(refs) == 1

@@ -77,6 +77,22 @@ def _configure_per_language_feeds(site_root):
     return config["site"]["languages"]
 
 
+@pytest.mark.parametrize("per_language", [True, False])
+def test_feed_mode_resolved_once_and_recorded_on_routes(site_root, seo_config, monkeypatch, per_language):
+    from unittest.mock import Mock
+    from articulous.builds import prepare_build
+
+    cli, config = seo_config
+    pattern = "/{lang}/rss.xml" if per_language else "/rss.xml"
+    config["urls"]["rss"] = pattern
+    resolve = Mock(wraps=section_is_per_lang)
+    monkeypatch.setattr("articulous.pipeline.section_is_per_lang", resolve)
+    with prepare_build(cli, config, site_root) as prepared:
+        feeds = {route.key: route.language for route in prepared.routes if route.section == "rss"}
+    resolve.assert_called_once_with("rss", pattern)
+    assert feeds == ({"rss:en": "en", "rss:fr": "fr"} if per_language else {"rss": None})
+
+
 def test_each_language_gets_its_own_feed(site_root):
     languages = _configure_per_language_feeds(site_root)
     _build(site_root)

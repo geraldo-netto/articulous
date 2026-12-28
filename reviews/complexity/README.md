@@ -80,6 +80,13 @@ grammar is the admitted syntax; unsupported syntax fails parsing. BigInt literal
 values are omitted from the transported tree; source hashes still bind their text. Analyzer and
 parser implementation digests are recorded and checked across measurement.
 
+The TypeScript consumer fixture is outside the aggregate inventory. For
+REVIEW31-023, Node 24.18.0 `stripTypeScriptTypes` removed the erasable types in
+`tests/tooling/search-client-types.ts` before the same ESLint 10.8.1 classic
+and Acorn 8.17.0 ES2022 checks. The `select` method scored 1, its filter
+callback scored 2, and the custom preparation callback and its nested
+`action` each scored 1. Strict TypeScript checking covered the declarations.
+
 The policy applies to new/changed functions. `baseline.json` pins exact callable
 identities from the preserved pre-policy revision
 `d879c1c3b8f5523fc41dc9ebf4e54a2934411ac3`. All current callable scores are

@@ -7,6 +7,7 @@ import sqlite3
 from urllib.parse import quote
 
 from . import composition_contracts as contracts
+from .filesystem import release_all
 
 
 class RouteCatalog:
@@ -40,10 +41,12 @@ class RouteCatalog:
             raise
         return reader
 
-    def _release_reader(self, reader):
-        if reader in self._readers:
-            reader.close()
-            self._readers.remove(reader)
+    def _release(self, resource):
+        resource.close()
+        if resource is self._db:
+            self._readers.clear()
+        else:
+            self._readers.remove(resource)
 
     def _rows(self, query=None):
         reader = self._reader() if query is None else self._reader(query)
@@ -55,7 +58,8 @@ class RouteCatalog:
                     return
                 yield row
         finally:
-            self._release_reader(reader)
+            if reader in self._readers:
+                self._release(reader)
 
     def __iter__(self):
         return (contracts.Route(**json.loads(data)) for data, in self._rows())
@@ -75,9 +79,7 @@ class RouteCatalog:
 
     def close(self):
         self._closed = True
-        for reader in tuple(self._readers):
-            self._release_reader(reader)
-        self._db.close()
+        release_all(self._release, (*self._readers, self._db))
 
     def __enter__(self):
         return self
@@ -94,6 +96,8 @@ def route_from_output(base_url: str, key: str, output_path: str) -> contracts.Ro
     relative = '' if relative == './' else relative
     category = {'article': 'article', 'index': 'listing', 'tag': 'listing'}.get(prefix, 'excluded')
     language = tail.split(':', 1)[0] if directory else None
+    if prefix == 'rss':
+        language = tail or None
     return contracts.Route(key, section, base_url.rstrip('/') + '/' + quote(relative, safe='/'),
                  output_path, language, category)
 

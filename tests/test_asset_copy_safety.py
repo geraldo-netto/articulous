@@ -166,7 +166,8 @@ def test_source_replaced_during_copy_preserves_installed_asset(tmp_path, monkeyp
     assert destination.read_bytes() == b"keep"
 
 
-def test_timestamp_only_asset_change_keeps_destination_inode(site_root):
+@pytest.mark.parametrize("side", ["source", "destination"])
+def test_timestamp_only_asset_change_keeps_destination_inode(site_root, side):
     cli = CliOptions(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, cli, site_root)
@@ -176,10 +177,11 @@ def test_timestamp_only_asset_change_keeps_destination_inode(site_root):
     data = target.read_bytes()
     before = target.stat()
     timestamp = before.st_mtime_ns + 10_000_000_000
-    os.utime(source, ns=(before.st_atime_ns, timestamp))
+    changed = source if side == "source" else target
+    os.utime(changed, ns=(before.st_atime_ns, timestamp))
     run_build(cli, config, site_root)
     assert target.stat().st_ino == before.st_ino
-    assert target.stat().st_mtime_ns == timestamp
+    assert target.stat().st_mtime_ns == source.stat().st_mtime_ns
     assert target.read_bytes() == data
 
     cli.force_full_build = True

@@ -11,8 +11,11 @@ export interface SearchRecord {
  * Class instances, arrays and interface-typed values are rejected: describe the shape with a type alias.
  */
 export type SearchMetadata = Readonly<Record<string, unknown>>;
+type Snapshot<Value> = Value extends SearchMetadata | readonly unknown[]
+  ? { readonly [Key in keyof Value]: Snapshot<Value[Key]> }
+  : Value;
 export type PreparedSearchEntry<Metadata extends SearchMetadata> =
-  SearchRecord & Readonly<Omit<Metadata, keyof SearchRecord>>;
+  SearchRecord & Snapshot<Omit<Metadata, keyof SearchRecord>>;
 
 export interface SearchRenderer<Entry, Container> {
   clear(): void;

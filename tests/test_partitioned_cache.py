@@ -423,6 +423,31 @@ def _expiry_fixture(tmp_path):
     return active, namespace / 'expiry-v1'
 
 
+@pytest.mark.parametrize("role", ["orphan", "expired", "active"])
+def test_malformed_queue_isolated_during_expiry(tmp_path, cache_clock, caplog, role):
+    active, index = _expiry_fixture(tmp_path)
+    base = _base(tmp_path)
+    cutoff = cache_clock[0] - 3 * DAY
+    affected = active if role == "active" else cache_store._root_path(active.parent, str(tmp_path / "affected"))
+    if role == "expired":
+        _seed_partition(active, "affected", cutoff)
+    queue = retirement_queue(affected)
+    fresh = _seed_partition(active, "fresh", cutoff + 1)
+    rng = random.Random(31111)
+    malformed = [b"", b"{}", b"[]", b"[" * 1500, *(b"!" + rng.randbytes(size) for size in (1, 16, 512))]
+    for payload in malformed:
+        queue.write_bytes(payload)
+        expired = _seed_partition(active, "expired", cutoff)
+        index.unlink(missing_ok=True)
+        caplog.clear()
+        cache_store.finish_cache_update(cache_store.CacheSelection(base, active), 3, True)
+        assert str(queue) in caplog.text
+        assert queue.read_bytes() == payload
+        assert not expired.exists()
+        assert affected.exists() == (role == "expired")
+        assert cache_usage_index.read_usage_index(index)[fresh.name][-1] == cutoff + 1
+
+
 def test_perf41_reuses_stable_headers_and_invalidates_in_place_updates(tmp_path, cache_clock, monkeypatch):
     active, index = _expiry_fixture(tmp_path)
     path = _seed_partition(active, 'other', cache_clock[0])

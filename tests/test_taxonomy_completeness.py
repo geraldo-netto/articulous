@@ -50,6 +50,39 @@ class TagCompleteness(unittest.TestCase):
         ]
         self.assertEqual({"literal": ("c++", "node.js")}, missing_tags(records))
 
+    def test_review31_070_separator_tags_match_literally_and_propagate(self):
+        from articulous.taxonomy_completeness import TagSummary, missing_tags
+
+        records = [
+            TagSummary("assigned", "en", "", "", ("---", "- -")),
+            TagSummary("assigned", "it", "", "", ()),
+            TagSummary("prose", "prose", "unrelated   words", "-\t-", ()),
+            TagSummary("literal", "literal", "See (---)", "", ()),
+            TagSummary("spaced", "spaced", "", "See (- -)", ()),
+        ]
+        self.assertEqual(
+            {"it": ("- -", "---"), "literal": ("---",), "spaced": ("- -",)},
+            missing_tags(records),
+        )
+
+    def test_review31_070_fuzz_separator_boundaries(self):
+        from articulous.taxonomy_completeness import tag_pattern
+
+        rng = random.Random(31070)
+        for size in range(1, 65):
+            spaces = "".join(rng.choices(" \t\n\u2003", k=size))
+            name = "-" * size
+            with self.subTest(size=size):
+                with self.assertRaises(ValueError):
+                    tag_pattern(spaces)
+                pattern = tag_pattern(spaces + name + spaces)
+                self.assertIsNotNone(pattern.search(f"see {name} here"))
+                self.assertIsNone(pattern.search(f"see {spaces} here"))
+                self.assertIsNone(pattern.search(name[:-1]))
+                self.assertIsNone(pattern.search(name + "-"))
+                self.assertIsNone(pattern.search("x" + name))
+                self.assertIsNotNone(tag_pattern("a-b").search("a" + spaces + name + "b"))
+
     def test_tag007_rejects_invalid_inputs_and_keeps_metadata_immutable(self):
         from articulous.taxonomy_completeness import TagSummary, missing_tags
 

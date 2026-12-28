@@ -22,6 +22,10 @@ client.create({
     const segment: string = items[0].route.segments[0];
     // @ts-expect-error Prepared metadata properties are readonly.
     items[0].route = { segments: [] };
+    // @ts-expect-error The nested array property is frozen.
+    items[0].route.segments = [];
+    // @ts-expect-error Arrays inside metadata are readonly.
+    items[0].route.segments.push(segment);
     return items.filter(entry => entry.title === title && entry.route.segments.includes(segment));
   },
   match: (items, query) => items.filter(entry => entry.route.segments.includes(query)),
@@ -46,11 +50,15 @@ const count: number = prepared[0].annotation.count;
 const tags: readonly string[] = prepared[0].tags;
 // @ts-expect-error Top-level metadata properties are readonly.
 prepared[0].annotation = { count: count + tags.length };
+// @ts-expect-error Nested plain records are frozen.
+prepared[0].annotation.count++;
 // @ts-expect-error The entries expose only declared metadata and base fields.
 prepared[0].invented;
 
-const custom = client.prepareIndex([], origin, () => ({ when: new Date(), action: () => 'ok' }));
+const custom = client.prepareIndex([], origin, (_row, destination) => ({ when: new Date(), destination, action: () => 'ok' }));
 const year: number = custom[0].when.getFullYear();
+custom[0].when.setFullYear(year);
+custom[0].destination.pathname = '/other/';
 const result: string = custom[0].action();
 
 client.create({
@@ -112,4 +120,5 @@ type RouteMetadata = { route: string; nested?: ClassMetadata };
 const plain = client.prepareIndex([], origin, (): RouteMetadata => ({ route: '/item/' }));
 const route: string = plain[0].route;
 const label: string | undefined = plain[0].nested?.label;
+if (plain[0].nested) plain[0].nested.route = '/other/';
 client.prepareIndex([], origin, () => ({}));

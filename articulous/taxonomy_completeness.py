@@ -30,7 +30,11 @@ class TagSummary:
 
 def tag_pattern(name: str) -> re.Pattern:
     text_field(name)
-    phrase = r'[\s-]+'.join(re.escape(part) for part in re.split(r'[\s-]+', name.strip()))
+    name = name.strip()
+    parts = re.split(r'[\s-]+', name)
+    if not any(parts):
+        return re.compile(r'(?<![\w-])' + re.escape(name) + r'(?![\w-])')
+    phrase = r'[\s-]+'.join(map(re.escape, parts))
     return re.compile(r'(?<!\w)' + phrase + r'(?!\w)', re.IGNORECASE)
 
 

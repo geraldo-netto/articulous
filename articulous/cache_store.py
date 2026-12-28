@@ -232,6 +232,8 @@ def _prune_root(path, cutoff, project, base):
             activity = CacheActivity(path, base)
             usage = _locked_usage(path, project, activity)
             if usage is not None and _eligible_for_pruning(usage, cutoff):
+                if os.path.lexists(activity.queue):
+                    activity.validate(usage[0])
                 activity.retire(usage[0])
                 activity.prepare_retirement()
                 path.unlink()
@@ -285,12 +287,15 @@ def _partition_entries(active, current, cutoff, project, base):
     with os.scandir(active.parent) as directory:
         for candidate in directory:
             name = candidate.name
-            if name == active.name:
-                yield name, current.get(name)
-            elif _ROOT_FILE.fullmatch(name) and candidate.is_file(follow_symlinks=False):
-                yield name, _partition_usage(candidate, cutoff, current.get(name), project, base)
-            elif (path := partition_with_queue(candidate)) is not None and path != active:
-                _recover_partition_queue(path, project, base)
+            try:
+                if name == active.name:
+                    yield name, current.get(name)
+                elif _ROOT_FILE.fullmatch(name) and candidate.is_file(follow_symlinks=False):
+                    yield name, _partition_usage(candidate, cutoff, current.get(name), project, base)
+                elif (path := partition_with_queue(candidate)) is not None and path != active:
+                    _recover_partition_queue(path, project, base)
+            except (OSError, ValueError, RecursionError) as error:
+                logging.warning('Fingerprint cache maintenance failed for %s: %s', candidate.path, error)
 
 
 def _expire_partitions(active: Path, retention_days: int, project: Path, base: Path) -> None:
@@ -298,6 +303,14 @@ def _expire_partitions(active: Path, retention_days: int, project: Path, base: P
     index = active.parent / 'expiry-v1'
     current = read_usage_index(index)
     save_usage_index(index, current, _partition_entries(active, current, cutoff, project, base))
+
+
+def _recover_active_partition(selected, project, roots):
+    activity = CacheActivity(selected.path, selected.base)
+    try:
+        activity.recover(project, roots)
+    except (OSError, ValueError, RecursionError) as error:
+        logging.warning('Fingerprint cache maintenance failed for %s: %s', activity.queue, error)
 
 
 def _recover_shared_activity(selected, project, roots):
@@ -309,7 +322,7 @@ def finish_cache_update(selected: CacheSelection, retention_days: int, partition
     project = selected.project or selected.base.parent
     try:
         if selected.partitioned:
-            CacheActivity(selected.path, selected.base).recover(project, roots)
+            _recover_active_partition(selected, project, roots)
             _expire_partitions(selected.path, retention_days, project, selected.base)
             _retry_shared_clear(selected.base)
         else:

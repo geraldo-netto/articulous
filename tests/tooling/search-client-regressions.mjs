@@ -1,5 +1,6 @@
 // THEME-002: neutral consumer, bounded batches, invalid data and lifecycle interleavings.
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 await import(process.env.ARTICULOUS_SEARCH_CLIENT);
 const api=globalThis.SearchClient;
 const rows=Array.from({length:503},(_,index)=>({url:`https://example.test/prefix/entry-${index}/`,title:`Title ${index}`,description:'Description',tags:['Some Tag']}));
@@ -366,6 +367,29 @@ console.log('THEME-002 neutral search consumer and lifecycle passed');
  }
 }
 
+{
+ const foreign=runInNewContext(`
+  class CustomList extends Array {}
+  class Route {}
+  const route={segments:['one']};
+  route.segments.push(route);
+  ({route,alias:route.segments,list:new CustomList(),instance:new Route(),date:new Date()})
+ `);
+ const [entry]=api.prepareIndex([rows[0]],'https://example.test',()=>foreign);
+ foreign.route.segments[0]='two';
+ foreign.route.alias='changed';
+ assert.ok(Object.isFrozen(entry.route));
+ assert.ok(Object.isFrozen(entry.route.segments));
+ assert.equal(entry.route.alias,undefined);
+ assert.equal(entry.route.segments[0],'one');
+ assert.equal(entry.route.segments[1],entry.route);
+ assert.equal(entry.alias,entry.route.segments);
+ for(const key of ['list','instance','date']){
+  assert.equal(entry[key],foreign[key]);
+  assert.equal(Object.isFrozen(entry[key]),false);
+ }
+}
+
 function nest(depth,leaf){
  let value=leaf;
  for(let level=0;level<depth;level++)value=level%2?[value]:{next:value};
@@ -547,8 +571,16 @@ function deferredSelection(){
   assert.deepEqual(api.prepareIndex(empty,'https://example.test',metadata),[]);
   for(const boundary of [{load:async()=>empty},{select:()=>empty},{match:()=>empty}])assert.deepEqual(await published(boundary),[]);
  }
- const f=fixture({load:async()=>[,wanted[0],null]});
- await f.controller.search('title');
- assert.match(f.events.failed[0].message,/Invalid search entry/);
- f.controller.dispose();
+ for(let seed=0;seed<30;seed++){
+  const pick=seeded(seed),size=[1,199,200,201,401][pick(5)];
+  const malformed=rows.slice(0,size);
+  malformed[pick(size)]=[null,false,1,{},'row'][pick(5)];
+  const data=withGaps(malformed,pick);
+  assert.throws(()=>api.prepareIndex(data,'https://example.test',metadata),/Invalid search entry/);
+  const f=fixture({load:async()=>data,schedule:async()=>{}});
+  await f.controller.search('title');
+  assert.match(f.events.failed[0].message,/Invalid search entry/);
+  assert.equal(f.events.selected,0);
+  f.controller.dispose();
+ }
 }

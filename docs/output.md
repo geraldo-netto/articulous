@@ -67,7 +67,9 @@ copy; adding `output/assets/manual.pdf` without a source copy removes it too.
 Keep files you want published in the source assets directory. A missing
 source assets directory removes the entire mirrored assets tree.
 Destination file/directory mismatches are repaired, including the mirror
-root when the source directory is empty.
+root when the source directory is empty. If only a file's modification time
+differs, an incremental build restores the source timestamp in place after
+verifying the destination's contents and permissions.
 Entries inside the asset source must be regular files or directories;
 destination symlinks and hardlinks are rejected. Asset source opens reject
 symlinks in every path component. Each asset file is copied through open
@@ -134,8 +136,10 @@ It verifies each eligible file's header and activity under that output's cache l
 and skips outputs with a live lock or pending publication. Deleting or
 corrupting the index triggers a scan of the authoritative headers. Activity
 retirement is recorded before expiring a touched root. An interrupted cleanup
-resumes under the cache lock after publication recovery. Replacing or deleting
-the cache outside Articulous can leave small activity files for omitted roots.
+resumes under the cache lock after publication recovery. During retention,
+an unreadable retirement queue is preserved and its path logged. Cleanup
+continues for other partitions. Replacing or deleting the cache outside
+Articulous can leave small activity files for omitted roots.
 Their recorded timestamps apply only to the original generation and checkpoint.
 Retention keeps a truncated cache file in place; building its output again replaces it.
 
@@ -144,7 +148,9 @@ Ownership is stored beside each output tree in
 Deleting, corrupting or switching the fingerprint cache preserves this
 ownership history, so deleted/private pages can still be pruned.
 The sidecar also preserves immutable route metadata, including canonical URLs,
-language, category and sitemap eligibility. The fingerprint cache stores a SHA-256
+language, category and sitemap eligibility. Per-language RSS routes carry their
+feed language. A single site-wide feed leaves the language unset.
+The fingerprint cache stores a SHA-256
 digest of transform parameters and, for grouped articles, their translation group
 and alternate links. The ownership sidecar holds the output path and route maps.
 Both publication paths pair the cache

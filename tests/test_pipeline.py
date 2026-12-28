@@ -455,6 +455,37 @@ def test_copy_assets_hashes_unchanged_files(tmp_path, monkeypatch):
     assert calls == [src, tmp_path / "output" / "assets" / "x.txt"]
 
 
+@pytest.mark.parametrize("error_number", [None, errno.EIO, errno.EACCES])
+def test_warm_nested_asset_probes_once_after_admission(tmp_path, monkeypatch, error_number):
+    ctx = _ctx_for(tmp_path)
+    source = ctx.assets_dir / "a/b/file.txt"
+    source.parent.mkdir(parents=True)
+    source.write_text("asset")
+    target = ctx.output_dir / "assets/a/b/file.txt"
+    cache = {}
+    copy_assets(ctx, cache)
+    calls = []
+    original = Path.stat
+
+    def observe(path, **kwargs):
+        if path == target:
+            calls.append(kwargs.get("follow_symlinks", True))
+            if len(calls) == 2 and error_number is not None:
+                raise OSError(error_number, "destination unavailable")
+        return original(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "stat", observe)
+        if error_number is None:
+            copy_assets(ctx, cache)
+        else:
+            with pytest.raises(OSError, match="destination unavailable"):
+                copy_assets(ctx, cache)
+    # Component admission and comparison use lstat. The digest opener validates the file independently.
+    assert calls == ([False, False, True] if error_number is None else [False, False])
+    assert target.read_text() == "asset"
+
+
 def test_copy_assets_recopies_when_hash_changes(tmp_path):
     ctx = _ctx_for(tmp_path)
     cache = {}
@@ -1001,12 +1032,13 @@ def test_build_tags_section_cached(tmp_path):
 
 def test_build_rss_section_runs_and_caches(tmp_path):
     ctx = _ctx_for(tmp_path)
-    arts = [_art("a")]
     cache = {}
-    tasks = build_rss_section(arts, ctx, cache)
-    assert len(tasks) == 1
-    tasks[0]()
-    assert build_rss_section(arts, ctx, cache) == []
+    with _planning_workspace(tmp_path) as scope:
+        projection = _inspect_projection(scope, lambda: iter([_art("a")]), _FakeCLI(sections=["rss"]), ctx)
+        tasks = build_rss_section(projection, ctx, cache)
+        assert len(tasks) == 1
+        tasks[0]()
+        assert build_rss_section(projection, ctx, cache) == []
 
 
 def test_build_sitemap_section_runs_and_caches(tmp_path):
@@ -1536,6 +1568,19 @@ def test_rss_only_build_does_not_spool_unused_projections(
         monkeypatch.setattr(workspace, "named_file", unexpected_spool)
         plan = _inspect_plan(scope, lambda: iter([_art("a")]), _FakeCLI(sections=["rss"]), ctx)
         assert len(plan["rss"]) == 1
+
+
+@pytest.mark.parametrize("section", ["articles", "index", "tags", "rss", "search"])
+def test_filtered_discovery_summary_once_per_plan(tmp_path, caplog, section):
+    ctx = _ctx_for(tmp_path)
+    cli = _FakeCLI(langs=["en"], sections=[section])
+    source = ctx.content_dir / "a.xml"
+    source.write_text("<article><title>A</title><date>2025-01-01</date></article>")
+    selected = dataclasses.replace(_art("a"), source_path=source)
+    with _planning_workspace(tmp_path) as scope, caplog.at_level(logging.INFO):
+        _inspect_plan(scope, lambda: iter([selected, _art("b", lang="fr")]), cli, ctx)
+    messages = [message for message in caplog.messages if message.startswith("Discovered ")]
+    assert messages == ["Discovered 1 article(s) after filters"]
 
 
 def test_collect_tasks_all_sections(tmp_path, planning_scope):

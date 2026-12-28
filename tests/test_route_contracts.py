@@ -1,7 +1,7 @@
 """API-003: storage-free composition contracts and bounded catalog borrows."""
 import subprocess
 import sys
-from unittest.mock import Mock
+from unittest.mock import DEFAULT, Mock
 
 import pytest
 
@@ -40,6 +40,38 @@ def test_api003_catalog_closes_active_readers_before_storage():
     with pytest.raises(ValueError, match='closed'):
         catalog.record(route)
     catalog.close()
+
+
+@pytest.mark.parametrize('connection_failure', [False, True])
+def test_review31_153_catalog_releases_every_cursor_and_connection(connection_failure):
+    from articulous.composition_contracts import Route
+    catalog = composition.RouteCatalog()
+    route = Route('page:about', 'pages', '/about/', 'about/index.html')
+    catalog.record(route)
+    reader = iter(catalog)
+    assert next(reader) == route
+    failed = {Mock(), Mock()}
+    for cursor in failed:
+        cursor.close.side_effect = [OSError('cursor close interrupted'), None]
+    catalog._readers.update(failed)
+    if connection_failure:
+        catalog._db = Mock(wraps=catalog._db)
+        catalog._db.close.side_effect = [OSError('connection close interrupted'), DEFAULT]
+    with pytest.raises(ExceptionGroup) as failure:
+        catalog.close()
+    assert len(failure.value.exceptions) == 2 + connection_failure
+    assert catalog._readers == (failed if connection_failure else set())
+    with pytest.raises(ValueError, match='closed'):
+        next(reader)
+    if not connection_failure:
+        with pytest.raises(composition.sqlite3.ProgrammingError, match='closed'):
+            catalog._db.execute('SELECT 1')
+    catalog.close()
+    assert not catalog._readers
+    for cursor in failed:
+        assert cursor.close.call_count == 1 + connection_failure
+    with pytest.raises(composition.sqlite3.ProgrammingError, match='closed'):
+        catalog._db.execute('SELECT 1')
 
 
 def test_api003_failed_catalog_initialization_closes_connection(monkeypatch):

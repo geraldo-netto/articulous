@@ -9,7 +9,7 @@ from articulous.builds import (
     check_build, prepare_build, render_prepared, validate_generated,
 )
 from articulous.pipeline import run_build
-from articulous.build_contracts import Diagnostic
+from articulous.build_contracts import BuildError, Diagnostic
 from articulous.publication import publish_validated
 from articulous.transform_contracts import TransformFailure
 from test_composition import page
@@ -62,6 +62,39 @@ def test_arch004_validation_diagnostics_and_mutation(site_root, seo_config):
         with pytest.raises(ValueError, match='changed'):
             result.assert_unchanged()
     assert not (site_root / 'output').exists()
+
+
+def test_review31_154_validator_type_errors_retain_identity(site_root, seo_config):
+    error = TypeError('validator bug')
+
+    def lazy(_):
+        yield Diagnostic('warning', 'warning')
+        raise error
+
+    cli, config = seo_config
+    with prepare_build(cli, config, site_root) as prepared:
+        staged = render_prepared(prepared)
+        for validator in (Mock(side_effect=error), lazy):
+            with pytest.raises(TypeError) as failure:
+                validate_generated(staged, validators=[validator])
+            assert failure.value is error
+        assert validate_generated(staged).diagnostics == ()
+
+
+def test_review31_154_validator_return_fuzz():
+    from articulous.builds import _validator_diagnostics
+    rng = random.Random(31154)
+    warning = Diagnostic('optional', 'warning')
+    for size in (0, 1, 2, 32):
+        valid = [warning] * size
+        assert _validator_diagnostics(Mock(return_value=iter(valid)), None) == tuple(valid)
+        for _ in range(8):
+            invalid = rng.getrandbits(rng.randrange(1024))
+            mixed: list[object] = list(valid)
+            mixed.insert(rng.randrange(size + 1), invalid)
+            for value in (invalid, iter(mixed)):
+                with pytest.raises(BuildError, match='Diagnostic'):
+                    _validator_diagnostics(Mock(return_value=value), None)
 
 
 def test_arch004_errors_and_bad_lifecycle(site_root, seo_config):

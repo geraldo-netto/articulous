@@ -448,9 +448,10 @@ def _validator_diagnostics(validator, staged):
     if values is None:
         return ()
     try:
-        diagnostics = tuple(values)
+        iterator = iter(values)
     except TypeError as error:
         raise BuildError('Validators must return Diagnostic values or None') from error
+    diagnostics = tuple(iterator)
     if not all(isinstance(item, Diagnostic) for item in diagnostics):
         raise BuildError('Validators must return Diagnostic values or None')
     return diagnostics

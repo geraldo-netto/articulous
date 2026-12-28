@@ -113,33 +113,36 @@ def _validated_asset_cache_entry(cache: Optional[dict]) -> Optional[dict]:
     return entry
 
 
-def _asset_output_matches(path: Path, metadata: list) -> bool:
+def _asset_output_change(path: Path, metadata: list) -> str | None:
+    try:
+        state = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return "copy"
     if metadata[0] == "d":
-        return path.is_dir()
-    if not path.is_file():
-        return False
-    state = path.stat()
-    return (state.st_size == metadata[1] and stat.S_IMODE(state.st_mode) == metadata[4]
-            and file_hash(path) == metadata[3])
+        return None if stat.S_ISDIR(state.st_mode) else "copy"
+    if (not stat.S_ISREG(state.st_mode) or state.st_size != metadata[1]
+            or stat.S_IMODE(state.st_mode) != metadata[4] or file_hash(path) != metadata[3]):
+        return "copy"
+    return "times" if state.st_mtime_ns != metadata[2] else None
 
 
-def _asset_output_mismatches(dest: Path, manifest: dict) -> set[str]:
+def _asset_output_changes(dest: Path, manifest: dict) -> dict[str, str]:
     return {
-        rel
+        rel: change
         for rel, metadata in manifest.items()
-        if not _asset_output_matches(dest / rel, metadata)
+        if (change := _asset_output_change(dest / rel, metadata)) is not None
     }
 
 
 def _assets_unchanged(
-    entry: Optional[dict], manifest: dict, ctx: AssetContext, mismatches: set[str],
+    entry: Optional[dict], manifest: dict, ctx: AssetContext, changes: dict[str, str],
 ) -> bool:
     if ctx.force:
         return False
     return (
         entry is not None
         and entry.get("manifest") == manifest
-        and not mismatches
+        and not changes
     )
 
 
@@ -172,7 +175,7 @@ def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
 
 
 def _copy_asset_delta(
-    src: Path, dest: Path, old: dict, new: dict, refresh: set[str], stale: set[str],
+    src: Path, dest: Path, new: dict, changes: dict[str, str], stale: set[str],
 ) -> None:
     _check_wanted_asset_type(_check_asset_component(dest), dest)
     _prepare_asset_type(dest, True, dest.parent)
@@ -185,18 +188,10 @@ def _copy_asset_delta(
         target = _asset_target(dest, rel)
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)
-        else:
-            _refresh_asset_file(src / rel, target, old.get(rel), meta, rel in refresh)
-
-
-def _refresh_asset_file(source, destination, previous, current, refresh):
-    if refresh:
-        copy_asset_file(source, destination, expected=current)
-    elif previous != current:
-        if previous is not None and previous[:2] == current[:2] and previous[3:] == current[3:]:
-            update_asset_times(source, destination, current)
-        else:
-            copy_asset_file(source, destination, expected=current)
+        elif changes.get(rel) == "times":
+            update_asset_times(src / rel, target, meta)
+        elif rel in changes:
+            copy_asset_file(src / rel, target, expected=meta)
 
 
 def _prune_missing_assets(ctx: AssetContext, dest: Path, cache: Optional[dict], before_mutation) -> None:
@@ -247,18 +242,18 @@ def _plan_existing_assets(ctx, cache, dest, destination_paths, probe):
         logging.debug(f"[DRY RUN] Would copy assets: {ctx.assets_dir} -> {dest}")
         return None
 
-    mismatches = set(manifest) if ctx.force else _asset_output_mismatches(dest, manifest)
-    if not stale and dest.is_dir() and _assets_unchanged(entry, manifest, ctx, mismatches):
+    changes = dict.fromkeys(manifest, "copy") if ctx.force else _asset_output_changes(dest, manifest)
+    if not stale and dest.is_dir() and _assets_unchanged(entry, manifest, ctx, changes):
         logging.debug("Skipping unchanged assets")
         return None
 
-    return partial(_apply_asset_delta, ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale)
+    return partial(_apply_asset_delta, ctx, cache, dest, entry, manifest, changes, stale)
 
 
-def _apply_asset_delta(ctx, cache, dest, entry, old_manifest, manifest, mismatches, stale, before_mutation):
+def _apply_asset_delta(ctx, cache, dest, entry, manifest, changes, stale, before_mutation):
     if before_mutation is not None:
         before_mutation()
-    _copy_asset_delta(ctx.assets_dir, dest, old_manifest, manifest, mismatches, stale)
+    _copy_asset_delta(ctx.assets_dir, dest, manifest, changes, stale)
     _save_asset_manifest(cache, entry, manifest)
     logging.info(f"Copied assets: {ctx.assets_dir} -> {dest}")
 

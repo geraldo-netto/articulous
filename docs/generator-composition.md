@@ -130,11 +130,13 @@ with RouteCatalog() as routes:
 
 Use a fresh catalog for each build. The SQLite adapter implements independent
 `RouteReader`/`RouteWriter` interfaces. It stores routes on disk and is re-iterable
-until its context closes. Each admitted cursor belongs to the catalog; iterator
-exit releases it and catalog close settles all remaining readers before closing
-the connection. Resuming a reader after cutoff raises before a native read.
-Initialization and cursor-admission failures close their new resources. Callers
-retain the catalog for retry if a native close raises. It includes planned generated files, cached outputs
+until its context closes. Each admitted cursor belongs to the catalog. Iterator
+exit releases it. Catalog close attempts every remaining cursor and then the
+connection, reporting multiple failures as an `ExceptionGroup`. If connection
+close fails, retry `close()` on the catalog to settle outstanding resources.
+Closing the connection invalidates all its cursors. Resuming a reader after
+cutoff raises before a native read. Initialization and cursor-admission failures
+close their new resources. The catalog includes planned generated files, cached outputs
 and retained ownership from partial builds; mirrored assets are not routes.
 Discovery does not scan rendered HTML or depend on sitemap inclusion. Set
 `cli.dry_run = True` to discover routes without rendering or publishing files.
@@ -337,7 +339,8 @@ absolute, dot-segment, backslash and drive-style paths are rejected.
 targets. With the default empty validator tuple, that single fingerprint check
 suffices. When given validators or a custom iterable, it also checks the
 fingerprint after consuming them and before accepting the stage. A validator
-returns an iterable of `Diagnostic` values or `None`; severity `error` rejects
+returns an iterable of `Diagnostic` values or `None`. Exceptions from the callback
+or from consuming its iterator propagate unchanged. Severity `error` rejects
 the build. On rejection, `BuildError.diagnostics` contains every returned error
 and warning in validator order, including paths. Successful reports retain warnings. Exceptions and staged mutations also prevent publication.
 Every revalidation retires earlier validation handles before checking artifacts
@@ -776,7 +779,11 @@ rule data, rejects overlapping rules, merge chains and cycles, and reports the
 required source correction. It never rewrites a generated route. Morpha's loader
 selects `data/tag-policy.json`; exact owner vocabulary remains in that repository.
 `taxonomy_completeness` offers opt-in literal/translation-group completeness
-checks over immutable `TagSummary` records.
+checks over immutable `TagSummary` records. Hyphens and whitespace are
+interchangeable within phrases such as `command-line`. A tag made entirely of
+hyphens and whitespace requires its exact trimmed spelling as a standalone
+token, so `---` matches neither spaces nor `----`. Explicitly assigned tags
+remain required throughout their translation group.
 
 `taxonomy_reports` shares normalization, candidate/group matching and full
 duplicate totals with a bounded sample (default 20, configurable); it does not
@@ -1061,9 +1068,10 @@ no language segment, tag destination, search URL, card DOM or localized labels.
 properties reach the entry. Class instances, arrays, promises and non-objects
 fail with a `TypeError`, and the declarations reject them; describe metadata with
 a type alias, because TypeScript does not match interfaces to the record boundary.
-The controller snapshots and freezes plain metadata records and ordinary arrays,
-including nested records and arrays of any depth, and keeps shared and cyclic
-references intact. Other metadata values, such as URLs, dates,
+The controller snapshots and freezes plain metadata records and ordinary arrays
+from any realm, including nested records and arrays of any depth. It preserves
+shared and cyclic references. TypeScript exposes these snapshots as recursively
+readonly for record aliases and arrays. Other metadata values, such as URLs, dates,
 functions and class instances, retain their caller-owned identity. The controller
 snapshots the selection array's membership and order before caching it.
 `select` may return that array or a promise for it; `match` is synchronous.

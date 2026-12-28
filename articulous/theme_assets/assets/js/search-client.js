@@ -15,12 +15,18 @@ globalThis.SearchClient = (() => {
     }
   }
 
+  function isRecordPrototype(prototype) {
+    return prototype === null || prototype === Object.prototype ||
+      (Object.getPrototypeOf(prototype) === null && Object.hasOwn(prototype, 'isPrototypeOf'));
+  }
+
   function admitValue(value, seen, pending) {
     if (value === null || typeof value !== 'object') return value;
     if (seen.has(value)) return seen.get(value);
     const prototype = Object.getPrototypeOf(value);
     const array = Array.isArray(value);
-    if (array ? prototype !== Array.prototype : prototype !== null && prototype !== Object.prototype) {
+    // Each realm's Array.prototype is itself an array. A subclass prototype isn't.
+    if (array ? !Array.isArray(prototype) : !isRecordPrototype(prototype)) {
       return value;
     }
     const result = array ? new Array(value.length) : Object.create(prototype);
@@ -62,9 +68,7 @@ globalThis.SearchClient = (() => {
   }
 
   function validateMetadata(metadata) {
-    const prototype = metadata !== null && typeof metadata === 'object' ? Object.getPrototypeOf(metadata) : undefined;
-    // Only a realm's root Object.prototype owns isPrototypeOf, so records from other realms still qualify.
-    if (prototype !== null && !(prototype && Object.hasOwn(prototype, 'isPrototypeOf'))) {
+    if (metadata === null || typeof metadata !== 'object' || !isRecordPrototype(Object.getPrototypeOf(metadata))) {
       throw new TypeError('Search preparation must return a plain record');
     }
   }
@@ -81,9 +85,16 @@ globalThis.SearchClient = (() => {
       haystack:[title, description, ...tags].join(' ').toLowerCase()}, tags);
   }
 
-  function prepareIndex(data, origin, prepare) {
+  function allocateIndex(data) {
     if (!Array.isArray(data)) throw new Error('Invalid search index');
-    return Object.freeze(snapshotEntries(data).map(item => prepareRow(item, origin, prepare)));
+    const items = snapshotEntries(data);
+    return {items, prepared:new Array(items.length)};
+  }
+
+  function prepareIndex(data, origin, prepare) {
+    const {items, prepared} = allocateIndex(data);
+    prepareBatch(items, prepared, 0, items.length, origin, prepare);
+    return Object.freeze(prepared);
   }
 
   function prepareBatch(data, prepared, start, end, origin, prepare) {
@@ -145,9 +156,7 @@ globalThis.SearchClient = (() => {
     }
 
     async function prepareLoaded(data) {
-      if (!Array.isArray(data)) throw new Error('Invalid search index');
-      const items=snapshotEntries(data);
-      const prepared=new Array(items.length);
+      const {items, prepared} = allocateIndex(data);
       const size=200;
       for (let offset=0;offset<prepared.length;offset+=size) {
         if (offset && !closed) await schedule(lifetime.signal);

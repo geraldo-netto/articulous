@@ -896,29 +896,19 @@ def build_tags_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest=
     return tasks
 
 
-def rss_is_per_lang(ctx: BuildCtx) -> bool:
-    """A site opts into one feed per language by naming {lang} in urls.rss."""
-    return section_is_per_lang("rss", ctx.url_patterns["rss"])
-
-
-def build_rss_section(rss_articles, ctx: BuildCtx, cache, manifest=None, tasks=None):
-    """
-    Build the RSS feed. ``rss_articles`` is the already-selected top-N
-    list (newest first) produced by :func:`_stream_projections`, or a
-    mapping of language to such a list when the site publishes one feed
-    per language.
-    """
+def build_rss_section(projection, ctx: BuildCtx, cache, manifest=None, tasks=None):
+    """Build the feeds selected by the projection, newest first."""
     if tasks is None:
         tasks = []
-    if not rss_is_per_lang(ctx):
-        tasks.extend(_build_rss_feed(rss_articles, ctx, cache, manifest))
+    if projection.rss_by_lang is None:
+        articles = _rss_sorted_from_heap(projection.rss_heap)
+        tasks.extend(_build_rss_feed(articles, ctx, cache, manifest))
         return tasks
     # Every enabled language gets a feed, so a reader can subscribe before the
     # first article in that language exists.
     for lang in ctx.languages:
-        tasks.extend(_build_rss_feed(
-            rss_articles.get(lang, ()), ctx, cache, manifest, lang,
-        ))
+        articles = _rss_sorted_from_heap(projection.rss_by_lang.get(lang, ()))
+        tasks.extend(_build_rss_feed(articles, ctx, cache, manifest, lang))
     return tasks
 
 
@@ -1135,7 +1125,7 @@ class StreamProjection:
     rss_heap: list
     total: int
     # Filled instead of rss_heap when the site publishes one feed per language.
-    rss_by_lang: dict = field(default_factory=dict)
+    rss_by_lang: dict | None = None
     skipped_by_publication: dict = field(default_factory=dict)
     articles_by_lang: ArticleStore | None = None
     listings_by_lang: ArticleStore | None = None
@@ -1237,11 +1227,13 @@ def _stream_projections(
     """
     workspace = workspace or TempWorkspace()
     sections = _projection_sections(cli, collect_cross, collect_articles)
+    per_language = "rss" in sections and section_is_per_lang("rss", ctx.url_patterns["rss"])
     article_store = ArticleStore(workspace, cache) if _spool_article_pages(ctx, sections) else None
     sitemap_listings = ctx.sitemap_listings and "sitemap" in sections
     listing_store, listing_counts = _listing_storage(workspace, sections, sitemap_listings, cli)
     projection = StreamProjection(
         SitemapSink(workspace), SearchSink(workspace), [], 0,
+        rss_by_lang={} if per_language else None,
         articles_by_lang=article_store,
         listings_by_lang=listing_store,
         shared_listing_counts=listing_counts,
@@ -1391,14 +1383,15 @@ def _record_feed_candidate(projection, ctx, seq, art):
 
 
 def _check_rss_routes(projection, cli, check_route):
-    for heap in chain((projection.rss_heap,), projection.rss_by_lang.values()):
+    heaps = (projection.rss_heap,) if projection.rss_by_lang is None else projection.rss_by_lang.values()
+    for heap in heaps:
         for _, _, art in heap:
             if not _article_route_used(projection, art, cli):
                 check_route(art.url)
 
 
 def _add_rss_article(projection, ctx, entry):
-    if rss_is_per_lang(ctx):
+    if projection.rss_by_lang is not None:
         heap = projection.rss_by_lang.setdefault(entry[2].lang, [])
     else:
         heap = projection.rss_heap
@@ -1479,22 +1472,13 @@ def _rss_sorted_from_heap(rss_heap) -> list:
     return [art for _, _, art in sorted(rss_heap, reverse=True)]
 
 
-def _rss_selection(projection: StreamProjection, ctx: BuildCtx):
-    """One newest-first list, or one per language when the site asks for that."""
-    if not rss_is_per_lang(ctx):
-        return _rss_sorted_from_heap(projection.rss_heap)
-    return {lang: _rss_sorted_from_heap(heap)
-            for lang, heap in projection.rss_by_lang.items()}
-
-
 def _collect_cross_lang_plan(
     plan, projection: StreamProjection, ctx, cache, want, workspace, manifest,
 ) -> None:
     """Plan cross-language sections from the completed projections."""
-    logging.info(f"Discovered {projection.total} article(s) after filters")
     if want("rss"):
         queue = _tasks_for(plan, "rss", ctx, cache)
-        build_rss_section(_rss_selection(projection, ctx), ctx, cache, manifest, tasks=queue)
+        build_rss_section(projection, ctx, cache, manifest, tasks=queue)
     if want("sitemap"):
         plan["sitemap"] = build_sitemap_section(
             projection.sitemap_urls, ctx, cache, workspace, manifest,
@@ -1620,6 +1604,7 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
         collect_articles=need_per_lang,
     )
     try:
+        logging.info("Discovered %d article(s) after filters", projection.total)
         ctx = _translation_context(projection, cli, ctx)
         prepared = _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_route)
         _append_extra_sitemap(projection, ctx, check_route)

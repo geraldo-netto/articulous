@@ -33,6 +33,7 @@ from .filesystem import (
     release_all, tree_fingerprint, validate_output_path,
 )
 from .asset_mirror import copy_assets
+from .output_paths import validate_artifact_path
 from .pipeline import (
     BuildCtx, BuildPlan, OutputManifest, _article_stream_factory, _cache_build_lock, _cache_path_for,
     _collect_tasks, _lock_path_for, build_artifacts_section, build_ctx_from_config,
@@ -205,10 +206,10 @@ class _StagedBuild:
     @contextmanager
     def open_artifact(self, relative: str) -> Iterator[ArtifactReader]:
         self._owner.require_state('rendered', 'validated')
-        if not isinstance(relative, str) or not relative:
-            raise BuildError('Invalid artifact path')
-        if any(char in relative for char in '\\:') or any(part in ('', '.', '..') for part in relative.split('/')):
-            raise BuildError('Invalid artifact path')
+        try:
+            validate_artifact_path(relative, reserved=())
+        except ValueError:
+            raise BuildError('Invalid artifact path') from None
         path = self.root / relative
         validate_output_path(path)
         reader = self._owner.open_reader(path)

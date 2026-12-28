@@ -200,9 +200,31 @@ def test_arch004_artifact_path_fuzz(site_root, seo_config, seed):
     value = random.Random(seed).choice(['../config.json', '/etc/passwd', 'assets/../rss.xml', 'a\\b', '', 'a//b'])
     with prepare_build(cli, config, site_root) as prepared:
         staged = render_prepared(prepared)
-        with pytest.raises(ValueError, match='artifact'):
+        with pytest.raises(BuildError, match='^Invalid artifact path$'):
             with staged.open_artifact(value):
                 pytest.fail('unsafe path accepted')
+
+
+def test_staged_artifact_path_accepts_mirrored_control_characters(site_root, seo_config):
+    from articulous.composition_contracts import ExtraArtifact
+
+    cli, config = seo_config
+    rng = random.Random(30177)
+    controls = [1, 31, 127, *rng.sample(range(2, 31), 10)]
+    for code in controls:
+        name = f'style{chr(code)}.css'
+        (site_root / 'assets' / name).write_bytes(bytes([code]))
+        with pytest.raises(ValueError, match='^Invalid output path$'):
+            ExtraArtifact(name, b'')
+    for code in (32, 126, 128):
+        ExtraArtifact(f'style{chr(code)}.css', b'')
+
+    with prepare_build(cli, config, site_root) as prepared:
+        staged = render_prepared(prepared)
+        for code in controls:
+            with staged.open_artifact(f'assets/style{chr(code)}.css') as reader:
+                assert reader.read() == bytes([code])
+            assert reader.closed
 
 
 def test_arch004_validator_exception_and_modification(site_root, seo_config):
@@ -239,7 +261,7 @@ def test_arch004_invalid_artifact_values(site_root, seo_config, relative):
     cli, config = seo_config
     with prepare_build(cli, config, site_root) as prepared:
         staged = render_prepared(prepared)
-        with pytest.raises(ValueError, match='artifact'):
+        with pytest.raises(BuildError, match='^Invalid artifact path$'):
             with staged.open_artifact(relative):
                 pytest.fail('invalid value accepted')
 

@@ -157,15 +157,38 @@ globalThis.SearchClient = (() => {
     let entries, request, revision=0, closed=false;
     const active = current => !closed && current === revision;
 
+    let renderWait;
+    function supersede() {
+      const current = ++revision;
+      const previous = renderWait;
+      renderWait = undefined;
+      previous?.abort();
+      return current;
+    }
+
+    async function yieldRender() {
+      const controller = new AbortController();
+      renderWait = controller;
+      const {signal} = controller;
+      let cancel;
+      const cancelled = new Promise(resolve => {cancel = resolve;});
+      signal.addEventListener('abort', cancel, {once:true});
+      try {
+        await Promise.race([schedule(signal), cancelled]);
+      } finally {
+        signal.removeEventListener('abort', cancel);
+        if (renderWait === controller) renderWait = undefined;
+      }
+    }
+
     function reset() {
       if (closed) return;
-      revision++;
-      renderer.clear();
+      if (active(supersede())) renderer.clear();
     }
 
     function dispose() {
       if (closed) return;
-      closed=true;revision++;
+      closed=true;supersede();
       lifetime.abort();
       entries=undefined;request=null;renderer=null;
       load=null;prepare=null;select=null;match=null;schedule=null;
@@ -249,21 +272,26 @@ globalThis.SearchClient = (() => {
       const container = renderer.create();
       for (let offset=0;offset<matches.length;offset+=batchSize) {
         if (!active(current)) return null;
-        if (offset) await schedule(lifetime.signal);
+        if (offset) await yieldRender();
         if (!active(current)) return null;
         if (!appendBatch(container,matches,offset,current)) return null;
       }
       return container;
     }
 
+    function beginRendering(current) {
+      if (!active(current)) return false;
+      renderer.loading();
+      return active(current);
+    }
+
     async function search(query) {
       if (closed) return;
       if (typeof query !== 'string') throw new TypeError('Search query must be text');
       if (!query) {reset();return;}
-      const current=++revision;
+      const current=supersede();
       try {
-        renderer.loading();
-        if (!active(current)) return;
+        if (!beginRendering(current)) return;
         const items=await loadEntries();
         if (!active(current)) return;
         const matches=matching(items,query);

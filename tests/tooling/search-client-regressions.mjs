@@ -677,3 +677,22 @@ for(let seed=0;seed<12;seed++){
  assert.equal(f.events.published.length,1);
  f.controller.dispose();
 }
+
+{
+ const paused=deferred(), signals=[];
+ const f=fixture({load:async()=>rows.slice(0,20),batchSize:1,
+  schedule(signal){signals.push(signal);return paused.promise;}});
+ const first=f.controller.search('title');
+ while (!signals.length) await Promise.resolve();
+ const second=f.controller.search('title');
+ await first;
+ assert.ok(signals[0].aborted);
+ while (signals.length<2) await Promise.resolve();
+ f.controller.reset();
+ await second;
+ assert.ok(signals[1].aborted);
+ assert.equal(f.events.published.length,0);
+ assert.equal(f.events.prepared,20);
+ paused.resolve();
+ f.controller.dispose();
+}

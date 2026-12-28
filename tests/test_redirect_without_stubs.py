@@ -25,7 +25,7 @@ def test_review027_redirects_need_no_source_or_intermediate_stub(tmp_path, base,
 @pytest.mark.parametrize('target,diagnostic', [
     ('/absent.html', 'missing'), ('/new.html#absent', 'missing fragment'),
     ('/old.html', 'redirect loop'),
-    ('//remote.test/missing', 'missing redirect target'),
+    ('//remote.test/missing', 'invalid redirect path'),
 ])
 def test_review027_terminal_faults_and_cycles_remain_visible(tmp_path, target, diagnostic):
     (tmp_path / 'new.html').write_text(html_page('/new.html', '<b id="ok">target</b>'))

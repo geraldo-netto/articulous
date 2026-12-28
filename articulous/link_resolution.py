@@ -121,10 +121,24 @@ class _RedirectSuffix:
         return self
 
 
+def _validate_redirect_path(value, *, source):
+    if not isinstance(value, str) or not value.startswith('/') or value.startswith('//'):
+        raise ValueError(f'invalid redirect path: {value!r}')
+    if source and ('?' in value or '#' in value):
+        raise ValueError(f'invalid redirect source: {value!r}')
+    try:
+        decode_web_url_path(value.partition('#')[0].partition('?')[0])
+    except ValueError as error:
+        raise ValueError(f'invalid redirect path: {error}') from error
+
+
 class RedirectResolver:
     def __init__(self, output, base, redirects, paths):
         self.output = output
         self.base = base
+        for source, destination in redirects.items():
+            _validate_redirect_path(source, source=True)
+            _validate_redirect_path(destination, source=False)
         self.redirects = redirects
         self.paths = paths
         publication = paths if isinstance(paths, ValidationPaths) else ValidationPaths(base)

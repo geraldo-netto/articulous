@@ -717,3 +717,19 @@ def test_fuzz_planned_artifact_paths(publication, field):
     for prefix in [str(root) + '/', 'outside/', '../', 'nested//', *['./' * rng.randrange(1, 16) for _ in range(8)]]:
         with pytest.raises(ValueError, match='output'):
             validate_site(root, base, replace(plan, **{field: prefix + name}))
+
+
+def test_fuzz_redirect_paths(publication):
+    from dataclasses import replace
+    import random
+
+    root, base, plan = publication
+    rng = random.Random(35034)
+    malformed = [None, 0, '', '//other/', '/bad/../path', '/a\\b', *[str(rng.randrange(100)) for _ in range(10)]]
+    for value in malformed:
+        for redirects in ({value: '/'}, {'/from': value}):
+            with pytest.raises(ValueError, match='invalid redirect'):
+                validate_site(root, base, replace(plan, redirects=redirects))
+    with pytest.raises(ValueError, match='invalid redirect source'):
+        validate_site(root, base, replace(plan, redirects={'/from?query': '/'}))
+    validate_site(root, base, replace(plan, redirects={'/from': '/?q#'}))

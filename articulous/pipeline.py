@@ -1120,6 +1120,7 @@ class StreamProjection:
     shared_listing_counts: dict[str, int] | None = None
     article_counts: dict[str, int] = field(default_factory=dict)
     captured_batches: Callable[[str], SortedArticleBatch] | None = None
+    owned_workspace: TempWorkspace | None = None
 
     def sorted_article_batch(self, lang):
         if self.captured_batches is None:
@@ -1226,7 +1227,9 @@ def _stream_projections(
     Unfiltered listings borrow the sorted article batch. Filtered builds
     spool complete listings separately from selected article snapshots.
     """
-    workspace = workspace or TempWorkspace()
+    owned_workspace = None
+    if workspace is None:
+        workspace = owned_workspace = TempWorkspace()
     sections = _projection_sections(cli, collect_cross, collect_articles)
     per_language = "rss" in sections and section_is_per_lang("rss", ctx.url_patterns["rss"])
     article_store = ArticleStore(workspace, cache) if _spool_article_pages(ctx, sections) else None
@@ -1239,6 +1242,7 @@ def _stream_projections(
         listings_by_lang=listing_store,
         shared_listing_counts=listing_counts,
         captured_batches=ctx.captured_batches,
+        owned_workspace=owned_workspace,
         sections=sections,
         sitemap_listings=sitemap_listings,
         translations=TranslationStore() if "articles" in sections else None,
@@ -1722,6 +1726,8 @@ def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
     resources = (projection.sitemap_urls, projection.search_items, projection.articles_by_lang,
                  projection.listings_by_lang, projection.translations)
     with ExitStack() as cleanup:
+        if projection.owned_workspace is not None:
+            cleanup.callback(projection.owned_workspace.cleanup)
         for resource in reversed(resources):
             if resource is not None:
                 cleanup.callback(resource.close)

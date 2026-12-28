@@ -695,3 +695,28 @@ def test_warm_asset_preflight_shares_component_checks(site_root, seo_config, mon
     assert checks
     assert set(checks.values()) == {1}
     assert site_root / "output/assets/shared/nested" in checks
+
+
+@pytest.mark.parametrize('interrupt', [False, True])
+def test_projection_releases_owned_spools(tmp_path, monkeypatch, interrupt):
+    from test_pipeline import _art, _FakeCLI, _ctx_for
+    from articulous.filesystem import TempWorkspace
+
+    work = tmp_path / 'spools'
+    work.mkdir()
+    monkeypatch.setattr(pipeline, 'TempWorkspace', lambda: TempWorkspace(work))
+
+    def articles():
+        yield _art('one')
+        assert list(work.iterdir())
+        if interrupt:
+            raise KeyboardInterrupt
+
+    ctx = _ctx_for(tmp_path)
+    if interrupt:
+        with pytest.raises(KeyboardInterrupt):
+            pipeline._stream_projections(articles, _FakeCLI(), ctx)
+    else:
+        projection = pipeline._stream_projections(articles, _FakeCLI(), ctx)
+        pipeline._cleanup_stream_projection(projection)
+    assert not list(work.iterdir())

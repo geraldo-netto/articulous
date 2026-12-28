@@ -9,7 +9,7 @@ synthesise per-section model XML and hand it to the shared
 :func:`_make_xslt_task` plumbing.
 """
 from __future__ import annotations
-from operator import attrgetter
+from operator import attrgetter, call
 
 import hashlib
 import heapq
@@ -18,7 +18,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field, replace
-from contextlib import ExitStack, closing, contextmanager
+from contextlib import closing, contextmanager
 from functools import partial
 from io import StringIO
 from itertools import chain, islice
@@ -53,7 +53,7 @@ from .engines import (
 from .transform_contracts import TransformEngine, require_transform
 from .extensions import ModelProjection
 from .filesystem import (
-    StagedOutput, TempWorkspace, atomic_output,
+    StagedOutput, TempWorkspace, atomic_output, release_all,
 )
 from .models import (
     IndexOptions,
@@ -1681,10 +1681,7 @@ def _run_plan(plan: BuildPlan, ctx: BuildCtx) -> None:
 
 
 def _close_task_queues(plan: dict) -> None:
-    with ExitStack() as cleanup:
-        for tasks in reversed(plan.values()):
-            if isinstance(tasks, TaskQueue):
-                cleanup.callback(tasks.close)
+    release_all(call, (tasks.close for tasks in plan.values() if isinstance(tasks, TaskQueue)))
 
 
 def _execute_plan(plan: dict, ctx: BuildCtx) -> None:
@@ -1768,12 +1765,10 @@ def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
         return
     resources = (projection.sitemap_urls, projection.search_items, projection.articles_by_lang,
                  projection.listings_by_lang, projection.translations)
-    with ExitStack() as cleanup:
-        if projection.owned_workspace is not None:
-            cleanup.callback(projection.owned_workspace.cleanup)
-        for resource in reversed(resources):
-            if resource is not None:
-                cleanup.callback(resource.close)
+    callbacks = [resource.close for resource in resources if resource is not None]
+    if projection.owned_workspace is not None:
+        callbacks.append(projection.owned_workspace.cleanup)
+    release_all(call, callbacks)
 
 
 # ================================================================

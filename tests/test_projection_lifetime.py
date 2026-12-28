@@ -19,7 +19,7 @@ def test_interrupted_shard_write_closes_retained_iterator(monkeypatch):
         output.open.return_value = nullcontext(writer)
         with pytest.raises(OSError, match='write failed'):
             shard.write(output)
-        assert entries.gi_frame is None
+        assert getattr(entries, "gi_frame") is None
 
 
 @pytest.mark.parametrize('kind', ['search', 'sitemap'])
@@ -44,7 +44,7 @@ def test_interrupted_model_write_closes_retained_iterator(monkeypatch, kind):
         monkeypatch.setattr(sink, 'values', lambda: entries)
         with pytest.raises(OSError, match='write failed'):
             generate(workspace, '', sink)
-        assert entries.gi_frame is None
+        assert getattr(entries, "gi_frame") is None
 
 
 @pytest.mark.parametrize('consumer', ['snapshot', 'projection'])
@@ -64,7 +64,7 @@ def test_ingestion_failure_closes_retained_source(tmp_path, monkeypatch, consume
             capture_adapter.Snapshot(ctx, workspace)
         else:
             pipeline._stream_projections(lambda: source, _FakeCLI(), ctx, workspace, collect_articles=True)
-    assert source.gi_frame is None
+    assert getattr(source, "gi_frame") is None
     with articles.owned_iterator([1]) as plain:
         assert list(plain) == [1]
 
@@ -77,4 +77,39 @@ def test_parse_failure_closes_retained_discovery(tmp_path, monkeypatch):
     monkeypatch.setattr(articles, 'parse_article_xml', Mock(side_effect=OSError('read failed')))
     with pytest.raises(OSError, match='read failed'):
         next(articles.iter_articles(tmp_path))
-    assert paths.gi_frame is None
+    assert getattr(paths, "gi_frame") is None
+
+
+def _cleanup_callback(owner, resources):
+    from functools import partial
+    from articulous import pipeline
+
+    if owner == 'store':
+        store = pipeline.ArticleStore(Mock())
+        store._files.update({'en': resources[0], 'fr': resources[1]})
+        store._sources = resources[2]
+        return store.close
+    projection = pipeline.StreamProjection(resources[0], resources[1], [], 0, translations=resources[2])
+    return partial(pipeline._cleanup_stream_projection, projection)
+
+
+@pytest.mark.parametrize('active', [False, True])
+@pytest.mark.parametrize('failures', [1, 2])
+@pytest.mark.parametrize('owner', ['store', 'projection'])
+def test_cleanup_preserves_active_error_and_each_callback(active, failures, owner):
+    resources = [Mock() for _ in range(3)]
+    for index in range(failures):
+        resources[index].close.side_effect = OSError(str(index))
+    close = _cleanup_callback(owner, resources)
+    with pytest.raises(ExceptionGroup if failures > 1 else OSError) as caught:
+        try:
+            if active:
+                raise RuntimeError('building')
+        finally:
+            close()
+    error = caught.value
+    errors = error.exceptions if isinstance(error, ExceptionGroup) else [error]
+    assert list(map(str, errors)) == list(map(str, range(failures)))
+    assert isinstance(error.__context__, RuntimeError) == active
+    for resource in resources:
+        resource.close.assert_called_once_with()

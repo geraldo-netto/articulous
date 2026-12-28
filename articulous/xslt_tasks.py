@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from functools import partial
 import hashlib
+from operator import call
 from pathlib import Path
 import pickle
 from struct import Struct
@@ -11,7 +12,7 @@ from typing import Optional, Protocol
 
 from .articles import ArticleSnapshot
 from .extensions import ModelInput, ModelProjection
-from .filesystem import read_at
+from .filesystem import read_at, release_all
 from .output_admission import OutputContext, admit_output
 from .runtime import WeightedTask, run_timed, update_cache
 from .transform_contracts import TransformEngine
@@ -161,6 +162,4 @@ class TaskQueue:
             offset += length
 
     def close(self) -> None:
-        with ExitStack() as cleanup:
-            cleanup.callback(self._index.close)
-            cleanup.callback(self._file.close)
+        release_all(call, (self._file.close, self._index.close))

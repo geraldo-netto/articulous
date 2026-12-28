@@ -5,13 +5,13 @@ from contextlib import ExitStack, closing
 from dataclasses import dataclass, replace
 import hashlib
 import heapq
-from operator import attrgetter
+from operator import attrgetter, call
 from pathlib import Path
 import pickle
 from typing import Any
 
 from .articles import ArticleSnapshot
-from .filesystem import TempWorkspace
+from .filesystem import TempWorkspace, release_all
 
 
 _SORT_CHUNK_SIZE = 1024
@@ -186,11 +186,10 @@ class ArticleStore:
         )
 
     def close(self) -> None:
-        with ExitStack() as cleanup:
-            if self._sources is not None:
-                cleanup.callback(self._sources.close)
-            for spool in reversed(self._files.values()):
-                cleanup.callback(spool.close)
+        callbacks = [spool.close for spool in self._files.values()]
+        if self._sources is not None:
+            callbacks.append(self._sources.close)
+        release_all(call, callbacks)
 
 
 def _read_pickled_articles(path: Path, count: int):

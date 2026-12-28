@@ -1,12 +1,13 @@
 """Translate private article spools into lifetime-scoped public snapshots."""
-from contextlib import ExitStack, closing
+from contextlib import closing
 from datetime import datetime, timezone
+from operator import call
 from os import fsencode
 
 from .articles import ArticleSnapshot, ArticleStats, owned_iterator
 from .extensions import CapturedArticle
 from .article_store import ArticleStore
-from .filesystem import regular_file_opener
+from .filesystem import regular_file_opener, release_all
 from .build_inputs import article_input, article_stream_factory
 
 
@@ -124,12 +125,9 @@ class Snapshot:
 
     def close(self):
         self._closed = True
-        with ExitStack() as cleanup:
-            cleanup.callback(self._store.close)
-            if self._reader is not None:
-                cleanup.callback(self._reader.close)
-            cleanup.callback(self._batches.clear)
-            cleanup.callback(self._ordered_runs.clear)
-            cleanup.callback(self._active.clear)
-            for source in tuple(self._active):
-                cleanup.callback(source.close)
+        callbacks = [source.close for source in reversed(tuple(self._active))]
+        callbacks.extend((self._active.clear, self._ordered_runs.clear, self._batches.clear))
+        if self._reader is not None:
+            callbacks.append(self._reader.close)
+        callbacks.append(self._store.close)
+        release_all(call, callbacks)

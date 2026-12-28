@@ -70,7 +70,7 @@ class SizeReport(unittest.TestCase):
                 self.assertIn(f"{len((text * 50).encode()):4}b", output.getvalue())
                 with redirect_stdout(io.StringIO()) as output:
                     report.one_page(path, regions=REGIONS)
-                self.assertIn(f"{size / 1024:7.1f} KB", output.getvalue())
+                self.assertIn(f"{size / 1024:7.1f} KiB", output.getvalue())
 
 
 class MetricsBoundaryTests(unittest.TestCase):
@@ -117,7 +117,7 @@ def test_review29_08_region_bytes_exclude_following_body_text(tmp_path, capsys):
     size = len(selected.encode('utf-8'))
     assert report.scan(tmp_path, regions=REGIONS)['regions']['header'] == size
     report.one_page(path, regions=REGIONS)
-    assert f'{size / 1024:7.1f} KB' in capsys.readouterr().out.splitlines()[-1]
+    assert f'{size / 1024:7.1f} KiB' in capsys.readouterr().out.splitlines()[-1]
 
 
 @pytest.mark.parametrize('raw', [b'<!--comment-->', b'<!doctype html>', b'<?editor value?>'])
@@ -140,7 +140,7 @@ def test_review28_42_one_element_free_page_reports_size(tmp_path, raw, capsys):
     page.write_bytes(raw)
     report.one_page(page, regions=REGIONS)
     assert capsys.readouterr().out.splitlines() == [
-        f'{page}: {len(raw)/1024:.0f} KB raw, {len(gzip.compress(raw, 6))/1024:.0f} KB estimated gzip',
+        f'{page}: {len(raw)/1024:.0f} KiB raw, {len(gzip.compress(raw, 6))/1024:.0f} KiB estimated gzip',
     ]
 
 
@@ -328,3 +328,14 @@ def test_rank_class_recipes_by_weight_not_length(tmp_path, capsys):
     report.class_weight(report.scan(tmp_path))
     result = capsys.readouterr().out
     assert result.index(short) < result.index(long[:52])
+
+
+def test_binary_metric_units(tmp_path, capsys):
+    assert report.megabytes(1024 ** 2) == '1.0 MiB'
+    page = tmp_path / 'page.html'
+    page.write_bytes(b'x' * 1024)
+    report.overall(report.scan(tmp_path))
+    report.one_page(page)
+    result = capsys.readouterr().out
+    assert 'median 1 KiB, largest 1 KiB' in result
+    assert '1 KiB raw' in result

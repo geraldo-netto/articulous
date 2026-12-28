@@ -27,7 +27,7 @@ class OutputMetrics(TypedDict):
 
 
 def megabytes(value: int) -> str:
-    return f'{value/1048576:.1f} MB'
+    return f'{value/1048576:.1f} MiB'
 
 
 def _class_metrics(document, metrics: OutputMetrics):
@@ -180,7 +180,7 @@ def overall(metrics: OutputMetrics) -> None:
           f'({estimated_gzip/raw if raw else 0:.0%} of raw)')
     if sizes:
         largest = max(sizes)
-        print(f'  median {_page_median(sizes, largest)/1024:.0f} KB, largest {largest/1024:.0f} KB')
+        print(f'  median {_page_median(sizes, largest)/1024:.0f} KiB, largest {largest/1024:.0f} KiB')
 
 
 def repeated_markup(metrics: OutputMetrics) -> None:
@@ -209,12 +209,12 @@ def one_page(path: Path, *, regions=()) -> None:
         print(f'{path}: empty HTML file')
         return
     document = _html_document(raw)
-    print(f'{path}: {len(raw)/1024:.0f} KB raw, {_gzip_size(raw)/1024:.0f} KB estimated gzip')
+    print(f'{path}: {len(raw)/1024:.0f} KiB raw, {_gzip_size(raw)/1024:.0f} KiB estimated gzip')
     if document is None:
         return
     for label, found in _region_matches(document, regions, {}):
         size = _region_bytes(found)
         if size:
-            print(f'   {label:22} {size/1024:7.1f} KB  {size/len(raw):5.0%} (UTF-8 reserialization / raw file bytes)')
+            print(f'   {label:22} {size/1024:7.1f} KiB  {size/len(raw):5.0%} (UTF-8 reserialization / raw file bytes)')
 
 

@@ -262,3 +262,30 @@ def test_multilingual_capture_stays_within_descriptor_budget(tmp_path, monkeypat
 
 def _test_capture_order(article):
     return -article.datetime.timestamp(), article.source_path
+
+
+def test_workspace_cleanup_retries_only_failed_paths(tmp_path, monkeypatch):
+    from pathlib import Path
+    from articulous.filesystem import TempWorkspace
+
+    workspace = TempWorkspace(tmp_path)
+    for _ in range(5):
+        workspace.named_file().close()
+    paths = list(workspace._paths)
+    attempts = []
+    unlink = Path.unlink
+
+    def fail_once(path, **kwargs):
+        attempts.append(path)
+        if len(attempts) == 2:
+            raise OSError('busy')
+        unlink(path, **kwargs)
+
+    monkeypatch.setattr(Path, 'unlink', fail_once)
+    with pytest.raises(OSError, match='busy'):
+        workspace.cleanup()
+    assert attempts == paths
+    assert list(workspace._paths) == [paths[1]]
+    workspace.cleanup()
+    assert attempts == paths + [paths[1]]
+    assert not list(tmp_path.iterdir())

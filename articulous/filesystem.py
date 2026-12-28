@@ -526,7 +526,7 @@ def release_all(release, owned) -> None:
 
 class TempWorkspace:
     def __init__(self, directory: Path | None = None):
-        self._paths: list[Path] = []
+        self._paths: dict[Path, None] = {}
         self._directory = directory
 
     def named_file(self, mode: str = "w+", encoding: str = "utf-8", suffix: str = ""):
@@ -534,7 +534,7 @@ class TempWorkspace:
         f = tempfile.NamedTemporaryFile(
             mode, encoding=encoding_arg, suffix=suffix, delete=False, dir=self._directory,
         )
-        self._paths.append(Path(f.name))
+        self._paths[Path(f.name)] = None
         return f
 
     def cleanup(self) -> None:
@@ -542,7 +542,7 @@ class TempWorkspace:
 
     def _delete(self, path: Path) -> None:
         path.unlink(missing_ok=True)
-        self._paths.remove(path)
+        del self._paths[path]
 
     def __enter__(self):
         return self

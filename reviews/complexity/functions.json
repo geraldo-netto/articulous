@@ -10225,19 +10225,19 @@
             "projection_sha256": "753ae4af39efb87c9b26c55a896fd9ef842ce57af81ee7193a81c527dbd5128c"
           },
           {
-            "body_sha256": "1ebccad6450a7be5370eef36e9bfa43ed1b2acbd19a023bb7c6d9ef177c93928",
+            "body_sha256": "43feb87e8ef0e88f3f2eb1ed5c46aba268c5cf37656b843533ef8e6a8f8c6ded",
             "column": 0,
             "complexity": 5,
-            "end_column": 77,
+            "end_column": 118,
             "end_line": 218,
             "line": 206,
             "name": "one_page",
-            "projection_sha256": "32d5b6bbe3e776e8c1a559f2aeb06abc3aff34ccaace800053717d6515ab3a7f"
+            "projection_sha256": "f719d828c8f5996bfc2d08acb102de0cb3b59d24453951e7494cd022a1de1a35"
           }
         ],
         "language": "python",
         "path": "articulous/output_metrics.py",
-        "sha256": "54c4bfae63737c9a49ff729aa859ce5c574074e1385b3e33475daa2b1dc082f5"
+        "sha256": "3e67bf61d7ee826970b4236a7772ad1b9a3f1cc554b0e6f312abb02501b34f3d"
       },
       {
         "functions": [
@@ -29381,11 +29381,21 @@
             "line": 278,
             "name": "test_xpath_compilation_fallback_uses_document_result_once",
             "projection_sha256": "0edba9cd6346b9356c24aee702aba32613c32c3634bedcdcaf313bd1911caeed"
+          },
+          {
+            "body_sha256": "9e8a5f3313aa76236397d3521b350a71673eca4938178d221ae905e924c04773",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 107,
+            "end_line": 293,
+            "line": 288,
+            "name": "test_region_percentage_states_raw_denominator",
+            "projection_sha256": "53bcf4261ed66fb0018c9a76e187bc9e01c78a4ccbe07ceed50b8cb16a228b9e"
           }
         ],
         "language": "python",
         "path": "tests/test_output_metrics.py",
-        "sha256": "a8c742141ac51ec93e7c0d475fe08843031e4aa492b348b3855445c4120d81fe"
+        "sha256": "d6d1ee20bf5074a3bd84ad6014c6dc263ead81c07003a8fe28a7feb8f4a8323f"
       },
       {
         "functions": [

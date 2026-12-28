@@ -282,3 +282,12 @@ def test_xpath_compilation_fallback_uses_document_result_once(monkeypatch):
     monkeypatch.setattr(report.etree, 'XPath', Mock(side_effect=report.etree.XPathSyntaxError('unavailable')))
     regions = [('header', '//header')]
     assert list(report._region_matches(document, regions, {})) == [('header', document.xpath('//header'))]
+
+
+@pytest.mark.parametrize('content', [b'<header>broken', b'<meta charset="iso-8859-1"><header>' + bytes([233]) * 128])
+def test_region_percentage_states_raw_denominator(tmp_path, capsys, content):
+    path = tmp_path / 'page.html'
+    path.write_bytes(content)
+    report.one_page(path, regions=REGIONS)
+    size = report.scan(tmp_path, regions=REGIONS)['regions']['header']
+    assert f'{size / len(content):.0%} (UTF-8 reserialization / raw file bytes)' in capsys.readouterr().out

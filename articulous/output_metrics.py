@@ -215,6 +215,6 @@ def one_page(path: Path, *, regions=()) -> None:
     for label, found in _region_matches(document, regions, {}):
         size = _region_bytes(found)
         if size:
-            print(f'   {label:22} {size/1024:7.1f} KB  {size/len(raw):5.0%}')
+            print(f'   {label:22} {size/1024:7.1f} KB  {size/len(raw):5.0%} (UTF-8 reserialization / raw file bytes)')
 
 

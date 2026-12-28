@@ -1,6 +1,7 @@
 // BUILD-012: retain sources while their native script contexts still exist.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {getEventListeners} from 'node:events';
 const {collector} = await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
 const file='/assets/js/example.js', source='function run() { return 1; }';
 const expected=new Map([[file,Buffer.from(source)]]);
@@ -64,6 +65,19 @@ function fixture() {
   assert.throws(()=>native.report(),/missing native counters/);
   f.parsed('gone');f.forget();await native.capture();
   assert.equal(native.report().length,2);
+}
+{
+  const f=fixture();
+  for(let index=0;index<10;index++) {
+    const native=collector(f.command,expected,f.socket);
+    assert.equal(getEventListeners(f.socket,'message').length,1);
+    f.parsed(String(index));
+    await native.capture();
+    native.report();
+    native.dispose();
+    native.dispose();
+    assert.equal(getEventListeners(f.socket,'message').length,0);
+  }
 }
 console.log('BUILD-012 source lifetime regressions passed');
 {

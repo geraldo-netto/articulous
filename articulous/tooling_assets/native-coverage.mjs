@@ -13,18 +13,24 @@ function scriptSources(command, expected, socket) {
     }
     return sources.get(scriptId);
   }
-  socket.addEventListener('message', event => {
+  function parsed(event) {
     const message = JSON.parse(event.data);
     if (message.method !== 'Debugger.scriptParsed') return;
     const script = message.params;
     if (!script.url.startsWith('http')) return;
     if (expected.has(new URL(script.url).pathname)) retain(script.scriptId);
-  });
-  return async scriptId => {
+  }
+  socket.addEventListener('message', parsed);
+  async function sourceFor(scriptId) {
     const result = await retain(scriptId);
     if (result.error) throw result.error;
     return result.source;
+  }
+  sourceFor.dispose = () => {
+    socket.removeEventListener('message', parsed);
+    sources.clear();
   };
+  return sourceFor;
 }
 
 export function collector(command, expectedFiles, socket) {
@@ -49,7 +55,7 @@ export function collector(command, expectedFiles, socket) {
     return coverageRows(files);
   }
 
-  return {capture, report};
+  return {capture, report, dispose:sourceFor.dispose};
 }
 
 function sourceLines(source) {

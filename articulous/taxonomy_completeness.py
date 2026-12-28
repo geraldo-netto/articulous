@@ -53,7 +53,7 @@ class _PatternIndex:
         self.by_word = {}
         self.fallback = []
         for name in vocabulary:
-            anchor = _WORD.search(name) if name.isascii() else None
+            anchor = next((match for match in _WORD.finditer(name) if match[0].isascii()), None)
             patterns = self.by_word.setdefault(anchor[0].lower(), []) if anchor else self.fallback
             patterns.append((name, tag_pattern(name)))
 

@@ -245,3 +245,18 @@ def test_stop_matching_at_vocabulary_saturation():
         with patch.object(index, 'candidates', wraps=index.candidates) as matches:
             assert index.required(group) == expected
             assert matches.call_count == scanned
+
+
+def test_mixed_language_labels_use_only_independent_ascii_anchors():
+    from articulous.taxonomy_completeness import _PatternIndex, TagSummary, missing_tags
+
+    tags = tuple(f'東京 Topic{i}' for i in range(500)) + ('Python 東京', '日Python', '東京', 'k-i-s 東京')
+    index = _PatternIndex(tags)
+    assert {name for name, _ in index.fallback} == {'日Python', '東京'}
+    assert len(list(index.candidates('東京 TOPIC32'))) == 3
+    rows = [TagSummary('vocab', 'vocab', '', '', tags)]
+    rng = random.Random(53)
+    words = tags + ('K-ı-ſ 東京', '東京-topic32', '東京Topic23', 'Python-東京', '日Python')
+    for i in range(40):
+        rows.append(TagSummary(str(i), str(i), ' '.join(rng.choices(words, k=5)), '', ()))
+    assert missing_tags(rows) == _full_scan_missing(rows)

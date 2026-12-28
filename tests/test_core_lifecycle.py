@@ -182,3 +182,44 @@ def test_one_fingerprint_at_publication(site_root, seo_config, monkeypatch, expl
             publication.publish_validated(checked, backend=selected)
             assert len(backend.received) == 1
         fingerprint.assert_called_once()
+
+
+def test_validator_cannot_close_stage(site_root, seo_config):
+    def nested(_):
+        with pytest.raises(BuildError, match='during validation'):
+            prepared.close()
+
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+        builds.validate_generated(builds.render_prepared(prepared), validators=[nested])
+
+
+@pytest.mark.parametrize('failed', [False, True])
+def test_owner_waits_for_validator_on_exit(site_root, seo_config, monkeypatch, failed):
+    entered, closing = Event(), Event()
+
+    def pause(handle):
+        entered.set()
+        assert closing.wait(5)
+        assert handle.root.exists()
+        if failed:
+            raise RuntimeError('invalid stage')
+
+    with ThreadPoolExecutor(1) as pool:
+        with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+            staged = builds.render_prepared(prepared)
+            condition = builds._owned_prepared(prepared).lifecycle
+            wait = condition.wait
+
+            def observe_wait(*args):
+                closing.set()
+                return wait(*args)
+
+            monkeypatch.setattr(condition, 'wait', observe_wait)
+            work = pool.submit(builds.validate_generated, staged, validators=[pause])
+            assert entered.wait(5)
+        assert not staged.root.exists()
+        if failed:
+            with pytest.raises(RuntimeError, match='invalid stage'):
+                work.result(timeout=5)
+        else:
+            assert work.result(timeout=5).staged is staged

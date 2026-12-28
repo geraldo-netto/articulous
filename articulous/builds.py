@@ -7,7 +7,7 @@ from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
-from threading import Lock, Thread, current_thread
+from threading import Condition, Lock, Thread, current_thread
 from typing import BinaryIO
 import logging
 import os
@@ -55,10 +55,10 @@ class _BuildState:
     backend: PublicationBackend | None = None
     state: str = 'prepared'
     validation_revision: int = 0
-    validating: bool = False
+    validator_thread: Thread | None = None
     committed: bool = False
     owner_thread: Thread = field(default_factory=current_thread)
-    lifecycle: LockType = field(default_factory=Lock)
+    lifecycle: Condition = field(default_factory=Condition)
     publication_token: object | None = None
     readers: set[_ArtifactReader] = field(default_factory=set)
 
@@ -111,6 +111,10 @@ class _BuildState:
             if self.state in ('publishing', 'rendering'):
                 raise BuildError(f'Invalid prepared build state: {self.state}')
             self.require_thread()
+            if self.validator_thread is current_thread():
+                raise BuildError('Cannot close a build during validation')
+            while self.validator_thread is not None:
+                self.lifecycle.wait()
             self.state = 'closed'
         self.settle_readers()
         self.close_routes()
@@ -529,22 +533,20 @@ def _validate_stage(handle, validators, *, fresh):
     owner = handle._owner
     with owner.lifecycle:
         owner.require_state('rendered', 'validated')
-        if owner.validating:
+        if owner.validator_thread is not None:
             raise BuildError('Staged validation is already in progress')
         owner.state = 'rendered'
         owner.validation_revision += 1
-        owner.validating = True
+        owner.validator_thread = current_thread()
     try:
         diagnostics = _check_staged_artifacts(handle, validators, fresh)
-    except BaseException:
         with owner.lifecycle:
-            owner.validating = False
-        raise
-    with owner.lifecycle:
-        owner.validating = False
-        owner.require_state('rendered')
-        owner.state = 'validated'
-        return _ValidatedBuild(handle, tuple(diagnostics), owner.validation_revision)
+            owner.state = 'validated'
+            return _ValidatedBuild(handle, tuple(diagnostics), owner.validation_revision)
+    finally:
+        with owner.lifecycle:
+            owner.validator_thread = None
+            owner.lifecycle.notify_all()
 
 
 def _check_staged_artifacts(handle, validators, fresh):

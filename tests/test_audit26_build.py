@@ -161,7 +161,7 @@ def test_audit26_16_mirror_mode_changes(site_root, seo_config, initial, updated)
 
 
 def test_audit26_19_worker_cancellation_preserves_recovery(site_root, seo_config, monkeypatch):
-    monkeypatch.setattr(pipeline, '_write_native_search', Mock(side_effect=CancelledError('render cancelled')))
+    monkeypatch.setattr(pipeline.writers, 'write_native_search', Mock(side_effect=CancelledError('render cancelled')))
     with pytest.raises(CancelledError, match='render cancelled'):
         pipeline.run_build(seo_config[0], seo_config[1], site_root)
     assert load_ownership(site_root / 'output').pending

@@ -18762,14 +18762,14 @@
             "projection_sha256": "faa8fcd66604f4828037946487e2013f8f915e8086ebf0b4059f4d7ffd87926e"
           },
           {
-            "body_sha256": "6af22f472af216cccf36ded3836d7159bb9bc380311e1d256300ec090a06713a",
+            "body_sha256": "1dfaf60cc51c1606ae8adae30787bb2cb9018418bfdf8ce52b791690b255ec68",
             "column": 0,
             "complexity": 1,
             "end_column": 55,
             "end_line": 167,
             "line": 163,
             "name": "test_audit26_19_worker_cancellation_preserves_recovery",
-            "projection_sha256": "c55934f3fbebcc7768701df4a69d15e5a9bfe4c496f1e11ac1ee287cd31f0683"
+            "projection_sha256": "7d4a0f17a1cce6a8d8411ecfbac7acfd74245dec599544e8e8183f5180882757"
           },
           {
             "body_sha256": "3b084868dad2c29200fa5d498e9547ee7099619eb5cb914caaf12f7df77d577e",
@@ -18944,7 +18944,7 @@
         ],
         "language": "python",
         "path": "tests/test_audit26_build.py",
-        "sha256": "53bf5ccad9f16a18f4762afe53d6efc19226c1360703bee55d51e5ebdef4276b"
+        "sha256": "e16b82e1103a735a6f67019ed024b3647f8d299d7aec2ed4ad302c7d127eb36d"
       },
       {
         "functions": [

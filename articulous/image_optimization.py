@@ -13,18 +13,23 @@ from .source_transactions import fingerprint
 from .resource_locks import resource_lock
 
 
-def candidates(root: Path, threshold: int, kinds: set[str]):
+ImageKinds = set[str] | frozenset[str] | tuple[str, ...] | list[str]
+
+
+def candidates(root: Path, threshold: int, kinds: ImageKinds):
     validate_threshold(threshold)
-    validate_kinds(kinds)
+    kinds = validate_kinds(kinds)
     if kinds:
         yield from _candidates(root, threshold, kinds)
 
 
 def validate_kinds(kinds):
-    if not isinstance(kinds, (set, frozenset, tuple, list)) or any(
-        kind not in KINDS.values() for kind in kinds
-    ):
+    if not isinstance(kinds, (set, frozenset, tuple, list)):
         raise ValueError('Image kinds must be a collection of supported image kinds')
+    selected = tuple(kinds)
+    if any(not isinstance(kind, str) or kind not in KINDS.values() for kind in selected):
+        raise ValueError('Image kinds must be a collection of supported image kinds')
+    return frozenset(selected)
 
 
 def _sorted_directory(directory):
@@ -99,10 +104,10 @@ def apply_image(path, target, generation, digest):
 
 
 def optimize(root: Path, backend: ImageBackend, *, largest: int, quality: int,
-             threshold: int, kinds: set[str], apply: bool = False):
+             threshold: int, kinds: ImageKinds, apply: bool = False):
     require_edit_flag(apply, "apply")
     validate_options(largest, quality, threshold)
-    validate_kinds(kinds)
+    kinds = validate_kinds(kinds)
     if not kinds:
         return
     with backend.workspace() as temporary:

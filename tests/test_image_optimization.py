@@ -546,3 +546,23 @@ def test_candidate_threshold_domain_and_exact_size(tmp_path):
 def test_candidate_threshold_rejects_non_integers(tmp_path, threshold):
     with pytest.raises(ValueError, match='nonnegative integer'):
         list(candidates(tmp_path / 'absent', threshold, {'png'}))
+
+
+def test_fuzz_image_kind_snapshot(tmp_path):
+    import random
+
+    root, _, backend = image_case(tmp_path)
+    other = root / 'second.jpg'
+    other.write_bytes(b'original')
+    rng = random.Random(47)
+    for invalid in [None, [], ''] + [str(rng.randrange(100)) for _ in range(10)]:
+        with pytest.raises(ValueError, match='supported'):
+            list(candidates(root, 0, ['jpeg', invalid]))
+    kinds = ['jpeg']
+    paths = candidates(root, 0, kinds)
+    results = optimize(root, backend, largest=1, quality=82, threshold=0, kinds=kinds, apply=True)
+    assert next(paths) == next(results).path
+    kinds[:] = ['invalid']
+    assert list(paths) == [other]
+    assert [r.path for r in results] == [other]
+    assert other.read_bytes() == b'new'

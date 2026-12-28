@@ -154,7 +154,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-047 | open | medium | medium | Concurrency — image selection criteria can drift during optimization. | `image_optimization.candidates` and `optimize` validate a mutable collection then keep consulting it after yields and backend calls. Removing a kind or adding an invalid value changes later work, including in apply mode. Freeze the admitted kinds once and verify mutation after the first result cannot change which sources are rewritten. |
 | REVIEW35-048 | open | low | medium | Performance — applied images are read in full three times for source verification. | `image_optimization.optimize` hashes at capture and after conversion, then `apply_image` hashes again under the lock. For smaller outputs being installed, consolidate post-conversion checks under the lock while retaining final generation and content verification. Measure bytes read for applied and skipped images. |
 
 

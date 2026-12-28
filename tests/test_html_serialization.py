@@ -2,13 +2,17 @@
 import random
 from html.parser import HTMLParser
 import pytest
-from articulous.html_serialization import html5_void_ends, _VoidEnds
+from articulous.html_serialization import omit_spans, void_omissions, _VoidEnds
+
+
+def _project(source):
+    return omit_spans(source, void_omissions(source))
 
 
 @pytest.mark.parametrize('value', [None, False, 0, [], {}, b'<source></source>'])
 def test_html5_001_projection_rejects_non_text(value):
     with pytest.raises(ValueError):
-        html5_void_ends(value)
+        void_omissions(value)
 
 
 @pytest.mark.parametrize('source,expected', [
@@ -30,13 +34,13 @@ def test_html5_001_projection_rejects_non_text(value):
      '<math><annotation-xml><source></source></annotation-xml></math>'),
 ])
 def test_html5_001_context_and_boundary_controls(source, expected):
-    assert html5_void_ends(source) == expected
+    assert _project(source) == expected
 
 
 @pytest.mark.parametrize('tag', ['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes'])
 def test_html5_001_raw_context_does_not_lose_literal_end_tags(tag):
     source = f'<{tag}></source></{tag}><source></source>'
-    assert html5_void_ends(source) == f'<{tag}></source></{tag}><source>'
+    assert _project(source) == f'<{tag}></source></{tag}><source>'
 
 
 def test_html5_001_bounded_unicode_whitespace_and_literal_interleavings():
@@ -50,7 +54,7 @@ def test_html5_001_bounded_unicode_whitespace_and_literal_interleavings():
             tag = randomizer.choice(['source', 'track', 'wbr', 'embed', 'SOURCE'])
             before.append(literal + f'<{tag}></{tag}>')
             after.append(literal + f'<{tag}>')
-        assert html5_void_ends(''.join(before)) == ''.join(after)
+        assert _project(''.join(before)) == ''.join(after)
 
 
 def test_html5_001_late_callbacks_after_plaintext_cannot_change_output():
@@ -72,7 +76,7 @@ def test_perf14_candidate_free_source_bypasses_tokenizer(monkeypatch):
 
     monkeypatch.setattr(html_serialization, '_VoidEnds', unexpected)
     source = '<p>é<a>exact</a><linK></linK><br></p>'
-    assert html5_void_ends(source) is source
+    assert _project(source) is source
 
 
 def test_rel41_unterminated_legacy_token_is_preserved(monkeypatch):
@@ -82,12 +86,12 @@ def test_rel41_unterminated_legacy_token_is_preserved(monkeypatch):
 
     monkeypatch.setattr(HTMLParser, 'parse_endtag', legacy_end)
     source = '<br></br a=">unterminated'
-    assert html5_void_ends(source) == source
+    assert _project(source) == source
 
 
 def test_review28_09_script_escapes_keep_double_escaped_text():
     data = '<!--<script/label></script>keep</source></script>'
-    assert html5_void_ends(f'<script>{data}<source></source>') == f'<script>{data}<source>'
+    assert _project(f'<script>{data}<source></source>') == f'<script>{data}<source>'
 
 
 @pytest.mark.parametrize('attributes,remaining', [
@@ -100,7 +104,7 @@ def test_review28_09_script_escapes_keep_double_escaped_text():
 ])
 def test_review28_09_end_tags_follow_attribute_states(attributes, remaining):
     source = '</source' + attributes
-    assert html5_void_ends(source) == (source if remaining is None else remaining)
+    assert _project(source) == (source if remaining is None else remaining)
 
 
 def test_review28_09_seeded_script_states_match_html5lib():
@@ -116,7 +120,7 @@ def test_review28_09_seeded_script_states_match_html5lib():
         source = head + '</source>' + tail + '</source>'
         script = parseFragment(source, namespaceHTMLElements=False).find('script')
         retained = '</source>' if '</source>' in (script.text or '') else ''
-        assert html5_void_ends(source) == head + retained + tail
+        assert _project(source) == head + retained + tail
 
 
 def test_review28_09_seeded_attribute_ends_match_html5lib():
@@ -133,7 +137,7 @@ def test_review28_09_seeded_attribute_ends_match_html5lib():
             if token.get('type') == tokenTypes['EndTag'] and token.get('name') == 'source':
                 expected = source[tokenizer.stream.position()[1]:]
                 break
-        assert html5_void_ends(source) == expected
+        assert _project(source) == expected
 
 
 @pytest.mark.parametrize('source', [
@@ -143,4 +147,4 @@ def test_review28_09_seeded_attribute_ends_match_html5lib():
     '<script><!--><script>data</source></script>',
 ])
 def test_review28_09_script_eof_keeps_original_serialization(source):
-    assert html5_void_ends(source) == source
+    assert _project(source) == source

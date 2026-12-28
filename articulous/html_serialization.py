@@ -161,13 +161,6 @@ def void_omissions(source):
     return parser.omissions
 
 
-def html5_void_ends(source):
-    omissions = void_omissions(source)
-    if not omissions:
-        return source
-    return omit_spans(source, omissions)
-
-
 def _surviving_spans(source, omissions):
     position = 0
     for start, end in omissions:

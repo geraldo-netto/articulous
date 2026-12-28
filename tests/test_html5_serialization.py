@@ -2,6 +2,7 @@
 import lxml.etree as etree
 import pytest
 from articulous.engines import LxmlEngine
+from articulous.html_serialization import omit_spans, void_omissions
 
 
 def render(tmp_path, body, output='method="html" encoding="UTF-8"'):
@@ -163,9 +164,7 @@ def test_html5_001_serialization_failure_keeps_prior_output(tmp_path, monkeypatc
     ('<svg><linK><br></br></linK></svg>', '<svg><linK><br></br></linK></svg>'),
 ])
 def test_rel03_void_tag_membership_uses_ascii_folding(source, expected):
-    from articulous.html_serialization import html5_void_ends
-
-    assert html5_void_ends(source) == expected
+    assert omit_spans(source, void_omissions(source)) == expected
 
 
 @pytest.mark.parametrize('encoding', ['UTF-8', 'UTF-16'])
@@ -178,9 +177,8 @@ def test_rel03_native_html_preserves_non_ascii_end_tag(tmp_path, encoding):
 
 
 def test_rel41_quoted_greater_than_ends_with_the_full_token():
-    from articulous.html_serialization import html5_void_ends
-
-    assert html5_void_ends('<p>before</br a=">">after</p>') == '<p>beforeafter</p>'
+    source = '<p>before</br a=">">after</p>'
+    assert omit_spans(source, void_omissions(source)) == '<p>beforeafter</p>'
 
 
 @pytest.mark.parametrize('void', ['', '<source/>'])
@@ -194,9 +192,8 @@ def test_review28_02_unmodified_native_bytes_survive(tmp_path, encoding, void):
 
 @pytest.mark.parametrize('tag', ['colgroup', 'metadata', 'basefont'])
 def test_review28_03_void_prefix_skips_parser(tag):
-    from articulous.html_serialization import html5_void_ends
     source = f'<{tag}></{tag}>'
-    assert html5_void_ends(source) is source
+    assert not void_omissions(source)
 
 
 def test_review28_01_stylesheet_entity_rejected(tmp_path):

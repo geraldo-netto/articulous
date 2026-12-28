@@ -702,6 +702,8 @@ Those checks preserve existing portal behavior until its migration decision.
 
 `python -m articulous.preview OUTPUT --port 0 --not-found /404.html` serves
 loopback only. Supply repeatable `--internal` names for site hosting artifacts.
+Preview uses the same path decoder as site validation. Malformed percent
+escapes and invalid UTF-8 return 404. Encode a literal percent sign as `%25`.
 Dotfiles, traversal, escaped symlinks and directory listings are refused; GET
 and HEAD use the configured rendered 404, with a plain response when absent.
 Hidden/internal exclusions apply to both requested and resolved paths, including

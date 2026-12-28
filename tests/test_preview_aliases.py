@@ -99,12 +99,34 @@ def test_review029_surrogate_escape_cannot_select_a_different_file(tmp_path):
 
 def test_review029_decode_boundaries_and_direct_translation_rejection(tmp_path):
     (tmp_path / '\ufffd').write_text('public')
-    assert preview_path(tmp_path, '/%80', ()) == tmp_path / '\ufffd'
+    assert preview_path(tmp_path, '/%80', ()) is None
+    assert preview_path(tmp_path, '/%EF%BF%BD', ()) == tmp_path / '\ufffd'
     handler = object.__new__(Handler)
     handler.root = tmp_path
     handler.internal = frozenset()
     with pytest.raises(ValueError, match='not public'):
         handler.translate_path('/.private')
+
+
+def test_preview_distinguishes_invalid_bytes_from_public_names(tmp_path):
+    (tmp_path / 'caf\ufffd.html').write_bytes(b'public')
+    (tmp_path / '%FF.html').write_bytes(b'percent')
+    with running(tmp_path) as server:
+        assert request(server, 'GET', '/caf%FF.html') == (404, b'Not found\n', 'no-store')
+        assert request(server, 'HEAD', '/caf%FF.html') == (404, b'', 'no-store')
+        assert request(server, 'GET', '/caf%EF%BF%BD.html') == (200, b'public', 'no-store')
+        assert request(server, 'GET', '/%25FF.html') == (200, b'percent', 'no-store')
+
+
+def test_preview_percent_encoding_boundaries(tmp_path):
+    rng = random.Random(31082)
+    for _ in range(64):
+        name = ''.join(rng.choices('a%é日\U0010ffff\ufffd', k=8))
+        route = '/' + quote(name, safe='')
+        assert preview_path(tmp_path, route, ()) == tmp_path / name
+        invalid = rng.choice(['%', '%0', '%ZZ', '%C0%80', '%ED%A0%80', '%F4%90%80%80',
+                              f'%{rng.randrange(128, 256):02X}'])
+        assert preview_path(tmp_path, route + invalid, ()) is None
 
 
 def test_review28_62_serves_boundary_and_custom_404_over_component_limit(tmp_path):

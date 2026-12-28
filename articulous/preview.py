@@ -7,8 +7,10 @@ import os
 from pathlib import Path
 import socket
 import threading
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 import webbrowser
+
+from .sections import decode_web_url_path
 
 
 class PreviewServer(http.server.ThreadingHTTPServer):
@@ -63,17 +65,9 @@ def _visible_target(root, target, internal):
         return None
 
 
-def _decoded_route(value):
-    path = urlsplit(value).path
-    try:
-        return unquote(path, errors='surrogatepass')
-    except UnicodeDecodeError:
-        return unquote(path)
-
-
 def preview_path(root, value, internal):
     try:
-        path = Path(_decoded_route(value))
+        path = Path(decode_web_url_path(urlsplit(value).path))
         relative = Path(*path.parts[1:]) if path.is_absolute() else path
         return _visible_target(root, root / relative, internal)
     except ValueError:

@@ -5,11 +5,10 @@ import hashlib
 import os
 import stat
 from pathlib import Path
-import tempfile
 
 from .tree_entries import tree_entries
 from .filesystem import open_regular_file
-from .source_files import SOURCE_STAGE_PREFIX, cleanup_workspace, require_edit_flag, require_workspace, workspace_identity
+from .source_files import SOURCE_STAGE_PREFIX, allocate_workspace, cleanup_workspace, require_edit_flag, require_workspace, workspace_identity
 
 
 @dataclass(frozen=True)
@@ -75,11 +74,11 @@ def write_import(path, content, force):
 
 
 class SourceTransaction:
-    def __init__(self, output, workspace, final_paths=()):
+    def __init__(self, output, workspace, final_paths=(), *, identity=None):
         self.output = output
         self.final_paths = tuple(Path(path) for path in final_paths)
         self.workspace = workspace
-        self.identity = workspace_identity(workspace)
+        self.identity = workspace_identity(workspace) if identity is None else identity
         self.stage = workspace / 'new'
         self.stage.mkdir()
         self.expected = {}
@@ -218,11 +217,10 @@ def source_transaction(output, *, final_paths=(), prefix=''):
     parent = output.parent
     while not parent.exists():
         parent = parent.parent
-    workspace = Path(tempfile.mkdtemp(prefix=SOURCE_STAGE_PREFIX + prefix, dir=parent))
-    identity = workspace_identity(workspace)
+    workspace, identity = allocate_workspace(SOURCE_STAGE_PREFIX + prefix, 'Source transaction', parent)
     transaction = None
     try:
-        transaction = SourceTransaction(output, workspace, final_paths)
+        transaction = SourceTransaction(output, workspace, final_paths, identity=identity)
         yield transaction
         if not transaction._closed:
             transaction.publish()

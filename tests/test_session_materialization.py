@@ -3,6 +3,7 @@ import os
 import random
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -179,7 +180,7 @@ def test_perf004_invalid_options_rejected_before_resource_admission(monkeypatch)
     def forbidden_admission(**_):
         pytest.fail('resource admitted')
 
-    monkeypatch.setattr(processes.tempfile, 'mkdtemp', forbidden_admission)
+    monkeypatch.setattr(tempfile, 'mkdtemp', forbidden_admission)
     with pytest.raises(ValueError, match='SessionOptions'):
         with processes.open_session(['unused'], options=cast(SessionOptions, None)):
             pytest.fail('invalid options accepted')

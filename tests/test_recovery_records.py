@@ -7,6 +7,7 @@ import random
 import shlex
 import stat
 import sys
+import tempfile
 from unittest.mock import Mock, patch
 
 import pytest
@@ -298,7 +299,7 @@ def test_life002_durable_reservation_prevents_scratch_name_reuse(record, tmp_pat
     reserved.mkdir()
     fresh = tmp_path / 'fresh'
     fresh.mkdir()
-    with patch.object(processes.tempfile, 'mkdtemp', side_effect=[str(reserved), str(fresh)]):
+    with patch.object(tempfile, 'mkdtemp', side_effect=[str(reserved), str(fresh)]):
         with processes.open_session([sys.executable, '-c', 'import os; print(os.environ["TMPDIR"])']) as session:
             assert session.communicate()[0].strip() == str(fresh), 'LIFE-002: a journal reserves its scratch name across partial cleanup'
     assert path.exists()
@@ -395,7 +396,7 @@ def _leave_images():
     _run_session, _fail_launch, _fail_after_settlement, _leave_inputs, _leave_images,
 ])
 def test_review31_117_failed_cleanup_can_be_retried(tmp_path, monkeypatch, capfd, operation):
-    monkeypatch.setattr(processes.tempfile, 'tempdir', str(tmp_path))
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
     with patch('shutil.rmtree', _failed_removal):
         operation()
     journal = _retained(capfd)
@@ -406,7 +407,7 @@ def test_review31_117_failed_cleanup_can_be_retried(tmp_path, monkeypatch, capfd
 
 
 def test_review31_117_cleanup_failure_keeps_command_output(tmp_path, monkeypatch):
-    monkeypatch.setattr(processes.tempfile, 'tempdir', str(tmp_path))
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
     with patch('shutil.rmtree', _failed_removal):
         assert _run_session() == ('done\n', '')
 

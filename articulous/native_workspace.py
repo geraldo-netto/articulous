@@ -1,25 +1,15 @@
 """Private native input copies stay owned until process-tree settlement."""
 from contextlib import contextmanager
-from pathlib import Path
-import tempfile
 
 from .backends.processes import defer_workspace_cleanup, release_workspace
 from .filesystem import TempWorkspace
 from .process_contracts import NativeCleanupError
-from .source_files import workspace_identity
-
-
-def _allocate_inputs():
-    directory = Path(tempfile.mkdtemp(prefix='articulous-native-input-'))
-    try:
-        return directory, workspace_identity(directory)
-    except BaseException as error:
-        raise RuntimeError(f'Native input workspace needs inspection: {directory}') from error
+from .source_files import allocate_workspace
 
 
 @contextmanager
 def native_workspace():
-    directory, identity = _allocate_inputs()
+    directory, identity = allocate_workspace('articulous-native-input-', 'Native input')
     with workspace_lifetime(directory, identity, 'Native input'):
         yield TempWorkspace(directory)
 

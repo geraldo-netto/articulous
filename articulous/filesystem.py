@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from .source_files import allocate_workspace
 
 
 def ensure_parent_dir(path: Path) -> None:
@@ -166,8 +167,7 @@ def _cleanup_private_directory(path, identity):
 
 @contextmanager
 def private_directory(parent: Path):
-    path = Path(tempfile.mkdtemp(prefix='.articulous-stage-', dir=parent))
-    metadata = path.stat()
+    path, metadata = allocate_workspace('.articulous-stage-', 'Private', parent, inspect=Path.stat)
     try:
         yield path
     finally:

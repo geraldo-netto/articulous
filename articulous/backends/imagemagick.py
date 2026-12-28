@@ -2,10 +2,9 @@
 from pathlib import Path
 import os
 import re
-import tempfile
 
 from contextlib import contextmanager
-from ..source_files import workspace_identity
+from ..source_files import allocate_workspace
 from ..native_workspace import workspace_lifetime
 from ..browser_process import run_owned
 from ..image_contracts import KINDS, validate_options
@@ -54,6 +53,6 @@ class ImageMagick:
 
     @contextmanager
     def workspace(self):
-        workspace = Path(tempfile.mkdtemp(prefix='articulous-image-'))
-        with workspace_lifetime(workspace, workspace_identity(workspace), 'Image'):
+        workspace, identity = allocate_workspace('articulous-image-', 'Image')
+        with workspace_lifetime(workspace, identity, 'Image'):
             yield workspace

@@ -3,7 +3,9 @@ from unittest.mock import Mock
 
 import pytest
 
+from articulous import filesystem, source_files, source_transactions
 from articulous.backends import processes
+from articulous.backends.imagemagick import ImageMagick
 
 
 @pytest.mark.parametrize('failed', [('stdout',), ('stderr',), ('stdout', 'stderr')])
@@ -38,3 +40,26 @@ def test_uninitialized_pid_held_until_quiescence(monkeypatch):
     with pytest.raises(TimeoutError):
         processes.stop_uninitialized(process)
     process.wait.assert_not_called()
+
+
+@pytest.mark.parametrize('which', ['native', 'image', 'source', 'transaction', 'private'])
+def test_allocation_identity_failure_names_retained_path(monkeypatch, tmp_path, which):
+    path = tmp_path / 'allocated'
+    path.mkdir()
+    monkeypatch.setattr(source_files.tempfile, 'mkdtemp', Mock(return_value=str(path)))
+    failed = Mock(side_effect=OSError('unidentified'))
+    monkeypatch.setattr(source_files, 'workspace_identity', failed)
+    contexts = {'image': ImageMagick().workspace(), 'transaction': source_transactions.source_transaction(tmp_path),
+                'private': filesystem.private_directory(tmp_path)}
+    with pytest.raises(RuntimeError, match=str(path)):
+        if which == 'native':
+            processes._allocate_workspace()
+        elif which == 'source':
+            source_files.replace_file(tmp_path / 'file', Mock())
+        else:
+            with monkeypatch.context() as patch:
+                if which == 'private':
+                    patch.setattr(filesystem.Path, 'stat', failed)
+                with contexts[which]:
+                    pytest.fail('workspace admitted')
+    assert path.is_dir()

@@ -9,13 +9,12 @@ import shlex
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 
 from .process_groups import possible_group_member
 from ..process_contracts import ProcessSession, SessionOptions, RecoveryToken, NativeCleanupError, deadline_seconds
 from ..tooling_resources import tooling_resources
-from ..source_files import cleanup_workspace, require_workspace, workspace_identity
+from ..source_files import allocate_workspace, cleanup_workspace, require_workspace, workspace_identity
 from ..recovery_contracts import RecoveryRecord
 
 _RETAINED = {}
@@ -359,11 +358,10 @@ def session_environment(scratch, options: SessionOptions = SessionOptions()):
 def _allocate_workspace():
     from .recovery import journal_path
     while True:
-        scratch = Path(tempfile.mkdtemp(prefix='articulous-owned-'))
-        identity = workspace_identity(scratch)
+        scratch, identity = allocate_workspace('articulous-owned-', 'Native process')
         journal = journal_path(scratch)
         if not journal.exists() and not journal.is_symlink():
-            return scratch
+            return scratch, identity
         require_workspace(scratch, identity)
         scratch.rmdir()
 
@@ -386,8 +384,7 @@ def open_session(command: Sequence[str], *, options: SessionOptions = SessionOpt
     _require_descriptors(pass_fds)
     if sys.platform != 'linux':
         raise NotImplementedError('Native browser supervision is validated only on Linux')
-    scratch = _allocate_workspace()
-    identity = workspace_identity(scratch)
+    scratch, identity = _allocate_workspace()
     process, session = None, None
     try:
         environment = session_environment(scratch, options)

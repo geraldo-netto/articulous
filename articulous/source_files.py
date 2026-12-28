@@ -18,6 +18,14 @@ def workspace_identity(path):
     return metadata.st_dev, metadata.st_ino, metadata.st_mode
 
 
+def allocate_workspace(prefix, label, parent=None, *, inspect=None):
+    path = Path(tempfile.mkdtemp(prefix=prefix, dir=parent))
+    try:
+        return path, (inspect or workspace_identity)(path)
+    except BaseException as error:
+        raise RuntimeError(f'{label} workspace needs inspection: {path}') from error
+
+
 def require_workspace(path, identity):
     if workspace_identity(path) != identity:
         raise ValueError(f'Source workspace identity changed; retained for inspection: {path}')
@@ -34,8 +42,7 @@ def cleanup_workspace(path, identity):
 def replace_file(path, writer):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = Path(tempfile.mkdtemp(prefix=SOURCE_STAGE_PREFIX, dir=path.parent))
-    identity = workspace_identity(temporary)
+    temporary, identity = allocate_workspace(SOURCE_STAGE_PREFIX, 'Source file', path.parent)
     try:
         staged = temporary / path.name
         writer(staged)

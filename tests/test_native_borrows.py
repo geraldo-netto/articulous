@@ -13,7 +13,7 @@ from articulous.backends import processes
 from articulous.backends.saxon import run_transform_command
 from articulous.browser_process import observe_session
 from articulous.engines import SaxonCEngine
-from articulous import engines, native_workspace
+from articulous import engines, native_workspace, source_files
 from articulous.process_contracts import NativeCleanupError, RecoveryToken
 from articulous.process_contracts import SessionOptions
 from articulous.transform_contracts import TransformFailure
@@ -100,8 +100,8 @@ def test_review020_failed_fence_retains_copies_until_recovery(tmp_path, monkeypa
 def test_review020_workspace_admission_failure_preserves_unknown_identity(tmp_path, monkeypatch):
     directory = tmp_path / 'inputs'
     directory.mkdir()
-    monkeypatch.setattr(native_workspace.tempfile, 'mkdtemp', Mock(return_value=str(directory)))
-    monkeypatch.setattr(native_workspace, 'workspace_identity', Mock(side_effect=OSError('identity unavailable')))
+    monkeypatch.setattr(source_files.tempfile, 'mkdtemp', Mock(return_value=str(directory)))
+    monkeypatch.setattr(source_files, 'workspace_identity', Mock(side_effect=OSError('identity unavailable')))
     with pytest.raises(RuntimeError, match='needs inspection'):
         with native_workspace.native_workspace():
             pytest.fail('unidentified workspace admitted')

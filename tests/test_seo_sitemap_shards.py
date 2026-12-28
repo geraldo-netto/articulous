@@ -282,3 +282,17 @@ def test_native_sitemap_accepts_a_sink_without_partition_workspace(tmp_path, seo
         tasks[0]()
         sink.close()
     assert '<loc>' in (ctx.output_dir / 'sitemap.xml').read_text()
+
+
+def test_shard_urls_escape_the_common_stem_once(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+    from articulous import pipeline
+    from articulous.models import Sitemap
+
+    quote = Mock(wraps=pipeline.quote)
+    monkeypatch.setattr(pipeline, 'quote', quote)
+    model = Sitemap([], tmp_path / 'café &.xml', 'https://example.test/dir/caf%C3%A9%20%26.xml')
+    index = pipeline._SitemapIndex.for_sitemap(model)
+    for i in range(1, 1001):
+        assert index.url(i, Mock(fingerprint='abc')) == f'https://example.test/dir/caf%C3%A9%20%26-{i:05d}-abc.xml'
+    quote.assert_called_once()

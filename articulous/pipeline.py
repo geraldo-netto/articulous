@@ -1047,25 +1047,29 @@ def build_sitemap_section(urls, ctx: BuildCtx, cache, workspace=None, manifest=N
 
 @dataclass(frozen=True)
 class _SitemapIndex:
-    sitemap: Sitemap
-    shards: tuple[SitemapSlice, ...]
+    stem: str
+    url_stem: str
+    shards: tuple[SitemapSlice, ...] = ()
 
-    def entry(self, index, shard):
-        stem = self.sitemap.output_path.stem[:40]
-        filename = f"{stem}-{index:05d}-{shard.fingerprint}.xml"
-        prefix = self.sitemap.url.rsplit("/", 1)[0] + "/"
-        return filename, prefix + quote(filename, safe="")
+    @classmethod
+    def for_sitemap(cls, sitemap: Sitemap):
+        stem = sitemap.output_path.stem[:40]
+        prefix = sitemap.url.rsplit("/", 1)[0] + "/"
+        return cls(stem, prefix + quote(stem, safe=""))
 
     def __iter__(self):
         for index, shard in enumerate(self.shards, 1):
             yield self.url(index, shard)
 
+    def suffix(self, index, shard):
+        return f"-{index:05d}-{shard.fingerprint}.xml"
+
     def url(self, index, shard):
-        return self.entry(index, shard)[1]
+        return self.url_stem + self.suffix(index, shard)
 
 
 def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest):
-    index = _SitemapIndex(sitemap, ())
+    index = _SitemapIndex.for_sitemap(sitemap)
     shards = partition_sitemap(workspace, source, *SITEMAP_LIMITS, index_url=index.url)
     if len(shards) == 1:
         return _single_native_section(
@@ -1075,7 +1079,9 @@ def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest)
     tasks = []
     index_source = replace(index, shards=tuple(shards))
     for index, shard in enumerate(shards, start=1):
-        filename, url = index_source.entry(index, shard)
+        suffix = index_source.suffix(index, shard)
+        filename = index_source.stem + suffix
+        url = index_source.url_stem + suffix
         validate_sitemap_location(url)
         task = _make_native_task(
             source=shard, output_path=ctx.output_dir / sitemap.output_path.parent / filename,

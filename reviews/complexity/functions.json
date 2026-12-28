@@ -14545,22 +14545,22 @@
             "projection_sha256": "f2d1dae52229a5b081d9c7278fbbf5460d571bfa0c154cd46df30822e115d78e"
           },
           {
-            "body_sha256": "40898c8b9172265d9f0dfcc0e099c0c77c304e889d5932d0ca977fa7f1fbb06e",
+            "body_sha256": "6299191ff5c885f5b25a384aa412c7b702e94c06729a8bc32c484b1a7b5e7562",
             "column": 0,
-            "complexity": 2,
+            "complexity": 4,
             "end_column": 15,
-            "end_line": 180,
+            "end_line": 182,
             "line": 170,
             "name": "_refresh_document",
-            "projection_sha256": "ab063713d697ed7533b22fb178f78f01e959319fb91d6f029c463b42e7269092"
+            "projection_sha256": "568d6482ffece333a14055e1cd21fce69d2e64ad99524350e0edbf139e6652bb"
           },
           {
             "body_sha256": "7981deb106982d5b8a85ee359241f215749d4021cdc997f3be20bf795bbd0993",
             "column": 0,
             "complexity": 5,
             "end_column": 20,
-            "end_line": 189,
-            "line": 183,
+            "end_line": 191,
+            "line": 185,
             "name": "_refresh_provenance",
             "projection_sha256": "f4e212c783015071b9bce477c328210902469326f820574eb9e4b18922aaf6dc"
           },
@@ -14569,15 +14569,15 @@
             "column": 0,
             "complexity": 2,
             "end_column": 46,
-            "end_line": 200,
-            "line": 192,
+            "end_line": 202,
+            "line": 194,
             "name": "apply_map",
             "projection_sha256": "2cd8f8af5c34cdbaa3db45982d508393ddebdefdf6b5b30b5c42598f9800c3aa"
           }
         ],
         "language": "python",
         "path": "articulous/taxonomy_editing.py",
-        "sha256": "967637401899b0ef232d564ff3df52dcff9db305c9a52609541c72c10dfcf185"
+        "sha256": "53ba973f0e8189fe2a6a0c508de71fefb329915463dbd14039de2008a0a08e07"
       },
       {
         "functions": [
@@ -42189,11 +42189,21 @@
             "line": 404,
             "name": "test_nonrecursive_taxonomy_pattern_skips_matching_directories",
             "projection_sha256": "db4e5fca6b5541d549b26c1f5b3f183cd99498cdeaeba0273b0f8e477cf1e0e5"
+          },
+          {
+            "body_sha256": "4537c6552db44e5986533f3a69a90b17765bd4ffa111312040dafe403db43465",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 80,
+            "end_line": 425,
+            "line": 413,
+            "name": "test_skip_unchanged_provenance_and_cascade_from_edited_root",
+            "projection_sha256": "034f934415b596f7eca68480e7cc24298642216eff1a29a2a8f542a85c93db35"
           }
         ],
         "language": "python",
         "path": "tests/test_taxonomy_editing.py",
-        "sha256": "f3c527a85c5177e2948484a23367fdc1dee32cdf864818a69cc17ecd101e47fe"
+        "sha256": "d35a2493da62110e7cab1160644ed369741de5061059088209d356413ffd64e2"
       },
       {
         "functions": [

@@ -168,6 +168,8 @@ def _staged_generation(transaction, relative, staged):
 
 
 def _refresh_document(transaction, relative, source_relative, provenance, staged):
+    if relative not in staged and source_relative not in staged:
+        return False
     _, source_digest = _staged_generation(transaction, source_relative, staged)
     fresh = provenance.hash_fingerprint(source_digest)
     path, expected = _staged_generation(transaction, relative, staged)

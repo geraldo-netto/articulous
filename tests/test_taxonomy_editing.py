@@ -408,3 +408,18 @@ def test_nonrecursive_taxonomy_pattern_skips_matching_directories(tmp_path):
     file = tmp_path / 'file.xml'
     file.touch()
     assert _document_paths(tmp_path, '*.xml') == [file]
+
+
+def test_skip_unchanged_provenance_and_cascade_from_edited_root(provenance_root):
+    root = provenance_document(provenance_root, 'en')
+    root.write_bytes(root.read_bytes().replace(b'old', b'root'))
+    middle = provenance_document(provenance_root, 'fr', 'en', source_hash(root))
+    leaf = provenance_document(provenance_root, 'it', 'fr', source_hash(middle))
+    with patch('articulous.taxonomy_editing._read_document') as reread:
+        edits = apply_map(provenance_root, {}, provenance_layout())
+        reread.assert_not_called()
+    assert (edits.rewritten, edits.refreshed) == (0, 0)
+    edits = apply_map(provenance_root, {'root': 'new'}, provenance_layout())
+    assert (edits.rewritten, edits.refreshed) == (1, 2)
+    assert etree.parse(str(middle)).findtext('source-hash') == source_hash(root)
+    assert etree.parse(str(leaf)).findtext('source-hash') == source_hash(middle)

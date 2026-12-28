@@ -51,3 +51,18 @@ def test_build037_reference_projection_does_not_require_concrete_parser_types():
             return ()
     references = site_validation.page_references(EmptySource())
     assert references == ((), (), frozenset(), None)
+
+
+def test_social_images_inside_templates_are_inert():
+    from lxml import etree
+
+    rng = random.Random(33050)
+    for count in (0, 1, 2, 16, *[rng.randrange(32) for _ in range(24)]):
+        root = etree.Element('html')
+        for index in range(count + 1):
+            parent = etree.SubElement(root, 'template') if index else root
+            head = etree.SubElement(parent, 'head')
+            etree.SubElement(head, 'meta', property='og:image', content=f'og-{index}')
+            etree.SubElement(head, 'meta', name='twitter:image', content=f'tw-{index}')
+        assert site_validation.page_references(root).links == ('og-0', 'tw-0')
+        assert site_validation._native_references(root).links == ('og-0', 'tw-0')

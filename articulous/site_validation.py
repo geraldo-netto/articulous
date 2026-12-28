@@ -227,7 +227,7 @@ def page_references(document: ReferenceSource) -> PageReferences:
     return PageReferences(
         _canonical_links(document),
         tuple(map(str, document.xpath('//@href[not(ancestor::template) and not(parent::base)] | //@src[not(ancestor::template)] | '
-                                      '//head/meta[@property="og:image" or @name="twitter:image"]/@content'))),
+                                      '//head[not(ancestor::template)]/meta[@property="og:image" or @name="twitter:image"]/@content'))),
         frozenset(map(str, document.xpath('//@id[not(ancestor::template)] | //a/@name[not(ancestor::template)]'))),
         next(map(str, document.xpath('//base[not(ancestor::template)]/@href')), None),
     )

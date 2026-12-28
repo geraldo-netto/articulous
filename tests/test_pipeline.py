@@ -2864,3 +2864,28 @@ def test_synthesized_xml_roundtrips_line_breaks(separator):
                 pipeline._sitemap_url_xml(value)):
         root = etree.fromstring(xml.encode())
         assert set(root.itertext()) == {value}
+
+
+@pytest.mark.parametrize('provided', [True, False])
+@pytest.mark.parametrize('section', ['articles', 'index', 'tags'])
+def test_failed_planning_closes_only_local_queue(tmp_path, monkeypatch, provided, section):
+    from articulous import pipeline
+
+    ctx = _ctx_for(tmp_path)
+    queue = pipeline.TaskQueue(ctx, {})
+    monkeypatch.setattr(pipeline, 'TaskQueue', lambda *_: queue)
+    append = pipeline._append_task
+
+    def fail_after_append(*args):
+        append(*args)
+        raise RuntimeError('interrupted planning')
+
+    monkeypatch.setattr(pipeline, '_append_task', fail_after_append)
+    items = [dataclasses.replace(_art('a', tags=['tag']), source_xml=b'<article/>')]
+    builder = getattr(pipeline, f'build_{section}_section')
+    args = () if section == 'articles' else ('en',)
+    with closing(queue):
+        with pytest.raises(RuntimeError, match='interrupted planning'):
+            builder(items, *args, ctx, {}, tasks=queue if provided else None)
+        assert len(queue) == 1
+        assert queue._file.closed == queue._index.closed == (not provided)

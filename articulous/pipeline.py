@@ -18,7 +18,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field, replace
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from functools import partial
 from itertools import chain, islice
 from pathlib import Path
@@ -795,6 +795,19 @@ def _article_alternates(art, ctx: BuildCtx) -> str:
     return ctx.translations.markup(art.translation)
 
 
+@contextmanager
+def _section_queue(ctx, cache, tasks):
+    if tasks is not None:
+        yield tasks
+        return
+    queue = TaskQueue(ctx, cache)
+    try:
+        yield queue
+    except BaseException:
+        queue.close()
+        raise
+
+
 def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, tasks=None):
     """
     Build article pages for one language's article batch.
@@ -803,31 +816,29 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
     language. The returned task queue is spooled to a temporary file.
     """
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "articles")
-    if tasks is None:
-        tasks = TaskQueue(ctx, cache)
-
-    for art in lang_articles:
-        relative_path = output_path_from_pattern(
-            "articles", section_pattern(ctx, "articles", art.lang), lang=art.lang, slug=art.slug,
-        )
-        output = admit_output(ctx, ctx.output_dir / relative_path)
-        source = art.source_xml
-        task = _make_xslt_task(
-            xml_input=source if isinstance(source, ArticleSnapshot) else article_input(art),
-            parameters=_article_parameters(art, ctx),
-            xml_base_uri=art.source_base_uri or art.source_path.resolve().as_uri(),
-            xsl_path=xsl_path,
-            xsl_hash=xsl_hash,
-            output_path=output,
-            cache=cache,
-            cache_key=f"article:{art.lang}:{art.slug}",
-            route=Route(f'article:{art.lang}:{art.slug}', 'articles', art.url,
-                        output.relative, art.lang, 'article', art.policy.sitemap),
-            engine=engine,
-            ctx=ctx,
-            manifest=manifest,
-        )
-        _append_task(tasks, task, f"Skipping unchanged article: {art.slug}")
+    with _section_queue(ctx, cache, tasks) as tasks:
+        for art in lang_articles:
+            relative_path = output_path_from_pattern(
+                "articles", section_pattern(ctx, "articles", art.lang), lang=art.lang, slug=art.slug,
+            )
+            output = admit_output(ctx, ctx.output_dir / relative_path)
+            source = art.source_xml
+            task = _make_xslt_task(
+                xml_input=source if isinstance(source, ArticleSnapshot) else article_input(art),
+                parameters=_article_parameters(art, ctx),
+                xml_base_uri=art.source_base_uri or art.source_path.resolve().as_uri(),
+                xsl_path=xsl_path,
+                xsl_hash=xsl_hash,
+                output_path=output,
+                cache=cache,
+                cache_key=f"article:{art.lang}:{art.slug}",
+                route=Route(f'article:{art.lang}:{art.slug}', 'articles', art.url,
+                            output.relative, art.lang, 'article', art.policy.sitemap),
+                engine=engine,
+                ctx=ctx,
+                manifest=manifest,
+            )
+            _append_task(tasks, task, f"Skipping unchanged article: {art.slug}")
 
     return tasks
 
@@ -835,28 +846,26 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
 def build_index_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest=None, tasks=None, *, pages=None):
     """Build paginated index pages for one language."""
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "index")
-    if tasks is None:
-        tasks = TaskQueue(ctx, cache)
-
-    if pages is None:
-        pages = build_index_models(lang_articles, lang, ctx)
-    for page in pages:
-        xml_bytes = _encode_xml(_index_doc(page, ctx.site_name))
-        output = admit_output(ctx, ctx.output_dir / page.output_path)
-        cache_key = f"index:{page.lang}:{page.page}"
-        task = _make_xslt_task(
-            xml_input=xml_bytes,
-            xsl_path=xsl_path,
-            xsl_hash=xsl_hash,
-            output_path=output,
-            cache=cache,
-            cache_key=cache_key,
-            route=Route(cache_key, 'index', page.url, output.relative, page.lang, 'listing'),
-            engine=engine,
-            ctx=ctx,
-            manifest=manifest,
-        )
-        _append_task(tasks, task, f"Skipping unchanged index page {page.page}")
+    with _section_queue(ctx, cache, tasks) as tasks:
+        if pages is None:
+            pages = build_index_models(lang_articles, lang, ctx)
+        for page in pages:
+            xml_bytes = _encode_xml(_index_doc(page, ctx.site_name))
+            output = admit_output(ctx, ctx.output_dir / page.output_path)
+            cache_key = f"index:{page.lang}:{page.page}"
+            task = _make_xslt_task(
+                xml_input=xml_bytes,
+                xsl_path=xsl_path,
+                xsl_hash=xsl_hash,
+                output_path=output,
+                cache=cache,
+                cache_key=cache_key,
+                route=Route(cache_key, 'index', page.url, output.relative, page.lang, 'listing'),
+                engine=engine,
+                ctx=ctx,
+                manifest=manifest,
+            )
+            _append_task(tasks, task, f"Skipping unchanged index page {page.page}")
 
     return tasks
 
@@ -869,31 +878,29 @@ def _tag_cache_key(page) -> str:
 def build_tags_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest=None, tasks=None, *, pages=None):
     """Build tag pages for one language."""
     xsl_path, xsl_hash, engine = _section_runtime(ctx, "tags")
-    if tasks is None:
-        tasks = TaskQueue(ctx, cache)
-
-    if pages is None:
-        pages = _iter_tag_pages(lang_articles, lang, ctx, paginate=ctx.paginate_tags)
-    for page in pages:
-        xml_bytes = _encode_xml(_tag_doc(page, ctx.site_name))
-        output = admit_output(ctx, ctx.output_dir / page.output_path)
-        cache_key = _tag_cache_key(page)
-        task = _make_xslt_task(
-            xml_input=xml_bytes,
-            xsl_path=xsl_path,
-            xsl_hash=xsl_hash,
-            output_path=output,
-            cache=cache,
-            cache_key=cache_key,
-            route=Route(cache_key, 'tags', page.url, output.relative, page.lang, 'listing'),
-            engine=engine,
-            ctx=ctx,
-            manifest=manifest,
-        )
-        _append_task(
-            tasks, task,
-            f"Skipping unchanged tag page: {page.lang}/{page.tag_slug}",
-        )
+    with _section_queue(ctx, cache, tasks) as tasks:
+        if pages is None:
+            pages = _iter_tag_pages(lang_articles, lang, ctx, paginate=ctx.paginate_tags)
+        for page in pages:
+            xml_bytes = _encode_xml(_tag_doc(page, ctx.site_name))
+            output = admit_output(ctx, ctx.output_dir / page.output_path)
+            cache_key = _tag_cache_key(page)
+            task = _make_xslt_task(
+                xml_input=xml_bytes,
+                xsl_path=xsl_path,
+                xsl_hash=xsl_hash,
+                output_path=output,
+                cache=cache,
+                cache_key=cache_key,
+                route=Route(cache_key, 'tags', page.url, output.relative, page.lang, 'listing'),
+                engine=engine,
+                ctx=ctx,
+                manifest=manifest,
+            )
+            _append_task(
+                tasks, task,
+                f"Skipping unchanged tag page: {page.lang}/{page.tag_slug}",
+            )
 
     return tasks
 

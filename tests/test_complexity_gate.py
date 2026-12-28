@@ -936,3 +936,10 @@ def test_batch_javascript_inventory_matches_independent_trees(tmp_path, monkeypa
     monkeypatch.setattr(native, 'command', lambda _: '[]')
     with pytest.raises(ValueError, match='path mismatch'):
         dict(native.javascript_inventories(paths))
+
+
+def test_javascript_batch_rejects_stale_input_before_parsing(evidence):
+    root, report = evidence
+    (root / gate.JS_CALIBRATION).write_text('invalid javascript')
+    with pytest.raises(ValueError, match='Stale complexity source'):
+        gate.check_report(root, report)

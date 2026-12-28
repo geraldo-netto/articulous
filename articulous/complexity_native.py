@@ -1,6 +1,7 @@
 """Installed analyzer adapters; owned processes read persistent source snapshots."""
 import json
 import os
+from operator import itemgetter
 from pathlib import Path
 import re
 
@@ -195,7 +196,7 @@ def diagnostic_record(message, region, encoded):
 
 
 def _matching_regions(messages, regions):
-    ordered = sorted(regions, key=lambda item: item['start'])
+    ordered = sorted(regions, key=itemgetter('start'))
     active = []
     cursor = 0
     previous = (0, 0)

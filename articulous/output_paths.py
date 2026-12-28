@@ -2,7 +2,8 @@
 
 
 def _invalid_output_character(char):
-    return char in '\\:' or ord(char) < 32 or ord(char) == 127
+    code = ord(char)
+    return char in '\\:' or code < 32 or code == 127 or 0xD800 <= code <= 0xDFFF
 
 
 def validate_relative_output(value, *, reserved=('assets',)):

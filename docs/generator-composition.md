@@ -70,7 +70,9 @@ no articles and empty previous/next URLs when `include_empty` is enabled.
 [`articulous.composition_contracts`](../articulous/composition_contracts.py) defines immutable
 `Route` and `ExtraPage` values. A route has a stable `key`, `section`, canonical
 `url`, relative POSIX `output_path`, optional `language`, `category` and boolean
-`sitemap` eligibility. Extra pages require section `pages` and a `page:` key.
+`sitemap` eligibility. Route and artifact output paths must be encodable as
+UTF-8. Use literal spaces and Unicode characters in filenames and percent-encode
+them in canonical URLs. Extra pages require section `pages` and a `page:` key.
 Both incremental and prepared builds consume the `extra_pages` iterable once
 and check every item is an `ExtraPage` before acquiring build locks.
 URL admission requires a string; `None`, booleans, numbers and collections are

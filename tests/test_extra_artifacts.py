@@ -1,9 +1,11 @@
 """ARCH-007: auxiliary bytes share the normal ownership/publication lifecycle."""
+import random
+from urllib.parse import quote
 
 import pytest
 
 from articulous.builds import check_build, prepare_build, render_prepared, validate_generated
-from articulous.composition_contracts import ExtraArtifact
+from articulous.composition_contracts import ExtraArtifact, Route
 from articulous.extensions import BuildComposition
 from articulous.pipeline import run_build
 from articulous.publication import build_site
@@ -13,6 +15,32 @@ from articulous.publication import build_site
 def test_arch007_unsafe_artifact_paths(path):
     with pytest.raises(ValueError):
         ExtraArtifact(path, b'bytes')
+
+
+def test_output_path_surrogate_fuzz():
+    rng = random.Random(31145)
+    name = 'café 📄.txt'
+    codes = [0xD800, 0xDBFF, 0xDC00, 0xDFFF, *rng.sample(range(0xD800, 0xE000), 64)]
+    for code in codes:
+        index = rng.randrange(len(name) + 1)
+        path = name[:index] + chr(code) + name[index:]
+        with pytest.raises(ValueError, match='Invalid output path'):
+            ExtraArtifact(path, b'')
+        with pytest.raises(ValueError, match='Invalid output path'):
+            Route('page:test', 'pages', '/test', path)
+
+
+def test_artifact_routes_quote_utf8_boundary_names(site_root, seo_config):
+    cli, config = seo_config
+    names = ('café 📄', '\ud7ff', '\ue000', '\U00010000', '\U0010ffff')
+    artifacts = [ExtraArtifact(f'reports/{name}.txt', b'bytes') for name in names]
+    with prepare_build(cli, config, site_root, extra_artifacts=artifacts) as prepared:
+        urls = {route.output_path: route.url for route in prepared.routes if route.section == 'artifacts'}
+        staged = render_prepared(prepared)
+        for artifact in artifacts:
+            path = artifact.output_path
+            assert urls[path] == config['site']['base_url'].rstrip('/') + '/' + quote(path)
+            assert (staged.root / path).read_bytes() == artifact.content
 
 
 @pytest.mark.parametrize('values', [['bad'], [42]])

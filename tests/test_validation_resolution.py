@@ -281,18 +281,21 @@ def test_review31_134_parser_options_survive_encoding_selection(remove_comments)
         assert bool(page.xpath('//comment()')) is not remove_comments
 
 
-def test_review31_134_each_batch_reuses_its_own_parser_pair(tmp_path):
+def test_review31_134_batches_reuse_one_parser_pair_per_worker(tmp_path):
     from articulous import html_documents
 
     sources = (b'<p>ASCII</p>', '<p>café</p>'.encode()) * 2
     batch = [validation._PageRead(tmp_path, source=source) for source in sources]
     with patch.object(html_documents.html, 'fromstring', wraps=html_documents.html.fromstring) as parse:
-        validation._parse_batch(batch, False)
-        validation._parse_batch(batch, False)
+        worker = validation.local()
+        validation._parse_batch(batch, False, worker)
+        validation._parse_batch(batch, False, worker)
+        validation._parse_batch(batch, False, validation.local())
     parsers = [entry.kwargs['parser'] for entry in parse.call_args_list]
     assert len(set(parsers)) == 4
     assert parsers[:2] == parsers[2:4]
-    assert parsers[4:6] == parsers[6:]
+    assert parsers[:4] == parsers[4:8]
+    assert parsers[8:10] == parsers[10:]
 
 
 def test_html_encoding_declaration_probe_handles_processing_instructions_and_malformed_markup():

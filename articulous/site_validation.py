@@ -3,6 +3,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from itertools import chain
+from threading import local
 from typing import NamedTuple
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,8 +86,10 @@ def _page_batches(sources):
         yield batch
 
 
-def _parse_batch(batch, keep_source):
-    parsers = HTMLParsers()
+def _parse_batch(batch, keep_source, worker):
+    if not hasattr(worker, 'parsers'):
+        worker.parsers = HTMLParsers()
+    parsers = worker.parsers
     return [_parse_page(page, parsers, keep_source) for page in batch]
 
 
@@ -97,10 +100,11 @@ def _page_reads(root, groups, keep_source):
         for page in sources:
             yield _parse_page(page, parsers, keep_source)
         return
+    worker = local()
     pending = deque()
     with ThreadPoolExecutor(max_workers=2) as pool:
         for batch in _page_batches(sources):
-            pending.append(pool.submit(_parse_batch, batch, keep_source))
+            pending.append(pool.submit(_parse_batch, batch, keep_source, worker))
             if len(pending) == 3:
                 yield from pending.popleft().result()
         while pending:

@@ -156,7 +156,7 @@ and alternate links. The ownership sidecar holds the output path and route maps.
 Both publication paths pair the cache
 and sidecar with a generation identifier. An older or independently restored cache
 triggers rendering of the selected pages. The sidecar also records published
-translation groups and their reciprocal links so filtered builds can detect
+translation groups and the SHA-256 digests of their reciprocal links so filtered builds can detect
 changes that require rebuilding peers.
 
 A populated output tree with a missing, obsolete or incomplete committed sidecar

@@ -11,7 +11,7 @@ import pytest
 from articulous import build_inputs
 from articulous.articles import parse_article_xml
 from articulous.pipeline import run_build
-from articulous.translations import _cached_translation, hreflang
+from articulous.translations import _cached_translation, alternate_fingerprint, hreflang
 
 
 def _translation_pair(root):
@@ -305,7 +305,7 @@ def test_filter_validation_reuses_markup_for_retained_group_members():
         queries = []
         store._database.set_trace_callback(queries.append)
         markup = store.markup("group")
-        history = {f"article:{lang}:post": ("group", markup) for lang in ("en", "fr", "it", "de")}
+        history = {f"article:{lang}:post": ("group", alternate_fingerprint(markup)) for lang in ("en", "fr", "it", "de")}
         store.validate_filters(history, _select_english_translation)
     assert sum(query.startswith("SELECT locale, url") for query in queries) == 1
 
@@ -347,3 +347,29 @@ def test_translation_markup_cache_is_bounded_and_invalidated():
             store.markup(str(index))
         assert len(store._markup) == 128
     assert not store._markup
+
+
+@pytest.mark.parametrize('eligible', [True, False])
+def test_retained_translation_digest_survives_cache_loss(site_root, seo_config, eligible):
+    import json
+    from articulous.ownership import ownership_path
+
+    cli, config = seo_config
+    _translation_pair(site_root)
+    fr = site_root / 'content/fr/premier.xml'
+    if not eligible:
+        fr.write_text(fr.read_text().replace('</article>', '<indexing>noindex</indexing></article>'))
+    run_build(cli, config, site_root)
+    history = json.loads(ownership_path(site_root / 'output').read_text())['translations']
+    revision = history['article:fr:premier-article'][1]
+    assert len(revision) == (64 if eligible else 0)
+    cache = site_root / '.build-cache.json'
+    assert 'hreflang=' not in cache.read_text()
+    cache.unlink()
+    cli.only_langs = ['en']
+    run_build(cli, config, site_root)
+    if eligible:
+        cache.unlink()
+        fr.unlink()
+        with pytest.raises(ValueError, match='reciprocal'):
+            run_build(cli, config, site_root)

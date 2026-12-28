@@ -101,7 +101,7 @@ from .sitemaps import (
 )
 from .projection_routes import projection_route_check
 from .slugs import normalize_slug
-from .translations import TranslationStore, translation_history
+from .translations import TranslationStore, alternate_fingerprint, translation_history
 from .structured_data import article_jsonld
 
 
@@ -337,7 +337,7 @@ def _transform_options_fingerprint(parameters, xml_base_uri):
     if xml_base_uri is not None:
         fields += (xml_base_uri,)
     if parameters and (group := parameters.get('articulous-translation')):
-        fields += ([group, parameters.get('articulous-alternates', '')],)
+        fields += ([group, alternate_fingerprint(parameters.get('articulous-alternates', ''))],)
     return fields
 
 

@@ -1,4 +1,5 @@
 """Explicit translation groups and reciprocal-link consistency."""
+import hashlib
 import re
 import sqlite3
 from collections import OrderedDict
@@ -19,6 +20,10 @@ def hreflang(locale: str) -> str:
     if language not in LANGUAGES or (script and script not in SCRIPTS) or (region and region not in REGIONS):
         raise ValueError(f"Unsupported translation locale: {locale}")
     return "-".join(part for part in (language, script, region) if part)
+
+
+def alternate_fingerprint(markup: str) -> str:
+    return hashlib.sha256(markup.encode()).hexdigest() if markup else ""
 
 
 def _cached_translation(fingerprint):
@@ -82,7 +87,7 @@ class TranslationStore:
         return markup
 
     def validate_filters(self, history, selected) -> None:
-        self._database.execute("CREATE TABLE previous (id TEXT PRIMARY KEY, group_id TEXT, markup TEXT, selected INTEGER)")
+        self._database.execute("CREATE TABLE previous (id TEXT PRIMARY KEY, group_id TEXT, fingerprint TEXT, selected INTEGER)")
         try:
             self._compare_history(history, selected)
         finally:
@@ -91,7 +96,7 @@ class TranslationStore:
 
     def _compare_history(self, history, selected):
         self._database.executemany("INSERT INTO previous VALUES (?, ?, ?, ?)", (
-            (key, group, markup, selected(key)) for key, (group, markup) in history.items()
+            (key, group, revision, selected(key)) for key, (group, revision) in history.items()
         ))
         with closing(self._database.execute("""
             WITH affected AS (
@@ -101,15 +106,15 @@ class TranslationStore:
                 SELECT id FROM pages WHERE selected = 0 AND group_id IN affected
                 UNION SELECT id FROM previous WHERE selected = 0 AND group_id IN affected
             )
-            SELECT pages.group_id, coalesce(previous.markup, '')
+            SELECT pages.group_id, coalesce(previous.fingerprint, '')
             FROM retained
             LEFT JOIN pages ON retained.id = pages.id AND pages.eligible = 1
             LEFT JOIN previous ON retained.id = previous.id
             ORDER BY pages.group_id
         """)) as rows:
             for group, retained in groupby(rows, key=itemgetter(0)):
-                markup = self.markup(group) if group is not None else ""
-                if any(previous != markup for _, previous in retained):
+                revision = alternate_fingerprint(self.markup(group)) if group is not None else ""
+                if any(previous != revision for _, previous in retained):
                     raise ValueError("A full build is required to update reciprocal translation links")
 
     def close(self) -> None:

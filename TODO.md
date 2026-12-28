@@ -21,7 +21,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-110 | open | low | medium | Scalability — reciprocal translation markup is persisted once per member in two stores. | `pipeline._transform_options_fingerprint` appends the full alternate-link string for every grouped article and `translation_history` projects it into ownership again. For a group of N eligible languages this repeats O(N²) link text per store. Share group-level history or use a deterministic comparison digest. Verify retained-peer checks after cache loss, including ineligible members. |
 | SCAL-01 | wont_fix | low | — | Scalability: Tag grouping retains per-language article references | One traversal groups tag memberships; the memory cost is scoped to one language's tag pages. |
 | CC-01 | wont_fix | low | — | Code complexity: `_stream_projections` collects multiple projections in one pass | The shared scan is intentional; helpers separate projection logic without additional article-discovery passes. |
 | REL-02 | wont_fix | low | — | Reliability/correctness: `_stream_projections` tally counts published pages matching CLI filters | Correct by design; "Discovered N" counts selected article pages while shared projections retain their complete inputs. |

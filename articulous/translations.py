@@ -56,11 +56,11 @@ class TranslationStore:
             with closing(self._database.execute(statement)):
                 pass
 
-    def add(self, article, selected: bool) -> None:
-        if not article.translation or not article.policy.page:
+    def add_page(self, article, selected: bool) -> None:
+        if not article.translation:
             return
         locale = hreflang(article.lang)
-        eligible = article.indexable and article.url.startswith(("https://", "http://"))
+        eligible = article.indexing == "index" and article.url.startswith(("https://", "http://"))
         try:
             self._database.execute("INSERT INTO pages VALUES (?, ?, ?, ?, ?, ?)", (
                 f"article:{article.lang}:{article.slug}", article.translation, locale, article.url, selected, eligible,

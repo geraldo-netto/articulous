@@ -299,9 +299,9 @@ def test_filter_validation_reuses_markup_for_retained_group_members():
     with closing(TranslationStore()) as store:
         for index, lang in enumerate(("en", "fr", "it", "de")):
             article = SimpleNamespace(translation="group", policy=SimpleNamespace(page=True),
-                                      lang=lang, slug="post", indexable=True,
+                                      lang=lang, slug="post", indexing="index",
                                       url=f"https://example.test/{lang}/post")
-            store.add(article, index == 0)
+            store.add_page(article, index == 0)
         queries = []
         store._database.set_trace_callback(queries.append)
         markup = store.markup("group")
@@ -339,8 +339,8 @@ def test_translation_markup_cache_is_bounded_and_invalidated():
             for group in ('one', 'two', 'three'):
                 assert store.markup(group) == ''
         assert len(visits) == 3
-        store.add(SimpleNamespace(translation='two', policy=SimpleNamespace(page=True),
-                                  lang='en', slug='post', indexable=True,
+        store.add_page(SimpleNamespace(translation='two', policy=SimpleNamespace(page=True),
+                                  lang='en', slug='post', indexing="index",
                                   url='https://example.test/en/post'), True)
         assert 'hreflang="en"' in store.markup('two')
         for index in range(300):

@@ -1395,23 +1395,26 @@ def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_rout
 
 def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, check_route) -> None:
     for seq, art in enumerate(stream_factory()):
-        if projection.translations is not None:
-            projection.translations.add(art, _passes_cli_filters(art, cli))
-        if not art.policy.page:
-            if _passes_cli_filters(art, cli):
+        policy = art.policy
+        selected = _passes_cli_filters(art, cli)
+        if not policy.page:
+            if selected:
                 _record_skipped_publication(projection, art)
             continue
-        if check_route is not None and _article_route_used(projection, art, cli):
+        if projection.translations is not None:
+            projection.translations.add_page(art, selected)
+        if check_route is not None and _article_route_used(projection, art, cli, policy, selected):
             check_route(art.url)
-        _record_projection_article(projection, art, cli)
-        _record_metadata(projection, cli, ctx, seq, art)
+        _record_projection_article(projection, art, selected)
+        _add_cross_projection(projection, art, policy)
+        _record_metadata(projection, cli, ctx, seq, art, policy)
     if check_route is not None:
         _check_rss_routes(projection, cli, check_route)
 
 
-def _record_metadata(projection, cli, ctx, seq, art):
-    feed = "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss
-    listing = _needs_listing(projection, cli, art)
+def _record_metadata(projection, cli, ctx, seq, art, policy):
+    feed = "rss" in projection.sections and ctx.rss_items > 0 and policy.rss
+    listing = _needs_listing(projection, cli, art, policy)
     if listing and projection.listings_by_lang is not None and art.source_xml is not None:
         art = replace(art, source_xml=None)
     if listing:
@@ -1424,7 +1427,7 @@ def _check_rss_routes(projection, cli, check_route):
     heaps = (projection.rss_heap,) if projection.rss_by_lang is None else projection.rss_by_lang.values()
     for heap in heaps:
         for _, _, art in heap:
-            if not _article_route_used(projection, art, cli):
+            if not _article_route_used(projection, art, cli, art.policy, _passes_cli_filters(art, cli)):
                 check_route(art.url)
 
 
@@ -1436,16 +1439,16 @@ def _add_rss_article(projection, ctx, entry):
     _push_rss_entry(heap, entry, ctx.rss_items)
 
 
-def _article_route_used(projection, art, cli):
+def _article_route_used(projection, art, cli, policy, selected):
     sections = projection.sections
-    return (("sitemap" in sections and art.policy.sitemap)
-            or ("search" in sections and art.policy.search)
-            or ("articles" in sections and _passes_cli_filters(art, cli))
-            or _listing_uses_article(projection, art, cli))
+    return (("sitemap" in sections and policy.sitemap)
+            or ("search" in sections and policy.search)
+            or ("articles" in sections and selected)
+            or _listing_uses_article(projection, art, cli, policy))
 
 
-def _listing_uses_article(projection, art, cli):
-    if not art.policy.listing or (cli.only_langs and art.lang not in cli.only_langs):
+def _listing_uses_article(projection, art, cli, policy):
+    if not policy.listing or (cli.only_langs and art.lang not in cli.only_langs):
         return False
     if "index" in projection.sections:
         return True
@@ -1459,20 +1462,19 @@ def _record_skipped_publication(projection: StreamProjection, art) -> None:
     )
 
 
-def _record_projection_article(projection: StreamProjection, art, cli):
-    if _passes_cli_filters(art, cli):
+def _record_projection_article(projection: StreamProjection, art, selected):
+    if selected:
         projection.total += 1
         counts = projection.article_counts
         counts[art.lang] = counts.get(art.lang, 0) + 1
         if projection.articles_by_lang is not None:
             projection.articles_by_lang.append(art.lang, art)
-    _add_cross_projection(projection, art)
 
 
-def _needs_listing(projection, cli, art):
+def _needs_listing(projection, cli, art, policy):
     if projection.shared_listing_counts is None and projection.listings_by_lang is None:
         return False
-    return art.policy.listing and (projection.sitemap_listings or not cli.only_langs or art.lang in cli.only_langs)
+    return policy.listing and (projection.sitemap_listings or not cli.only_langs or art.lang in cli.only_langs)
 
 
 def _record_listing(projection, art):
@@ -1483,10 +1485,10 @@ def _record_listing(projection, art):
         projection.listings_by_lang.append(art.lang, art)
 
 
-def _add_cross_projection(projection: StreamProjection, art) -> None:
-    if "sitemap" in projection.sections and art.policy.sitemap:
+def _add_cross_projection(projection: StreamProjection, art, policy) -> None:
+    if "sitemap" in projection.sections and policy.sitemap:
         projection.sitemap_urls.append_url(art.url, art.modified)
-    if "search" in projection.sections and art.policy.search:
+    if "search" in projection.sections and policy.search:
         item = {
             "title": art.title,
             "description": art.description,

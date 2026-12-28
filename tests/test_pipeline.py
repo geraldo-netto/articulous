@@ -2907,3 +2907,30 @@ def test_rss_skips_copying_rejected_entries(monkeypatch):
     assert copies == ['0', '1', '2']
     assert [a.slug for a in pipeline._rss_sorted_from_heap(heap)] == copies
     assert all(item.source_xml is None for _, _, item in heap)
+
+
+def test_projection_shares_policy_and_selection(tmp_path, monkeypatch, planning_scope):
+    from articulous import pipeline
+
+    ctx = _ctx_for(tmp_path)
+    articles = [dataclasses.replace(_art(state), publication=state, indexing='noindex')
+                for state in ('published', 'draft', 'unlisted')]
+    policy = Article.policy
+    filters = pipeline._passes_cli_filters
+    reads = []
+    selections = []
+
+    def observed_policy(article):
+        reads.append(article)
+        return policy.__get__(article)
+
+    def observed_filters(article, cli):
+        selections.append(article)
+        return filters(article, cli)
+
+    monkeypatch.setattr(Article, 'policy', property(observed_policy))
+    monkeypatch.setattr(pipeline, '_passes_cli_filters', observed_filters)
+    projection = _inspect_projection(planning_scope, lambda: iter(articles),
+                                     _FakeCLI(langs=['en']), ctx, collect_articles=True)
+    assert projection.total == 2
+    assert reads == selections == articles

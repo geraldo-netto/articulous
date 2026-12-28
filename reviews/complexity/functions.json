@@ -23293,22 +23293,22 @@
             "projection_sha256": "45d32d379f749d9211eafcce100d58ec448c859dba13d55e19dec2bf78525bc2"
           },
           {
-            "body_sha256": "870e25015798b071297e8de1b826ef00ce82618745b4804e33fdcdd292d17055",
+            "body_sha256": "a71bf1056117f02356adcfd7d3ff4befe0f9440b9a720f0650e375476bae5f93",
             "column": 0,
-            "complexity": 3,
+            "complexity": 4,
             "end_column": 100,
-            "end_line": 87,
+            "end_line": 89,
             "line": 83,
             "name": "require_wheel_inventory",
-            "projection_sha256": "966dc9b18fefb633d752d3aa1286c003433d22c4c0bb6101a95fbcafbf15b00b"
+            "projection_sha256": "09f96dbefdaebbbe29bcaa9dccbe9a9a56eb9298484583bf1f8f41a2230f4b81"
           },
           {
             "body_sha256": "3ac6b05503c500a1975bd39c15dc8b94f66098308421bf1dca01dad03b5802cd",
             "column": 0,
             "complexity": 3,
             "end_column": 17,
-            "end_line": 102,
-            "line": 90,
+            "end_line": 104,
+            "line": 92,
             "name": "install_wheel",
             "projection_sha256": "10ea4dd0e5c8898a094e64d4682ba13d21de0689055173c38728ff95357f707b"
           },
@@ -23317,8 +23317,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 32,
-            "end_line": 114,
-            "line": 105,
+            "end_line": 116,
+            "line": 107,
             "name": "require_installed_resources",
             "projection_sha256": "d768059ff3c3169c4f5814a422f3fad3b6489f853646c9ca73e51a7efa858a48"
           },
@@ -23327,8 +23327,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 62,
-            "end_line": 130,
-            "line": 117,
+            "end_line": 132,
+            "line": 119,
             "name": "require_installed_build",
             "projection_sha256": "c3e74c4763702bf6fa3bf44803998e5f9d089c2078b3cf7a34848cef5100c1c5"
           },
@@ -23337,8 +23337,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 45,
-            "end_line": 142,
-            "line": 134,
+            "end_line": 144,
+            "line": 136,
             "name": "test_review023_installed_distribution",
             "projection_sha256": "fc3fec22c2f74b69e1c8b5f85a55e332238e939a329c001d0c728f14336c1641"
           },
@@ -23347,8 +23347,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 59,
-            "end_line": 149,
-            "line": 145,
+            "end_line": 151,
+            "line": 147,
             "name": "test_review023_missing_resource_control",
             "projection_sha256": "6e5286ba2825317d686ea29a2966548d242677275a9e0353f1ba736b00254391"
           },
@@ -23357,8 +23357,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 41,
-            "end_line": 162,
-            "line": 152,
+            "end_line": 164,
+            "line": 154,
             "name": "test_review29_12_wheel_requires_native_function_positions",
             "projection_sha256": "108851177da66ce939a307c9fb29511276624fd9e3452c1c7a338ce2040d741d"
           },
@@ -23367,15 +23367,25 @@
             "column": 0,
             "complexity": 2,
             "end_column": 64,
-            "end_line": 170,
-            "line": 165,
+            "end_line": 172,
+            "line": 167,
             "name": "test_failed_distribution_command_shows_bounded_diagnostic",
             "projection_sha256": "2a197c984ca975d322a9d04c58d98b893190f05f8c516da1aa87b1d5fefa2f19"
+          },
+          {
+            "body_sha256": "d1d22ead3f04bf5974169c3599fb10de2ca259a11daa5980b1517e4be69fe695",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 87,
+            "end_line": 182,
+            "line": 175,
+            "name": "test_duplicate_wheel_resource_is_rejected",
+            "projection_sha256": "066bb8ab7248e6801202a8d6af6c10babc9bfb03b35839350ec91a69ef62d9c4"
           }
         ],
         "language": "python",
         "path": "tests/test_distributions.py",
-        "sha256": "6f68ac2d7d017de622545921d90571d23d7107aa853bef53779f4ec25166c006"
+        "sha256": "3230c4316ae056087919f0791dbe5594628f41a1bec124e5ba94d207cd6648f3"
       },
       {
         "functions": [

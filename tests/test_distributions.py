@@ -82,8 +82,10 @@ def distributions(tmp_path_factory):
 
 def require_wheel_inventory(wheel, expected):
     with zipfile.ZipFile(wheel) as archive:
+        members = [name for name in archive.namelist() if name.startswith('articulous/')]
+        assert len(set(members)) == len(members), 'duplicate package member'
         actual = {name.removeprefix('articulous/'): hashlib.sha256(archive.read(name)).hexdigest()
-                  for name in archive.namelist() if name.startswith('articulous/')}
+                  for name in members}
     assert actual == expected, 'REVIEW-023: distribution package bytes differ from source inventory'
 
 
@@ -168,3 +170,13 @@ def test_failed_distribution_command_shows_bounded_diagnostic():
         command([sys.executable, '-I', '-c', script])
     note, = failed.value.__notes__
     assert len(note) == 4096 and note.endswith('install failed')
+
+
+def test_duplicate_wheel_resource_is_rejected(tmp_path):
+    wheel = tmp_path / 'duplicate.whl'
+    with zipfile.ZipFile(wheel, 'w') as archive:
+        archive.writestr('articulous/a.py', b'first')
+        with pytest.warns(UserWarning, match='Duplicate name'):
+            archive.writestr('articulous/a.py', b'second')
+    with pytest.raises(AssertionError, match='duplicate package member'):
+        require_wheel_inventory(wheel, {'a.py': hashlib.sha256(b'second').hexdigest()})

@@ -145,7 +145,8 @@ class SourceTransaction:
 
         def publication_order(path):
             return path in final_paths, path
-        return sorted(changes, key=publication_order)
+        changes.sort(key=publication_order)
+        return changes
 
     def _validate_destinations(self):
         for relative, expected in self.expected.items():

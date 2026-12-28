@@ -14091,14 +14091,14 @@
             "projection_sha256": "3e92d7c9cd41e36bf1ac9de59285b59aa4f03505c3dfec9f3049592493f7a05a"
           },
           {
-            "body_sha256": "1d789ce4a24d7111f98c137a9360a8e9b589f6b95eb90ff0ce8fc78eb0664619",
+            "body_sha256": "b064e284fdcc0e0892808a1a57cb2938499d264c66ecf3c0bb306818847aa93a",
             "column": 4,
             "complexity": 6,
-            "end_column": 53,
-            "end_line": 148,
+            "end_column": 22,
+            "end_line": 149,
             "line": 128,
             "name": "SourceTransaction.changes",
-            "projection_sha256": "09c6c7bd92adc715c5e6ab6c866024d837f20eb74c1d55961419782b9a435ca5"
+            "projection_sha256": "290f27a9c84fba8f2ec531f22348a9744928ddf9d3450aa13e220b6408f38c4a"
           },
           {
             "body_sha256": "28f442bae069b21e44186c09b877c72b23a8cac725bb30017452a512af34cabc",
@@ -14115,8 +14115,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 90,
-            "end_line": 153,
-            "line": 150,
+            "end_line": 154,
+            "line": 151,
             "name": "SourceTransaction._validate_destinations",
             "projection_sha256": "8c4ae3e7d988151164e1d393bf4beaa43fbeb00358962cd980adbcf3b68546bd"
           },
@@ -14125,8 +14125,8 @@
             "column": 4,
             "complexity": 7,
             "end_column": 17,
-            "end_line": 181,
-            "line": 155,
+            "end_line": 182,
+            "line": 156,
             "name": "SourceTransaction.publish",
             "projection_sha256": "92f7283358a35abf312703624a05a8295e05676d4cfee6082d9047f1186675b2"
           },
@@ -14135,8 +14135,8 @@
             "column": 4,
             "complexity": 7,
             "end_column": 38,
-            "end_line": 201,
-            "line": 183,
+            "end_line": 202,
+            "line": 184,
             "name": "SourceTransaction.rollback",
             "projection_sha256": "f62807c54a05a29281e62a074d280769b64460095106b91efec58097facfdf33"
           },
@@ -14145,8 +14145,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 33,
-            "end_line": 211,
-            "line": 204,
+            "end_line": 212,
+            "line": 205,
             "name": "make_parents",
             "projection_sha256": "42e2fbf9042738d49604d391f8d6d791201cd44fd8a0246d1e85ce553a8532f0"
           },
@@ -14155,15 +14155,15 @@
             "column": 0,
             "complexity": 7,
             "end_column": 50,
-            "end_line": 231,
-            "line": 215,
+            "end_line": 232,
+            "line": 216,
             "name": "source_transaction",
             "projection_sha256": "9784391a872014a55879f16ed699ca043c1ed8a2e4b7b0fa3021f241750e6a78"
           }
         ],
         "language": "python",
         "path": "articulous/source_transactions.py",
-        "sha256": "c3bfdd3e2b2ea0cced619f7976115a9c380f85f5ba0fc2cf9d4ca5433b702907"
+        "sha256": "50650aec0f4349a5b8a718ff43ca3a400b8306179b16147316bc60810b05d1ac"
       },
       {
         "functions": [

@@ -770,3 +770,26 @@ def test_publication_root_resolution_count_is_independent_of_link_count(publicat
     (root / 'index.html').write_text(html_page(base + '/', ''.join(links)))
     validate_site(root, base, plan)
     assert len(calls) == baseline
+
+
+def test_sitemap_canonical_aliases_and_unexpected_duplicates(publication):
+    from dataclasses import replace
+    from articulous.site_validation import validate_sitemap
+
+    root, base, plan = publication
+    names = ['index.html', 'one.html', 'two.html']
+    for name in names[1:]:
+        (root / name).symlink_to(root / 'index.html')
+    urls = {name: base + '/' + name for name in names}
+    plan = replace(plan, page_urls=urls, sitemap_urls=frozenset(urls.values()))
+    for selected in (list(urls.values()), [base + '/bad'] * 2):
+        values = ''.join(f'<url><loc>{value}</loc></url>' for value in selected)
+        (root / plan.sitemap_path).write_text(
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{values}</urlset>')
+        failures = []
+        assert validate_sitemap(root, base, plan, failures) == len(selected)
+        if len(selected) == 3:
+            assert not failures
+        else:
+            assert failures[:2] == ['Duplicate sitemap URLs', 'Sitemap URL set does not match publication plan']
+            assert len(failures) == 4

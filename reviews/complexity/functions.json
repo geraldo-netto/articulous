@@ -14361,29 +14361,49 @@
             "projection_sha256": "e13b4d58a9e0e47dc68c183aea1ff7518b752eeaca89afdd8ef38b6f308e1e07"
           },
           {
-            "body_sha256": "12f6bb08e1a5f5d5b03036d0460277394bcea687da77f7c3c8f05fc85f575457",
+            "body_sha256": "39dc91d7fe476a7777b8dc3c268a75ae24332500f2820979224f7c819a9fb9ac",
             "column": 0,
-            "complexity": 7,
-            "end_column": 16,
-            "end_line": 395,
+            "complexity": 4,
+            "end_column": 21,
+            "end_line": 382,
             "line": 373,
+            "name": "_canonical_targets",
+            "projection_sha256": "a494f3a9daed865a53fa71c0b7c5bdcf14ed0cd7ba393d35635fee964de5d86b"
+          },
+          {
+            "body_sha256": "0163574fb207c6f4adf3c974efa64938a553e60375ace650a3d479bd0fdc9412",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 79,
+            "end_line": 386,
+            "line": 385,
+            "name": "_canonical_match",
+            "projection_sha256": "786b42098a5e1eb5441756f43b22447d8e8d07c43d83cc08a105e77452d438e2"
+          },
+          {
+            "body_sha256": "0db93b210441d79eb021f67c54e90df0ab4ab3694fe381d042e11f80c8d5d234",
+            "column": 0,
+            "complexity": 8,
+            "end_column": 16,
+            "end_line": 415,
+            "line": 389,
             "name": "validate_sitemap",
-            "projection_sha256": "1adadce6e2014bfb56b6b55866d7168d0fb4a6afbe3988318b242bd46089d612"
+            "projection_sha256": "093af84078a7da510dfdc887cb9f2adf8a780ff5c79cfa19273aed8a748e0875"
           },
           {
             "body_sha256": "949fb639102f31c8e8e9a0bec21fb47f5125ef13402207a4cd1750af5f884718",
             "column": 0,
             "complexity": 3,
             "end_column": 30,
-            "end_line": 415,
-            "line": 398,
+            "end_line": 435,
+            "line": 418,
             "name": "validate_site",
             "projection_sha256": "9092625790c6b20f87af2d7d0eaa22f05b280e8844ae72f7674fbb0148869f83"
           }
         ],
         "language": "python",
         "path": "articulous/site_validation.py",
-        "sha256": "0ade0cd72c501119d9e37f16e9e7f9b84608c2872162ac809c09fdb07bb540be"
+        "sha256": "bcb8bf29278d1859e843ec4d7d42b0256aed1102d60fa7982c38e4177794d50f"
       },
       {
         "functions": [
@@ -43855,11 +43875,21 @@
             "line": 757,
             "name": "test_publication_root_resolution_count_is_independent_of_link_count.counted",
             "projection_sha256": "eb087a5ecb4dab3a4ca1c18363c12f1b20e59d45a9f3855e020276f2e61ddbc5"
+          },
+          {
+            "body_sha256": "42fbe6528f1cf2da0551268c21a32b1c1b186c748af62cfba8aa2ff6420b0cc8",
+            "column": 0,
+            "complexity": 6,
+            "end_column": 37,
+            "end_line": 795,
+            "line": 775,
+            "name": "test_sitemap_canonical_aliases_and_unexpected_duplicates",
+            "projection_sha256": "0142a83faf4bf68f26d2cf91c6a286458ae2940cf3127e8b6910ceb11a304aeb"
           }
         ],
         "language": "python",
         "path": "tests/test_site_validation.py",
-        "sha256": "2298e1499fb7ee19ef04a2a2e09a6200aef6eeca8d5a51f5f44f9195b96a9cf0"
+        "sha256": "60542e6b4b734bbffbc6389596c70ff517cd2f2459df1027ced6f00ab24b1504"
       },
       {
         "functions": [

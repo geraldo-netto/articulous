@@ -370,6 +370,22 @@ def _sitemap_urls(output, base, path, failures, resolved_paths):
             failures.append(f'{current}: {error}')
 
 
+def _canonical_targets(output, page_urls, resolved_paths):
+    canonicals = {}
+    for name, url in page_urls.items():
+        path = physical_path(output / name, resolved_paths)
+        previous = canonicals.setdefault(path, url)
+        if isinstance(previous, set):
+            previous.add(url)
+        elif previous != url:
+            canonicals[path] = {previous, url}
+    return canonicals
+
+
+def _canonical_match(canonical, url):
+    return url in canonical if isinstance(canonical, set) else canonical == url
+
+
 def validate_sitemap(output, base, plan, failures, resolved_paths=None):
     try:
         path = _artifact_path(output, plan.sitemap_path)
@@ -377,19 +393,23 @@ def validate_sitemap(output, base, plan, failures, resolved_paths=None):
         failures.append(f'{plan.sitemap_path}: {error}')
         return 0
     urls = _sitemap_urls(output, base, path, failures, resolved_paths)
-    canonicals = {(physical_path(output / name, resolved_paths), url) for name, url in plan.page_urls.items()}
-    seen = set()
+    canonicals = _canonical_targets(output, plan.page_urls, resolved_paths)
+    remaining = set(plan.sitemap_urls)
+    unexpected = set()
     invalid_targets = []
     count = 0
     for url in urls:
         count += 1
-        seen.add(url)
+        if url in plan.sitemap_urls:
+            remaining.discard(url)
+        else:
+            unexpected.add(url)
         target = _sitemap_target(output, url, base, resolved_paths)
-        if (target, url) not in canonicals:
+        if not _canonical_match(canonicals.get(target), url):
             invalid_targets.append(f'Sitemap target missing or noncanonical: {url}')
-    if count != len(seen):
+    if count != len(plan.sitemap_urls) - len(remaining) + len(unexpected):
         failures.append('Duplicate sitemap URLs')
-    if seen != plan.sitemap_urls:
+    if remaining or unexpected:
         failures.append('Sitemap URL set does not match publication plan')
     failures.extend(invalid_targets)
     return count

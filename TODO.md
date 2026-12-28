@@ -62,7 +62,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-037 | open | low | medium | Scalability — sitemap validation builds two complete sets alongside the existing plan. | `site_validation.validate_sitemap` materializes canonical path and URL pairs plus all seen URLs. Reuse a path-to-canonical lookup with explicit alias support and track outstanding expected URLs to reduce duplicate storage. Verify duplicate, missing and unexpected diagnostics and measure large indexes. |
 
 
 ## Sitemap generation

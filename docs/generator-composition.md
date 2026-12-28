@@ -665,7 +665,9 @@ local estimates, not measurements of HTTP encoding or transfers.
 Source maintenance uses `articulous.source_files.replace_file(path, writer)`
 and `articulous.source_transactions.source_transaction(root)`, independently
 of generated-output publication. A transaction exposes `capture(relative)`,
-`write(relative, bytes, force=False)` and its staged `stage` path. Before writing
+`write(relative, bytes, force=False)` and its staged `stage` path. Normal context exit publishes once. An explicit
+`publish()` ends staging immediately, including on failure. After publication or
+context exit the transaction rejects further writes and publication. Before writing
 a file directly under `stage`, call `capture(relative)` to record the original
 destination. An uncaptured staged file rejects the whole batch. Supply
 `final_paths=("manifest.json",)` when a caller's metadata must publish last;

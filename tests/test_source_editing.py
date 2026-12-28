@@ -370,3 +370,26 @@ def test_capture_bytes_binds_bytes_to_publication_generation(tmp_path):
             with pytest.raises(ValueError, match='changed during staging'):
                 transaction.capture_bytes('article.xml')
     assert target.read_bytes() == b'owner edit'
+
+
+def test_explicit_publication_closes_source_transaction(tmp_path):
+    with source_transaction(tmp_path) as transaction:
+        transaction.write('file', b'early')
+        transaction.publish()
+        assert (tmp_path / 'file').read_bytes() == b'early'
+        with pytest.raises(RuntimeError, match='closed'):
+            transaction.publish()
+        with pytest.raises(RuntimeError, match='closed'):
+            transaction.capture_bytes('file')
+    with pytest.raises(RuntimeError, match='closed'):
+        transaction.write('file', b'late', force=True)
+    assert not transaction.workspace.exists()
+
+
+def test_abandoned_source_transaction_cannot_resume(tmp_path):
+    with pytest.raises(ValueError, match='abort'):
+        with source_transaction(tmp_path) as transaction:
+            raise ValueError('abort')
+    with pytest.raises(RuntimeError, match='closed'):
+        transaction.write('file', b'late')
+    assert not transaction.workspace.exists()

@@ -84,6 +84,11 @@ class SourceTransaction:
         self.stage.mkdir()
         self.expected = {}
         self.recovery_required = False
+        self._closed = False
+
+    def _require_active(self):
+        if self._closed:
+            raise RuntimeError('Source transaction is closed')
 
     def destination(self, relative):
         relative = Path(relative)
@@ -98,12 +103,14 @@ class SourceTransaction:
         return target
 
     def capture(self, relative):
+        self._require_active()
         relative = Path(relative)
         if relative not in self.expected:
             self.expected[relative] = fingerprint(self.destination(relative))
         return self.expected[relative]
 
     def capture_bytes(self, relative):
+        self._require_active()
         relative = Path(relative)
         target = self.destination(relative)
         with open_regular_file(target) as source:
@@ -120,6 +127,7 @@ class SourceTransaction:
         write_import(self.stage / relative, content, force)
 
     def changes(self):
+        self._require_active()
         require_workspace(self.workspace, self.identity)
         changes = []
         self._validate_destinations()
@@ -146,7 +154,10 @@ class SourceTransaction:
                 raise ValueError(f'Import destination changed during staging: {relative}')
 
     def publish(self):
-        changes = self.changes()
+        try:
+            changes = self.changes()
+        finally:
+            self._closed = True
         journal, directories = [], []
         try:
             for relative in changes:
@@ -210,7 +221,10 @@ def source_transaction(output, *, final_paths=(), prefix=''):
     try:
         transaction = SourceTransaction(output, workspace, final_paths)
         yield transaction
-        transaction.publish()
+        if not transaction._closed:
+            transaction.publish()
     finally:
+        if transaction is not None:
+            transaction._closed = True
         if transaction is None or not transaction.recovery_required:
             cleanup_workspace(workspace, identity)

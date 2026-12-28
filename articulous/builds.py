@@ -34,10 +34,8 @@ from .filesystem import (
 )
 from .asset_mirror import copy_assets
 from .output_paths import validate_artifact_path
-from .pipeline import (
-    BuildCtx, BuildPlan, OutputManifest, _article_stream_factory, _cache_build_lock, _cache_path_for,
-    _collect_tasks, _lock_path_for, build_artifacts_section, build_ctx_from_config,
-)
+from .build_inputs import article_stream_factory, cache_build_lock, cache_path_for, lock_path_for
+from .pipeline import BuildCtx, BuildPlan, OutputManifest, build_artifacts_section, build_ctx_from_config, collect_tasks
 from .capture_adapter import Snapshot
 
 
@@ -393,8 +391,8 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     routes = RouteCatalog()
     close_routes = _registered_cleanup(stack, routes.close)
     manifest = OutputManifest(context, route_store=routes)
-    stream = snapshot.discovery_articles if snapshot is not None else _article_stream_factory(context, ArticleStats())
-    plan = _collect_tasks(stream, cli, context,
+    stream = snapshot.discovery_articles if snapshot is not None else article_stream_factory(context, ArticleStats())
+    plan = collect_tasks(stream, cli, context,
                           cache, workspace, manifest)
     stack.callback(plan.close)
     owner = _BuildState(context, original.output_dir, selected,
@@ -409,12 +407,12 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
 
 @contextmanager
 def _preparation_lock(original, root, backend):
-    cache = _cache_path_for(original, root)
+    cache = cache_path_for(original, root)
     if backend is not None:
         require_core_capabilities(backend.capabilities)
         locked = partial(backend.locked, original.output_dir)
     else:
-        locked = partial(_cache_build_lock, output_lock=_lock_path_for(original, root))
+        locked = partial(cache_build_lock, output_lock=lock_path_for(original, root))
     with lock_selected_cache(cache, original.output_dir, locked, project=root.resolve()) as selected:
         if backend is not None:
             backend.recover(original.output_dir, selected.path)

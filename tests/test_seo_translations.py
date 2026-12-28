@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 import lxml.etree as etree
 import pytest
 
+from articulous import build_inputs
 from articulous.articles import parse_article_xml
 from articulous.pipeline import run_build
 from articulous.translations import _cached_translation, hreflang
@@ -187,10 +188,10 @@ def scheduled_pair(root, deadline):
 
 
 def advancing_clock(monkeypatch, instant):
-    from articulous import article_contracts, capture_adapter, pipeline
+    from articulous import article_contracts, capture_adapter
     clock = Mock()
     clock.now.side_effect = chain([instant], repeat(instant + timedelta(days=1)))
-    for module in (article_contracts, capture_adapter, pipeline):
+    for module in (article_contracts, capture_adapter, build_inputs):
         monkeypatch.setattr(module, 'datetime', clock, raising=False)
     return clock
 
@@ -236,8 +237,8 @@ def test_review003_stream_close_settles_retained_discovery(site_root, seo_config
             settled.append(True)
 
     retained = discovery()
-    monkeypatch.setattr(pipeline, 'iter_articles', lambda *args, **kwargs: retained)
-    reader = pipeline._article_stream_factory(pipeline.build_ctx_from_config(config, False), ArticleStats())()
+    monkeypatch.setattr(build_inputs, 'iter_articles', lambda *args, **kwargs: retained)
+    reader = build_inputs.article_stream_factory(pipeline.build_ctx_from_config(config, False), ArticleStats())()
     next(reader)
     try:
         reader.close()

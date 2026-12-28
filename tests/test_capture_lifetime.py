@@ -216,7 +216,7 @@ def test_multilingual_capture_stays_within_descriptor_budget(tmp_path, monkeypat
     def article_factory(*_args):
         return articles.__iter__
 
-    monkeypatch.setattr("articulous.capture_adapter._article_stream_factory", article_factory)
+    monkeypatch.setattr("articulous.capture_adapter.article_stream_factory", article_factory)
     monkeypatch.setattr(article_store, "_SORT_CHUNK_SIZE", 1)
     expected = sorted(articles, key=_test_capture_order)
     limits = resource.getrlimit(resource.RLIMIT_NOFILE)

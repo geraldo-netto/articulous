@@ -10,7 +10,7 @@ import pytest
 import subprocess
 
 import articulous.pipeline as pipeline
-from articulous import article_store
+from articulous import article_store, build_inputs
 from articulous.articles import ArticleSnapshot, parse_article_xml
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
@@ -58,7 +58,7 @@ def test_concurrent_source_changes_never_publish_unchecked_bytes(site_root, monk
 
     with monkeypatch.context() as patch:
         if stage == "parsed":
-            patch.setattr(pipeline, "iter_articles", _change_after_parse(source, kind, pipeline.iter_articles))
+            patch.setattr(build_inputs, "iter_articles", _change_after_parse(source, kind, build_inputs.iter_articles))
         else:
             patch.setattr(pipeline, "_run_plan", change_before_workers)
         pipeline.run_build(cli, config, site_root)
@@ -157,7 +157,7 @@ def test_article_snapshot_spool_rejects_tampering(site_root):
             assert isinstance(stored.source_xml, ArticleSnapshot)
             stored.source_xml.path.write_bytes(b"unchecked")
             with pytest.raises(ValueError, match="snapshot changed or truncated"):
-                pipeline._article_input(stored)
+                build_inputs.article_input(stored)
         finally:
             store.close()
 

@@ -26,26 +26,24 @@ from articulous.config import DEFAULT_CONFIG, validate_config
 from articulous.engines import LxmlEngine, SaxonCEngine
 from articulous.transform_contracts import TransformFailure
 from articulous.filesystem import TempWorkspace, cache_lock_path, lock_file
+from articulous.build_inputs import article_url_builder, cache_path_for, lock_path_for
+from articulous.incremental_outputs import OutputPaths
 from articulous.pipeline import (
     BuildCtx,
     BuildPlan,
     OutputManifest,
     SearchSink,
     SitemapSink,
-    _article_url_builder,
     _article_xml,
-    _cache_path_for,
     _cleanup_stream_projection,
     _close_task_queues,
-    _collect_tasks,
+    collect_tasks,
     _encode_xml,
     _index_doc,
     _load_build_cache,
     _log_article_stats,
-    _lock_path_for,
     _make_xslt_task,
     _passes_cli_filters,
-    _OutputPaths,
     _resolve_parallelism,
     _run_plan,
     _rss_doc,
@@ -202,13 +200,13 @@ def test_buildctx_xsl_for_and_engine_for(tmp_path):
     assert isinstance(ctx.engine_for("articles"), LxmlEngine)
 
 
-# --- _cache_path_for ---
+# --- cache_path_for ---
 
 def test_cache_path_strips_traversal(tmp_path):
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     cfg["build"]["cache_file"] = "../../etc/passwd"
     ctx = build_ctx_from_config(cfg, dry_run=False)
-    assert _cache_path_for(ctx, Path("/x")) == Path("/x/passwd")
+    assert cache_path_for(ctx, Path("/x")) == Path("/x/passwd")
 
 
 # --- _resolve_parallelism ---
@@ -707,7 +705,7 @@ def test_copy_assets_rejects_overlapping_source_and_dest(tmp_path):
 
 def test_article_url_builder(tmp_path):
     ctx = _ctx_for(tmp_path)
-    b = _article_url_builder(ctx)
+    b = article_url_builder(ctx)
     assert b("en", "foo").endswith("/en/articles/foo/")
 
 
@@ -1243,7 +1241,7 @@ def test_compat04_section_workspace_rejects_manifest(tmp_path, builder):
 def test_compat04_planner_requires_owned_workspace(tmp_path):
     cli = _FakeCLI(sections=["search"])
     ctx = _ctx_for(tmp_path)
-    call_planner = cast(Callable[..., object], _collect_tasks)
+    call_planner = cast(Callable[..., object], collect_tasks)
     with pytest.raises(TypeError, match="workspace"):
         call_planner(lambda: iter(()), cli, ctx, {}, OutputManifest())
     with pytest.raises(TypeError, match="workspace"):
@@ -1431,7 +1429,7 @@ def _inspect_projection(scope, factory, cli, ctx, **options):
 
 def _inspect_plan(scope, factory, cli, ctx):
     cleanup, workspace = scope
-    plan = _collect_tasks(factory, cli, ctx, {}, workspace)
+    plan = collect_tasks(factory, cli, ctx, {}, workspace)
     cleanup.callback(_cleanup_stream_projection, plan.projection)
     cleanup.callback(_close_task_queues, plan)
     return plan
@@ -1536,7 +1534,7 @@ def test_failed_stream_closes_all_projection_handles(tmp_path, monkeypatch, slug
     monkeypatch.setattr(TempWorkspace, "named_file", track)
     with TempWorkspace() as workspace:
         with pytest.raises(OSError, match="article stream failed") as error:
-            _collect_tasks(fail_stream, _FakeCLI(slugs=slugs), ctx, {}, workspace)
+            collect_tasks(fail_stream, _FakeCLI(slugs=slugs), ctx, {}, workspace)
         assert error.value.__traceback__ is not None
         assert len(handles) == expected_handles
         assert all(file.closed for file in handles)
@@ -1557,7 +1555,7 @@ def test_rss_sorted_from_heap_newest_first(tmp_path):
     assert [a.slug for a in out] == ["b", "c", "a"]
 
 
-# --- _collect_tasks ---
+# --- collect_tasks ---
 
 @pytest.mark.parametrize("section,expected", [
     ("articles", (True, False, 0, 0, 0)),
@@ -1751,7 +1749,7 @@ def test_collect_tasks_rejects_duplicate_cache_key(tmp_path):
 
     manifest = OutputManifest()
     with TempWorkspace() as workspace, pytest.raises(ValueError, match="Duplicate generated cache key"):
-        _collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
+        collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
 
 
 def test_collect_tasks_rejects_duplicate_output_path(tmp_path):
@@ -1767,7 +1765,7 @@ def test_collect_tasks_rejects_duplicate_output_path(tmp_path):
 
     manifest = OutputManifest()
     with TempWorkspace() as workspace, pytest.raises(ValueError, match="Duplicate generated output path"):
-        _collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
+        collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
 
 
 @pytest.mark.parametrize("paths", [
@@ -1839,7 +1837,7 @@ def test_collect_tasks_rejects_output_escape(tmp_path):
 
     manifest = OutputManifest()
     with TempWorkspace() as workspace, pytest.raises(ValueError, match="escapes output_dir"):
-        _collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
+        collect_tasks(stream_factory, cli, ctx, {}, workspace, manifest)
 
 
 @pytest.mark.parametrize("old_path", ["en/1/index.html", "en/1", "en"])
@@ -1851,7 +1849,7 @@ def test_prune_preserves_reassigned_paths_and_parents(tmp_path, old_path):
     cache = {"old": ["old hash"], "new": ["new hash"]}
     manifest = OutputManifest()
     manifest.record("new", "en/1/index.html")
-    _OutputPaths({old_path: "old"}, {"en/1/index.html": "new"}, manifest).prune(ctx, cache)
+    OutputPaths({old_path: "old"}, {"en/1/index.html": "new"}, manifest).prune(ctx, cache)
     assert page.read_text() == "new index"
     assert cache == {"new": ["new hash"]}
 
@@ -1869,7 +1867,7 @@ def test_prune_stale_outputs_handles_manifest_edges(tmp_path, caplog):
         "bad": str(tmp_path.parent / "outside.txt"),
     }
     with caplog.at_level(logging.WARNING):
-        _OutputPaths({path: key for key, path in old.items()}, {}, OutputManifest()).prune(ctx, cache)
+        OutputPaths({path: key for key, path in old.items()}, {}, OutputManifest()).prune(ctx, cache)
     assert not root_file.exists()
     assert cache == {}
     assert any("invalid output ownership" in r.message for r in caplog.records)
@@ -1900,7 +1898,7 @@ def test_prune_never_deletes_reserved_assets(tmp_path, old_path):
     asset.parent.mkdir()
     asset.write_text("current asset")
     cache = {"rss": ["old"]}
-    _OutputPaths({old_path: "rss"}, {}, OutputManifest()).prune(ctx, cache)
+    OutputPaths({old_path: "rss"}, {}, OutputManifest()).prune(ctx, cache)
     assert asset.read_text() == "current asset"
     assert cache == {}
 
@@ -1937,7 +1935,7 @@ def test_pruning_rejects_symlink_ancestors(tmp_path, outside):
     (ctx.output_dir / "stale").symlink_to(manual, target_is_directory=True)
     cache = {"old": ["fingerprint"]}
     with pytest.raises(OSError, match="ancestor is a symlink"):
-        _OutputPaths({"stale/index.html": "old"}, {}, OutputManifest()).prune(ctx, cache)
+        OutputPaths({"stale/index.html": "old"}, {}, OutputManifest()).prune(ctx, cache)
     assert victim.read_text() == "unowned"
     assert cache == {"old": ["fingerprint"]}
 
@@ -2127,7 +2125,7 @@ def test_output_lock_excludes_builds_with_other_cache_names(site_root):
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, _CLI(), site_root)
     ctx = build_ctx_from_config(config, dry_run=False)
-    with lock_file(_lock_path_for(ctx, site_root)):
+    with lock_file(lock_path_for(ctx, site_root)):
         config["build"]["cache_file"] = "other.json"
         with pytest.raises(FileExistsError):
             run_build(_CLI(), config, site_root)
@@ -2379,7 +2377,7 @@ def test_invalid_cache_namespaces_start_empty(tmp_path, roots):
 def test_cache_cannot_alias_output_lock(tmp_path):
     ctx = dataclasses.replace(_ctx_for(tmp_path), cache_file=".output.articulous.lock")
     with pytest.raises(ValueError, match="alias"):
-        _lock_path_for(ctx, tmp_path)
+        lock_path_for(ctx, tmp_path)
 
 
 def test_lock_suffix_cache_survives_repeated_builds(site_root, cache_clock):

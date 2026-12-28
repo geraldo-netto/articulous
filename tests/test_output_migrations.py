@@ -327,7 +327,7 @@ def test_review31_090_removal_repeats_checks_after_journaling(site_root, monkeyp
         journal_ownership(*args, **kwargs)
         (output / "feed.xml/manual").write_bytes(b"manual")
 
-    monkeypatch.setattr("articulous.pipeline.journal_ownership", journal_then_add_file)
+    monkeypatch.setattr("articulous.incremental_outputs.journal_ownership", journal_then_add_file)
     with pytest.raises(ValueError, match="unowned"):
         run_build(cli, config, site_root)
     assert old.read_bytes() == before

@@ -77,6 +77,28 @@ def test_one_shot_extra_pages_reach_both_route_catalogs(site_root, seo_config, c
         assert [route for route in prepared.routes if route.section == 'pages'] == expected
 
 
+def test_prepared_and_incremental_builds_plan_identical_order_in_one_pass(site_root, seo_config, monkeypatch):
+    from articulous import build_inputs
+
+    cli, config = seo_config
+    visits = []
+    discover = build_inputs.iter_articles
+
+    def observe(*args, **kwargs):
+        visits.append(args[0])
+        yield from discover(*args, **kwargs)
+
+    monkeypatch.setattr(build_inputs, "iter_articles", observe)
+    pages = [page(config, "about"), page(config, "help")]
+    with RouteCatalog() as routes:
+        run_build(cli, config, site_root, extra_pages=pages, route_catalog=routes)
+        expected = tuple(routes)
+    assert len(visits) == 1
+    with prepare_build(cli, config, site_root, extra_pages=pages) as prepared:
+        assert tuple(prepared.routes) == expected
+    assert visits == [site_root / "content"] * 2
+
+
 def test_arch003_tag_index_reuses_memberships(seo_config):
     _, config = seo_config
     context = build_ctx_from_config(config, False)

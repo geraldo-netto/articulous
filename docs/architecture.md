@@ -36,9 +36,11 @@ flowchart TD
 
 The installed `articulous` command and `python -m articulous` enter [`cli.py`](../articulous/cli.py).
 The CLI parses options into a `BuildRequest`, loads configuration, applies path
-checks and overrides, sets logging, checks dependencies and invokes `run_build`.
+checks and overrides, sets logging and checks dependencies. The CLI then enters
+the incremental build with the validated configuration.
 
-[`pipeline.run_build`](../articulous/pipeline.py) coordinates this workflow:
+Library callers enter through [`pipeline.run_build`](../articulous/pipeline.py).
+Both paths follow the same workflow.
 
 1. Normalize configuration and construct the private `BuildCtx` implementation.
 2. Lock the output and cache, then load their cache and durable ownership state.
@@ -77,6 +79,8 @@ recovery, with a brief visibility gap during directory replacement.
 | Area | Implementation and responsibility |
 |------|-----------------------------------|
 | Admission | [`config.py`](../articulous/config.py) loads/defaults/validates configuration and checks paths. [`sections.py`](../articulous/sections.py) defines shared section and URL-pattern policy. |
+| Shared build inputs | [`build_inputs.py`](../articulous/build_inputs.py) supplies article streams, source bytes, selection rules and lock paths to capture and build callers. |
+| Incremental output changes | [`incremental_outputs.py`](../articulous/incremental_outputs.py) retains unselected routes, journals planned changes, applies migrations and asset updates, and prunes stale paths. |
 | Articles and publication policy | [`articles.py`](../articulous/articles.py) discovers and parses XML, captures source bytes and reports invalid records. [`article_contracts.py`](../articulous/article_contracts.py) defines publication state and eligibility. Scheduling uses one evaluation time for a build or capture. |
 | Article storage | [`article_store.py`](../articulous/article_store.py) stores source snapshots and language spools and sorts articles in bounded chunks. |
 | Models and planning | [`models.py`](../articulous/models.py) builds page and feed models and URLs. [`pipeline.py`](../articulous/pipeline.py) coordinates projections, task creation, route collision checks and dispatch. |

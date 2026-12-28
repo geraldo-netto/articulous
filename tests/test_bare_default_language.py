@@ -29,7 +29,8 @@ from articulous.models import (
     build_tags_models,
     section_pattern,
 )
-from articulous.pipeline import BuildCtx, _article_url_builder, run_build
+from articulous.build_inputs import article_url_builder
+from articulous.pipeline import BuildCtx, run_build
 from articulous.sections import bare_pattern
 
 PATTERNS = {
@@ -196,7 +197,7 @@ def test_the_default_language_feed_can_be_the_bare_feed():
 
 
 def test_article_urls_follow_the_rule_when_articles_are_listed():
-    build = _article_url_builder(_build_ctx())
+    build = article_url_builder(_build_ctx())
     assert build("en", "hello") == "https://example.test/articles/hello/"
     assert build("fr", "hello") == "https://example.test/fr/articles/hello/"
 

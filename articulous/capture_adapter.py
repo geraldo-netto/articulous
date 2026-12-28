@@ -7,7 +7,7 @@ from .articles import ArticleSnapshot, ArticleStats
 from .extensions import CapturedArticle
 from .article_store import ArticleStore
 from .filesystem import regular_file_opener
-from .pipeline import _article_input, _article_stream_factory
+from .build_inputs import article_input, article_stream_factory
 
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -49,7 +49,7 @@ class Snapshot:
     def _capture(self, context):
         stats = ArticleStats()
         try:
-            for article in _article_stream_factory(context, stats, self.captured_at)():
+            for article in article_stream_factory(context, stats, self.captured_at)():
                 self._store.append(article.lang, article)
             self._invalid_articles = stats.skipped
         except BaseException:
@@ -104,7 +104,7 @@ class Snapshot:
     def _content(self, article):
         source = article.source_xml
         if not isinstance(source, ArticleSnapshot) or source.whole_file:
-            return _article_input(article)
+            return article_input(article)
         if self._reader is None:
             self._reader = open(source.path, 'rb', opener=regular_file_opener)
         if self._reader.name != str(source.path):

@@ -3,7 +3,8 @@ from weakref import ref
 
 import pytest
 
-from articulous import pipeline
+from articulous import incremental_outputs, pipeline
+from articulous.ownership import ownership_path
 from articulous.configuration_contracts import BuildRequest
 
 
@@ -15,7 +16,7 @@ def test_review28_14_releases_planning_state_before_render(site_root, seo_config
                                                            build_request, resource):
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
-    prepare = pipeline._prepare_outputs
+    prepare = incremental_outputs.prepare_outputs
     run_plan = pipeline._run_plan
     outstanding = []
 
@@ -36,7 +37,7 @@ def test_review28_14_releases_planning_state_before_render(site_root, seo_config
         assert not outstanding[0](), resource
         run_plan(plan, ctx)
 
-    monkeypatch.setattr(pipeline, "_prepare_outputs", before_prepare)
+    monkeypatch.setattr(incremental_outputs, "prepare_outputs", before_prepare)
     monkeypatch.setattr(pipeline, "_run_plan", at_render)
     pipeline.run_build(build_request, config, site_root)
     assert len(outstanding) == 1
@@ -46,9 +47,9 @@ def test_review28_14_unchanged_ownership_reuses_its_path_map(tmp_path):
     previous = {"rss.xml": "rss", "search.json": "search"}
     selected = {"rss": "rss.xml"}
     request = BuildRequest(only_sections=["rss"])
-    retained = pipeline._retained_outputs(request, previous)
-    assert pipeline._next_output_paths(previous, selected, retained.copy()) is previous
-    moved = pipeline._next_output_paths(previous, {"rss": "new.xml"}, retained)
+    retained = incremental_outputs.retained_outputs(request, previous)
+    assert incremental_outputs.next_output_paths(previous, selected, retained.copy()) is previous
+    moved = incremental_outputs.next_output_paths(previous, {"rss": "new.xml"}, retained)
     assert moved == {"new.xml": "rss", "search.json": "search"}
     assert previous == {"rss.xml": "rss", "search.json": "search"}
 
@@ -56,7 +57,7 @@ def test_review28_14_unchanged_ownership_reuses_its_path_map(tmp_path):
 def test_review28_14_noop_skips_ownership_encoding(site_root, seo_config, monkeypatch):
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
-    path = pipeline.ownership_path(site_root / "output")
+    path = ownership_path(site_root / "output")
     initial = path.read_bytes()
     calls = []
     save = pipeline.save_ownership
@@ -74,7 +75,7 @@ def test_review28_14_noop_skips_ownership_encoding(site_root, seo_config, monkey
 def test_review28_14_restores_changed_ownership_at_finalization(site_root, seo_config, monkeypatch, change):
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
-    path = pipeline.ownership_path(site_root / "output")
+    path = ownership_path(site_root / "output")
     expected = path.read_bytes()
     run_plan = pipeline._run_plan
 
@@ -102,7 +103,7 @@ def test_review28_14_shared_paths_verify_live_ancestors_without_building_differe
     paths = UnchangedPaths({"alias/current.html": "article:en:current"})
     (tmp_path / "alias").symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises(OSError, match="Manifest output ancestor"):
-        pipeline._OutputPaths(paths, paths, pipeline.OutputManifest()).prune(ctx, {})
+        incremental_outputs.OutputPaths(paths, paths, pipeline.OutputManifest()).prune(ctx, {})
 
 
 def test_review28_14_empty_selection_reconciles_replaced_cache_generation(site_root, seo_config):
@@ -164,14 +165,14 @@ def test_review30_030_partial_build_filters_retention_once(site_root, seo_config
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
     calls = []
-    original = pipeline._retained_outputs
+    original = incremental_outputs.retained_outputs
 
     def track(*args):
         result = original(*args)
         calls.append(len(result))
         return result
 
-    monkeypatch.setattr(pipeline, '_retained_outputs', track)
+    monkeypatch.setattr(incremental_outputs, 'retained_outputs', track)
     pipeline.run_build(BuildRequest(only_sections=['sitemap']), config, site_root)
     assert len(calls) == 1 and calls[0] > 0
 
@@ -189,7 +190,7 @@ def test_review30_031_prune_uses_current_paths_with_both_migration_directions(tm
     stale = tmp_path / 'other/old'
     stale.parent.mkdir()
     stale.touch()
-    paths = pipeline._OutputPaths(previous, current, manifest)
+    paths = incremental_outputs.OutputPaths(previous, current, manifest)
     assert paths.stale == ['other/old']
     paths.prune(ctx, {})
     assert not stale.exists()

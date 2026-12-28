@@ -18,9 +18,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
-from contextlib import ExitStack, closing, contextmanager
-from collections.abc import Collection, Mapping
+from contextlib import ExitStack, closing
 from functools import partial
 from itertools import chain, islice
 from pathlib import Path
@@ -31,9 +29,12 @@ from urllib.parse import quote, urlsplit
 from uuid import uuid4
 from xml.sax.saxutils import escape as _xml_escape, quoteattr as _xml_attr
 
-from .articles import ArticleSnapshot, ArticleStats, iter_articles
+from .articles import ArticleSnapshot, ArticleStats
 from .article_store import ArticleStore, SortedArticleBatch
-from .asset_mirror import plan_asset_mirror
+from . import incremental_outputs
+from .build_inputs import (
+    article_input, article_stream_factory, cache_build_lock, cache_path_for, lock_path_for, selected_output_key,
+)
 from .output_admission import AdmittedOutput, admit_output
 from .xslt_tasks import TaskQueue, TransformSpec, XsltTask, input_bytes
 from .cache_activity import CacheActivity
@@ -51,9 +52,7 @@ from .engines import (
 from .transform_contracts import TransformEngine, require_transform
 from .extensions import ModelProjection
 from .filesystem import (
-    StagedOutput, TempWorkspace, atomic_output, cache_lock_path,
-    lock_file, open_regular_file,
-    remove_empty_parents,
+    StagedOutput, TempWorkspace, atomic_output,
 )
 from .models import (
     IndexOptions,
@@ -82,7 +81,7 @@ from .runtime import (
     update_cache,
 )
 from .publication_paths import transaction_path
-from .ownership import Ownership, journal_ownership, load_ownership, ownership_file_matches, ownership_path, save_ownership
+from .ownership import load_ownership, ownership_file_matches, save_ownership
 from .sections import (
     CROSS_LANG_SECTIONS,
     PER_LANG_SECTIONS,
@@ -194,7 +193,7 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
         dry_run=dry_run,
         parallelism=config["build"]["parallelism"],
         # Reduce user-controlled value to a bare filename; the path
-        # prefix is added in _cache_path_for to prevent traversal.
+        # prefix is added in cache_path_for to prevent traversal.
         cache_file=Path(config["build"]["cache_file"]).name,
         cache_retention_days=config["build"]["cache_retention_days"],
         partition_cache=config["build"]["partition_cache"],
@@ -213,25 +212,6 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
         sitemap_listings=config["sitemap"]["include_listings"],
         robots_enabled=config["robots"]["enabled"],
     )
-
-
-# ================================================================
-# URL and XML helpers
-# ================================================================
-
-def _article_url_builder(ctx: BuildCtx):
-    """
-    Return a ``(lang, slug) -> url`` callable bound to ``ctx``. Used by
-    :func:`iter_articles` so each :class:`Article` is constructed with
-    its public URL already attached.
-    """
-    base_url = ctx.base_url
-
-    def build(lang: str, slug: str) -> str:
-        pattern = section_pattern(ctx, "articles", lang)
-        return build_url_from_pattern(base_url, pattern, lang=lang, slug=slug)
-
-    return build
 
 
 # ================================================================
@@ -771,15 +751,6 @@ def _append_task(tasks: TaskQueue, task: Optional[XsltTask], skip_message: str) 
     tasks.append(task)
 
 
-def _article_input(art) -> bytes:
-    if art.source_xml is None:
-        with open_regular_file(art.source_path) as source:
-            return source.read()
-    if isinstance(art.source_xml, bytes):
-        return art.source_xml
-    return art.source_xml.read_bytes()
-
-
 def _article_parameters(art, ctx: BuildCtx) -> dict[str, str]:
     return {
         "articulous-url": art.url,
@@ -822,7 +793,7 @@ def build_articles_section(lang_articles, ctx: BuildCtx, cache, manifest=None, t
         output = admit_output(ctx, ctx.output_dir / relative_path)
         source = art.source_xml
         task = _make_xslt_task(
-            xml_input=source if isinstance(source, ArticleSnapshot) else _article_input(art),
+            xml_input=source if isinstance(source, ArticleSnapshot) else article_input(art),
             parameters=_article_parameters(art, ctx),
             xml_base_uri=art.source_base_uri or art.source_path.resolve().as_uri(),
             xsl_path=xsl_path,
@@ -1598,7 +1569,7 @@ def _translation_context(projection, cli, ctx):
     ctx = replace(ctx, translations=projection.translations)
     if cli.only_langs or cli.only_slugs:
         def selected(key):
-            return _selected_output_key(key, cli)
+            return selected_output_key(key, cli)
         projection.translations.validate_filters(ctx.previous_translations, selected)
     return ctx
 
@@ -1610,7 +1581,7 @@ def _collect_explicit_outputs(plan, ctx, cache, manifest):
         plan['artifacts'] = build_artifacts_section(ctx.extra_artifacts, ctx, cache, manifest)
 
 
-def _collect_tasks(
+def collect_tasks(
     stream_factory, cli, ctx: BuildCtx, cache, workspace: TempWorkspace, manifest=None,
 ) -> BuildPlan:
     """
@@ -1654,26 +1625,6 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
         raise
     sections = (*CROSS_LANG_SECTIONS, *PER_LANG_SECTIONS, "pages", "artifacts")
     return BuildPlan({section: plan[section] for section in sections if section in plan}, projection)
-
-
-def _article_stream_factory(ctx: BuildCtx, stats: ArticleStats, evaluated_at=None):
-    url_builder = _article_url_builder(ctx)
-    allowed_langs = frozenset(ctx.languages)
-    evaluated_at = evaluated_at or datetime.now(timezone.utc)
-
-    def stream_factory():
-        with closing(iter_articles(
-            ctx.content_dir,
-            default_lang=ctx.default_language,
-            url_builder=url_builder,
-            allowed_langs=allowed_langs,
-            stats=stats,
-        )) as source:
-            for article in source:
-                state = replace(article.publication_state, evaluated_at=evaluated_at)
-                yield replace(article, publication=state)
-
-    return stream_factory
 
 
 def _run_plan(plan: BuildPlan, ctx: BuildCtx) -> None:
@@ -1728,46 +1679,6 @@ def _load_build_cache(cache_path: Path, output_dir: Path, partitioned=False) -> 
     return cache, roots
 
 
-def _extra_output_keys(ctx):
-    return {page.route.key for page in ctx.extra_pages} | {
-        'artifact:' + artifact.output_path for artifact in ctx.extra_artifacts
-    }
-
-
-def _retained_outputs(cli, old_manifest: dict, extra_keys=()) -> dict:
-    return {} if _can_prune_outputs(cli) else {
-        path: key for path, key in old_manifest.items()
-        if key not in extra_keys and not _selected_output_key(key, cli)
-    }
-
-
-def _validate_retained_outputs(ctx: BuildCtx, retained, current_manifest) -> set[Path] | None:
-    if not retained:
-        return None
-    root = ctx.output_dir.resolve()
-    checked: set[Path] = set()
-    for relpath in retained:
-        current_manifest.reserve_path(relpath)
-    for relpath in chain(retained, current_manifest.values()):
-        _manifest_target(root, relpath, checked)
-    return checked
-
-
-def _next_output_paths(old_manifest, current_manifest, retained):
-    retained.update((path, key) for key, path in current_manifest.items())
-    return old_manifest if old_manifest == retained else retained
-
-
-@dataclass(frozen=True)
-class _OutputUpdate:
-    previous_generation: str | None
-    previous_translations: dict
-    paths: _OutputPaths
-    routes: Mapping[str, Route]
-    planned: Collection[str]
-    unchanged_file: list[int] | None
-
-
 def _published_translations(outputs, cache):
     if cache['__generation__'] == outputs.previous_generation:
         return outputs.previous_translations
@@ -1801,112 +1712,8 @@ def _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents) -> No
     finish_cache_update(selected, ctx.cache_retention_days, ctx.partition_cache, roots=roots)
 
 
-def _cache_path_for(ctx: BuildCtx, project_root: Path) -> Path:
-    """Resolve the cache file path. ``ctx.cache_file`` is already a bare
-    filename (see :func:`build_ctx_from_config`)."""
-    return (project_root / ctx.cache_file).resolve()
-
-
-def _lock_path_for(ctx: BuildCtx, project_root: Path) -> Path:
-    output = ctx.output_dir.resolve()
-    lock = output.parent / f".{output.name}.articulous.lock"
-    if _cache_path_for(ctx, project_root).resolve() == lock:
-        raise ValueError("Cache file must not alias the output build lock")
-    return lock
-
-
-@contextmanager
-def _cache_build_lock(cache, output_lock):
-    with lock_file(cache_lock_path(cache)), lock_file(output_lock):
-        yield
-
-
 def _resolve_parallelism(ctx: BuildCtx) -> WorkerCount:
     return _worker_count(ctx.parallelism)
-
-
-def _can_prune_outputs(cli) -> bool:
-    return not (cli.only_sections or cli.only_langs or cli.only_slugs)
-
-
-def _selected_output_key(key: str, cli) -> bool:
-    prefix, _, tail = key.partition(":")
-    section = {"article": "articles", "tag": "tags"}.get(prefix, prefix)
-    if section not in (cli.only_sections or SECTION_NAMES):
-        return False
-    if prefix in ("article", "index", "tag"):
-        lang, _, slug = tail.rpartition(":")
-        if cli.only_langs and lang not in cli.only_langs:
-            return False
-        return prefix != "article" or not cli.only_slugs or slug in cli.only_slugs
-    return True
-
-
-def _require_manifest_parent(path: Path) -> None:
-    if path.is_symlink():
-        raise OSError(f"Manifest output ancestor is a symlink: {path}")
-
-
-def _manifest_target(root: Path, relpath: str, checked: set[Path] | None = None) -> Path:
-    rel = Path(relpath)
-    if rel.is_absolute() or ".." in rel.parts:
-        raise ValueError(f"Manifest output path must be relative without traversal: {relpath}")
-    for parent in rel.parents:
-        if checked is not None and parent in checked:
-            break
-        _require_manifest_parent(root / parent)
-        if checked is not None:
-            checked.add(parent)
-    return root / rel
-
-
-def _delete_output_file(path: Path, root: Path) -> None:
-    if path.is_dir() and not path.is_symlink():
-        raise ValueError(f"Owned output file became a directory; refusing deletion: {path}")
-    try:
-        path.unlink(missing_ok=True)
-    except NotADirectoryError:
-        return
-    remove_empty_parents(path, root)
-
-
-class _OutputPaths:
-    def __init__(self, previous: dict, current: dict, manifest: OutputManifest):
-        self.current = current
-        self.stale: list[str] = []
-        self.retired_keys: set[str] = set()
-        if previous is not current:
-            self.stale = sorted(path for path in previous.keys() - current.keys() if not manifest.overlaps_path(path))
-            self.retired_keys = set(previous.values()) - set(current.values())
-
-    def prune(self, ctx: BuildCtx, cache: dict, checked_parents: set[Path] | None = None) -> None:
-        root = ctx.output_dir.resolve()
-        _validate_current_parents(root, self.current, checked_parents)
-        if self.stale:
-            _remove_stale_paths(root, self.stale)
-        for key in self.retired_keys:
-            cache.pop(key, None)
-
-
-def _validate_current_parents(root: Path, manifest: dict, checked_parents) -> None:
-    if checked_parents is not None:
-        for parent in checked_parents:
-            _require_manifest_parent(root / parent)
-        return
-    checked: set[Path] = set()
-    for relpath in manifest:
-        _manifest_target(root, relpath, checked)
-
-
-def _remove_stale_paths(root: Path, stale_paths: list[str]) -> None:
-    for relpath in stale_paths:
-        try:
-            target = _manifest_target(root, relpath)
-        except ValueError as e:
-            logging.warning(f"Skipping invalid output ownership entry: {e}")
-        else:
-            if not target.is_relative_to(root / "assets"):
-                _delete_output_file(target, root)
 
 
 def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
@@ -1924,67 +1731,9 @@ def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
 # Top-level build pipeline
 # ================================================================
 
-def _remove_output_obstructions(ctx: BuildCtx, before_mutation) -> None:
-    assert ctx.output_migrations is not None
-    for path in ctx.output_migrations.removals():
-        logging.info(f"{'Would remove' if ctx.dry_run else 'Removing'} obsolete route obstruction: {path}")
-        if not ctx.dry_run:
-            before_mutation()
-            _delete_output_file(path, ctx.output_dir.resolve())
-
-
-def _ownership_will_change(ctx, ownership: Ownership, next_paths, routes, plan) -> bool:
-    return (
-        ownership.pending or any(plan.values()) or ownership.paths != next_paths
-        or ownership.routes != routes or not ownership_path(ctx.output_dir).is_file()
-        or not ctx.output_dir.is_dir()
-    )
-
-
-def _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan) -> _OutputUpdate:
-    apply_assets = plan_asset_mirror(ctx, cache)
-    pending = False
-    routes = current_manifest.route_values()
-
-    def start_journal():
-        nonlocal pending
-        if not pending:
-            planned_paths = {path: key for key, path in current_manifest.items()}
-            journal_ownership(ctx.output_dir, ownership.paths, planned_paths, routes=routes)
-            pending = True
-
-    # Reject unsafe removals before journaling; deletion repeats these checks.
-    ctx.output_migrations.removals()
-    if not ctx.dry_run and _ownership_will_change(ctx, ownership, next_paths, routes, plan):
-        start_journal()
-        cache['__generation__'] = uuid4().hex
-    _remove_output_obstructions(ctx, start_journal)
-    if apply_assets is not None:
-        apply_assets(start_journal)
-    if not ctx.dry_run:
-        ctx.output_dir.mkdir(parents=True, exist_ok=True)
-
-    ctx.output_migrations.finish_planning()
-    planned = routes.keys() if len(routes) == len(current_manifest) else frozenset(current_manifest)
-    unchanged = ownership.source_generation if not pending and cache['__generation__'] == ownership.generation else None
-    return _OutputUpdate(ownership.generation, ownership.translations, _OutputPaths(ownership.paths, next_paths, current_manifest),
-                         routes, planned, unchanged)
-
-
-def _retained_page_routes(cli, ownership, retained):
-    if 'sitemap' not in (cli.only_sections or SECTION_NAMES):
-        return ()
-    return tuple(ownership.routes[key] for key in retained.values() if key.startswith('page:'))
-
-
-def _record_retained_routes(ownership, manifest, retained):
-    for key in retained.values():
-        manifest.record_route(ownership.routes[key])
-
-
 def _incremental_state(cli, ctx, selected):
     cache, roots = _load_build_cache(selected.path, ctx.output_dir, selected.partitioned)
-    ownership = load_ownership(ctx.output_dir, allow_pending=_can_prune_outputs(cli))
+    ownership = load_ownership(ctx.output_dir, allow_pending=incremental_outputs.can_prune_outputs(cli))
     if not ownership.generation or cache.get('__generation__') != ownership.generation:
         for key in list(cache):
             if not key.startswith('__'):
@@ -2007,8 +1756,8 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
     ctx = replace(_normalized_build_ctx(config, dry_run=cli.dry_run), extra_pages=page_values(extra_pages),
                   extra_artifacts=artifact_values(extra_artifacts))
     selection = _BuildSelection.from_request(cli)
-    cache_path = _cache_path_for(ctx, project_root)
-    locked = partial(_cache_build_lock, output_lock=_lock_path_for(ctx, project_root))
+    cache_path = cache_path_for(ctx, project_root)
+    locked = partial(cache_build_lock, output_lock=lock_path_for(ctx, project_root))
     with lock_selected_cache(cache_path, ctx.output_dir, locked, project=project_root.resolve()) as selected:
         if os.path.lexists(transaction_path(ctx.output_dir)):
             raise ValueError("Whole-site publication requires recovery before an incremental build")
@@ -2018,22 +1767,24 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
                 cache, roots, ownership = _incremental_state(selection, ctx, selected)
                 old_manifest = ownership.paths
                 ctx = replace(ctx, force=ctx.force or ownership.pending, previous_translations=ownership.translations)
-                retained = _retained_outputs(selection, old_manifest, _extra_output_keys(ctx))
+                retained = incremental_outputs.retained_outputs(
+                    selection, old_manifest, incremental_outputs.extra_output_keys(ctx),
+                )
                 ctx = replace(ctx, output_migrations=OutputMigrations(
                     ctx.output_dir, old_manifest, retained,
-                ), retained_page_routes=_retained_page_routes(selection, ownership, retained))
+                ), retained_page_routes=incremental_outputs.retained_page_routes(selection, ownership, retained))
                 stats = ArticleStats()
-                stream_factory = _article_stream_factory(ctx, stats)
+                stream_factory = article_stream_factory(ctx, stats)
                 current_manifest = OutputManifest(ctx, route_catalog)
-                plan = _collect_tasks(
+                plan = collect_tasks(
                     stream_factory, selection, ctx, cache, workspace, current_manifest,
                 )
                 projection = plan.projection
-                checked_parents = _validate_retained_outputs(ctx, retained, current_manifest)
-                _record_retained_routes(ownership, current_manifest, retained)
-                next_paths = _next_output_paths(old_manifest, current_manifest, retained)
+                checked_parents = incremental_outputs.validate_retained_outputs(ctx, retained, current_manifest)
+                incremental_outputs.record_retained_routes(ownership, current_manifest, retained)
+                next_paths = incremental_outputs.next_output_paths(old_manifest, current_manifest, retained)
                 del retained
-                outputs = _prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan)
+                outputs = incremental_outputs.prepare_outputs(ctx, cache, ownership, current_manifest, next_paths, plan)
                 del current_manifest, old_manifest, ownership
                 _run_plan(plan, ctx)
                 _log_article_stats(stats, projection)

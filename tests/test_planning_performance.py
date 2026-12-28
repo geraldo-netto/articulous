@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from articulous import article_store, asset_mirror, builds, output_admission, pipeline, xslt_tasks
+from articulous import article_store, asset_mirror, builds, incremental_outputs, output_admission, pipeline, xslt_tasks
 from articulous.composition_contracts import Route
 from articulous.configuration_contracts import BuildRequest
 from articulous.config import load_or_create_config
@@ -111,7 +111,7 @@ def test_perf12_no_stale_paths_still_checks_current_ancestors(tmp_path):
     (tmp_path / 'alias').symlink_to(tmp_path, target_is_directory=True)
     path = 'alias/current.html'
     with pytest.raises(OSError, match='Manifest output ancestor'):
-        pipeline._OutputPaths({path: 'old'}, {path: 'new'}, pipeline.OutputManifest()).prune(ctx, {})
+        incremental_outputs.OutputPaths({path: 'old'}, {path: 'new'}, pipeline.OutputManifest()).prune(ctx, {})
 
 
 def test_perf12_keeps_cache_key_retirement_without_prune(tmp_path, monkeypatch):
@@ -119,10 +119,10 @@ def test_perf12_keeps_cache_key_retirement_without_prune(tmp_path, monkeypatch):
 
     def unexpected(*_args):
         pytest.fail('no stale paths should reach deletion planning')
-    monkeypatch.setattr(pipeline, '_remove_stale_paths', unexpected)
+    monkeypatch.setattr(incremental_outputs, '_remove_stale_paths', unexpected)
     cache = {'old': 'retired'}
     path = 'current.html'
-    pipeline._OutputPaths({path: 'old'}, {path: 'new'}, pipeline.OutputManifest()).prune(ctx, cache)
+    incremental_outputs.OutputPaths({path: 'old'}, {path: 'new'}, pipeline.OutputManifest()).prune(ctx, cache)
     assert cache == {}
 
 
@@ -438,13 +438,13 @@ def test_review28_13_filtered_build_admits_each_manifest_path_once(site_root, se
     if move_rss:
         config['urls']['rss'] = '/moved.xml'
     calls = Counter()
-    original = pipeline._manifest_target
+    original = incremental_outputs._manifest_target
 
     def count(root, relative, checked=None):
         calls[relative] += 1
         return original(root, relative, checked)
 
-    monkeypatch.setattr(pipeline, '_manifest_target', count)
+    monkeypatch.setattr(incremental_outputs, '_manifest_target', count)
     pipeline.run_build(cli, config, site_root)
     assert calls['en/articles/first-post/index.html'] == 1
     assert set(calls.values()) == {1}

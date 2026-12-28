@@ -111,7 +111,7 @@ def test_arch006_invalid_source_policy_and_capture_failure(site_root, seo_config
         check_build(cli, config, site_root, composer=reject)
     def failed_factory(*args):
         raise OSError('capture failed')
-    monkeypatch.setattr(capture_adapter, '_article_stream_factory', failed_factory)
+    monkeypatch.setattr(capture_adapter, 'article_stream_factory', failed_factory)
     with pytest.raises(OSError, match='capture failed'):
         check_build(cli, config, site_root, composer=lambda _: BuildComposition())
     assert not list(site_root.glob('.articulous-stage-*'))

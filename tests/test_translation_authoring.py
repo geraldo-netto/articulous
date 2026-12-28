@@ -760,7 +760,7 @@ def test_scalar_accounting_includes_only_nonblank_metadata_loose_text_and_attrib
 def test_scalar_metadata_escapes_literal_placeholder_text(tmp_path):
     import random
 
-    source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
+    source, target = tmp_path / 'source.xml', tmp_path / 'nested/target.xml'
     source.write_text('<entry><title>Instruction</title></entry>')
     layout = XmlTranslationLayout(('title',), False, False, None, digest)
     rng = random.Random(31079)

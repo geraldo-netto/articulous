@@ -134,7 +134,6 @@ def _require_translation_source(source, expected):
 
 
 def write_translation(tree, source, source_digest, target, expected):
-    target.parent.mkdir(parents=True, exist_ok=True)
     def write(path):
         tree.write(str(path), encoding='utf-8', xml_declaration=True)
         _require_translation_source(source, source_digest)

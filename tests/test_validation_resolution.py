@@ -323,7 +323,7 @@ def test_encoding_probe_stops_at_declaration_before_large_body(declaration, monk
 
     monkeypatch.setattr(html_documents._EncodingDeclaration, 'feed', observe)
     body = '<p>café</p>'.encode() * 20000
-    assert not html_documents._use_utf8_fallback(declaration + body)
+    assert html_documents._declares_encoding(declaration + body)
     assert 0 < sum(sizes) <= 4096
 
 
@@ -368,6 +368,9 @@ def test_seeded_charset_declarations_agree_with_the_native_parser():
         native = html.fromstring(raw)
         unused = native.getroottree().docinfo.encoding == 'ISO-8859-1'
         ignored += unused
+        if 'http-equiv' in form and name.strip() in supported:
+            native = html.fromstring(form.format(name.strip()).encode() + body)
+            unused = False
         expected = 'café' if unused else native.xpath('string(//p/@id)')
         assert parse_html(raw).xpath('string(//p/@id)') == expected, raw
     assert 100 < ignored < 500
@@ -458,7 +461,7 @@ def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
 
 
 def test_review33_059_xml_encoding_probe():
-    from articulous.html_documents import _declares_encoding, _use_utf8_fallback, parse_html
+    from articulous.html_documents import _declares_encoding, _html_encoding, parse_html
 
     rng = random.Random(33059)
     body = '<p id="café"></p>'.encode()
@@ -466,14 +469,14 @@ def test_review33_059_xml_encoding_probe():
         for name in ('utf-8', 'iso-8859-1'):
             pi = f'<?xml version="1.0" encoding={quote}{name}{quote}?>'.encode()
             assert _declares_encoding(pi)
-            assert not _use_utf8_fallback(pi + body)
+            assert not _html_encoding(pi + body)
     tokens = ['', 'utf-8', '"UTF-8', "''", "'?'", '"wrong-name"']
     tokens.extend('"bad-' + str(rng.getrandbits(64)) + '"' for _ in range(32))
     for token in tokens:
         raw = f'<?xml version="1.0" encoding={token}?>'.encode() + body
-        assert _use_utf8_fallback(raw)
+        assert _html_encoding(raw) == 'UTF-8'
         assert parse_html(raw).xpath('string(//p/@id)') == 'café'
-        assert not _use_utf8_fallback(b'\xef\xbb\xbf' + raw)
+        assert not _html_encoding(b'\xef\xbb\xbf' + raw)
 
 
 @pytest.mark.parametrize('count', [63, 64])
@@ -492,3 +495,19 @@ def test_parallel_threshold_counts_physical_page_groups(tmp_path, count):
     assert len(calls) == count
     assert len(pages) == count + len(aliases)
     assert not failures
+
+
+def test_fuzz_content_type_charset_parameters():
+    from articulous.html_documents import _content_type_charset, parse_html
+
+    rng = random.Random(35035)
+    for _ in range(60):
+        quote = rng.choice(('', '&quot;', "'"))
+        pad = rng.choice(('', ' ', '\t'))
+        tail = rng.choice(('', '; other=1', '; profile=x'))
+        content = f'text/html; Charset{pad}={pad}{quote}iso-8859-1{quote}{tail}'
+        raw = f'<meta http-equiv="Content-type" content="{content}"><p>café</p>'.encode()
+        assert parse_html(raw).xpath('string(//p)') == 'cafÃ©'
+        assert parse_html(raw.replace(b'iso-8859-1', b'utf-8')).xpath('string(//p)') == 'café'
+    for value in ('notcharset=utf-8', 'charset=""', 'charset=utf-8 junk', 'charset="utf-8'):
+        assert _content_type_charset({'http-equiv': 'content-type', 'content': value}) is None

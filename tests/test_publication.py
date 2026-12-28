@@ -788,6 +788,14 @@ def test_large_publication_batches_maintain_bytes_and_digest(tmp_path, monkeypat
     assert result.digest == sha256(expected).hexdigest()
 
 
+@pytest.mark.parametrize('chunks', [('[]',), ('[', ']')])
+def test_review32_006_exact_final_batch_has_no_empty_write(monkeypatch, chunks):
+    from articulous import publication_json
+
+    monkeypatch.setattr(publication_json, '_BATCH_BYTES', 2)
+    assert list(publication_json._batches(chunks)) == [b'[]']
+
+
 @pytest.mark.parametrize('sorted_keys', [False, True])
 def test_review28_39_streamed_json_preserves_serialized_bytes(tmp_path, sorted_keys):
     from hashlib import sha256

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import complexity_native as native
 from . import complexity_xslt as xslt
-from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, is_source_file, require_aggregate, require_digest, require_relative, valid_component_version
+from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, integral_counts, is_source_file, require_aggregate, require_digest, require_relative, valid_component_version
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
 from .filesystem import atomic_output
 from .json_objects import unique_object
@@ -189,10 +189,15 @@ def check_python_calibration(python):
         raise ValueError('Python analyzer adapter provenance mismatch')
 
 
+def _valid_python_probe(row):
+    return (isinstance(row, dict) and integral_counts(row.get('expected'))
+            and integral_counts(row.get('actual')) and row['expected'] == row['actual'])
+
+
 def _check_python_calibration_rows(rows):
     if not isinstance(rows, list) or not rows:
         raise ValueError('Missing Python analyzer calibration')
-    if any(not isinstance(row, dict) or row.get('expected') != row.get('actual') for row in rows):
+    if not all(map(_valid_python_probe, rows)):
         raise ValueError('Failed Python analyzer calibration')
     expected = [{'name': name, 'source': source, 'expected': values, 'actual': values}
                 for name, source, values in CALIBRATIONS]

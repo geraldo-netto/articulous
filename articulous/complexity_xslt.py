@@ -173,10 +173,20 @@ def recorded_compiler(records):
     return values.__getitem__
 
 
+def _require_template_numbers(template):
+    if type(template['complexity']) is not int or type(template['line']) is not int:
+        raise ValueError('Invalid XSLT template complexity or source line')
+    for records in (template['controls'], template['expressions']):
+        if any(type(row['line']) is not int for row in records):
+            raise ValueError('Invalid XSLT source line')
+
+
 def check_file(root, entry):
     content = _stylesheet_bytes(root / entry['path'])
     if digest(content) != entry['sha256']:
         raise ValueError('Stale XSLT source evidence')
+    for template in entry['templates']:
+        _require_template_numbers(template)
     expressions = [row for template in entry['templates'] for row in template['expressions']]
     expected = measure_source(content, recorded_compiler(expressions))
     if entry['templates'] != expected:

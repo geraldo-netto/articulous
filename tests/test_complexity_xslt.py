@@ -328,3 +328,23 @@ def test_xslt_schema_requires_an_actual_integer(evidence):
         with pytest.raises(ValueError, match='complexity metric'):
             metric.check_report(root, dict(report, schema=schema))
     assert metric.check_report(root, report) == 1
+
+
+@pytest.mark.parametrize('bad', [True, False, 1.0, '1', -1, None, 10**12])
+def test_integral_xslt_measurements(evidence, bad):
+    root, report = evidence
+    template = report['files'][0]['templates'][0]
+    targets = [(template, 'line'), (template['controls'][0], 'line'), (template['expressions'][0], 'line'),
+               (report['calibration']['templates'][0], 'actual'), (report['calibration']['templates'][0], 'expected')]
+    for target, key in targets:
+        value = target[key]
+        target[key] = bad
+        with pytest.raises(ValueError):
+            metric.check_report(root, report)
+        target[key] = value
+    assert metric.check_report(root, report) == 1
+    (root / report['files'][0]['path']).write_bytes(controls.stylesheet('<out/>'))
+    straight = metric.measured_report(root, native)
+    straight['files'][0]['templates'][0]['complexity'] = bad
+    with pytest.raises(ValueError):
+        metric.check_report(root, straight)

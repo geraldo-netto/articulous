@@ -1,4 +1,5 @@
 """Independent golden control shapes for the scoped XSLT/XPath metric."""
+from .complexity_contracts import integral_counts
 from .complexity_xslt_contracts import XSL, XPathDecisions
 
 XPATH_CASES = (
@@ -48,6 +49,8 @@ def calibrate(compiler, measure):
 
 def check_calibration(calibration):
     xpath = calibration['xpath']
+    if not all(integral_counts(row['expected']) and integral_counts(row['actual']) for row in xpath):
+        raise ValueError('Invalid XPath calibration counts')
     identities = [(row['name'], row['source'], *row['expected']) for row in xpath]
     if tuple(identities) != XPATH_CASES:
         raise ValueError('Incomplete XPath calibration')
@@ -64,6 +67,8 @@ def check_calibration(calibration):
 
 
 def check_template_calibration(rows):
+    if any(type(row[key]) is not int for row in rows for key in ('actual', 'expected')):
+        raise ValueError('Invalid XSLT calibration counts')
     identities = [(row['name'], row['body'], row['expected']) for row in rows]
     if tuple(identities) != TEMPLATE_CASES:
         raise ValueError('Incomplete XSLT calibration')

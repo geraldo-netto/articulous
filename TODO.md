@@ -137,7 +137,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-041 | open | low | small | Verification — measured numeric fields accept booleans. | `complexity_gate._check_python_calibration_rows` accepted true in both lists for the straight-line probe. `complexity_xslt.check_file` accepted true as a template score of 1 in the actual report. Require integral counts and source positions throughout both records, alongside the schema checks in REVIEW30-125. |
 | REVIEW31-042 | open | low | small | Reliability — malformed complexity evidence often escapes as container errors. | `complexity_gate.check_report` indexes analyzers and files before validating their containers. `complexity_xslt.recorded_compiler` indexes missing expression keys directly. Return contextual evidence errors for omitted fields, null arrays and changed expression text, including component and file. |
 | REVIEW28-68 | wont_fix | low | small | Verification: six site fixture XSLT stylesheets are outside the packaged-template complexity inventory. | Owner decision 2026-11-21: retain the packaged XSLT scope. The fixture article template measures 10 and its top-level declarations are outside the gate parser. Reconsider only if the owner reopens fixture measurement. |
 

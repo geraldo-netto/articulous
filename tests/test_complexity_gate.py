@@ -1139,3 +1139,14 @@ def test_complexity_paths_classify_before_reading(tmp_path):
         with pytest.raises(ValueError, match='Unsupported complexity source type'):
             discover(tmp_path)
         path.unlink()
+
+
+def test_calibration_integer_integrity(evidence):
+    _, report = evidence
+    python = report['analyzers']['python']
+    for replacement in (True, 1.0, False, '1', None, -1, 0, 10**12):
+        changed = deepcopy(python)
+        changed['calibration'][0].update(actual=[replacement], expected=[replacement])
+        with pytest.raises(ValueError, match='calibration'):
+            gate.check_python_calibration(changed)
+    gate.check_python_calibration(python)

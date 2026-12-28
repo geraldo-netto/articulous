@@ -22,6 +22,10 @@ def is_source_file(path, suffixes):
     return True
 
 
+def integral_counts(values):
+    return isinstance(values, list) and all(type(value) is int for value in values)
+
+
 def require_aggregate(value):
     if not isinstance(value, dict) or set(value) != {'schema', 'python_javascript', 'xslt'}:
         raise ValueError('Missing or unknown aggregate complexity components')

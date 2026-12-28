@@ -79,9 +79,21 @@ def _utf8_spans(source, spans):
         previous, offset = end, offset + size
 
 
-def _project_html(content, encoding):
-    if encoding.lower() == 'windows-874':
-        encoding = 'cp874'
+_NATIVE_ALIASES = {
+    'windows-874': 'cp874',
+    'cp-1252': 'cp1252',
+    'ucs-2': 'utf-16-be',
+    'ucs-2be': 'utf-16-be',
+    'ucs-2le': 'utf-16-le',
+    'ucs-4': 'utf-32-be',
+    'iso-10646-ucs-4': 'utf-32-be',
+    'ucs-4be': 'utf-32-be',
+    'ucs-4le': 'utf-32-le',
+}
+
+
+def _project_html(content: bytes, encoding: str):
+    encoding = _NATIVE_ALIASES.get(encoding.lower(), encoding)
     try:
         source = content.decode(encoding, errors='surrogateescape')
     except LookupError as error:

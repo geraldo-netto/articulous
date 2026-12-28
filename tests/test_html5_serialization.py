@@ -284,3 +284,23 @@ def test_review30_113_explicit_void_close_after_astral_utf8():
     content = '<html>🧪<source></source><script>"</source>"</script></html>'.encode()
     expected = '<html>🧪<source><script>"</source>"</script></html>'.encode()
     assert _project_html(content, 'UTF-8') == expected
+
+
+@pytest.mark.parametrize('encoding,codec', [
+    ('CP-1252', 'cp1252'), ('UCS-2', 'utf-16-be'), ('UCS-2BE', 'utf-16-be'),
+    ('UCS-2LE', 'utf-16-le'), ('UCS-4', 'utf-32-be'), ('ISO-10646-UCS-4', 'utf-32-be'),
+    ('UCS-4BE', 'utf-32-be'), ('UCS-4LE', 'utf-32-le'),
+])
+def test_native_alias_omissions_preserve_bytes(tmp_path, encoding, codec):
+    import random
+    from articulous.backends.lxml_output import _project_html
+
+    rng = random.Random(31096)
+    for size in (0, 1, 255, 256, 257, *rng.sample(range(500), 3)):
+        for void in ('', '<source/>'):
+            body = f'<html><p>{"é" * size}</p>{void}</html>'
+            result = render(tmp_path, body, f'method="html" encoding="{encoding}"')
+            native = bytes(etree.XSLT(etree.parse(str(tmp_path / 'style.xsl')))(etree.XML('<input/>')))
+            assert result == native.replace('</source>'.encode(codec), b'')
+    with pytest.raises(ValueError, match='Unsupported HTML output encoding'):
+        _project_html(b'<html/>', encoding + '-invalid')

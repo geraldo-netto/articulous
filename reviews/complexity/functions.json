@@ -1345,29 +1345,29 @@
             "projection_sha256": "bda3a24e20d7d9c17da480c8a85477d4396f2e7de07be414b8abb312055b9b0c"
           },
           {
-            "body_sha256": "6e7d7c466b7afbe06c30feb4bc8bdad5361976d8ff4856e3883dbd551a60b67f",
+            "body_sha256": "1d659bf8adef88830fc66a66b2ab4ec382b68391b7f8208d876e481ac74cf0d9",
             "column": 0,
-            "complexity": 5,
+            "complexity": 4,
             "end_column": 71,
-            "end_line": 94,
-            "line": 82,
+            "end_line": 106,
+            "line": 95,
             "name": "_project_html",
-            "projection_sha256": "9929ca85db0592f268e871062a62dc8f6dd3ccc1939174d5f06b1376bd20bade"
+            "projection_sha256": "7dc9bc155951981f9f020f85aa5d4e82de2cba926cf7e90a9897d5eee5cf070f"
           },
           {
             "body_sha256": "5999ae690b1f0d0ecb86f18be537181b5a9ce42d50bb0d7890857a9ad89ed4c5",
             "column": 0,
             "complexity": 6,
             "end_column": 43,
-            "end_line": 105,
-            "line": 97,
+            "end_line": 117,
+            "line": 109,
             "name": "serialized_result",
             "projection_sha256": "27016b78fc5f4c21a03468a2d84a02823f83eda9c91b71375bab006778d7d073"
           }
         ],
         "language": "python",
         "path": "articulous/backends/lxml_output.py",
-        "sha256": "dee0bd7853d3d6c1389bb62ab971c900a2dd11b0c5b63b477baae007ce74bcf2"
+        "sha256": "87149ca9bc8b64b5da40b400d044b8b6d47dd998ecd70b2bcd840a02dd8e7055"
       },
       {
         "functions": [
@@ -27316,11 +27316,21 @@
             "line": 281,
             "name": "test_review30_113_explicit_void_close_after_astral_utf8",
             "projection_sha256": "dbfe4ede62fe19600fe4a021a97936e23928db9becd00488ad36efad1f9160f6"
+          },
+          {
+            "body_sha256": "6c3feeffa5975fb052520c1bcdc5beb444d993053805e148ef6f042fed5859ac",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 56,
+            "end_line": 306,
+            "line": 294,
+            "name": "test_native_alias_omissions_preserve_bytes",
+            "projection_sha256": "9e9d3a88e526dd2ba4019b2845a0213fa12987f71c45c3e7df8b5d7020817cb1"
           }
         ],
         "language": "python",
         "path": "tests/test_html5_serialization.py",
-        "sha256": "ad47dd2c8496ef573bd3986dd36e89915b7152054d87f3ed7d1b40c8ae8bad9f"
+        "sha256": "6dafde00df2a7e8e2507d039a1f95ab01cee6a4ecd9c0771f668fc16b4fdf865"
       },
       {
         "functions": [

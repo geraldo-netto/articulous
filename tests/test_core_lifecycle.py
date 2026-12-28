@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from threading import Event
+from unittest.mock import Mock
 import weakref
 
 import pytest
@@ -160,3 +161,23 @@ def test_publication_cache_released_before_ownership(site_root, seo_config, monk
     monkeypatch.setattr(publication_adapter, 'stage_json', check)
     publication.build_site(*seo_config, site_root)
     assert len(refs) == 1
+
+
+@pytest.mark.parametrize('explicit', [True, False])
+@pytest.mark.parametrize('changed', [True, False])
+def test_one_fingerprint_at_publication(site_root, seo_config, monkeypatch, explicit, changed):
+    backend = IndependentBackend()
+    selected = backend if explicit else None
+    with builds.prepare_build(*seo_config, site_root, backend=backend) as prepared:
+        checked = builds.validate_generated(builds.render_prepared(prepared))
+        fingerprint = Mock(wraps=builds.tree_fingerprint)
+        monkeypatch.setattr(builds, 'tree_fingerprint', fingerprint)
+        if changed:
+            (checked.staged.root / 'rss.xml').write_bytes(b'changed')
+            with pytest.raises(ValueError, match='changed'):
+                publication.publish_validated(checked, backend=selected)
+            assert not backend.received
+        else:
+            publication.publish_validated(checked, backend=selected)
+            assert len(backend.received) == 1
+        fingerprint.assert_called_once()

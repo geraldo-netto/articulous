@@ -8,7 +8,7 @@ from .cache_store import lock_selected_cache
 from .config import normalize_configuration
 from .configuration_contracts import BuildOptions, ConfigurationInput
 from .filesystem import validate_output_path
-from .publication_adapter import _publish_current, publish_generation
+from .publication_adapter import _publish_current
 from .build_contracts import ValidatedBuild, ValidationReport
 from .builds import (
     prepare_build, _render_validated, _owned_validated,
@@ -52,10 +52,7 @@ def publish_validated(checked: ValidatedBuild, *, backend=None,
     locked_backend = native._staged._owner.backend
     selected = _backend(backend if backend is not None else locked_backend, require_atomic, require_durable)
     _check_publication_lock(locked_backend, selected)
-    if backend is None:
-        _publish_current(checked, selected)
-    else:
-        publish_generation(checked, selected)
+    _publish_current(checked, selected)
 
 
 def recover_publication(destination: Path, cache_path: Path, *, backend=None) -> None:

@@ -68,12 +68,6 @@ def _stage_publication(checked, prepared, directory, activity, verify) -> Staged
                                   cache_file, ownership_file, verify)
 
 
-def publish_generation(checked: ValidatedBuild, backend: PublicationBackend) -> None:
-    native = _owned_validated(checked)
-    native.assert_unchanged()
-    _publish_current(native, backend)
-
-
 def _publish_current(checked: ValidatedBuild, backend: PublicationBackend):
     native = _owned_validated(checked)
     owner = native._staged._owner

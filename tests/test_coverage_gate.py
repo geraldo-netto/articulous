@@ -279,3 +279,18 @@ def test_coverage_configuration_reused_only_within_one_report(evidence, monkeypa
     for invocation in (1, 2):
         assert check(evidence) == (13, [])
         assert factory.call_count == invocation
+
+
+@pytest.mark.parametrize('disabled', ['no_cov', 'collectonly', 'no_json', None])
+def test_digest_snapshot_only_for_json_coverage(monkeypatch, disabled):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    import conftest
+
+    options = {'cov_report': {} if disabled == 'no_json' else {'json': 'coverage.json'}, disabled: True}
+    config = SimpleNamespace(stash={}, getoption=Mock(side_effect=lambda name, default: options.get(name, default)))
+    entries = Mock(return_value=[])
+    monkeypatch.setattr(conftest, 'tree_entries', entries)
+    conftest.pytest_sessionstart(SimpleNamespace(config=config))
+    assert entries.call_count == int(disabled is None)
+    assert (conftest.SOURCE_DIGESTS in config.stash) == (disabled is None)

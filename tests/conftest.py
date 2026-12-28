@@ -104,7 +104,15 @@ def seo_config(site_root):
     return cli, config
 
 
+def _json_reports(config):
+    if config.getoption('no_cov', default=False) or config.getoption('collectonly', default=False):
+        return {}
+    return config.getoption('cov_report', default={})
+
+
 def pytest_sessionstart(session):
+    if 'json' not in _json_reports(session.config):
+        return
     session.config.stash[SOURCE_DIGESTS] = {
         path: sha256(path.read_bytes()).hexdigest() for path in tree_entries(PROJECT_ROOT / 'articulous')
         if path.suffix == '.py'
@@ -126,8 +134,8 @@ def _bind_coverage(report_path, output, sources):
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_runtestloop(session):
-    reports = session.config.getoption('cov_report', default={})
-    if 'json' not in reports or session.config.getoption('no_cov', default=False):
+    reports = _json_reports(session.config)
+    if 'json' not in reports:
         return (yield)
     original = reports['json']
     output = Path(original or 'coverage.json').resolve()

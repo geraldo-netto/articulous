@@ -15526,39 +15526,49 @@
             "projection_sha256": "17375c5238bf25362c5bd8018e59327226fccdff58ab188a930278fbb42b8caf"
           },
           {
-            "body_sha256": "03cf12e16391f9aed0c992102e3cdc76774f57549b0f7add65ced099c577f1f6",
+            "body_sha256": "ceb0a682345ab7bcdfb67aaf40a5ffef751af32392ddf796fddabe01f0fbd95a",
             "column": 0,
             "complexity": 3,
-            "end_column": 5,
-            "end_line": 111,
+            "end_column": 53,
+            "end_line": 110,
             "line": 107,
+            "name": "_json_reports",
+            "projection_sha256": "1f7df8ed64f03fb703d80ac1dc6dfc1aa9ced6e1df7f18a46436936b8a08fab1"
+          },
+          {
+            "body_sha256": "ed3c8ed5e7cfab0c2a8101e4efe2b7107e9931cd245b3d0cd583706bc6952afb",
+            "column": 0,
+            "complexity": 4,
+            "end_column": 5,
+            "end_line": 119,
+            "line": 113,
             "name": "pytest_sessionstart",
-            "projection_sha256": "891034e0a1b1a2b1c3cfaa8ea97d0002da9a8ffb5d7c1618ed7075dbe6d867f1"
+            "projection_sha256": "7c67cbcadbb67a7013f1c6853948cb4bbc76484c925b93ab7c21c995100d2180"
           },
           {
             "body_sha256": "45fa8e1f694eb849480f55df7172249cab87e6f5bdcd88a83ea26e74a53fc339",
             "column": 0,
             "complexity": 3,
             "end_column": 31,
-            "end_line": 124,
-            "line": 117,
+            "end_line": 132,
+            "line": 125,
             "name": "_bind_coverage",
             "projection_sha256": "eb47785eba6804888e02885d2005add46b5d0965af7c04b190f5c90f4e86b4aa"
           },
           {
-            "body_sha256": "59a99c82a97d30faa375b1936ef950f0233130d70bd5d4c1266592045470a1cf",
+            "body_sha256": "c977cc7bf40c0ae1a2d4a9713e51548d8f607c08671f26c3b38fc3cf3dd49804",
             "column": 0,
-            "complexity": 6,
+            "complexity": 5,
             "end_column": 21,
-            "end_line": 144,
-            "line": 128,
+            "end_line": 152,
+            "line": 136,
             "name": "pytest_runtestloop",
-            "projection_sha256": "33fc48cf162d292bb72cfddb036b2be4e25eb0c3e46acdfa26a72e7a35b2e492"
+            "projection_sha256": "afe7af7d92425266888eade9fa9a0d7bad402b45655d008c604e15bd89712e53"
           }
         ],
         "language": "python",
         "path": "tests/conftest.py",
-        "sha256": "c74b5c9706be94cc12981c80d5cd9190a84c386f27460c86bac0207058817c76"
+        "sha256": "dcbf0e74c4f3d4e9faa378569e1ff2b5bcc827f16a6b06be2ca921172ea54e51"
       },
       {
         "functions": [
@@ -22362,11 +22372,31 @@
             "line": 269,
             "name": "test_coverage_configuration_reused_only_within_one_report",
             "projection_sha256": "f0cf484a9d76c5f6aa25b61a06c8297fd8e962a69d1a454912dfcea2a040305f"
+          },
+          {
+            "body_sha256": "a0c3049ce372ad4242b9eb5f31f725125292ffd27d774158918559b80b025296",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 74,
+            "end_line": 296,
+            "line": 285,
+            "name": "test_digest_snapshot_only_for_json_coverage",
+            "projection_sha256": "53614dddf4c23ab960250cc0845d5b1abe860bd02e61a0c2dc3fb1d1d8c57cdd"
+          },
+          {
+            "body_sha256": "c3c4f06e06cfd59ba3f79474e6a78997a52de09937228f816ff3b4caec7fbb99",
+            "column": 66,
+            "complexity": 1,
+            "end_column": 114,
+            "end_line": 291,
+            "line": 291,
+            "name": "test_digest_snapshot_only_for_json_coverage.<lambda>@291:66",
+            "projection_sha256": "da31c05b95974da23102fa1d47325e9d1b51bc7146bc383514c2d07c01df3e56"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "9b172e44316ac2e5b90c19baed5d4d81c355536232c738e767b92d88e0474a91"
+        "sha256": "6f64e9197b517b169cff8a6306e8b2ec2943235306c943832ede06069a2e5320"
       },
       {
         "functions": [

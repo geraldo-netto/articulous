@@ -494,9 +494,10 @@ def test_cc003_measurement_and_cli(evidence, monkeypatch, capsys):
     path = root / 'result.json'
     assert gate.main(['measure', '--root', str(root), '--report', str(path), '--eslint', 'eslint']) == 0
     assert '14 source-bound' in capsys.readouterr().out
+    assert checks == [report]
+    assert gate.main(['check', '--root', str(root), '--report', str(path)]) == 0
     assert checks == [report, report]
     assert checks[0] is not checks[1]
-    assert gate.main(['check', '--root', str(root), '--report', str(path)]) == 0
     with pytest.raises(SystemExit):
         gate.main(['measure'])
 
@@ -710,7 +711,10 @@ def test_review28_66_report_paths_follow_root_for_measure_and_check(tmp_path, mo
     payload = {'project': 'first repository'}
     if backend == 'aggregate':
         module = gate
-        monkeypatch.setattr(module, 'measured_all', lambda *_: payload)
+        (root / gate.BASELINE_FILE).parent.mkdir(parents=True)
+        (root / gate.BASELINE_FILE).touch()
+        monkeypatch.setattr(module, 'measured_all', lambda *_: (payload, (1, 0)))
+        monkeypatch.setattr(module, '_verify_readback', lambda *_: None)
         monkeypatch.setattr(module, 'check_all', lambda _root, data: (len(data), 0))
         options = ['--eslint', 'eslint']
     else:
@@ -1191,3 +1195,21 @@ def test_javascript_inventory_bounded_by_source_volume(tmp_path, monkeypatch):
     for index, path in enumerate(paths):
         assert next(stream)[0] == path
         assert calls == [[item] for item in paths[:index + 1]]
+
+
+@pytest.mark.parametrize('modified', ['serialized', 'baseline', 'extra.py', 'upstream', 'javascript'])
+def test_measure_readback_rejects_changes(evidence, tmp_path, modified):
+    root, report = evidence
+    path = tmp_path / 'readback.json'
+    aggregate = {'python_javascript':report}
+    fingerprint = gate.write_report(path, aggregate)
+    baseline = root / gate.BASELINE_FILE
+    expected = worker.digest(baseline.read_bytes())
+    if modified == 'upstream':
+        report['upstream'] = {'missing': 'abc'}
+    else:
+        targets = {'serialized': path, 'baseline': baseline, 'extra.py':root / 'extra.py',
+                   'javascript':root / gate.JS_CALIBRATION}
+        targets[modified].write_bytes(b'changed')
+    with pytest.raises(ValueError, match='changed|Stale'):
+        gate._verify_readback(root, path, fingerprint, aggregate, expected)

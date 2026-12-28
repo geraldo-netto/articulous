@@ -2,6 +2,7 @@
 import argparse
 import ast
 import json
+from hashlib import sha256
 from collections import Counter
 from pathlib import Path
 
@@ -65,12 +66,17 @@ def _check_evidence_capacity(size):
 def write_report(path, report):
     encoder = json.JSONEncoder(indent=2, sort_keys=True, ensure_ascii=True)
     size = 1
+    fingerprint = sha256()
     with atomic_output(path) as staged, staged.open('wb') as stream:
         for chunk in encoder.iterencode(report):
             size += len(chunk)
             _check_evidence_capacity(size)
-            stream.write(chunk.encode('ascii'))
+            data = chunk.encode('ascii')
+            fingerprint.update(data)
+            stream.write(data)
         stream.write(b'\n')
+        fingerprint.update(b'\n')
+    return fingerprint.digest()
 
 
 def baseline_data(root):
@@ -324,8 +330,7 @@ def measured_all(root, python, eslint):
     report = {'schema': AGGREGATE_SCHEMA,
               'python_javascript': _measure_sources(root, python, eslint),
               'xslt': xslt.measured_report(root, compile_xpath)}
-    check_all(root, report)
-    return report
+    return report, check_all(root, report)
 
 
 def check_all(root, report):
@@ -333,6 +338,35 @@ def check_all(root, report):
     functions = check_report(root, report['python_javascript'])
     templates = xslt.check_report(root, report['xslt'])
     return functions, templates
+
+
+def _verify_readback(root, path, fingerprint, report, baseline):
+    with path.open('rb') as stream:
+        payload = stream.read(MAX_EVIDENCE_BYTES + 1)
+    _check_evidence_capacity(len(payload))
+    if sha256(payload).digest() != fingerprint:
+        raise ValueError('Published complexity evidence changed')
+    if digest((root / BASELINE_FILE).read_bytes()) != baseline:
+        raise ValueError('Complexity policy baseline changed')
+    component = report['python_javascript']
+    upstream = upstream_files(root)
+    if upstream != component['upstream']:
+        raise ValueError('Upstream source inventory changed')
+    paths = {entry['path'] for entry in component['files']}
+    if paths | upstream.keys() != set(source_paths(root)):
+        raise ValueError('Complexity source inventory changed')
+    for entry in component['files']:
+        if digest((root / entry['path']).read_bytes()) != entry['sha256']:
+            raise ValueError('Stale complexity source: ' + entry['path'])
+    xslt.check_report(root, report['xslt'])
+
+
+def _publish_measurements(root, path, python, eslint):
+    baseline = digest((root / BASELINE_FILE).read_bytes())
+    report, counts = measured_all(root, python, eslint)
+    fingerprint = write_report(path, report)
+    _verify_readback(root, path, fingerprint, report, baseline)
+    return counts
 
 
 def main(argv=None):
@@ -347,9 +381,9 @@ def main(argv=None):
     if args.mode == 'measure':
         if args.eslint is None:
             parser.error('--eslint must name an installed ESLint package directory')
-        report = measured_all(args.root, args.python_analyzer, args.eslint)
-        write_report(report_path, report)
-    count, templates = check_all(args.root, load_json(report_path))
+        count, templates = _publish_measurements(args.root, report_path, args.python_analyzer, args.eslint)
+    else:
+        count, templates = check_all(args.root, load_json(report_path))
     print(f'{count} source-bound functions and {templates} XSLT templates accepted; unchanged pre-policy identities remain explicit')
     return 0
 

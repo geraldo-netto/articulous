@@ -745,3 +745,28 @@ def test_root_redirect_handles_both_deployment_spellings(publication, redirected
     for spelling in (base, base + '/'):
         target, _, exists = resolver.link(spelling, [], 'index')
         assert exists and target == root / ('old.html' if redirected else 'index.html')
+
+
+def test_publication_root_resolution_count_is_independent_of_link_count(publication, monkeypatch):
+    from pathlib import Path
+
+    root, base, plan = publication
+    original = Path.resolve
+    calls = []
+
+    def counted(path, *args, **kwargs):
+        if path == root:
+            calls.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'resolve', counted)
+    validate_site(root, base, plan)
+    baseline = len(calls)
+    calls.clear()
+    links = []
+    for index in range(250):
+        (root / f'{index}.txt').touch()
+        links.append(f'<a href="{index}.txt">link</a>')
+    (root / 'index.html').write_text(html_page(base + '/', ''.join(links)))
+    validate_site(root, base, plan)
+    assert len(calls) == baseline

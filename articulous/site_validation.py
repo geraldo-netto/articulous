@@ -422,7 +422,7 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     output = output.resolve()
     base = base.rstrip('/')
     failures = []
-    resolved_paths = ValidationPaths(base)
+    resolved_paths = ValidationPaths(base, resolved_root=output)
     try:
         pages = _read_pages(output, failures, html_errors, plan.page_urls, resolved_paths.pages)
         validate_pages(output, base, plan, pages, failures, resolved_paths)

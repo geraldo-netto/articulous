@@ -10,8 +10,9 @@ from .sections import decode_url_component, decode_web_url_path, url_origin
 
 
 class ValidationPaths:
-    def __init__(self, base, cache=None):
+    def __init__(self, base, cache=None, *, resolved_root=None):
         self.base = base
+        self.resolved_root = resolved_root
         self.cache = OrderedDict() if cache is None else cache
         self.pages = {}
 
@@ -64,7 +65,7 @@ def _local_target(output, value, parsed, paths):
         decoded += '/'
     if not decoded.startswith(prefix):
         return None
-    root = output.resolve()
+    root = output if output == paths.resolved_root else output.resolve()
     target = _contained_target(root, root / decoded[len(prefix):], value, paths)
     if parsed.path.endswith('/') or target.is_dir():
         target /= 'index.html'

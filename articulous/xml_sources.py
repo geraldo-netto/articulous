@@ -1,9 +1,30 @@
 """Native safe-XML adapter; readers close before returning the owned source view."""
 from functools import partial
 import lxml.etree as etree
-from .engines import reject_entity_references, safe_xml_parser
 from .filesystem import open_regular_file
 from .xml_contracts import XmlSource
+
+
+def safe_xml_parser() -> etree.XMLParser:
+    """
+    Parser settings for in-process article and stylesheet XML reads.
+
+    Disables external entity resolution, network access, and DTD loading
+    so untrusted article XML cannot exfiltrate files or hit internal
+    endpoints (SonarQube python:S2755).
+    """
+    return etree.XMLParser(
+        resolve_entities=False,
+        no_network=True,
+        load_dtd=False,
+        dtd_validation=False,
+        huge_tree=False,
+    )
+
+
+def reject_entity_references(root):
+    if root.getroottree().docinfo.doctype and next(root.iter(etree.Entity), None) is not None:
+        raise ValueError("Unsupported XML entity reference")
 
 
 def read_source(path):

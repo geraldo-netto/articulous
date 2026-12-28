@@ -23,7 +23,8 @@ from .build_contracts import (
 )
 from .publication_contracts import PublicationBackend, require_core_capabilities
 from .extensions import CapturedSite
-from .engines import StylesheetCapture, StylesheetOverlay
+from .engines import StylesheetCapture
+from .stylesheet_graph import StylesheetOverlay
 from .extensions import BuildComposition, TemplateInput
 from .config import normalize_configuration
 from .configuration_contracts import BuildOptions, ConfigurationInput

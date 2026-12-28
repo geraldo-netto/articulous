@@ -197,7 +197,7 @@ def test_review30_051_composition_keeps_external_dependency_base(site_root, seo_
 
 
 def test_review30_051_overlay_refuses_circular_symlinks(tmp_path):
-    from articulous.engines import StylesheetOverlay
+    from articulous.stylesheet_graph import StylesheetOverlay
 
     logical, overlay = tmp_path / 'original', tmp_path / 'private'
     overlay.mkdir()

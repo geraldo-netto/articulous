@@ -224,7 +224,7 @@ def test_review28_18_reject_cached_source_replaced_or_extended(tmp_path, alter):
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "iso-8859-1"])
 def test_review29_03_saxon_snapshot_keeps_dtd_cutoff(tmp_path, as_path, encoding):
     from io import BytesIO
-    from articulous.engines import _write_saxon_input
+    from articulous.backends.saxon_input import _write_saxon_input
     path = tmp_path / 'doc.xml'
     doc = (f'<?xml version="1.0" encoding="{encoding}"?>'
            '<?editor note?><!DOCTYPE r [<!ENTITY unused "example">]><r xml:base="media/">café</r><!--after-->')
@@ -240,7 +240,7 @@ def test_review29_03_saxon_snapshot_keeps_dtd_cutoff(tmp_path, as_path, encoding
 def test_saxon_file_input_rejects_malformed_and_entity_bytes(tmp_path):
     from io import BytesIO
     import random
-    from articulous.engines import _write_saxon_input
+    from articulous.backends.saxon_input import _write_saxon_input
 
     path = tmp_path / "model.xml"
     out = BytesIO()

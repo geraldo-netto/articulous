@@ -5,7 +5,8 @@ import sys
 import pytest
 from lxml import etree  # type: ignore[attr-defined]
 
-from articulous.engines import SaxonCEngine, _saxon_parameters
+from articulous.engines import SaxonCEngine
+from articulous.backends.saxon_input import _saxon_parameters
 from articulous.transform_contracts import TransformFailure
 
 XSL = 'http://www.w3.org/1999/XSL/Transform'

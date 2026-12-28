@@ -11,7 +11,6 @@ CLI validation, dependency checks, and the build pipeline cannot drift.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import shutil
@@ -19,17 +18,16 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Optional
-from urllib.parse import urljoin, urlsplit
-from urllib.request import url2pathname
 
 from lxml import etree  # type: ignore[attr-defined]
 
 from .filesystem import StagedOutput, atomic_output, file_generation, open_regular_file, validate_output_path
 from .backends.saxon import run_transform_command
+from .backends.saxon_input import saxon_inputs
+from .stylesheet_graph import SnapshotResolver, StylesheetSnapshot, snapshot_stylesheet
+from .xml_sources import reject_entity_references, safe_xml_parser
 from .backends.lxml_output import serialized_result
 from .native_workspace import native_workspace
 from . import configuration_contracts, sections
@@ -49,37 +47,11 @@ __all__ = [
     "safe_xslt_access_control",
 ]
 
-_XSL_NAMESPACE = {"xsl": "http://www.w3.org/1999/XSL/Transform"}
-# Linux admits at least 128 KiB of arguments plus environment; parameters use at most a quarter.
-_SAXON_ARGUMENT_BYTES = 32 * 1024
-_ARGUMENT_OVERHEAD = 9  # terminating NUL and argv pointer
 _ADAPTER_ERRORS = (ValueError, TypeError, OSError, etree.Error, subprocess.CalledProcessError)
 
 
 def _transform_failure(operation, error):
     return TransformFailure(operation, str(error), getattr(error, 'returncode', None))
-
-
-def safe_xml_parser() -> etree.XMLParser:
-    """
-    Parser settings for in-process article and stylesheet XML reads.
-
-    Disables external entity resolution, network access, and DTD loading
-    so untrusted article XML cannot exfiltrate files or hit internal
-    endpoints (SonarQube python:S2755).
-    """
-    return etree.XMLParser(
-        resolve_entities=False,
-        no_network=True,
-        load_dtd=False,
-        dtd_validation=False,
-        huge_tree=False,
-    )
-
-
-def reject_entity_references(root):
-    if root.getroottree().docinfo.doctype and next(root.iter(etree.Entity), None) is not None:
-        raise ValueError("Unsupported XML entity reference")
 
 
 def safe_xslt_access_control() -> etree.XSLTAccessControl:
@@ -90,119 +62,6 @@ def safe_xslt_access_control() -> etree.XSLTAccessControl:
         read_network=False,
         write_network=False,
     )
-
-
-def _stylesheet_uri_path(value: str) -> Path:
-    uri = urlsplit(value)
-    if uri.scheme != "file" or uri.netloc not in ("", "localhost"):
-        raise ValueError("Stylesheet dependencies must use local file URIs")
-    if uri.query or uri.fragment:
-        raise ValueError("Stylesheet dependency URIs cannot include queries or fragments")
-    return Path(url2pathname(uri.path))
-
-
-@dataclass(frozen=True)
-class _StylesheetSnapshot:
-    root_uri: str
-    documents: tuple[tuple[str, bytes], ...]
-    fingerprint: str
-    explicit_method: bool
-
-
-@dataclass(frozen=True)
-class StylesheetOverlay:
-    source: Path
-    private: Path
-
-    def logical_path(self, path):
-        if path.is_relative_to(self.private):
-            return self.source / path.relative_to(self.private)
-        return path
-
-    def resolve(self, logical, seen=frozenset()):
-        if not logical.is_relative_to(self.source):
-            return logical.resolve()
-        current = self.private
-        parts = logical.relative_to(self.source).parts
-        for index, part in enumerate(parts):
-            current /= part
-            if current.is_symlink():
-                return self._follow_link(current, parts[index + 1:], seen)
-        return current
-
-    def _follow_link(self, path, tail, seen):
-        if path in seen:
-            raise ValueError(f'Circular stylesheet dependency: {self.logical_path(path)}')
-        target = self.logical_path(path.parent) / path.readlink()
-        return self.resolve(Path(os.path.abspath(target.joinpath(*tail))), seen | {path})
-
-
-def _stylesheet_dependencies(uri, content, standalone):
-    root = etree.fromstring(content, parser=safe_xml_parser(), base_url=uri)
-    reject_entity_references(root)
-    nodes = root.xpath("//xsl:include | //xsl:import", namespaces=_XSL_NAMESPACE)
-    if standalone and nodes:
-        raise ValueError("SaxonC stylesheets must be standalone; includes/imports are not supported")
-    method = root.xpath('/xsl:stylesheet/xsl:output[@method] | /xsl:transform/xsl:output[@method]',
-                        namespaces=_XSL_NAMESPACE)
-    dependencies = [urljoin(node.base, node.get('href')) for node in nodes if node.get('href') is not None]
-    return map(_stylesheet_uri_path, dependencies), bool(method)
-
-
-def _capture_stylesheet(path, documents, active, standalone, overlay):
-    logical = Path(os.path.abspath(path))
-    uri = logical.as_uri()
-    resolved = overlay.resolve(logical) if overlay is not None else logical.resolve()
-    if resolved in active:
-        raise ValueError(f"Circular stylesheet dependency: {logical}")
-    if uri in documents:
-        return resolved, iter(()), False
-    with open_regular_file(resolved) as source:
-        documents[uri] = source.read()
-    dependencies, explicit_method = _stylesheet_dependencies(uri, documents[uri], standalone)
-    return resolved, dependencies, explicit_method
-
-
-def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> bool:
-    explicit_method = False
-    active: set[Path | None] = set()
-    pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter((path,)))]
-    while pending:
-        owner, dependencies = pending[-1]
-        dependency = next(dependencies, None)
-        if dependency is None:
-            active.discard(owner)
-            pending.pop()
-            continue
-        resolved, children, explicit = _capture_stylesheet(dependency, documents, active, standalone, overlay)
-        active.add(resolved)
-        pending.append((resolved, children))
-        explicit_method = explicit_method or explicit
-    return explicit_method
-
-
-def _snapshot_stylesheet(path: Path, *, standalone=False, overlay=None) -> _StylesheetSnapshot:
-    if overlay is not None:
-        path = overlay.logical_path(Path(os.path.abspath(path)))
-    documents: dict[str, bytes] = {}
-    explicit_method = _collect_stylesheets(path, documents, standalone=standalone, overlay=overlay)
-    digest = hashlib.sha256()
-    for uri, content in documents.items():
-        for data in (uri.encode("utf-8"), content):
-            digest.update(len(data).to_bytes(8, "big"))
-            digest.update(data)
-    return _StylesheetSnapshot(next(iter(documents)), tuple(documents.items()), digest.hexdigest(), explicit_method)
-
-
-class _SnapshotResolver(etree.Resolver):
-    def __init__(self, snapshot: _StylesheetSnapshot):
-        self._documents = dict(snapshot.documents)
-
-    def resolve(self, url, pubid, context):
-        uri = Path(os.path.abspath(_stylesheet_uri_path(url))).as_uri()
-        if uri not in self._documents:
-            raise ValueError(f"Stylesheet resource is outside the captured snapshot: {uri}")
-        return self.resolve_string(self._documents[uri], context, base_url=uri)
 
 
 # ------------------------------------------------------------
@@ -229,14 +88,14 @@ class XsltEngine(ABC):
     _standalone_stylesheets = False
 
     def __init__(self):
-        self._snapshots: dict[tuple[str, str], _StylesheetSnapshot] = {}
+        self._snapshots: dict[tuple[str, str], StylesheetSnapshot] = {}
 
     def prepare_stylesheet(self, path: Path) -> str:
         return self._prepare_stylesheet(path, None)
 
     def _prepare_stylesheet(self, path, overlay):
         try:
-            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets, overlay=overlay)
+            snapshot = snapshot_stylesheet(path, standalone=self._standalone_stylesheets, overlay=overlay)
         except _ADAPTER_ERRORS as error:
             raise _transform_failure('prepare_stylesheet', error) from error
         self._snapshots[(Path(os.path.abspath(path)).as_uri(), snapshot.fingerprint)] = snapshot
@@ -245,11 +104,11 @@ class XsltEngine(ABC):
     def resolve_stylesheet_fingerprint(self, path: Path, fingerprint: str) -> str:
         return fingerprint
 
-    def _stylesheet_snapshot(self, path: Path, fingerprint: Optional[str]) -> _StylesheetSnapshot:
+    def _stylesheet_snapshot(self, path: Path, fingerprint: Optional[str]) -> StylesheetSnapshot:
         uri = Path(os.path.abspath(path)).as_uri()
         snapshot = self._snapshots.get((uri, fingerprint or ""))
         if snapshot is None:
-            snapshot = _snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
+            snapshot = snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
             if fingerprint is not None and fingerprint != snapshot.fingerprint:
                 raise ValueError(f"Stylesheet fingerprint changed since planning: {path}")
         return snapshot
@@ -421,7 +280,7 @@ class LxmlEngine(XsltEngine):
         cache = self._stylesheet_cache()
         if key not in cache:
             parser = safe_xml_parser()
-            parser.resolvers.add(_SnapshotResolver(snapshot))
+            parser.resolvers.add(SnapshotResolver(snapshot))
             transform = etree.XSLT(
                 etree.fromstring(snapshot.documents[0][1], parser=parser, base_url=snapshot.root_uri),
                 access_control=safe_xslt_access_control(),
@@ -447,87 +306,6 @@ class LxmlEngine(XsltEngine):
             raise
         with atomic_output(output_path, generated=True) as staged:
             staged.write_bytes(serialized_result(result, infer_html=not explicit_method))
-
-
-def _write_saxon_input(target, xml_input, base_uri):
-    if isinstance(xml_input, bytes):
-        if base_uri is None:
-            target.write(xml_input)
-            return
-        root = etree.fromstring(xml_input, parser=safe_xml_parser(), base_url=base_uri)
-    else:
-        with open_regular_file(xml_input) as source:
-            uri = base_uri or xml_input.resolve().as_uri()
-            root = etree.parse(source, parser=safe_xml_parser(), base_url=uri).getroot()
-    reject_entity_references(root)
-    root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)
-    root.getroottree().write(target, doctype="")
-
-
-def _expanded_name(node, name: str) -> Optional[str]:
-    if name.startswith("Q{"):
-        namespace, _, local = name[2:].partition("}")
-        return f"{{{namespace.strip()}}}{local}" if namespace.strip() else local
-    prefix, separator, local = name.partition(":")
-    if not separator:
-        return name
-    namespace = "http://www.w3.org/XML/1998/namespace" if prefix == "xml" else node.nsmap.get(prefix)
-    return None if namespace is None else f"{{{namespace}}}{local}"
-
-
-def _parameter_declarations(root, expanded: str):
-    return [node for node in root.iterchildren("{http://www.w3.org/1999/XSL/Transform}param")
-            if _expanded_name(node, node.get("name", "").strip()) == expanded]
-
-
-def _materialize_parameter(root, name: str, expanded: str, value: str) -> None:
-    nodes = _parameter_declarations(root, expanded)
-    if not nodes:
-        nodes = [etree.Element("{http://www.w3.org/1999/XSL/Transform}param", name=name)]
-        root.insert(0, nodes[0])
-    for node in nodes:
-        for child in node:
-            node.remove(child)
-        node.text = None
-        node.attrib.pop("required", None)
-        node.set("select", "'" + value.replace("'", "''") + "'")
-
-
-def _saxon_parameter_name(root, name: str) -> str:
-    expanded = _expanded_name(root, name)
-    if expanded is None:
-        raise ValueError(f"Undeclared transform parameter namespace prefix: {name.partition(':')[0]}")
-    return expanded
-
-
-def _expanded_parameters(root, parameters):
-    names = {}
-    for name in parameters or {}:
-        expanded = _saxon_parameter_name(root, name)
-        if expanded in names:
-            raise ValueError(f"Transform parameters {names[expanded]!r} and {name!r} name the same parameter")
-        names[expanded] = name
-    return names
-
-
-def _argument_cost(name: str, value: str) -> int:
-    return len(f"{name}={value}".encode("utf-8")) + _ARGUMENT_OVERHEAD
-
-
-def _saxon_parameters(root, parameters) -> dict[str, str]:
-    command_parameters = {}
-    remaining = _SAXON_ARGUMENT_BYTES
-    entries = [(_argument_cost(expanded, parameters[name]), expanded, name)
-               for expanded, name in _expanded_parameters(root, parameters).items()]
-    # Embedding turns untyped arguments into strings, so short, possibly typed values get the budget first.
-    for cost, expanded, name in sorted(entries):
-        value = parameters[name]
-        if "=" not in expanded and cost <= remaining:
-            command_parameters[expanded] = value
-            remaining -= cost
-        else:
-            _materialize_parameter(root, name, expanded, value)
-    return command_parameters
 
 
 def _saxon_configuration(workspace):
@@ -586,19 +364,8 @@ class SaxonCEngine(XsltEngine):
         parameters=None,
     ):
         snapshot = self._stylesheet_snapshot(xsl_path, stylesheet_fingerprint)
-        root = etree.fromstring(
-            snapshot.documents[0][1], parser=safe_xml_parser(), base_url=snapshot.root_uri,
-        )
-        root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)
-        parameters = _saxon_parameters(root, parameters)
-        with native_workspace() as workspace:
-            with workspace.named_file("w+b", suffix=".xsl") as stylesheet:
-                stylesheet.write(etree.tostring(root))
-                captured_xsl = Path(stylesheet.name)
-            with workspace.named_file("w+b", suffix=".xml") as f:
-                _write_saxon_input(f, xml_input, xml_base_uri)
-                xml_input = Path(f.name)
-            self._run_saxon(xml_input, captured_xsl, output_path, parameters)
+        with saxon_inputs(snapshot, xml_input, xml_base_uri, parameters) as (source, stylesheet, arguments):
+            self._run_saxon(source, stylesheet, output_path, arguments)
 
     def _run_saxon(self, xml_path: Path, xsl_path: Path, output_path: Path, parameters=None):
         # Absolute paths prevent filenames from being interpreted as CLI flags.

@@ -18,8 +18,6 @@ from articulous.engines import (
     LxmlEngine,
     NativeEngine,
     SaxonCEngine,
-    _SnapshotResolver,
-    _snapshot_stylesheet,
     check_dependencies,
     configure_saxonc,
     make_engine,
@@ -27,6 +25,7 @@ from articulous.engines import (
     safe_xml_parser,
 )
 from articulous.filesystem import TempWorkspace
+from articulous.stylesheet_graph import SnapshotResolver, snapshot_stylesheet
 from articulous.configuration_contracts import VALID_ENGINES, validate_engines
 from articulous.sections import REQUIRED_XSL_FILES, SECTION_XSL
 from articulous.transform_contracts import TransformEngine, TransformFailure
@@ -214,7 +213,7 @@ def test_lxml_compiles_only_captured_stylesheet_bytes(tmp_path, monkeypatch):
     def unexpected_read(_path):
         pytest.fail("Compilation reopened a stylesheet after capture")
 
-    monkeypatch.setattr("articulous.engines.open_regular_file", unexpected_read)
+    monkeypatch.setattr("articulous.stylesheet_graph.open_regular_file", unexpected_read)
     output = tmp_path / "page.xml"
     engine.run(b"<root/>", main, output, stylesheet_fingerprint=fingerprint)
     assert etree.parse(str(output)).getroot().tag == "out"
@@ -225,7 +224,7 @@ def test_snapshot_resolver_rejects_uncaptured_resources(tmp_path):
     main.write_text(MINIMAL_XSLT)
     outside = tmp_path / "outside.xsl"
     outside.write_text(MINIMAL_XSLT)
-    resolver = _SnapshotResolver(_snapshot_stylesheet(main))
+    resolver = SnapshotResolver(snapshot_stylesheet(main))
     with pytest.raises(ValueError, match="outside the captured snapshot"):
         resolver.resolve(outside.as_uri(), None, None)
 
@@ -802,7 +801,7 @@ def test_review30_045_saxon_diagnostics_omit_command_parameter_values(caplog, ca
     ('missing:title', None),
 ])
 def test_review30_045_parameter_names_use_declared_namespaces(name, expanded):
-    from articulous.engines import _saxon_parameter_name
+    from articulous.backends.saxon_input import _saxon_parameter_name
     root = etree.XML(b'<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:article="urn:example"/>')
     if expanded is None:
         with pytest.raises(ValueError, match='Undeclared transform parameter'):
@@ -924,7 +923,7 @@ def test_review31_150_capture_keeps_depth_first_order(tmp_path):
         for target in targets:
             text = text.replace("<xsl:template", include.format(target), 1)
         (tmp_path / f"{name}.xsl").write_text(text)
-    snapshot = _snapshot_stylesheet(tmp_path / "main.xsl")
+    snapshot = snapshot_stylesheet(tmp_path / "main.xsl")
     assert [uri.rpartition("/")[2] for uri, _ in snapshot.documents] == [
         "main.xsl", "a.xsl", "c.xsl", "d.xsl", "b.xsl",
     ]

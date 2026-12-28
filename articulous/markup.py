@@ -113,12 +113,6 @@ def validated_fragment(text):
     return None
 
 
-def usable_translation(text, wanted, markup):
-    if not text.strip() or placeholder_signature(text) != wanted:
-        return False
-    return not markup or validated_fragment(text) is not None
-
-
 def _has_direct_prose(element):
     return bool((element.text or '').strip()) or any((child.tail or '').strip() for child in element)
 

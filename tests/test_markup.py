@@ -99,7 +99,10 @@ def new_link(value):
     ('<!-- hidden -->', [], True, False), ('<z1 a="1"/>', ['<z1 a="1"/>'], True, False),
 ])
 def test_i18n001_untrusted_provider_text(text, wanted, xml, valid):
-    assert markup.usable_translation(text, wanted, xml) is valid
+    from articulous.translation_client import Translator
+
+    translator = Translator(None, None, None, None, None)
+    assert translator._valid(text, wanted, xml, None, None) is valid
 
 
 def test_i18n001_bounded_bad_placeholders_and_inline_properties():
@@ -165,7 +168,7 @@ def test_rev134_block_selection_and_loose_prose():
 def test_i18n001_invalid_unicode_is_rejected_without_mutation(text):
     block = etree.fromstring('<p>Original</p>')
     encoded = markup.encode_block(block)
-    assert not markup.usable_translation(text, [], True)
+    assert markup.validated_fragment(text) is None
     assert not markup.decode_block(block, text, encoded)
     assert block.text == 'Original'
     assert encoded.root is None

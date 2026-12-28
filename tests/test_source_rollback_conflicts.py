@@ -50,6 +50,10 @@ def test_review026_preserve_conflicting_target_and_backups(tmp_path, existing, k
         assert target.read_bytes() == expected
     assert transaction is not None
     assert transaction.recovery_required and transaction.workspace.is_dir()
+    assert not hasattr(transaction, 'rollback')
+    with pytest.raises(RuntimeError, match='closed'):
+        transaction.publish()
+    assert transaction.recovery_required
     if existing:
         assert (transaction.workspace / 'previous/a.xml').read_bytes() == b'original'
     assert not (root / 'b.xml').exists()

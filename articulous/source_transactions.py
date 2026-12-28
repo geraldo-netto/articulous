@@ -218,28 +218,29 @@ class SourceTransaction:
                     change.moved = True
                 staged.replace(target)
         except BaseException:
-            self.rollback(journal, directories)
+            self.recovery_required = True
+            _rollback(self.workspace, journal, directories)
+            self.recovery_required = False
             raise
 
-    def rollback(self, journal, directories):
-        self.recovery_required = True
-        errors = []
-        for change in reversed(journal):
-            try:
-                restore_source(change)
-            except (OSError, ValueError) as error:
-                error.add_note(f'Failed to restore {change.target}')
-                errors.append(error)
-        for directory in reversed(directories):
-            try:
-                directory.rmdir()
-            except OSError as error:
-                error.add_note(f'Failed to remove {directory}')
-                errors.append(error)
-        if errors:
-            cause = errors[0] if len(errors) == 1 else ExceptionGroup('Source rollback failures', errors)
-            raise RuntimeError(f'Import rollback needs recovery; retained workspace: {self.workspace}') from cause
-        self.recovery_required = False
+
+def _rollback(workspace, journal, directories):
+    errors = []
+    for change in reversed(journal):
+        try:
+            restore_source(change)
+        except (OSError, ValueError) as error:
+            error.add_note(f'Failed to restore {change.target}')
+            errors.append(error)
+    for directory in reversed(directories):
+        try:
+            directory.rmdir()
+        except OSError as error:
+            error.add_note(f'Failed to remove {directory}')
+            errors.append(error)
+    if errors:
+        cause = errors[0] if len(errors) == 1 else ExceptionGroup('Source rollback failures', errors)
+        raise RuntimeError(f'Import rollback needs recovery; retained workspace: {workspace}') from cause
 
 
 def make_parents(directory, created):

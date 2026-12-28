@@ -528,7 +528,8 @@ def test_review30_054_rejects_directory_replacement_during_descent(tmp_path, mon
         filesystem.tree_fingerprint(tmp_path)
 
 
-@pytest.mark.parametrize("rows", [[], [{"title": "Caffè", "description": "one\ntwo"}, {"tags": ["世界"]}]])
+@pytest.mark.parametrize("rows", [[], [{"title": "Caffè", "description": "one\ntwo"}, {"tags": ["世界"]}],
+                                  [{"title": "日本" * 250000}]])
 def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
     import hashlib
 
@@ -549,6 +550,8 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
             pipeline._write_native_search(actual, pipeline._native_search_source(sink))
         sink.close()
     assert actual.read_bytes() == expected.read_bytes()
+    encoded = [json.dumps(row, ensure_ascii=False) for row in rows]
+    assert actual.read_bytes() == ("[\n" + ",\n".join(encoded) + "\n]").encode()
 
 
 def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_config, monkeypatch, caplog):

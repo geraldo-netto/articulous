@@ -570,11 +570,14 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
 def _search_rows(source: _NativeSearchSource):
     if isinstance(source.rows, SearchSink):
         with closing(source.rows.encoded_lines()) as lines:
-            for line in islice(lines, source.count):
-                yield line.removesuffix(b"\n")
+            yield from map(_search_row_view, islice(lines, source.count))
         return
-    for line in source.rows:
-        yield line.removesuffix(b"\n")
+    yield from map(_search_row_view, source.rows)
+
+
+def _search_row_view(line):
+    view = memoryview(line)
+    return view[:-1] if line.endswith(b"\n") else view
 
 
 def _write_native_search(output_path: Path | StagedOutput, source: _NativeSearchSource) -> None:

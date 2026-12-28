@@ -232,15 +232,19 @@ def check_report(root, report):
     return sum(check_file(root, entry, baseline) for entry in report['files'])
 
 
-def measured_report(root, python, eslint):
+def _measure_sources(root, python, eslint):
     upstream = upstream_files(root)
     paths = [name for name in source_paths(root) if name not in upstream]
     py = native.python_measurements(root, [name for name in paths if name.endswith('.py')], python)
     js = native.javascript_measurements(root, [name for name in paths if not name.endswith('.py')], eslint)
     files = [dict(entry, language='python') for entry in py.pop('files')]
     files.extend(dict(entry, language='javascript') for entry in js.pop('files'))
-    report = {'schema': 1, 'baseline': BASELINE, 'upstream': upstream, 'files': files,
-              'analyzers': {'python': py, 'javascript': js}}
+    return {'schema': 1, 'baseline': BASELINE, 'upstream': upstream, 'files': files,
+            'analyzers': {'python': py, 'javascript': js}}
+
+
+def measured_report(root, python, eslint):
+    report = _measure_sources(root, python, eslint)
     check_report(root, report)
     return report
 
@@ -249,7 +253,7 @@ def measured_all(root, python, eslint):
     from .complexity_xpath import compile_xpath
 
     report = {'schema': AGGREGATE_SCHEMA,
-              'python_javascript': measured_report(root, python, eslint),
+              'python_javascript': _measure_sources(root, python, eslint),
               'xslt': xslt.measured_report(root, compile_xpath)}
     check_all(root, report)
     return report

@@ -478,9 +478,19 @@ def test_cc003_measurement_and_cli(evidence, monkeypatch, capsys):
     monkeypatch.setattr(native, 'python_measurements', lambda *_: deepcopy(python))
     monkeypatch.setattr(native, 'javascript_measurements', lambda *_: deepcopy(js))
     assert gate.measured_report(root, 'python', Path('eslint')) == report
+    checks = []
+    check = gate.check_report
+
+    def counted(directory, data):
+        checks.append(data)
+        return check(directory, data)
+
+    monkeypatch.setattr(gate, 'check_report', counted)
     path = root / 'result.json'
     assert gate.main(['measure', '--root', str(root), '--report', str(path), '--eslint', 'eslint']) == 0
     assert '14 source-bound' in capsys.readouterr().out
+    assert checks == [report, report]
+    assert checks[0] is not checks[1]
     assert gate.main(['check', '--root', str(root), '--report', str(path)]) == 0
     with pytest.raises(SystemExit):
         gate.main(['measure'])
@@ -514,7 +524,7 @@ def test_cc002_complete_aggregate_acceptance(evidence):
 
 def test_cc002_xslt_failure_preserves_published_aggregate(evidence, monkeypatch):
     root, report = evidence
-    monkeypatch.setattr(gate, 'measured_report', lambda *_: report)
+    monkeypatch.setattr(gate, '_measure_sources', lambda *_: report)
     monkeypatch.setattr(gate.xslt, 'measured_report', lambda *_: {'schema': 99})
     path = root / 'aggregate.json'
     path.write_text('previous')

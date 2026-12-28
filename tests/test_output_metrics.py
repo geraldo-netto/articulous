@@ -238,3 +238,18 @@ def test_counted_serialization_matches_fragment_and_gzip_sizes():
         for node in tree.iter():
             expected = html.tostring(node, encoding='utf-8', with_tail=False)
             assert report._region_bytes([node]) == len(expected)
+
+
+def test_bounded_page_median_preserves_exact_values_and_input_order():
+    import random
+    from statistics import median
+
+    rng = random.Random(31056)
+    for count in (8191, 8192, 8193, 10000):
+        for limit in (1, 2, 1024, 1025, 2**64):
+            sizes = [rng.randrange(limit) for _ in range(count)]
+            original = sizes.copy()
+            assert report._page_median(sizes, max(sizes)) == median(original)
+            assert sizes == original
+    sizes = [0] * 4096 + [2**48] * 4096
+    assert report._page_median(sizes, max(sizes)) == 2**47

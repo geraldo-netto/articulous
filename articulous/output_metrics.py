@@ -142,6 +142,33 @@ def _count_page(path, regions, compiled, metrics: OutputMetrics):
     _class_metrics(document, metrics)
 
 
+def _rank_bucket(sizes, prefix, shift, rank):
+    counts = [0] * 1024
+    for size in sizes:
+        if size >> (shift + 10) == prefix:
+            counts[(size >> shift) & 1023] += 1
+    bucket = 0
+    while rank >= counts[bucket]:
+        rank -= counts[bucket]
+        bucket += 1
+    return (prefix << 10) + bucket, rank, counts[bucket]
+
+
+def _page_median(sizes, largest):
+    if len(sizes) < 8192 or min(sizes) < 0:
+        return median(sizes)
+    rank = (len(sizes) - 1) // 2
+    shift = max(0, largest.bit_length() - 1) // 10 * 10
+    lower, rank, count = _rank_bucket(sizes, 0, shift, rank)
+    while shift:
+        shift -= 10
+        lower, rank, count = _rank_bucket(sizes, lower, shift, rank)
+    if len(sizes) % 2:
+        return lower
+    upper = lower if rank + 1 < count else min(size for size in sizes if size > lower)
+    return (lower + upper) / 2
+
+
 def overall(metrics: OutputMetrics) -> None:
     by_extension, by_section = metrics['extensions'], metrics['sections']
     print(f'output total {megabytes(sum(by_extension.values()))}')
@@ -152,7 +179,8 @@ def overall(metrics: OutputMetrics) -> None:
     print(f'\n{len(sizes)} pages: {megabytes(raw)} raw, {megabytes(estimated_gzip)} estimated gzip '
           f'({estimated_gzip/raw if raw else 0:.0%} of raw)')
     if sizes:
-        print(f'  median {median(sizes)/1024:.0f} KB, largest {max(sizes)/1024:.0f} KB')
+        largest = max(sizes)
+        print(f'  median {_page_median(sizes, largest)/1024:.0f} KB, largest {largest/1024:.0f} KB')
 
 
 def repeated_markup(metrics: OutputMetrics) -> None:

@@ -337,3 +337,24 @@ def test_review31_090_removal_repeats_checks_after_journaling(site_root, monkeyp
         run_build(cli, config, site_root)
     assert old.read_bytes() == before
     assert (output / "feed.xml/manual").read_bytes() == b"manual"
+
+
+def test_shared_directory_coverage_stops_at_migration_root(tmp_path, monkeypatch):
+    from articulous.migrations import _covered_directories
+
+    root = tmp_path / 'old'
+    directory = root.joinpath(*['child'] * 25)
+    files = [directory / str(i) for i in range(1000)]
+    visited = []
+    original = Path.parent
+
+    def track(path):
+        visited.append(path)
+        return original.__get__(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, 'parent', property(track))
+        covered = _covered_directories(files, root)
+    assert root in covered
+    assert len(covered) == 26
+    assert len(visited) == len(files) + 25

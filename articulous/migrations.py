@@ -7,6 +7,18 @@ from .filesystem import validate_output_path, validate_regular_file
 from .tree_entries import tree_entries
 
 
+def _covered_directories(files, root):
+    covered = set()
+    for entry in files:
+        parent = entry.parent
+        while parent not in covered:
+            covered.add(parent)
+            if parent == root:
+                break
+            parent = parent.parent
+    return covered
+
+
 class OutputMigrations:
     def __init__(self, root: Path, previous: dict, retained: dict):
         self.root = root.resolve()
@@ -63,7 +75,7 @@ class OutputMigrations:
                 directories.add(entry)
             else:
                 files.add(self._owned_file(entry))
-        parents = {parent for entry in files for parent in entry.parents}
+        parents = _covered_directories(files, path)
         if not directories <= parents:
             raise ValueError(f"Output migration would remove an unowned directory: {path}")
         return files

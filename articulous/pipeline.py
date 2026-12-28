@@ -506,8 +506,9 @@ def _write_sitemap_model_file(
 ) -> Path:
     with workspace.named_file("w", encoding="utf-8") as out:
         out.write(f"<sitemap{attrs}>")
-        for url in sink.values():
-            out.write(_sitemap_url_xml(url))
+        with closing(sink.values()) as values:
+            for url in values:
+                out.write(_sitemap_url_xml(url))
         out.write("</sitemap>")
         return Path(out.name)
 
@@ -529,8 +530,9 @@ def _write_search_model_file(
         out.write(f"<search{attrs}><json>")
         _write_search_json_xml(out, sink)
         out.write("</json>")
-        for item in sink.values():
-            out.write(_search_item_xml(item))
+        with closing(sink.values()) as values:
+            for item in values:
+                out.write(_search_item_xml(item))
         out.write("</search>")
         return Path(out.name)
 

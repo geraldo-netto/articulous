@@ -94,13 +94,15 @@ class LinuxSession:
         return self._code if self.settled else self._observe_exit()
 
     def _read_ready(self, timeout):
-        for key, _ in self._selector.select(timeout):
+        ready = self._selector.select(timeout)
+        for key, _ in ready:
             size = os.readv(key.fd, [self._scratch])
             if size:
                 with self._scratch[:size] as chunk:
                     self._buffers[key.data].extend(chunk)
             else:
                 self._selector.unregister(key.fileobj)
+        return bool(ready)
 
     def _output(self):
         if self._decoded_output is not None:
@@ -138,13 +140,16 @@ class LinuxSession:
         # Each call reads and records at least once, so budgets too short to wait still progress.
         wait = 0
         while not self._drained:
-            self._read_ready(wait)
+            activity = self._read_ready(wait)
             self._drained = self._streams_finished()
-            wait = min(.01, self._remaining(deadline, seconds))
+            remaining = self._remaining(deadline, seconds)
+            if not self._drained:
+                interval = .01 if activity or self._fence_expiry else min(.1, max(.01, 2 * wait))
+                wait = min(interval, remaining)
 
     def _remaining(self, deadline, seconds):
         if deadline is None:
-            return .01
+            return .1
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise self._timeout(seconds)

@@ -218,6 +218,7 @@ def test_review30_174_short_deadlines_cap_poll_and_check_drained_exit(monkeypatc
     session._process = cast('subprocess.Popen[str]', SimpleNamespace(args=['fake']))
     session._options = SessionOptions(checkpoint_output=checkpoint)
     session._drained = False
+    session._fence_expiry = None
     session._checkpoint_scanned = session._checkpoint_emitted = 0
     session._buffers = {'stdout': bytearray(b'output'), 'stderr': bytearray(b'line\npart')}
     monkeypatch.setattr(processes.time, 'monotonic', lambda: clock[0])
@@ -291,3 +292,21 @@ def test_review31_159_slow_completion_check_is_recorded_once(monkeypatch):
         output, expired = repeated_communication(session, .005, 4)
         assert output == ('done\n', '')
         assert expired
+
+
+def test_quiet_session_backs_off_until_first_activity(monkeypatch):
+    waits = []
+    session = object.__new__(processes.LinuxSession)
+    session._drained = False
+    session._fence_expiry = None
+
+    def poll(delay):
+        waits.append(delay)
+        return len(waits) == 15
+
+    monkeypatch.setattr(session, '_read_ready', poll)
+    monkeypatch.setattr(session, '_streams_finished', lambda: len(waits) == 16)
+    session._collect(None)
+    assert sum(waits) >= 1
+    assert max(waits) == .1
+    assert waits[-1] == .01

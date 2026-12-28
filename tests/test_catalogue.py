@@ -30,6 +30,13 @@ def test_arch008_normalized_membership_and_cached_views():
         catalogue.tag_counts('fr')
 
 
+def test_normalized_counts_keep_first_label_across_repeated_raw_and_slug_tags():
+    tags = ('C++', 'c', 'C#', '!!!', 'A B', 'a-b', 'A-B') * 100
+    row = Metadata('en', tags, article().policy)
+    catalogue = PublicationCatalogue([row, row], ['en'])
+    assert catalogue.tag_counts('en') == (TagCount('a-b', 2, 'A B'), TagCount('c', 2, 'C++'))
+
+
 @pytest.mark.parametrize('languages', ['en', b'en', [], ['en', 'en'], [''], [42], ['en', ' ']])
 def test_arch008_invalid_language_collections(languages):
     with pytest.raises(ValueError):

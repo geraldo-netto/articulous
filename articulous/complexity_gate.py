@@ -13,7 +13,7 @@ from .complexity_contracts import (
     require_aggregate, require_digest, require_relative, source_records, valid_component_version,
 )
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
-from .filesystem import atomic_output
+from .filesystem import atomic_output, file_generation
 from .json_objects import unique_object
 from .tree_entries import tree_entries
 
@@ -270,19 +270,34 @@ def _check_report(root, report):
 
 
 def _check_files(root, entries, baseline):
-    paths = []
+    javascript = {}
+    total = 0
     for entry in entries:
         name = entry['path']
         if not name.endswith('.py'):
             require_relative(name)
             if digest((root / name).read_bytes()) != entry.get('sha256'):
                 raise ValueError('Stale complexity source: ' + name)
-            paths.append(root / name)
-    inventories = dict(native.javascript_inventories(paths)) if paths else {}
+            javascript[root / name] = entry
+        else:
+            with evidence_context(name):
+                total += check_file(root, entry, baseline)
+    return total + _check_javascript_files(root, javascript, baseline)
+
+
+def _check_javascript_files(root, javascript, baseline):
     total = 0
-    for entry in entries:
+    snapshots = {path: file_generation(path.stat()) for path in javascript}
+    inventories = native.javascript_inventories(list(javascript))
+    for expected, (path, inventory) in zip(javascript, inventories, strict=True):
+        if path != expected:
+            raise ValueError('JavaScript inventory path mismatch')
+        entry = javascript[path]
         with evidence_context(entry['path']):
-            total += check_file(root, entry, baseline, inventories=inventories)
+            total += check_file(root, entry, baseline, inventories={path: inventory})
+    for path, entry in javascript.items():
+        if snapshots[path] != file_generation(path.stat()):
+            raise ValueError('Stale complexity source: ' + entry['path'])
     return total
 
 

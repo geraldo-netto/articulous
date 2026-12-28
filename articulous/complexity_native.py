@@ -86,7 +86,8 @@ def javascript_tree(path):
 
 def javascript_inventories(paths, *, parser=None):
     arguments = ['node', _INVENTORY, 'inventory', json.dumps(sorted(FUNCTION_TYPES)), parser or '']
-    for batch in _batches(paths):
+    sizes = {path: path.stat().st_size for path in paths}
+    for batch in _batches(paths, sizes):
         rows = json.loads(command([*arguments, *batch]))
         if [Path(path) for path, _, _ in rows] != batch:
             raise ValueError('JavaScript inventory path mismatch')

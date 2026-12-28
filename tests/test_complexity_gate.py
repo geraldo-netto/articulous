@@ -1164,3 +1164,22 @@ def test_malformed_components_report_context(evidence):
         with pytest.raises(ValueError, match='Python/JavaScript.*articulous/a.py'):
             gate.check_report(root, changed)
     assert gate.check_report(root, report) == 14
+
+
+def test_javascript_inventory_bounded_by_source_volume(tmp_path, monkeypatch):
+    paths = [tmp_path / f'{number}.js' for number in range(4)]
+    for path in paths:
+        path.write_text('function first() {}')
+    monkeypatch.setattr(native, '_SOURCE_BUDGET', paths[0].stat().st_size)
+    calls = []
+
+    def inventory(arguments):
+        batch = arguments[5:]
+        calls.append(batch)
+        return json.dumps([[str(path), '', []] for path in batch])
+
+    monkeypatch.setattr(native, 'command', inventory)
+    stream = native.javascript_inventories(paths)
+    for index, path in enumerate(paths):
+        assert next(stream)[0] == path
+        assert calls == [[item] for item in paths[:index + 1]]

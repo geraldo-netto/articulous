@@ -126,6 +126,13 @@ def _require_string(value, name: str, *, nonempty: bool = False) -> str:
     return value
 
 
+def _require_path(value, name, *, nonempty=False):
+    path = _require_string(value, name, nonempty=nonempty)
+    if "\0" in path:
+        raise ValueError(f"config {name} cannot contain NUL")
+    return path
+
+
 def _require_bool(value, name: str) -> bool:
     if not isinstance(value, bool):
         raise ValueError(f"config {name} must be a boolean")
@@ -155,7 +162,7 @@ def _require_block(config: dict, key: str) -> dict:
 def _validate_paths(config: dict) -> None:
     paths = _require_block(config, "paths")
     for key, value in paths.items():
-        _require_string(value, f"paths.{key}", nonempty=True)
+        _require_path(value, f"paths.{key}", nonempty=True)
 
 
 def _validate_engines(config: dict) -> None:
@@ -167,7 +174,7 @@ def _validate_saxonc(config: dict) -> None:
     saxonc = _require_block(config, "saxonc")
     home = saxonc["home"]
     if home is not None:
-        _require_string(home, "saxonc.home")
+        _require_path(home, "saxonc.home")
 
 
 def _require_languages(languages, default_language) -> None:
@@ -224,7 +231,7 @@ def _validate_urls(config: dict) -> None:
 
 def _validate_build(config: dict) -> None:
     build = _require_block(config, "build")
-    cache_file = _require_string(build["cache_file"], "build.cache_file", nonempty=True)
+    cache_file = _require_path(build["cache_file"], "build.cache_file", nonempty=True)
     if not Path(cache_file).name:
         raise ValueError("config build.cache_file must contain a filename")
     _require_non_negative_int(build["cache_retention_days"], "build.cache_retention_days")
@@ -242,7 +249,7 @@ def _validate_logging(config: dict) -> None:
         raise ValueError(f"config logging.level must be one of {sorted(LOG_LEVELS)}")
     log_file = logging_config["file"]
     if log_file is not None:
-        _require_string(log_file, "logging.file")
+        _require_path(log_file, "logging.file")
 
 
 def _validate_sitemap(config: dict) -> None:

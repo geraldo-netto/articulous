@@ -421,3 +421,22 @@ def test_site_name_requires_xml_representability():
         config['site']['site_name'] = 'Site' + chr(code)
         with pytest.raises(ValueError, match='site_name contains text invalid in XML'):
             validate_config(config)
+
+
+@pytest.mark.parametrize('block,key', [
+    ('paths', 'output_dir'), ('paths', 'content_dir'), ('paths', 'xsl_dir'),
+    ('paths', 'assets_dir'), ('build', 'cache_file'), ('logging', 'file'), ('saxonc', 'home'),
+])
+def test_configured_paths_reject_embedded_nuls(block, key):
+    from random import Random
+    from articulous.configuration_contracts import ConfigurationError
+    rng = Random(35082)
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    for size in (1, 16, 255):
+        path = 'x' * size
+        cfg[block][key] = path
+        validate_config(cfg)
+        for offset in (0, size, rng.randrange(size)):
+            cfg[block][key] = path[:offset] + '\0' + path[offset:]
+            with pytest.raises(ConfigurationError, match=rf'{block}\.{key}.*NUL'):
+                validate_config(cfg)

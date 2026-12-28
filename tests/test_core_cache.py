@@ -295,3 +295,13 @@ def test_deferred_shared_retirement_prevents_namespace_activation(tmp_path, monk
     queue.unlink()
     cache_store.finish_cache_update(selection, 0, True)
     assert cache_store.cache_namespace(base).exists()
+
+
+def test_ordered_partition_reuses_fingerprint_storage():
+    from articulous.cache_store import partitioned_payload
+
+    record = {'__last_used__': 0, '__generation__': 'x', 'article': ['digest']}
+    assert partitioned_payload({'root': record})['__output_roots__']['root'] is record
+    unordered = dict(reversed(list(record.items())))
+    ordered = partitioned_payload({'root': unordered})['__output_roots__']['root']
+    assert list(ordered.items()) == list(record.items())

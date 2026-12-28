@@ -67,7 +67,7 @@ from .models import (
 from .output_manifest import OutputManifest, OutputRecorder
 from .projection_writers import SearchSink, SitemapSink
 from .migrations import OutputMigrations
-from .output_cache import last_used, refresh_output_cache
+from .output_cache import LAST_USED_KEY, last_used, refresh_output_cache
 from .runtime import (
     TrackedCache,
     WeightedTask,
@@ -1429,6 +1429,8 @@ def _incremental_state(cli, ctx, selected):
     ownership = load_ownership(ctx.output_dir, allow_pending=incremental_outputs.can_prune_outputs(cli))
     if not ownership.generation or cache.get('__generation__') != ownership.generation:
         cache = TrackedCache((key, value) for key, value in cache.items() if key.startswith("__"))
+        if selected.partitioned:
+            cache.setdefault(LAST_USED_KEY, 0)
         cache['__generation__'] = uuid4().hex
     return cache, roots, ownership
 

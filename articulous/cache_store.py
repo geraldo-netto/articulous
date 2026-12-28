@@ -3,6 +3,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 import hashlib
+from itertools import islice
 import json
 import logging
 import os
@@ -92,7 +93,8 @@ def partitioned_payload(roots: dict) -> dict:
             records[root] = record
         else:
             header = {key: record[key] for key in (LAST_USED_KEY, '__generation__') if key in record}
-            records[root] = {**header, **record}
+            ordered = tuple(islice(record, len(header))) == tuple(header)
+            records[root] = record if ordered else {**header, **record}
     return {CACHE_ROOTS_KEY: records}
 
 

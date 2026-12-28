@@ -67,7 +67,7 @@ def _parse_page(page, parsers, keep_source):
         document = parse_html(page.source, parsers)
     except etree.ParserError as error:
         return _PageRead(page.path, source=retained, problem=f'HTML parse errors: {error}')
-    return _PageRead(page.path, page_references(document), retained)
+    return _PageRead(page.path, _native_references(document), retained)
 
 
 def _page_batches(sources):
@@ -178,11 +178,48 @@ def _read_pages(root, failures, html_errors, planned_paths, identities):
     return pages
 
 
+def _native_references(document):
+    canonicals, links, anchors = [], [], set()
+    base = None
+    for node in document.xpath('//*[@* or self::template]'):
+        if node.tag == 'template':
+            return page_references(document)
+        if node.tag == 'base' and base is None:
+            base = node.get('href')
+        if node.tag == 'link' and _is_canonical(node.get('rel', '')) and 'href' in node.attrib:
+            canonicals.append(node.get('href'))
+        _collect_references(node, links, anchors)
+    return PageReferences(tuple(canonicals), tuple(links), frozenset(anchors), base)
+
+
+def _collect_references(node, links, anchors):
+    for key, value in node.items():
+        if key == 'id' or key == 'name' and node.tag == 'a':
+            anchors.add(value)
+        elif _is_link_attribute(node, key):
+            links.append(value)
+        elif key == 'content' and _is_head_image(node):
+            links.append(value)
+
+
+def _is_link_attribute(node, key):
+    return key == 'src' or key == 'href' and node.tag != 'base'
+
+
+def _is_head_image(node):
+    parent = node.getparent()
+    return (node.tag == 'meta' and parent is not None and parent.tag == 'head'
+            and (node.get('property') == 'og:image' or node.get('name') == 'twitter:image'))
+
+
+def _is_canonical(rel):
+    return 'canonical' in re.split(r'[ \t\r\n\f]+', rel.lower())
+
+
 def _canonical_links(document):
     links = '//link[@rel and @href and not(ancestor::template)]'
     attributes = zip(document.xpath(links + '/@rel'), document.xpath(links + '/@href'), strict=True)
-    return tuple(str(href) for rel, href in attributes
-                 if 'canonical' in re.split(r'[ \t\r\n\f]+', str(rel).lower()))
+    return tuple(str(href) for rel, href in attributes if _is_canonical(str(rel)))
 
 
 def page_references(document: ReferenceSource) -> PageReferences:

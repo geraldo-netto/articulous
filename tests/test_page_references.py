@@ -1,4 +1,5 @@
 """BUILD-037: detached canonical references from one borrowed parsed document."""
+import random
 from lxml import html
 from articulous import site_validation
 
@@ -19,6 +20,29 @@ def test_build037_existing_document_extracts_exact_detached_facts():
     document.clear()
     assert references.base_href == '/base/'
     assert references.anchors == frozenset(('live', 'old-anchor'))
+
+
+def test_native_references_match_borrowed_xpath_projection():
+    randomizer = random.Random(30066)
+    elements = (
+        '<base href="" src="base-src"><base href="later">',
+        '<link rel="alternate CANONICAL" href="first"><link href="" rel="canonical">',
+        '<meta content="social" name="twitter:image" href="a" src="b">',
+        '<meta src="c" content="open" property="og:image" href="d">',
+        '<a name="named" src="first" href="second" id="anchor"></a>',
+        '<template id="hidden" src="hidden"><a href="x" id="hidden"></template>',
+        '<link href="other" rel="canonical&#160;link">',
+        '<p href src id><img name="image" src="&#0;"><!--comment-->',
+        '<div class="ordinary"></div>', '<body>', '</head>', '<a href="',
+    )
+    for _ in range(250):
+        source = '<html><head>' + ''.join(randomizer.choices(elements, k=randomizer.randrange(1, 15)))
+        document = html.fromstring(source)
+        expected = site_validation.page_references(document)
+        actual = site_validation._native_references(document)
+        document.clear()
+        assert actual == expected
+        assert all(type(value) is str for value in (*actual.links, *actual.canonicals, *actual.anchors))
 
 
 def test_build037_reference_projection_does_not_require_concrete_parser_types():

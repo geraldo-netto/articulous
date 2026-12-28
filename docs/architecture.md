@@ -160,7 +160,9 @@ fingerprint maps and some model collections still grow with admitted content.
 The fingerprint cache is an optimization. The current ownership sidecar is the
 durable source for retained files and route semantics; derived cache metadata
 cannot override it. Partial sitemap builds include eligible retained extra pages
-using that saved policy. Missing required route semantics force a full build.
+using that saved policy. A pending journal with missing route semantics requires
+a full build. If the committed sidecar lacks required route data, even a full
+build rejects it. Restore a valid sidecar or use an empty output directory.
 The current plan's `OutputManifest` checks route collisions before writes.
 Its path trie marks each generated file. After incremental preflight, the trie,
 cached ancestor checks and superseded routes are released. Rendering retains

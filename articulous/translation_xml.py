@@ -2,7 +2,7 @@
 import hashlib
 import io
 import lxml.etree as etree
-from .translation_client import Translator
+from .translation_client import Translator, scalar_error
 from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, translatable_elements, rewritable_link
 from .source_files import replace_file
 from .source_transactions import fingerprint
@@ -46,8 +46,9 @@ def _translate_scalar(value, translator, source, target, stats):
         return None
     result = translator.translate(value, source, target, keep_placeholders=False)
     stats['units'] += 1
-    if result is None:
+    if scalar_error(result):
         stats['failed'] += 1
+        return None
     return result
 
 

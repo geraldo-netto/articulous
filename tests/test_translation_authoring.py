@@ -810,3 +810,28 @@ def test_fuzz_mirror_duplicate_fields_before_translation(tmp_path):
                     mirror_xml(source, target, 'aa', 'bb', translator, {'failed': 0}, layout, MarkupPolicy(), record_log)
                 assert not target.exists()
         assert translator.calls == 0
+
+
+def test_fuzz_custom_scalar_results_preserve_source_on_failure(tmp_path):
+    import random
+    from unittest.mock import Mock
+
+    source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
+    source.write_text('<entry><title>Title</title><body> Text <img alt="Alt"/></body></entry>')
+    layout = XmlTranslationLayout(('title',), False, False, None, digest)
+    invalid = [None, 42, '', ' \n\t', '\ud800', '\ufffe']
+    invalid.extend('text' + chr(n) for n in random.Random(56).choices(range(9), k=8))
+    adapter = Mock(model='custom')
+    for candidate in invalid + ['\tValid\U00010000']:
+        adapter.translate.return_value = candidate
+        stats = {'failed': 0, 'units': 0}
+        mirror_xml(source, target, 'aa', 'bb', adapter, stats, layout, MarkupPolicy(), record_log)
+        root = etree.parse(str(target)).getroot()
+        assert stats['failed'] == (3 if candidate in invalid else 0)
+        if candidate in invalid:
+            assert root.findtext('title') == 'Title'
+            assert root.findtext('body') == ' Text '
+            assert root.find('body/img').get('alt') == 'Alt'
+            assert root.find('source-hash') is None
+        else:
+            assert root.findtext('title') == candidate

@@ -9,6 +9,16 @@ from .translation_contracts import TranslationCache, TranslationProvider
 from .xml_fields import xml_text_valid
 
 
+def scalar_error(value):
+    if not isinstance(value, str):
+        return 'non-text translation'
+    if not xml_text_valid(value):
+        return 'invalid XML characters'
+    if not value.strip():
+        return 'empty translation'
+    return None
+
+
 class Translator:
     def __init__(self, provider: TranslationProvider, cache: TranslationCache, prompt, normalize, log, *, retries=2):
         if type(retries) is not int or retries < 0:
@@ -33,9 +43,7 @@ class Translator:
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
     def _valid(self, value, wanted, markup, accept, accept_fragment):
-        if not isinstance(value, str) or not xml_text_valid(value):
-            return False
-        if not value.strip():
+        if scalar_error(value):
             return False
         if markup:
             return placeholder_signature(value) == wanted and self._valid_markup(value, accept, accept_fragment)

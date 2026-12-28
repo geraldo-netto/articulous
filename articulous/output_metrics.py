@@ -58,7 +58,7 @@ def _region_bytes(elements):
     counter = _ByteCount()
     for element in elements:
         # Tree serialization adds the doctype and siblings for a document root.
-        if not isinstance(element, etree._Element) or element.getparent() is None:
+        if element.getparent() is None:
             counter.write(html.tostring(element, encoding='utf-8', with_tail=False))
         else:
             etree.ElementTree(element).write(counter, encoding='utf-8', method='html', with_tail=False)
@@ -127,7 +127,10 @@ def _compile_regions(regions):
 
 def _region_matches(document, regions):
     for label, selector in regions:
-        yield label, selector(document)
+        matches = selector(document)
+        if not isinstance(matches, list) or not all(isinstance(getattr(node, 'tag', None), str) for node in matches):
+            raise ValueError(f'Region {label!r} ({selector.path!r}) must select HTML elements')
+        yield label, matches
 
 
 def _count_page(path, regions, metrics: OutputMetrics):

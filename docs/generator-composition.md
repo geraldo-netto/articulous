@@ -659,8 +659,9 @@ name order before visiting its subdirectories in name order. Within a page
 the caller's selector order and the document order determine ties.
 Callers own the returned mutable metrics. Files containing only comments, a
 doctype or processing instructions contribute raw and estimated gzip bytes and
-have no regions or classes. Empty trees and empty HTML are valid. Invalid XPath
-expressions fail without modifying artifacts. Gzip values are
+have no regions or classes. Empty trees and empty HTML are valid. Each region XPath must select
+a list of elements. Invalid expressions and results such as counts, attributes
+and text nodes fail without modifying artifacts. Gzip values are
 local estimates, not measurements of HTTP encoding or transfers.
 
 ### Source editing

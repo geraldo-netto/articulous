@@ -348,3 +348,21 @@ def test_binary_metric_units(tmp_path, capsys):
     result = capsys.readouterr().out
     assert 'median 1 KiB, largest 1 KiB' in result
     assert '1 KiB raw' in result
+
+
+def test_region_selectors_must_return_element_lists(tmp_path):
+    import random
+
+    page = tmp_path / 'page.html'
+    page.write_text('<header class="a">ok<!--note--></header>')
+    rng = random.Random(30169)
+    invalid = ['count(//header)', '//@class', '//header/text()', 'false()', '//comment()', '//node()']
+    invalid.extend(f'//header[{rng.randint(0, 2)}] | //comment()' for _ in range(12))
+    for selector in invalid:
+        for operation, target in ((report.scan, tmp_path), (report.one_page, page)):
+            with pytest.raises(ValueError, match='Region.*heading') as failure:
+                operation(target, regions=(('heading', selector),))
+            assert selector in str(failure.value)
+    for selector in ('//missing', '//header', '//header[1]'):
+        report.scan(tmp_path, regions=(('heading', selector),))
+        report.one_page(page, regions=(('heading', selector),))

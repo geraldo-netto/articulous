@@ -449,21 +449,19 @@ class LxmlEngine(XsltEngine):
             staged.write_bytes(serialized_result(result, infer_html=not explicit_method))
 
 
-def _xml_with_base(content: bytes, base_uri: Optional[str]) -> bytes:
-    if base_uri is None:
-        return content
-    root = etree.fromstring(content, parser=safe_xml_parser(), base_url=base_uri)
+def _write_saxon_input(target, xml_input, base_uri):
+    if isinstance(xml_input, bytes):
+        if base_uri is None:
+            target.write(xml_input)
+            return
+        root = etree.fromstring(xml_input, parser=safe_xml_parser(), base_url=base_uri)
+    else:
+        with open_regular_file(xml_input) as source:
+            uri = base_uri or xml_input.resolve().as_uri()
+            root = etree.parse(source, parser=safe_xml_parser(), base_url=uri).getroot()
     reject_entity_references(root)
     root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)
-    return etree.tostring(root.getroottree(), doctype="")
-
-
-def _saxon_input_bytes(xml_input, base_uri):
-    if isinstance(xml_input, bytes):
-        return _xml_with_base(xml_input, base_uri)
-    with open_regular_file(xml_input) as source:
-        content = source.read()
-    return _xml_with_base(content, base_uri or xml_input.resolve().as_uri())
+    root.getroottree().write(target, doctype="")
 
 
 def _expanded_name(node, name: str) -> Optional[str]:
@@ -598,7 +596,7 @@ class SaxonCEngine(XsltEngine):
                 stylesheet.write(etree.tostring(root))
                 captured_xsl = Path(stylesheet.name)
             with workspace.named_file("w+b", suffix=".xml") as f:
-                f.write(_saxon_input_bytes(xml_input, xml_base_uri))
+                _write_saxon_input(f, xml_input, xml_base_uri)
                 xml_input = Path(f.name)
             self._run_saxon(xml_input, captured_xsl, output_path, parameters)
 

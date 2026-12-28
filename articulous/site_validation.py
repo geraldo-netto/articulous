@@ -183,59 +183,37 @@ def _read_pages(root, failures, html_errors, planned_paths, identities):
     return pages
 
 
+def _reference_queries(visible):
+    links = f'//link[@rel and @href]{visible}'
+    image = '//head/meta[@property="og:image" or @name="twitter:image"]/@content'
+    return (
+        links + '/@rel', links + '/@href',
+        f'//@href[not(parent::base)]{visible} | //@src{visible} | {image}{visible}',
+        f'//@id{visible} | //a/@name{visible}', f'//base/@href{visible}',
+    )
+
+
+_VISIBLE_REFERENCES = _reference_queries('[not(ancestor::template)]')
+_NATIVE_QUERIES = local()
+
+
+def _references(relations, destinations, links, anchors, bases):
+    attributes = zip(relations, destinations, strict=True)
+    canonicals = tuple(href for rel, href in attributes if 'canonical' in re.split(r'[ \t\r\n\f]+', rel.lower()))
+    return PageReferences(canonicals, tuple(links), frozenset(anchors), next(iter(bases), None))
+
+
 def _native_references(document):
     if document.xpath('boolean(//template)'):
         return page_references(document)
-    canonicals, links, anchors = [], [], set()
-    base = None
-    for node in document.xpath('//*[@*]'):
-        if node.tag == 'base' and base is None:
-            base = node.get('href')
-        if node.tag == 'link' and _is_canonical(node.get('rel', '')) and 'href' in node.attrib:
-            canonicals.append(node.get('href'))
-        _collect_references(node, links, anchors)
-    return PageReferences(tuple(canonicals), tuple(links), frozenset(anchors), base)
-
-
-def _collect_references(node, links, anchors):
-    for key, value in node.items():
-        if key == 'id' or key == 'name' and node.tag == 'a':
-            anchors.add(value)
-        elif _is_link_attribute(node, key):
-            links.append(value)
-        elif key == 'content' and _is_head_image(node):
-            links.append(value)
-
-
-def _is_link_attribute(node, key):
-    return key == 'src' or key == 'href' and node.tag != 'base'
-
-
-def _is_head_image(node):
-    parent = node.getparent()
-    return (node.tag == 'meta' and parent is not None and parent.tag == 'head'
-            and (node.get('property') == 'og:image' or node.get('name') == 'twitter:image'))
-
-
-def _is_canonical(rel):
-    return 'canonical' in re.split(r'[ \t\r\n\f]+', rel.lower())
-
-
-def _canonical_links(document):
-    links = '//link[@rel and @href and not(ancestor::template)]'
-    attributes = zip(document.xpath(links + '/@rel'), document.xpath(links + '/@href'), strict=True)
-    return tuple(str(href) for rel, href in attributes if _is_canonical(str(rel)))
+    if not hasattr(_NATIVE_QUERIES, 'compiled'):
+        _NATIVE_QUERIES.compiled = tuple(etree.XPath(query, smart_strings=False) for query in _reference_queries(''))
+    return _references(*(query(document) for query in _NATIVE_QUERIES.compiled))
 
 
 def page_references(document: ReferenceSource) -> PageReferences:
     """Detach plain values; never retain the borrowed document or smart strings."""
-    return PageReferences(
-        _canonical_links(document),
-        tuple(map(str, document.xpath('//@href[not(ancestor::template) and not(parent::base)] | //@src[not(ancestor::template)] | '
-                                      '//head[not(ancestor::template)]/meta[@property="og:image" or @name="twitter:image"]/@content'))),
-        frozenset(map(str, document.xpath('//@id[not(ancestor::template)] | //a/@name[not(ancestor::template)]'))),
-        next(map(str, document.xpath('//base[not(ancestor::template)]/@href')), None),
-    )
+    return _references(*(map(str, document.xpath(query)) for query in _VISIBLE_REFERENCES))
 
 
 def _check_page_links(redirects, targets, path, references, failures, label):

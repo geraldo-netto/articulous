@@ -72,6 +72,16 @@ def test_late_template_uses_only_the_template_aware_extractor(monkeypatch):
     def unexpected(*args):
         raise AssertionError('duplicate attribute extraction')
 
-    monkeypatch.setattr(site_validation, '_collect_references', unexpected)
+    from types import SimpleNamespace
+    monkeypatch.setattr(site_validation, '_NATIVE_QUERIES', SimpleNamespace(compiled=(unexpected,)))
     doc = html.fromstring('<div>' + '<a href="live"/>' * 200 + '<template><a href="inert"/></template></div>')
     assert site_validation._native_references(doc).links == ('live',) * 200
+
+
+def test_empty_template_preserves_head_and_body_projection():
+    markup = ('<html><head><base href="/first/"><base href="/second/">'
+              '<link rel="alternate CanoniCAL" href="ok"><meta name="twitter:image" content="image">'
+              '</head><body><a id="anchor" href="next"></a>{}</body></html>')
+    native, fallback = (site_validation._native_references(html.fromstring(markup.format(item)))
+                        for item in ('', '<template></template>'))
+    assert native == fallback == (('ok',), ('ok', 'image', 'next'), {'anchor'}, '/first/')

@@ -62,7 +62,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-036 | open | low | medium | Code duplication — generated HTML has two independent reference extraction policies. | `site_validation._native_references` and `page_references` implement canonical, base, image, anchor and link rules separately. Share policy primitives where possible and compare identical pages with and without an empty template, including mixed-case rel tokens, multiple bases and head images. |
 | REVIEW35-037 | open | low | medium | Scalability — sitemap validation builds two complete sets alongside the existing plan. | `site_validation.validate_sitemap` materializes canonical path and URL pairs plus all seen URLs. Reuse a path-to-canonical lookup with explicit alias support and track outstanding expected URLs to reduce duplicate storage. Verify duplicate, missing and unexpected diagnostics and measure large indexes. |
 
 

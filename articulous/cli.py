@@ -117,6 +117,11 @@ def _resolve_log_file(project_root: Path, log_file: str) -> Path:
     return resolved
 
 
+class _ConsoleLogHandler(logging.StreamHandler):
+    def __init__(self):
+        super().__init__(sys.stdout)
+
+
 class _AppendLogHandler(logging.FileHandler):
     def _open(self):
         return open(
@@ -126,7 +131,7 @@ class _AppendLogHandler(logging.FileHandler):
 
 
 def setup_logging(config, project_root: Path, verbose: bool = False):
-    """Configure logging idempotently. Safe to call multiple times."""
+    """Replace only handlers installed by the CLI after opening the new log."""
     level = (
         logging.DEBUG if verbose
         else _resolve_log_level(config["logging"]["level"])
@@ -134,22 +139,23 @@ def setup_logging(config, project_root: Path, verbose: bool = False):
     log_file = config["logging"].get("file")
     file_path = _resolve_log_file(project_root, log_file) if log_file else None
 
-    root = logging.getLogger()
-    for handler in root.handlers[:]:
-        root.removeHandler(handler)
-        handler.close()
-    root.setLevel(level)
-
-    stream = logging.StreamHandler(sys.stdout)
-    stream.setFormatter(logging.Formatter(_LOG_FORMAT))
-    root.addHandler(stream)
-
+    formatter = logging.Formatter(_LOG_FORMAT)
+    handlers: list[logging.Handler] = [_ConsoleLogHandler()]
     if file_path is not None:
         file_path.parent.mkdir(parents=True, exist_ok=True)
-        fh = _AppendLogHandler(file_path, encoding="utf-8")
-        fh.setLevel(level)
-        fh.setFormatter(logging.Formatter(_LOG_FORMAT))
-        root.addHandler(fh)
+        destination = _AppendLogHandler(file_path, encoding="utf-8")
+        destination.setLevel(level)
+        handlers.append(destination)
+
+    root = logging.getLogger()
+    for handler in root.handlers[:]:
+        if isinstance(handler, (_ConsoleLogHandler, _AppendLogHandler)):
+            root.removeHandler(handler)
+            handler.close()
+    root.setLevel(level)
+    for handler in handlers:
+        handler.setFormatter(formatter)
+        root.addHandler(handler)
 
     logging.debug("Logging initialized")
 

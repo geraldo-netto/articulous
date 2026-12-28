@@ -5,6 +5,8 @@ from typing import cast
 import pytest
 
 from articulous.cli import (
+    _AppendLogHandler,
+    _ConsoleLogHandler,
     CliOptions,
     _resolve_log_level,
     main,
@@ -101,9 +103,9 @@ def test_resolve_log_level_none_falls_back():
 def test_setup_logging_idempotent(tmp_path):
     cfg = {"logging": {"level": "INFO", "file": None}}
     setup_logging(cfg, tmp_path)
-    n1 = len(logging.getLogger().handlers)
+    n1 = sum(isinstance(h, _ConsoleLogHandler) for h in logging.getLogger().handlers)
     setup_logging(cfg, tmp_path)
-    n2 = len(logging.getLogger().handlers)
+    n2 = sum(isinstance(h, _ConsoleLogHandler) for h in logging.getLogger().handlers)
     assert n1 == n2 == 1
 
 
@@ -117,7 +119,7 @@ def test_setup_logging_verbose_overrides(tmp_path):
 def test_setup_logging_closes_previous_file_handler(tmp_path, next_file):
     cfg = {"logging": {"level": "INFO", "file": "app.log"}}
     setup_logging(cfg, tmp_path)
-    handler = next(h for h in logging.getLogger().handlers if isinstance(h, logging.FileHandler))
+    handler = next(h for h in logging.getLogger().handlers if isinstance(h, _AppendLogHandler))
     previous_stream = handler.stream
     assert previous_stream is not None
     assert not previous_stream.closed
@@ -134,10 +136,10 @@ def test_setup_logging_adds_file_handler(tmp_path):
     cfg = {"logging": {"level": "INFO", "file": log_file.name}}
     setup_logging(cfg, tmp_path)
     handlers = logging.getLogger().handlers
-    assert any(isinstance(h, logging.FileHandler) for h in handlers)
+    assert any(isinstance(h, _AppendLogHandler) for h in handlers)
     # close file handlers so tmp_path can be cleaned
     for h in handlers.copy():
-        if isinstance(h, logging.FileHandler):
+        if isinstance(h, _AppendLogHandler):
             h.close()
             logging.getLogger().removeHandler(h)
 
@@ -154,7 +156,7 @@ def test_setup_logging_creates_nested_log_directory(tmp_path):
     logging.info("nested log message")
     assert "nested log message" in (tmp_path / "logs/build/run.log").read_text()
     for handler in logging.getLogger().handlers.copy():
-        if isinstance(handler, logging.FileHandler):
+        if isinstance(handler, _AppendLogHandler):
             logging.getLogger().removeHandler(handler)
             handler.close()
 
@@ -171,9 +173,9 @@ def test_setup_logging_accepts_absolute_log_file_inside_root(tmp_path):
     cfg = {"logging": {"level": "INFO", "file": str(log_file)}}
     setup_logging(cfg, tmp_path)
     handlers = logging.getLogger().handlers
-    assert any(isinstance(h, logging.FileHandler) for h in handlers)
+    assert any(isinstance(h, _AppendLogHandler) for h in handlers)
     for h in handlers.copy():
-        if isinstance(h, logging.FileHandler):
+        if isinstance(h, _AppendLogHandler):
             h.close()
             logging.getLogger().removeHandler(h)
 
@@ -235,3 +237,25 @@ def test_review28_44_language_selection_uses_the_configured_vocabulary(tmp_path)
                     normalize_configuration(config, request, tmp_path)
             else:
                 assert normalize_configuration(config, request, tmp_path)['site']['languages'] == languages
+
+
+def test_logging_preserves_caller_handlers_and_previous_log_on_open_failure(tmp_path):
+    root = logging.getLogger()
+    caller = logging.FileHandler(tmp_path / 'caller.log')
+    root.addHandler(caller)
+    try:
+        setup_logging({'logging': {'level': 'INFO', 'file': 'owned.log'}}, tmp_path)
+        configured = root.handlers[:]
+        (tmp_path / 'blocked').mkdir()
+        with pytest.raises((OSError, ValueError)):
+            setup_logging({'logging': {'level': 'ERROR', 'file': 'blocked'}}, tmp_path)
+        assert root.handlers == configured
+        assert root.level == logging.INFO
+        logging.info('retained message')
+        assert 'retained message' in (tmp_path / 'owned.log').read_text()
+        assert 'retained message' in (tmp_path / 'caller.log').read_text()
+        setup_logging({'logging': {'level': 'INFO', 'file': None}}, tmp_path)
+        assert caller in root.handlers and caller.stream is not None
+    finally:
+        root.removeHandler(caller)
+        caller.close()

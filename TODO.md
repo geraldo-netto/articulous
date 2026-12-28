@@ -72,7 +72,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-158 | open | low | small | Observability — CLI logging closes handlers installed by the embedding caller. | `cli.setup_logging` removes and closes every root handler before opening the new file. Define ownership for repeated in-process calls, stage new handlers before switching and test failure to open a log with an existing caller-owned handler. |
 | REVIEW33-076 | open | low | small | Code duplication — CLI arguments pass through two parallel request objects. | `cli.main` builds a mutable `CliOptions` solely to map its fields again in `as_request`. Consolidate namespace normalization into one `BuildRequest` factory. Update direct construction sites, retaining comma handling, ordering and diagnostics, and coordinate blank-filter behavior with REVIEW30-075. |
 | UNUSED-01 | wont_fix | low | — | Unused functions: Keep `deep_merge` as a shared configuration helper | Used by `config.load_or_create_config` and `config.normalize_configuration`, with direct unit tests; keep. |
 

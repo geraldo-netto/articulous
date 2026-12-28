@@ -7,7 +7,7 @@ from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread, current_thread
 from typing import BinaryIO
 import logging
 import os
@@ -55,6 +55,7 @@ class _BuildState:
     validation_revision: int = 0
     validating: bool = False
     committed: bool = False
+    owner_thread: Thread = field(default_factory=current_thread)
     lifecycle: LockType = field(default_factory=Lock)
     publication_token: object | None = None
     readers: set[_ArtifactReader] = field(default_factory=set)
@@ -62,6 +63,10 @@ class _BuildState:
     @property
     def cache_path(self) -> Path:
         return self.cache_selection.path
+
+    def require_thread(self):
+        if current_thread() is not self.owner_thread:
+            raise BuildError('Operation requires the preparation thread')
 
     def require_live(self):
         if self.state == 'closed':
@@ -100,8 +105,8 @@ class _BuildState:
 
     def close(self):
         with self.lifecycle:
-            if self.state == 'publishing':
-                raise BuildError('Invalid prepared build state: publishing')
+            if self.state in ('publishing', 'rendering'):
+                raise BuildError(f'Invalid prepared build state: {self.state}')
             self.state = 'closed'
         self.settle_readers()
         self.close_routes()
@@ -436,8 +441,22 @@ def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: P
 
 def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     owner = _owned_prepared(prepared)
-    owner.require_state('prepared')
-    owner.state = 'failed'
+    with owner.lifecycle:
+        owner.require_state('prepared')
+        owner.require_thread()
+        owner.state = 'rendering'
+    try:
+        staged = _render_stage(owner)
+    except BaseException:
+        with owner.lifecycle:
+            owner.state = 'failed'
+        raise
+    with owner.lifecycle:
+        owner.state = 'rendered'
+    return staged
+
+
+def _render_stage(owner: _BuildState) -> _StagedBuild:
     owner.context.output_dir.mkdir(parents=True)
     validate_output_path(owner.context.assets_dir)
     if owner.context.assets_dir.exists():
@@ -446,9 +465,7 @@ def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     owner.release_workspace()
     missing = set(owner.manifest.values())
     fingerprint = tree_fingerprint(owner.context.output_dir, expected_files=missing)
-    staged = _StagedBuild(owner, fingerprint, min(missing, default=None))
-    owner.state = 'rendered'
-    return staged
+    return _StagedBuild(owner, fingerprint, min(missing, default=None))
 
 
 def _validator_diagnostics(validator, staged):

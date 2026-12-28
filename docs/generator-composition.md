@@ -331,7 +331,8 @@ plan and fingerprints all staged file contents, directory paths and permission b
 after capture apply to the next build. The prepared context owns locks, route
 storage and temporary resources; staged and validated handles expire when it
 exits. `PreparedBuild.state` and `closed` are read-only views of its single
-lifecycle state. Calling `close()` retires handles and settles readers;
+lifecycle state. Render on the thread that entered preparation. During rendering,
+the state is `rendering` and both close and a second render reject. Calling `close()` retires handles and settles readers;
 containing-context exit reclaims workspaces and locks. Settlement attempts
 every open reader, then raises one failure directly or several as an
 `ExceptionGroup`; publication stops before handoff. Keep the handle to retry

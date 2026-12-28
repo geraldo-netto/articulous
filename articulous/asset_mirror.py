@@ -186,12 +186,14 @@ def _copy_asset_delta(
         _delete_asset_entry(target, dest)
     _remove_asset_type_conflicts(dest, new)
     for rel, meta in new.items():
+        if meta[0] != "d" and rel not in changes:
+            continue
         target = _asset_target(dest, rel)
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)
         elif changes.get(rel) == "times":
             update_asset_times(src / rel, target, meta)
-        elif rel in changes:
+        else:
             copy_asset_file(src / rel, target, expected=meta)
 
 

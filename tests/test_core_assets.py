@@ -52,3 +52,26 @@ def test_asset_manifest_uses_single_relative_order(tmp_path):
         (tmp_path / name).symlink_to(tmp_path / 'z')
     with pytest.raises(ValueError, match='b-invalid'):
         asset_mirror._asset_manifest(tmp_path)
+
+
+def test_copy_delta_only_rechecks_mutations(tmp_path, monkeypatch):
+    src, dest = tmp_path / 'src', tmp_path / 'out'
+    folder = src / 'a/b/c'
+    folder.mkdir(parents=True)
+    for n in range(100):
+        (folder / str(n)).touch()
+    manifest = asset_mirror._asset_manifest(src)
+    asset_mirror._copy_asset_delta(src, dest, manifest, dict.fromkeys(manifest, 'copy'), set())
+    (folder / '5').write_text('changed')
+    target = asset_mirror._asset_target
+    calls = []
+
+    def observed(root, rel):
+        calls.append(rel)
+        return target(root, rel)
+
+    monkeypatch.setattr(asset_mirror, '_asset_target', observed)
+    asset_mirror._copy_asset_delta(src, dest, asset_mirror._asset_manifest(src), {'a/b/c/5': 'copy'}, set())
+    assert len(calls) == len(manifest) + 4
+    assert calls.count('a/b/c/5') == 2 and calls.count('a/b/c/6') == 1
+    assert (dest / 'a/b/c/5').read_text() == 'changed'

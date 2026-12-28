@@ -68,3 +68,20 @@ def test_task_failure_closes_retained_producer():
         runtime.run_parallel_tasks(jobs, 1, max_inflight_bytes=1)
     assert released == [True]
     assert list(jobs) == []
+
+
+def test_unrecoverable_task_append_closes_both_spools(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+    from articulous import xslt_tasks
+
+    queue = xslt_tasks.TaskQueue(Mock(dry_run=False), {})
+    spec = xslt_tasks.TransformSpec(b'<doc/>', tmp_path, tmp_path, 'test', ())
+    task = xslt_tasks.XsltTask(spec, Mock(), Mock(), {})
+    monkeypatch.setattr(xslt_tasks, 'input_bytes', Mock(side_effect=OSError('stat')))
+    with pytest.raises(OSError, match='stat'):
+        queue.append(task)
+    monkeypatch.setattr(xslt_tasks, 'input_bytes', Mock(return_value=2**64))
+    monkeypatch.setattr(queue._index, 'truncate', Mock(side_effect=OSError('rollback')))
+    with pytest.raises(OSError, match='rollback'):
+        queue.append(task)
+    assert queue._file.closed and queue._index.closed

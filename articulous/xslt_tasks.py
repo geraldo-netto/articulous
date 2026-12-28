@@ -114,15 +114,30 @@ class TaskQueue:
 
     def append(self, task: XsltTask) -> None:
         key = id(task.engine)
-        self._engines[key] = task.engine
         spec = task.spec
         if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
             spec = replace(spec, xml_input=b"")
+        charge = input_bytes(spec.xml_input)
         start = self._file.tell()
-        pickle.dump((key, spec), self._file)
-        length = self._file.tell() - start
-        self._index.write(_TASK_FRAME.pack(length, length + input_bytes(spec.xml_input)))
+        index = self._index.tell()
+        try:
+            pickle.dump((key, spec), self._file)
+            length = self._file.tell() - start
+            self._index.write(_TASK_FRAME.pack(length, length + charge))
+        except BaseException:
+            self._rollback(start, index)
+            raise
+        self._engines[key] = task.engine
         self._count += 1
+
+    def _rollback(self, start, index):
+        try:
+            for stream, offset in ((self._file, start), (self._index, index)):
+                stream.seek(offset)
+                stream.truncate()
+        except BaseException:
+            self.close()
+            raise
 
     def extend(self, tasks) -> None:
         for task in tasks:

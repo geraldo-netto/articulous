@@ -1,6 +1,7 @@
 """Planning operation counts and preserved validation boundaries."""
 from collections import Counter
 import json
+import struct
 from pathlib import Path
 
 import pytest
@@ -786,3 +787,26 @@ def test_fingerprint_closes_replacement_if_old_descriptor_close_fails(tmp_path, 
             filesystem.tree_fingerprint(tmp_path)
     with pytest.raises(OSError):
         filesystem.os.fstat(replacement[0][1])
+
+
+def test_task_append_failure_preserves_offsets(tmp_path, seo_config, monkeypatch):
+    ctx = pipeline.build_ctx_from_config(seo_config[1], False)
+    path = tmp_path / 'absent'
+    seen = []
+    monkeypatch.setattr(xslt_tasks.XsltTask, '_run', lambda task: seen.append(task.spec.xml_input))
+    with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
+        for source in (b'first', path, b'last'):
+            spec = xslt_tasks.TransformSpec(source, path, path, 'test', ())
+            task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {})
+            if source == path:
+                with pytest.raises(FileNotFoundError):
+                    queue.append(task)
+                with monkeypatch.context() as patch:
+                    patch.setattr(xslt_tasks, 'input_bytes', lambda _: 2**64)
+                    with pytest.raises(struct.error):
+                        queue.append(task)
+            else:
+                queue.append(task)
+        for job in queue.admitted():
+            job.run()
+    assert seen == [b'first', b'last']

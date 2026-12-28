@@ -65,6 +65,19 @@ def test_html5_001_implicit_html_method_and_cache_identity(tmp_path):
     assert 'serialization=v7' in LxmlEngine().cache_identity
 
 
+@pytest.mark.parametrize("as_bytes", [True, False])
+def test_omission_preserves_surviving_spans_and_noop_identity(as_bytes):
+    from articulous.html_serialization import omit_spans
+
+    text = '日本' * 32768
+    source = text.encode('utf-8') if as_bytes else text
+    assert omit_spans(source, []) is source
+    spans = [(0, 6), (12, 14), (14, 17), (len(source) - 9, len(source))]
+    result = omit_spans(source, spans)
+    assert type(result) is type(source)
+    assert result == source[6:12] + source[17:-9]
+
+
 @pytest.mark.parametrize('body', ['<xsl:text>only text</xsl:text>',
                                  '<xsl:text>prefix</xsl:text><html><source/></html>',
                                  '<root><source/></root>'])

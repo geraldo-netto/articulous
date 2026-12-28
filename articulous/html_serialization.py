@@ -5,6 +5,7 @@ comments and foreign markup, retain their order. One call owns its parser, stack
 line offsets and spans (O(document length)); nothing survives return/rejection.
 """
 from html.parser import HTMLParser
+from io import BytesIO
 import re
 from string import ascii_lowercase, ascii_uppercase
 
@@ -167,11 +168,19 @@ def html5_void_ends(source):
     return omit_spans(source, omissions)
 
 
-def omit_spans(source, omissions):
-    parts = []
+def _surviving_spans(source, omissions):
     position = 0
     for start, end in omissions:
-        parts.append(source[position:start])
+        yield source[position:start]
         position = end
-    parts.append(source[position:])
-    return source[:0].join(parts)
+    yield source[position:]
+
+
+def omit_spans(source, omissions):
+    if not omissions:
+        return source
+    if isinstance(source, bytes):
+        target = BytesIO()
+        target.writelines(_surviving_spans(memoryview(source), omissions))
+        return target.getvalue()
+    return source[:0].join(_surviving_spans(source, omissions))

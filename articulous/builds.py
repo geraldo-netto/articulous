@@ -94,13 +94,15 @@ class _BuildState:
         return reader
 
     def release_reader(self, reader):
-        with self.lifecycle:
-            if reader in self.readers:
-                with reader._lock:
-                    reader._cleanup.close()
-                    if not reader._source.closed:
-                        reader._source.close()
-                    self.readers.remove(reader)
+        with reader._lock:
+            with self.lifecycle:
+                if reader not in self.readers:
+                    return
+            reader._cleanup.close()
+            if not reader._source.closed:
+                reader._source.close()
+            with self.lifecycle:
+                self.readers.remove(reader)
 
     def settle_readers(self):
         with self.lifecycle:
@@ -140,7 +142,8 @@ class _ArtifactReader:
 
     @property
     def closed(self) -> bool:
-        return self._owner.state == 'closed' or self not in self._owner.readers
+        with self._owner.lifecycle:
+            return self._owner.state == 'closed' or self not in self._owner.readers
 
     def read(self, size: int = -1) -> bytes:
         with self._lock:

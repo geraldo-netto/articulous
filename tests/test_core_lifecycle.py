@@ -237,3 +237,29 @@ def test_explicit_close_attempts_readers_and_routes(site_root, seo_config, monke
         assert [str(error) for error in errors.value.exceptions] == ['readers', 'routes']
         assert prepared.closed
     assert readers.call_count == routes.call_count == 2
+
+
+def test_slow_reader_close_allows_unrelated_reads(site_root, seo_config, monkeypatch):
+    closing, resume = Event(), Event()
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+        staged = builds.render_prepared(prepared)
+        with staged.open_artifact('rss.xml') as reader, ThreadPoolExecutor(1) as pool:
+            assert isinstance(reader, builds._ArtifactReader)
+            close = reader._cleanup.close
+
+            def pause():
+                closing.set()
+                assert resume.wait(5)
+                close()
+
+            monkeypatch.setattr(reader._cleanup, 'close', pause)
+            work = pool.submit(reader._owner.release_reader, reader)
+            assert closing.wait(5)
+            try:
+                with staged.open_artifact('search.json') as other:
+                    assert other.read(1)
+                    assert not work.done()
+            finally:
+                resume.set()
+            work.result(timeout=5)
+            assert reader.closed

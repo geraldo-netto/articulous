@@ -133,6 +133,32 @@ def _fail_publication(*_args):
     raise OSError("interrupted publication")
 
 
+def test_migration_indexes_prior_descendants_only_for_conflicting_routes(tmp_path):
+    previous = {"other/file": "rss", "feed": "rss", "feed-more/file": "rss", "last": "rss"}
+    for name in ("early", "middle"):
+        previous[name] = previous[name + "/file"] = "rss"
+    plan = OutputMigrations(tmp_path, previous, {})
+    assert not plan.requires_rebuild(tmp_path / "absent")
+    assert plan._previous_paths is None
+    expected = []
+    for name in ("other", "early", "middle"):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "file").write_bytes(b"owned")
+        expected.append(directory / "file")
+        assert plan.requires_rebuild(directory)
+    index = plan._previous_paths
+    assert index is not None
+    for name in ("feed", "last"):
+        (tmp_path / name).mkdir()
+        with pytest.raises(ValueError, match="regular file"):
+            plan.requires_rebuild(tmp_path / name)
+    assert plan.removals() == sorted(expected)
+    assert plan._previous_paths is index
+    plan.finish_planning()
+    assert plan._previous_paths is None
+
+
 def test_migration_revalidates_before_removal(tmp_path):
     directory = tmp_path / "feed"
     directory.mkdir()

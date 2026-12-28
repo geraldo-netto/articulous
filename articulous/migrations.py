@@ -1,5 +1,6 @@
 """Plan removal of owned files that obstruct replacement output routes."""
 import stat
+from bisect import bisect_left
 from pathlib import Path
 
 from .filesystem import validate_output_path, validate_regular_file
@@ -10,6 +11,7 @@ class OutputMigrations:
     def __init__(self, root: Path, previous: dict, retained: dict):
         self.root = root.resolve()
         self.previous = previous
+        self._previous_paths: list[str] | None = None
         self.selected = previous.keys() - retained.keys() if retained else previous.keys()
         self._parents = set()
         self._targets: set[Path] = set()
@@ -17,6 +19,7 @@ class OutputMigrations:
     def finish_planning(self):
         """Drop admission and obstruction state after the last preflight mutation."""
         self.previous = {}
+        self._previous_paths = None
         self.selected = self.previous.keys()
         self._parents.clear()
         self._targets.clear()
@@ -40,9 +43,17 @@ class OutputMigrations:
         validate_regular_file(path)
         return path
 
+    def _had_descendants(self, relative: str) -> bool:
+        if self._previous_paths is None:
+            self._previous_paths = sorted(self.previous)
+        paths = self._previous_paths
+        prefix = relative + "/"
+        index = bisect_left(paths, prefix)
+        return index < len(paths) and paths[index].startswith(prefix)
+
     def _directory_files(self, path: Path) -> set[Path]:
         relative = path.relative_to(self.root).as_posix()
-        if relative in self.previous and not any(entry.startswith(relative + "/") for entry in self.previous):
+        if relative in self.previous and not self._had_descendants(relative):
             raise ValueError(f"Path must be a regular file: {path}")
         files = set()
         directories = {path}

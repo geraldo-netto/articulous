@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .articles import ArticleStats, iter_articles
-from .filesystem import cache_lock_path, lock_file, open_regular_file
+from .filesystem import cache_lock_path, sibling_lock_path, lock_file, open_regular_file
 from .models import SiteModelCtx, build_url_from_pattern, section_pattern
 from .sections import SECTION_NAMES
 
@@ -81,7 +81,7 @@ def cache_path_for(ctx: LockContext, project_root: Path) -> Path:
 
 def lock_path_for(ctx: LockContext, project_root: Path) -> Path:
     output = ctx.output_dir.resolve()
-    lock = output.parent / f".{output.name}.articulous.lock"
+    lock = sibling_lock_path(output)
     if cache_path_for(ctx, project_root).resolve() == lock:
         raise ValueError("Cache file must not alias the output build lock")
     return lock

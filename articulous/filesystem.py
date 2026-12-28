@@ -33,8 +33,11 @@ def assert_disjoint_trees(source: Path, output: Path) -> None:
 
 
 def cache_lock_path(cache_path: Path) -> Path:
-    cache = cache_path.resolve()
-    return cache.with_name(f".{cache.name}.articulous.lock")
+    return sibling_lock_path(cache_path.resolve())
+
+
+def sibling_lock_path(path: Path) -> Path:
+    return path.parent / f".{path.name}.articulous.lock"
 
 
 def _path_limits(path: Path) -> tuple[int, int]:

@@ -9,7 +9,7 @@ import shutil
 
 from ..cache_store import partition_path
 from ..filesystem import (
-    _directory_handle, cache_lock_path, lock_file, open_regular_file,
+    _directory_handle, cache_lock_path, sibling_lock_path, lock_file, open_regular_file,
     private_directory, validate_output_path, write_text_atomic,
 )
 from ..json_objects import unique_object
@@ -101,7 +101,7 @@ class PosixPublicationBackend:
     @contextmanager
     def locked(self, destination: Path, cache_path: Path):
         validate_publication_paths(destination, [cache_path])
-        output_lock = destination.parent / f'.{destination.name}.articulous.lock'
+        output_lock = sibling_lock_path(destination)
         if cache_path.resolve() == output_lock.resolve():
             raise ValueError('Cache must not alias output lock')
         with lock_file(cache_lock_path(cache_path)), lock_file(output_lock):

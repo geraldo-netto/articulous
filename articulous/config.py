@@ -18,7 +18,7 @@ from .configuration_contracts import (
     ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration, validate_engines,
 )
 from .filesystem import (
-    assert_disjoint_trees, cache_lock_path, open_regular_file,
+    assert_disjoint_trees, cache_lock_path, sibling_lock_path, open_regular_file,
     validate_path_length, validate_regular_file, validate_output_path, write_text_if_absent,
 )
 from .sections import (
@@ -433,7 +433,7 @@ def validate_state_paths(config: Mapping[str, Any], cli: ConfigurationOptions, p
         raise ValueError(f"Configuration input must stay outside the output tree: {source}")
     cache = root / Path(config["build"]["cache_file"]).name
     state = [cache, cache_lock_path(cache),
-             output.parent / f".{output.name}.articulous.lock", ownership_path(output)]
+             sibling_lock_path(output), ownership_path(output)]
     if log_file := config["logging"].get("file"):
         state.append(root / log_file)
     validate_publication_paths(output, [source, *state, *trees])

@@ -706,6 +706,8 @@ Preview uses the same path decoder as site validation. Malformed percent
 escapes and invalid UTF-8 return 404. Encode a literal percent sign as `%25`.
 Dotfiles, traversal, escaped symlinks and directory listings are refused; GET
 and HEAD use the configured rendered 404, with a plain response when absent.
+The custom response uses `text/html` and leaves the encoding to the document.
+The built-in plain text response uses UTF-8.
 Hidden/internal exclusions apply to both requested and resolved paths, including
 directory indexes and the configured 404. Protected fallbacks use the plain 404;
 symlinks to ordinary public files within the root remain supported.

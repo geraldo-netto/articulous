@@ -114,7 +114,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if fallback is not None:
                 return fallback
         body = b'Not found\n'
-        self._error_headers('text/plain', len(body))
+        self._error_headers('text/plain; charset=utf-8', len(body))
         return io.BytesIO(body)
 
     def _custom_not_found(self, target):
@@ -134,9 +134,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             raise
         return source
 
-    def _error_headers(self, media, size):
+    def _error_headers(self, content_type, size):
         self.send_response(404)
-        self.send_header('Content-Type', media + '; charset=utf-8')
+        self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(size))
         self.end_headers()
 

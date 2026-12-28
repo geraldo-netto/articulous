@@ -217,7 +217,6 @@ Existing estimates describe the declined work.
 |----|--------|----------|--------|-------------|-------|
 | REVIEW30-111 | open | low | small | Observability, contradictions — preview startup says only non-200s are logged. | `preview.py:Handler.log_message` suppresses every status starting with 2. Align the startup text with the 2xx rule and test representative success, redirect and failure codes. |
 | REVIEW30-110 | open | low | small | Performance — preview resolves successful requests twice. | `preview.py:send_head` calls `_file_target` then the base handler calls `translate_path` for the same route. Benchmark sharing the admitted request path within one response while retaining index checks, redirects, aliases and HEAD behavior. |
-| REVIEW31-083 | open | low | small | Correctness — configured fallback responses hardcode UTF-8 for authored legacy HTML. | `preview.Handler._custom_not_found` always sends `text/html; charset=utf-8` via `_error_headers` while forwarding file bytes unchanged. The generator and shared HTML readers admit declared legacy encodings. Let the custom HTML declaration govern or use a consistent encoding policy, while the built-in plain fallback stays UTF-8. |
 
 
 ## Verification tooling

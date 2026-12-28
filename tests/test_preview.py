@@ -160,7 +160,7 @@ def record_log(calls):
 @pytest.mark.parametrize('method', ['HEAD', 'GET'])
 def test_review29_07_stream_custom_error_document(tmp_path, monkeypatch, method):
     from pathlib import Path
-    data = b'missing' * 131072
+    data = b'<meta charset="windows-1252"><p>caf\xe9</p>' + b'missing' * 131072
     path = tmp_path / '404.html'
     path.write_bytes(data)
     eager = []
@@ -177,6 +177,7 @@ def test_review29_07_stream_custom_error_document(tmp_path, monkeypatch, method)
             connection.request(method, '/missing')
             response = connection.getresponse()
             assert response.status == 404 and response.getheader('Content-Length') == str(len(data))
+            assert response.getheader('Content-Type') == 'text/html'
             assert response.read() == (data if method == 'GET' else b'')
         finally:
             connection.close()

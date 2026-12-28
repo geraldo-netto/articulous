@@ -24,14 +24,29 @@ class _ArrayReader:
         self.decoder = json.JSONDecoder(parse_constant=_reject_constant)
         self.buffer = ''
         self.position = 0
+        self.consumed = 0
+        self.line_offset = 0
+        self.column_offset = 0
 
     def _refill(self, size):
         chunk = self.source.read(size)
         if not chunk:
             return False
+        self.consumed += self.position
+        lines = self.buffer.count('\n', 0, self.position)
+        self.line_offset += lines
+        if lines:
+            self.column_offset = self.position - self.buffer.rindex('\n', 0, self.position) - 1
+        else:
+            self.column_offset += self.position
         self.buffer = self.buffer[self.position:] + chunk
         self.position = 0
         return True
+
+    def _location_error(self, error):
+        line = self.line_offset + error.lineno
+        column = error.colno + (self.column_offset if error.lineno == 1 else 0)
+        return ValueError(f'{error.msg}: line {line} column {column} (char {self.consumed + error.pos})')
 
     def character(self):
         while True:
@@ -56,7 +71,7 @@ class _ArrayReader:
                 return value
             except json.JSONDecodeError as error:
                 if _definitive(error) or not self._refill(read_size):
-                    raise
+                    raise self._location_error(error) from error
                 read_size *= 2
 
 

@@ -85,3 +85,17 @@ def test_seeded_truncated_tokens_match_a_complete_read(monkeypatch):
         rejected += expected is None
         assert _rows_or_error(mutated) == expected
     assert 500 < rejected < 1500
+
+
+def test_stream_reports_full_document_syntax_positions(monkeypatch):
+    rng = random.Random(31085)
+    for size in (1, 23, 65536):
+        monkeypatch.setattr(json_array, '_CHUNK_SIZE', size)
+        rows = 1000 if size == 65536 else rng.randrange(1, 20)
+        for sep in (',\n', ', ', ',\n  '):
+            text = '[\n' + ('{"url":"' + 'é' * 72 + '"}' + sep) * rows + '{"url":}]'
+            with pytest.raises(json.JSONDecodeError) as expected:
+                json.loads(text)
+            with pytest.raises(ValueError) as caught:
+                list(json_array.search_rows(io.StringIO(text)))
+            assert str(caught.value) == str(expected.value)

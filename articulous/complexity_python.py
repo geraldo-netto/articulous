@@ -65,9 +65,13 @@ def return_annotation(node):
 
 
 def require_supported(node):
-    if any(isinstance(item, (ast.Match, ast.TryStar)) for item in ast.walk(node)):
-        raise ValueError('Unsupported Python decision syntax')
-    if any(getattr(item, 'type_params', None) for item in ast.walk(node)):
+    generic = False
+    for item in ast.walk(node):
+        if isinstance(item, (ast.Match, ast.TryStar)):
+            raise ValueError('Unsupported Python decision syntax')
+        if getattr(item, 'type_params', None):
+            generic = True
+    if generic:
         raise ValueError('Unsupported Python generic declarations')
 
 
@@ -157,13 +161,14 @@ def indexed_functions(content):
 def measure_function(analyzer, node, identity):
     source = projection(node)
     measured = analyzer.analyze_file.analyze_source_code('projection.py', source).function_list
-    tree = ast.parse(source).body[0]
+    module = ast.parse(source)
+    tree = module.body[0]
     matches = [row for row in measured if row.name == 'measurement'
                and row.start_line == tree.lineno and row.end_line == tree.end_lineno]
     if len(measured) != 1 or len(matches) != 1:
         raise ValueError('Lizard did not measure the complete isolated callable')
     return dict(identity, complexity=matches[0].cyclomatic_complexity,
-                projection_sha256=digest(ast_identity(ast.parse(source)).encode()))
+                projection_sha256=digest(ast_identity(module).encode()))
 
 
 def measure_source(analyzer, source):

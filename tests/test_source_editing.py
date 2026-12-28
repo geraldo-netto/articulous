@@ -67,6 +67,13 @@ def test_review28_57_image_candidates_exclude_staged_replacement(tmp_path):
     replace_file(target, write)
 
 
+def test_source_publish_orders_final_paths_by_name(tmp_path):
+    with source_transaction(tmp_path, final_paths=iter(('c', 'a', 'c'))) as transaction:
+        for name in ('d', 'c', 'b', 'a'):
+            transaction.write(name, b'new')
+        assert transaction.changes() == list(map(Path, ('b', 'd', 'a', 'c')))
+
+
 def test_edit001_commit_order_permissions_and_conflict(tmp_path):
     root = tmp_path / 'source'
     root.mkdir()

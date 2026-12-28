@@ -134,8 +134,10 @@ class SourceTransaction:
                 raise ValueError(f'Call capture() before writing a staged file directly: {relative}')
             if fingerprint(source) != self.expected[relative]:
                 changes.append(relative)
+        final_paths = frozenset(self.final_paths)
+
         def publication_order(path):
-            return path in self.final_paths, path
+            return path in final_paths, path
         return sorted(changes, key=publication_order)
 
     def _validate_destinations(self):

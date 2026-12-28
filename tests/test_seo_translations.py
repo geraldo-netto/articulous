@@ -24,6 +24,25 @@ def _alternates(path):
     return {node.get("hreflang"): node.get("href") for node in root.xpath("head/link[@rel='alternate']")}
 
 
+def test_ungrouped_articles_skip_alternate_queries(site_root, seo_config, monkeypatch):
+    from articulous.translations import TranslationStore
+
+    cli, config = seo_config
+    queries = []
+    initialize = TranslationStore._initialize
+
+    def trace(store):
+        initialize(store)
+        store._database.set_trace_callback(queries.append)
+
+    monkeypatch.setattr(TranslationStore, "_initialize", trace)
+    cli.only_sections = ["articles"]
+    cli.only_langs = ["en"]
+    run_build(cli, config, site_root)
+    assert (site_root / "output/en/articles/first-post/index.html").exists()
+    assert queries and not any(query.startswith("SELECT locale, url") for query in queries)
+
+
 def test_seo06_reciprocal_links_use_explicit_relationships(site_root, seo_config):
     cli, config = seo_config
     _translation_pair(site_root)

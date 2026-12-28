@@ -792,7 +792,7 @@ def _article_parameters(art, ctx: BuildCtx) -> dict[str, str]:
 
 
 def _article_alternates(art, ctx: BuildCtx) -> str:
-    if ctx.translations is None or not art.indexable:
+    if ctx.translations is None or not art.indexable or not art.translation:
         return ""
     return ctx.translations.markup(art.translation)
 

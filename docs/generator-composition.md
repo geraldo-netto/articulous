@@ -916,7 +916,9 @@ Sanitization and exact code/leading-line handling are shared. Site-specific imag
 table, embed, widget and localization policies remain in the site's stylesheet.
 The JS adapter has no automatic DOM admission: call
 `CodeBlocks.init(document, selector)` or mount individual code containers, then
-dispose controllers before reusing those identities. A `language-*` class selects
+dispose controllers before reusing those identities. If highlighting throws,
+the failing mount retires its generated controls and restores the original
+code markup before propagating the exception. A `language-*` class selects
 a registered Prism grammar, including the aliases `cmd`, `vb`, `xml` and `js`.
 Without that prefix, the adapter uses the first class naming a registered grammar
 or alias. Unknown names and registry helpers render as plain text. The plugin fences
@@ -926,9 +928,10 @@ label, so a reinserted block can copy again. Prism remains optional theme
 tooling; generator core adds no default JS dependency.
 
 Repository acceptance runs `tests/test_code_browser.py` with
-`tests/tooling/code-browser.mjs` and `code-block-page.js`. Nineteen native Chromium
+`tests/tooling/code-browser.mjs` and `code-block-page.js`. Native Chromium
 scenarios cover invalid/detached admission, exact text and markup, language
-normalization, labels, success/rejection, disposal, remounts, wrapper ownership and stale callbacks.
+normalization, labels, success/rejection, disposal, failed mounts, remounts,
+wrapper ownership and stale callbacks.
 V8 counters independently checked against parsed source inventory require >=80%
 executable lines for every maintained function. The recorded Linux Chromium
 149.0.7827.55 run measured all 25 functions and both module bodies at 100%; see

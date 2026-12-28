@@ -225,6 +225,38 @@ const CodeTest = (() => {
     } finally {host.remove();}
   }
 
+  function interruptHighlight(pre, run) {
+    const failure = new Error('injected toolbar failure');
+    let button, caught;
+    const hooks = Prism.hooks.all.complete;
+    hooks.push(({element}) => {
+      if (element.parentElement !== pre) return;
+      button = pre.parentElement.querySelector('button');
+      throw failure;
+    });
+    try {run();}
+    catch (error) {caught = error;}
+    finally {hooks.pop();}
+    check(caught === failure, 'highlighting error propagated');
+    check(button.disabled && !button.isConnected, 'interrupted clipboard control retired');
+  }
+
+  function failedMount() {
+    const host = document.createElement('section');
+    host.innerHTML = '<pre>before <code class="js">const a = <b>1</b>;</code> after</pre>';
+    document.body.append(host);
+    const pre = host.firstElementChild, code = pre.querySelector('code'), bold = code.querySelector('b');
+    const before = host.innerHTML;
+    try {
+      interruptHighlight(pre, () => CodeBlocks.mount(pre));
+      check(host.innerHTML === before, 'failed mount restored original markup');
+      check(code.parentElement === pre && bold.parentElement === code, 'authored nodes preserved');
+      const retry = CodeBlocks.mount(pre);
+      check(host.querySelectorAll('button').length === 1, 'clean mount retry');
+      retry.dispose();
+    } finally {host.remove();}
+  }
+
   async function initialization() {
     const host = document.createElement('section');
     host.id = 'code-admission';
@@ -281,7 +313,7 @@ const CodeTest = (() => {
 
   async function normal() {
     const cases = [admission,grammarAdmission,normalization,success,rejection,defaultLabels,cutoffBeforeWrite,
-      detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,initialization];
+      detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,failedMount,initialization];
     for (const run of cases) {
       await run();
       console.log('[BUILD-013] settled '+run.name);

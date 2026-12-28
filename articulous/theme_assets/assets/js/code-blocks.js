@@ -21,24 +21,55 @@ const CodeBlocks = (() => {
     return 'none';
   }
 
-  function codeElement(pre) {
-    const code = pre.querySelector(':scope > code') || pre.ownerDocument.createElement('code');
+  function highlight(pre, code) {
     const leading = pre.ownerDocument.createDocumentFragment();
     while (pre.firstChild && pre.firstChild !== code) leading.append(pre.firstChild);
     code.prepend(leading);
     while (code.nextSibling) code.append(code.nextSibling);
     if (!code.parentNode) pre.append(code);
-    return code;
+    Prism.util.setLanguage(code, language(code));
+    code.classList.add('drop-tokens');
+    Prism.highlightElement(code);
+  }
+
+  function saveMarkup(pre, code) {
+    // KeepMarkup can reparent authored descendants during highlighting.
+    const tree = [pre, ...pre.querySelectorAll('*')].map(node => [node, [...node.childNodes]]);
+    const attributes = [[pre, 'class'], [pre, 'tabindex'], [code, 'class']]
+      .map(([node, name]) => [node, name, node.getAttribute(name)]);
+    return function restore() {
+      for (const [node, children] of tree) {
+        node.replaceChildren();
+        for (const child of children) node.append(child);
+      }
+      for (const [node, name, value] of attributes) {
+        if (value === null) node.removeAttribute(name);
+        else node.setAttribute(name, value);
+      }
+    };
   }
 
   function mount(pre) {
     if (pre?.nodeName !== 'PRE' || !pre.isConnected) return null;
     owners.get(pre)?.dispose();
-    const code = codeElement(pre);
-    Prism.util.setLanguage(code, language(code));
-    code.classList.add('drop-tokens');
+    const code = pre.querySelector(':scope > code') || pre.ownerDocument.createElement('code');
     const parent = pre.parentElement;
-    Prism.highlightElement(code);
+    const restore = saveMarkup(pre, code);
+    let completed = false, controller;
+    try {
+      highlight(pre, code);
+      completed = true;
+    } finally {
+      controller = own(pre, code, parent);
+      if (!completed) {
+        controller.dispose();
+        restore();
+      }
+    }
+    return controller;
+  }
+
+  function own(pre, code, parent) {
     const wrapper = pre.parentElement !== parent ? pre.parentElement : null;
     const toolbar = wrapper?.querySelector(':scope > .toolbar');
     const controller = {dispose};

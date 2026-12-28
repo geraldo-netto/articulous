@@ -2755,3 +2755,20 @@ def test_plan_cleanup_continues_after_a_close_failure():
     assert first.close.call_count == 2
     for resource in resources:
         resource.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize('dry', [True, False])
+def test_incremental_mode_is_stable_through_callbacks(site_root, dry):
+    cli = _CLI(dry_run=dry)
+
+    def pages():
+        cli.dry_run = not dry
+        return iter(())
+
+    class Pages:
+        def __iter__(self):
+            return pages()
+
+    run_build(cli, _site_config(site_root), site_root, extra_pages=Pages())
+    for name in ('output', '.build-cache.json', '.output.articulous-ownership.json'):
+        assert (site_root / name).exists() is not dry

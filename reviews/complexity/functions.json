@@ -11799,19 +11799,19 @@
             "projection_sha256": "5956d9046d431649e816329926b7cd55d889e75f416dafd7d19c789cc8d479d9"
           },
           {
-            "body_sha256": "f24c7078e53d7129a3e892f31e85d435437c1ae19ff02560fc284ed666665c43",
+            "body_sha256": "96b2ab709924df557a8e913640caa3dc43f35b2890d07a043efcd7614b30c932",
             "column": 0,
             "complexity": 6,
             "end_column": 35,
             "end_line": 1797,
             "line": 1754,
             "name": "_run_normalized_build",
-            "projection_sha256": "f45b06550e82a5b93d21efe5f997ae2aa085a041d69a008ac8253bc3b88a37ea"
+            "projection_sha256": "d9c6c31b5c31f2781dada383c616b3643e1f7dfb3b0322aa3aeb3822f5f54c32"
           }
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "d17e88407f73d5eb1944abce292258409eb697f0a8342a4224da5a9f995545c4"
+        "sha256": "252560b673536011a12819e64fe1f71d38e5445f3053c1cc15cabd562f3e0ee5"
       },
       {
         "functions": [
@@ -31985,11 +31985,41 @@
             "line": 2738,
             "name": "test_plan_cleanup_continues_after_a_close_failure",
             "projection_sha256": "d06a2744e43c9053d30c1008030d75d5a9ab1a31340ee23f06e3100f1726d319"
+          },
+          {
+            "body_sha256": "158fe090ff4f3b704edb1944105b3e113d53cde7bb9d7e6ce43367418c5edd4c",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 53,
+            "end_line": 2774,
+            "line": 2761,
+            "name": "test_incremental_mode_is_stable_through_callbacks",
+            "projection_sha256": "3a2ca4ed55400551c4216c831106bec76b5c51b0e38af1a5ca068bd810363a9f"
+          },
+          {
+            "body_sha256": "fd328468934d1ae2f752f92c69f58019951d2c3dad351b4831e5b291819d0cab",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 23,
+            "end_line": 2766,
+            "line": 2764,
+            "name": "test_incremental_mode_is_stable_through_callbacks.pages",
+            "projection_sha256": "6eac4e2debe5a73c738047a3da5ba55b89a1ab98276da243abe330a8fa0f13cf"
+          },
+          {
+            "body_sha256": "c49d82261e53122e3645b6c42b5431ffbf404cd17535e1f528803b86b6c1d395",
+            "column": 8,
+            "complexity": 1,
+            "end_column": 26,
+            "end_line": 2770,
+            "line": 2769,
+            "name": "test_incremental_mode_is_stable_through_callbacks.Pages.__iter__",
+            "projection_sha256": "2d3b834c33c79991da208591daa7445136b44463909d62f35e7841db0027896c"
           }
         ],
         "language": "python",
         "path": "tests/test_pipeline.py",
-        "sha256": "540cbf198a8bc79c13923461af66d281b27e5dfeb609f5dffde32a012b4c4fe2"
+        "sha256": "9ce2675b0753fe67236eff58cff5a3f9485a7073aa2fe2c6e57ab1f4f9ba0ebd"
       },
       {
         "functions": [

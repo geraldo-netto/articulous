@@ -1788,7 +1788,7 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
                 del current_manifest, old_manifest, ownership
                 _run_plan(plan, ctx)
                 _log_article_stats(stats, projection)
-                if not cli.dry_run:
+                if not ctx.dry_run:
                     _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents)
             finally:
                 if plan is not None:

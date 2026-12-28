@@ -228,6 +228,12 @@ class _TaskAdmission:
         self.cost = 0
         self.deferred = _EXHAUSTED
 
+    def close(self):
+        self.deferred = _EXHAUSTED
+        close = getattr(self.tasks, "close", None)
+        if close is not None:
+            close()
+
     def _next(self):
         task = self.deferred
         if task is _EXHAUSTED:
@@ -313,6 +319,7 @@ def run_parallel_tasks(
         raise
     finally:
         pool.shutdown(wait=True)
+        admission.close()
 
     _raise_if_errors(errors)
     return results

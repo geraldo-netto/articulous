@@ -48,3 +48,23 @@ def test_perf21_failure_does_not_admit_deferred_payload():
 
 def test_perf21_regular_callables_have_no_payload_charge():
     assert runtime.run_parallel_tasks(repeat(str, 4), 2, max_inflight_bytes=1) == [''] * 4
+
+
+def test_task_failure_closes_retained_producer():
+    released = []
+
+    def fail():
+        raise ValueError('worker')
+
+    def producer():
+        try:
+            yield runtime.WeightedTask(1, fail)
+            yield runtime.WeightedTask(1, str)
+        finally:
+            released.append(True)
+
+    jobs = producer()
+    with pytest.raises(ValueError, match='worker'):
+        runtime.run_parallel_tasks(jobs, 1, max_inflight_bytes=1)
+    assert released == [True]
+    assert list(jobs) == []

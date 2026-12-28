@@ -6,7 +6,8 @@ import os
 import re
 
 from ..filesystem import atomic_output, open_regular_file, validate_output_path, write_text_atomic
-from ..output_cache import CACHE_ROOTS_KEY, output_cache_roots
+from ..json_objects import unique_object
+from ..output_cache import CACHE_ROOTS_KEY
 
 
 def _transfer(source, target=None):
@@ -100,15 +101,15 @@ def _current_digest(path):
 
 
 def _root_entries(data):
-    if not isinstance(data, dict):
+    if not isinstance(data, dict) or not isinstance(data.get(CACHE_ROOTS_KEY, {}), dict):
         raise ValueError('Invalid shared cache during publication recovery')
-    return output_cache_roots(data)
+    return data.get(CACHE_ROOTS_KEY, {})
 
 
 def _read_roots(path):
     with open_regular_file(path) as source:
         _single_link(source)
-        return _root_entries(json.load(source))
+        return _root_entries(json.load(source, object_pairs_hook=unique_object))
 
 
 def _saved_roots(path, claim):
@@ -118,7 +119,7 @@ def _saved_roots(path, claim):
         data = source.read()
     if hashlib.sha256(data).hexdigest() != claim[2]:
         raise ValueError('Publication snapshot bytes changed')
-    return _root_entries(json.loads(data))
+    return _root_entries(json.loads(data, object_pairs_hook=unique_object))
 
 
 def _restore_active_cache(path, saved, claim, active):

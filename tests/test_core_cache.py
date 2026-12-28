@@ -221,3 +221,23 @@ def test_ambiguous_cache_is_a_miss_and_defers_retirement(tmp_path):
     assert runtime.load_cache(activity.cache) == valid
     activity.recover(tmp_path)
     assert not stamp.exists() and not activity.queue.exists()
+
+
+@pytest.mark.parametrize('bad_backup', [True, False])
+def test_ambiguous_cache_never_replaces_concurrent_roots(tmp_path, bad_backup):
+    from articulous.backends import publication_snapshots as state
+
+    rng = random.Random(35017)
+    good = '{"__output_roots__":{"other":2,"active":1}}'
+    invalid = ['null', '[]', '0', '""', '{"active":0,"active":1}']
+    for number, payload in enumerate(rng.sample(invalid, len(invalid))):
+        bad = '{"__output_roots__":' + payload + '}'
+        path, backup = tmp_path / 'cache', tmp_path / str(number)
+        path.write_text(bad if bad_backup else good)
+        claim = state.snapshot(path, backup)
+        current = good if bad_backup else bad
+        path.write_text(current)
+        with pytest.raises(ValueError):
+            state.restore_cache(path, backup, claim, 'installed', 'active')
+        assert path.read_text() == current
+        assert backup.read_text() == (bad if bad_backup else good)

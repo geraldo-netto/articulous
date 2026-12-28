@@ -145,14 +145,14 @@ def check_functions(entry, baseline, content, *, tree=None):
     return len(rows)
 
 
-def _inventory_tree(path, content, inventories):
+def _inventory_tree(path, content, fingerprint, inventories):
     if inventories is None:
         tree = native.javascript_tree(path)
+        unchanged = path.read_bytes() == content
     else:
-        fingerprint, tree = inventories[path]
-        if fingerprint != digest(content):
-            raise ValueError('JavaScript source changed during inventory check')
-    if path.read_bytes() != content:
+        measured, tree = inventories[path]
+        unchanged = measured == fingerprint
+    if not unchanged:
         raise ValueError('JavaScript source changed during inventory check')
     return tree
 
@@ -165,11 +165,12 @@ def check_file(root, entry, baseline, *, inventories=None):
     if entry['language'] != expected_language:
         raise ValueError('Complexity source language changed')
     content = (root / name).read_bytes()
-    if digest(content) != entry['sha256']:
+    fingerprint = digest(content)
+    if fingerprint != entry['sha256']:
         raise ValueError('Stale complexity source: ' + name)
     tree = None
     if expected_language == 'javascript':
-        tree = _inventory_tree(root / name, content, inventories)
+        tree = _inventory_tree(root / name, content, fingerprint, inventories)
     return check_functions(entry, baseline.get(name, {}), content, tree=tree)
 
 

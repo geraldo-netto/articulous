@@ -929,11 +929,11 @@ def test_batch_javascript_inventory_matches_independent_trees(tmp_path, monkeypa
     for path in paths:
         content = path.read_bytes()
         encoded = content.decode().encode('utf-16-le')
-        compact = gate._inventory_tree(path, content, inventories)
+        compact = gate._inventory_tree(path, content, worker.digest(content), inventories)
         assert sorted(gate.javascript_region_identity(item, encoded) for item in native.function_regions(compact)) == sorted(
             gate.javascript_region_identity(item, encoded) for item in native.function_regions(native.javascript_tree(path)))
         with pytest.raises(ValueError, match='changed'):
-            gate._inventory_tree(path, content + b' ', inventories)
+            gate._inventory_tree(path, content, worker.digest(content + b' '), inventories)
     monkeypatch.setattr(native, 'command', lambda _: '[]')
     with pytest.raises(ValueError, match='path mismatch'):
         dict(native.javascript_inventories(paths))
@@ -986,3 +986,36 @@ def test_scope_sweep_bounds_candidates_and_keeps_message_order(order, monkeypatc
     assert [row['column'] for row in records] == [message['column'] - 1 for message in messages]
     with pytest.raises(ValueError, match='Ambiguous'):
         native.javascript_records(messages, [*nodes, nodes[50]], 'x' * 1000)
+
+
+@pytest.mark.parametrize('batched', [False, True])
+def test_javascript_inventory_source_reads(javascript_entry, monkeypatch, batched):
+    root, entry = javascript_entry
+    path = root / entry['path']
+    read = Path.read_bytes
+    reads = []
+
+    def counted(file):
+        if file == path:
+            reads.append(file)
+        return read(file)
+
+    monkeypatch.setattr(Path, 'read_bytes', counted)
+    if batched:
+        assert gate._check_files(root, [entry], {}) == 1
+    else:
+        assert gate.check_file(root, entry, {}) == 1
+    assert len(reads) == 2
+
+
+def test_batched_inventory_source_change(javascript_entry, monkeypatch):
+    root, entry = javascript_entry
+    parse = native.javascript_inventories
+
+    def change(paths):
+        yield from parse(paths)
+        paths[0].write_text('changed')
+
+    monkeypatch.setattr(native, 'javascript_inventories', change)
+    with pytest.raises(ValueError, match='Stale complexity source'):
+        gate._check_files(root, [entry], {})

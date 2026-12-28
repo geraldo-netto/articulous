@@ -107,7 +107,7 @@ def check_summary_percentages(summary, covered, total):
 
 def check_percent(percent, executed, expected):
     actual = 100 * executed / expected if expected else 100
-    if type(percent) not in (int, float) or not math.isclose(percent, actual, abs_tol=1e-8):
+    if type(percent) not in (int, float) or not 0 <= percent <= 100 or not math.isclose(percent, actual, abs_tol=1e-8):
         raise ValueError('inconsistent native counters or summary')
 
 

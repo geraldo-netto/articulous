@@ -492,3 +492,15 @@ def test_fuzz_empty_directory_selection(evidence):
         measured, failures = check_report(root, iter(['code'] * count), report)
         assert bool(failures) == (count == 0)
         assert measured == min(1, count)
+
+
+def test_fuzz_unbounded_coverage_percentages(evidence):
+    root, report, record = evidence
+    (root / 'code/other.py').write_text(SOURCE)
+    report['files']['code/other.py'] = deepcopy(report['files']['code/example.py'])
+    rng = random.Random(35126)
+    for value in [101, -1, *[10 ** rng.randrange(310, 1200) for _ in range(12)]]:
+        record['summary']['percent_covered'] = value
+        measured, failures = check(evidence)
+        assert measured == 2 and len(failures) == 1
+        assert failures[0].startswith('code/example.py:work:')

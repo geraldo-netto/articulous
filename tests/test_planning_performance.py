@@ -720,3 +720,17 @@ def test_projection_releases_owned_spools(tmp_path, monkeypatch, interrupt):
         projection = pipeline._stream_projections(articles, _FakeCLI(), ctx)
         pipeline._cleanup_stream_projection(projection)
     assert not list(work.iterdir())
+
+
+def test_dry_run_admission_charges_only_retained_input(site_root, seo_config):
+    ctx = pipeline.build_ctx_from_config(seo_config[1], True)
+    path = site_root / 'model.xml'
+    path.write_bytes(b'x' * 65536)
+    snapshot = pipeline.ArticleSnapshot(path, 0, 10**9, 'unused')
+    for source, charge in ((snapshot, 0), (path.read_bytes(), 0), (path, 65536)):
+        spec = xslt_tasks.TransformSpec(source, path, path, 'test', ())
+        task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {})
+        assert next(pipeline._weighted_direct_tasks([task])).charge == charge
+        with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
+            queue.append(task)
+            assert next(queue.admitted()).charge == queue._file.tell() + charge

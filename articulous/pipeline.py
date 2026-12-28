@@ -624,7 +624,7 @@ def _admitted_tasks(plan):
 def _weighted_direct_tasks(tasks):
     for task in tasks:
         if isinstance(task, XsltTask):
-            yield WeightedTask(input_bytes(task.spec.xml_input), task)
+            yield WeightedTask(input_bytes(task.admitted_input()), task)
         else:
             yield task
 

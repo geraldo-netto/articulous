@@ -704,10 +704,11 @@ native/XSLT sitemap inclusion, source snapshots, validator failure/mutation,
 output/cache contention, unsafe replacements, rollback failure and real process
 termination at the prepared, old-moved, installed and committed journal phases.
 
-Run `.venv/bin/pytest --cov-report=json:/tmp/articulous-coverage.json` for the
-repository's 100% line/branch gate; inspect each production function's executable
-line coverage against the 80% minimum. Pyright, Ruff and the C901 complexity check
-remain required. Optional real-SaxonC tests require `ARTICULOUS_SAXONC_HOME`.
+Follow the [local and CI verification commands](development.md#run-the-checks)
+for default Ruff, Pyright, 100% line and branch coverage, the 80% per-function
+line threshold, and the aggregate and standalone XSLT complexity checks.
+Every new or changed function must score at most 9. Ruff C901 provides
+supplementary Python feedback. Real SaxonC tests require `ARTICULOUS_SAXONC_HOME`.
 This evidence covers local Linux behavior, not Windows/macOS acceptance or
 power-loss durability.
 

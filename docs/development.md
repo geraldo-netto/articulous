@@ -55,8 +55,9 @@ extra and run:
 python -m pip install -e ".[test]"
 python -m pytest
 python -m articulous.coverage_gate coverage.json --directory articulous
+python -m articulous.complexity_gate check
+python -m articulous.complexity_xslt check
 ruff check --no-cache .
-ruff check --no-cache --select C901 --config 'lint.mccabe.max-complexity = 9' articulous tests
 PYRIGHT_PYTHON_IGNORE_WARNINGS=1 pyright --pythonpath .venv/bin/python
 ```
 
@@ -134,8 +135,8 @@ CI installs the versions in `uv.lock` with
 `uv sync --locked --extra test --no-build --no-install-project` for each
 Python version. To use those locked dependencies locally, run that
 command with `--python 3.11` (or another CI version), then use the tools
-in `.venv/bin/`. The CI job runs Ruff, Pyright and pytest; the separate
-`C901` command above provides a supplementary complexity check. Every new or
+in `.venv/bin/`. CI runs default Ruff, Pyright, pytest, the per-function coverage
+gate and both complexity checks shown above. Every new or
 changed function requires cyclomatic complexity <=9 without exemptions, measured
 by SonarQube or an equivalent installed local analyzer. Record analyzer/version,
 counting conventions, supported syntax and per-function results; validate analyzer
@@ -144,7 +145,11 @@ acceptance rather than receiving an estimated or missing score.
 The [offline complexity workflow](../reviews/complexity/README.md) records calibrated
 Lizard/ESLint and native XPath/XSLT measurements in one source-bound report.
 `python -m articulous.complexity_gate check` validates every language component
-without downloads; CI enforces this aggregate check.
+without downloads. The standalone XSLT check also verifies `xslt.json`.
+
+For supplementary local Python feedback, run
+`ruff check --no-cache --select C901 --config 'lint.mccabe.max-complexity = 9' articulous tests`.
+CI relies on the calibrated measurements for the complexity limit.
 
 ## Native Saxon acceptance
 

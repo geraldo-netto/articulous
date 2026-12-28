@@ -86,6 +86,9 @@ def preview_path(root, value, internal):
         return None
 
 
+_SUCCESS_CODES = frozenset(str(code) for code in range(200, 300))
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     timeout = 10
     _admitted_path = None
@@ -165,9 +168,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         super().end_headers()
 
-    def log_message(self, format, *args):
-        if not args or not str(args[1] if len(args) > 1 else '').startswith('2'):
-            super().log_message(format, *args)
+    def log_request(self, code='-', size='-'):
+        if str(code) not in _SUCCESS_CODES:
+            super().log_request(code, size)
 
 
 def serve(root, port=8000, *, internal=(), not_found=None, open_browser=False):

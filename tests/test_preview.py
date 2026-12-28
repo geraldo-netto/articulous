@@ -147,9 +147,12 @@ def test_dev001_log_boundary(monkeypatch):
     monkeypatch.setattr(http.server.SimpleHTTPRequestHandler, 'log_message', record_log(calls))
     handler.log_message('empty')
     handler.log_message('one', 'request')
+    handler.log_message('error', 'unrelated', 200)
+    handler.requestline = 'request'
     for status in ('200', '204', '206', '299', '301', '404', '500'):
-        handler.log_message('response', 'request', status)
-    assert [entry[-1] for entry in calls[2:]] == ['301', '404', '500']
+        handler.log_request(status)
+    assert calls[2] == ('error', 'unrelated', 200)
+    assert [entry[-2] for entry in calls[3:]] == ['301', '404', '500']
 
 
 def record_log(calls):

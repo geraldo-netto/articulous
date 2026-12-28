@@ -1428,9 +1428,7 @@ def _incremental_state(cli, ctx, selected):
     cache, roots = _load_build_cache(selected.path, ctx.output_dir, selected.partitioned)
     ownership = load_ownership(ctx.output_dir, allow_pending=incremental_outputs.can_prune_outputs(cli))
     if not ownership.generation or cache.get('__generation__') != ownership.generation:
-        for key in list(cache):
-            if not key.startswith('__'):
-                cache.pop(key)
+        cache = TrackedCache((key, value) for key, value in cache.items() if key.startswith("__"))
         cache['__generation__'] = uuid4().hex
     return cache, roots, ownership
 

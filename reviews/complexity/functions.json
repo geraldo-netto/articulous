@@ -11913,22 +11913,22 @@
             "projection_sha256": "a6b5557b17de9a1ed2d98c9d5821a79c65f6f956c95d030069f3c2b3b46661b3"
           },
           {
-            "body_sha256": "baac43bf1f0d27c2ac99fa80a733f12e46b131de8aed430715d882f54f77f439",
+            "body_sha256": "fbf7f119336434934c466b6b9d0363b7cf0204b8600c8c8ba3b160c6290e872a",
             "column": 0,
             "complexity": 5,
             "end_column": 34,
-            "end_line": 1435,
+            "end_line": 1433,
             "line": 1427,
             "name": "_incremental_state",
-            "projection_sha256": "0b435853c861bc20ce5caeef80d7da424f2ca5c115dd43108e7bc6530242dd96"
+            "projection_sha256": "d5e6b68f4d47aae29f18d1dd815fef1975c70f9c7c12e8b79ca8dc1321d746eb"
           },
           {
             "body_sha256": "072860550432e77b5e785a1485e119eb721f36137d62f525e25bf21dc59cc703",
             "column": 0,
             "complexity": 4,
             "end_column": 87,
-            "end_line": 1450,
-            "line": 1438,
+            "end_line": 1448,
+            "line": 1436,
             "name": "run_build",
             "projection_sha256": "92dac00f98d5abe15e77281651b3d9485386ff272d287a6089e025dd31da84ba"
           },
@@ -11937,15 +11937,15 @@
             "column": 0,
             "complexity": 6,
             "end_column": 35,
-            "end_line": 1496,
-            "line": 1453,
+            "end_line": 1494,
+            "line": 1451,
             "name": "_run_normalized_build",
             "projection_sha256": "d9c6c31b5c31f2781dada383c616b3643e1f7dfb3b0322aa3aeb3822f5f54c32"
           }
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "60c7b60725ecbe3865ca6bfce27d2a2b8e4aa6f7d92c5f22bd085dce59afe446"
+        "sha256": "4dcba8c54fb1c38aee0c710f078eafafa6695aa49a92bd737d4363586a68097e"
       },
       {
         "functions": [

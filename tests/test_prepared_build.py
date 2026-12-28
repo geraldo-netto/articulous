@@ -132,14 +132,14 @@ def test_review31_154_validator_return_fuzz():
     warning = Diagnostic('optional', 'warning')
     for size in (0, 1, 2, 32):
         valid = [warning] * size
-        assert _validator_diagnostics(Mock(return_value=iter(valid)), None) == tuple(valid)
+        assert list(_validator_diagnostics(Mock(return_value=iter(valid)), None)) == valid
         for _ in range(8):
             invalid = rng.getrandbits(rng.randrange(1024))
             mixed: list[object] = list(valid)
             mixed.insert(rng.randrange(size + 1), invalid)
             for value in (invalid, iter(mixed)):
                 with pytest.raises(BuildError, match='Diagnostic'):
-                    _validator_diagnostics(Mock(return_value=value), None)
+                    list(_validator_diagnostics(Mock(return_value=value), None))
 
 
 def test_arch004_errors_and_bad_lifecycle(site_root, seo_config):
@@ -407,3 +407,14 @@ def test_whole_site_request_precedes_composition(site_root, seo_config):
         staged = render_prepared(prepared)
         assert {r.language for r in staged.routes if r.section == 'articles'} == {'en', 'fr'}
         validate_generated(staged)
+
+
+def test_invalid_diagnostic_stops_validator_immediately(site_root, seo_config):
+    def invalid(_):
+        yield Diagnostic('valid')
+        yield object()
+        pytest.fail('consumed beyond invalid diagnostic')
+
+    with prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+        with pytest.raises(BuildError, match='Diagnostic'):
+            validate_generated(render_prepared(prepared), validators=[Mock(side_effect=invalid)])

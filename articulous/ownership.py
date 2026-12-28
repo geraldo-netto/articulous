@@ -234,12 +234,23 @@ def _validate_owned_entry(path, destination, allowed, parents):
     relative = path.relative_to(destination)
     if relative.parts[0] == 'assets':
         return
-    if relative in allowed:
+    name = relative.as_posix()
+    if name in allowed:
         validate_regular_file(path)
         return
-    if path.is_dir() and relative in parents:
+    if name in parents and path.is_dir():
         return
     raise ValueError(f'Refusing to replace unowned output: {relative}')
+
+
+def _owned_directories(paths):
+    parents = set()
+    for name in paths:
+        parent = name.rpartition('/')[0]
+        while parent and parent not in parents:
+            parents.add(parent)
+            parent = parent.rpartition('/')[0]
+    return parents
 
 
 def validate_owned_output(destination):
@@ -247,8 +258,8 @@ def validate_owned_output(destination):
     if destination.exists() and not destination.is_dir():
         raise ValueError('Publication output must remain a directory')
     ownership = load_ownership(destination)
-    allowed = {Path(path) for path in ownership.paths}
-    parents = {parent for path in allowed for parent in path.parents}
+    allowed = ownership.paths
+    parents = _owned_directories(allowed)
     for path in tree_entries(destination) if destination.is_dir() else ():
         _validate_owned_entry(path, destination, allowed, parents)
 

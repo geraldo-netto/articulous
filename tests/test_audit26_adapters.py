@@ -134,7 +134,7 @@ def test_audit26_24_structural_failure_is_retryable(tmp_path, cached):
     with client() as translator:
         if cached:
             translator.cache.put(translator._key('<z1>B</z1><z2>I</z2>', 'en', 'fr'), invalid)
-        with patch.object(translator, '_post', side_effect=[valid] if cached else [invalid, valid]):
+        with patch.object(translator.provider, 'post', side_effect=[valid] if cached else [invalid, valid]):
             assert translate(source, target, translator)['failed'] == 0
             assert translate(source, target, translator)['failed'] == 0
         assert translator.calls == (1 if cached else 2)

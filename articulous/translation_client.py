@@ -26,23 +26,11 @@ class Translator:
     def model(self):
         return self.provider.model
 
-    def _system(self, source, target, keep_placeholders):
-        return self.prompt(source, target, keep_placeholders)
-
     def _key(self, text, source, target, keep_placeholders=True, *, system=None):
         if system is None:
-            system = self._system(source, target, keep_placeholders)
+            system = self.prompt(source, target, keep_placeholders)
         value = [2, self.provider.identity, system, source, target, text, keep_placeholders]
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-
-    def _cached(self, key):
-        return self.cache.get(key)
-
-    def _store(self, key, value):
-        self.cache.put(key, value)
-
-    def _post(self, system, user):
-        return self.provider.post(system, user)
 
     def _valid(self, value, wanted, markup, accept, accept_fragment):
         if not isinstance(value, str) or not xml_text_valid(value):
@@ -66,7 +54,7 @@ class Translator:
         return value if self._valid(value, wanted, markup, accept, accept_fragment) else None
 
     def _cache_hit(self, key, wanted, markup, accept, accept_fragment):
-        candidate = self._cached(key)
+        candidate = self.cache.get(key)
         if candidate is None:
             return None
         value = self._normalize_valid(candidate, wanted, markup, accept, accept_fragment)
@@ -86,7 +74,7 @@ class Translator:
     def _attempt(self, system, text, wanted, markup, attempt, accept, accept_fragment):
         try:
             self.calls += 1
-            candidate = self._post(system, text)
+            candidate = self.provider.post(system, text)
         except (urllib.error.URLError, KeyError, TimeoutError, ConnectionError, http.client.HTTPException) as error:
             self._report_failure(f'endpoint error ({error})', attempt, backoff=True)
             return None
@@ -99,7 +87,7 @@ class Translator:
     def translate(self, text, source, target, keep_placeholders=True, *, accept=None, accept_fragment=None):
         if not text.strip():
             return text
-        system = self._system(source, target, keep_placeholders)
+        system = self.prompt(source, target, keep_placeholders)
         key = self._key(text, source, target, keep_placeholders, system=system)
         wanted = placeholder_signature(text) if keep_placeholders else []
         hit = self._cache_hit(key, wanted, keep_placeholders, accept, accept_fragment)
@@ -109,6 +97,6 @@ class Translator:
             result = self._attempt(system, text, wanted, keep_placeholders, attempt, accept, accept_fragment)
             if result is not None:
                 candidate, value = result
-                self._store(key, candidate)
+                self.cache.put(key, candidate)
                 return value
         return None

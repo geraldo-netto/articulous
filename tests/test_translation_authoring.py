@@ -56,9 +56,9 @@ def test_i18n002_client_cache_identity_and_borrow():
         assert translator.translate('Prose', 'aa', 'bb') == 'PROSE'
         assert translator.calls == translator.cache_hits == 1
         key = translator._key('Prose', 'aa', 'bb')
-        translator._store(key, ' ')
+        translator.cache.put(key, ' ')
         assert translator.translate('Prose', 'aa', 'bb') == 'PROSE'
-        translator._store(key, b'poison')
+        translator.cache.put(key, b'poison')
         assert translator.translate('Prose', 'aa', 'bb') == 'PROSE'
         assert translator._key('Prose', 'aa', 'bb', False) != key
         assert translator.translate('Plain', 'aa', 'bb', False) == 'PLAIN'
@@ -77,7 +77,7 @@ def test_i18n002_invalid_retry_budget(invalid):
 def test_i18n002_retry_fault_controls(responses, monkeypatch):
     from articulous import translation_client
     monkeypatch.setattr(translation_client.time, 'sleep', record_log)
-    with client() as translator, patch.object(translator, '_post', side_effect=responses):
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=responses):
         expected = 'Fixed' if responses[-1] == 'Fixed' else None
         assert translator.translate('Prose', 'aa', 'bb') == expected
         assert translator.calls == len(responses)
@@ -106,7 +106,7 @@ def test_i18n002_mirror_schema_and_failed_provenance(tmp_path, attributes, failu
     source, target = tmp_path / 'original.xml', tmp_path / 'translated.xml'
     source.write_text('<entry title="Title" description="Description" source-hash="inherited"><title>Title</title><description>Description</description><language>aa</language><source-hash>inherited</source-hash><body> Loose <span>inline</span> end<p>Prose <b>bold</b></p><p> </p><pre title="keep">Code</pre><img alt="Image" title=""/><a href="/path">Link</a><a>Blank</a><pre><a href="/keep">Keep</a></pre><!-- note --></body></entry>')
     layout = XmlTranslationLayout(('title', 'description'), attributes, attributes, 'language', digest)
-    with client() as translator, patch.object(translator, '_post', side_effect=empty if failure else echo):
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=empty if failure else echo):
         stats = {'units': 0, 'failed': 0}
         mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log, rewrite_link=normalize)
     root = etree.parse(str(target)).getroot()
@@ -144,7 +144,7 @@ def test_rev072_rev073_source_and_target_changes_preserve_target(tmp_path, chang
             with patch.object(translation_xml, 'replace_file', late), pytest.raises(ValueError, match='source changed'):
                 mirror_xml(source, target, 'aa', 'bb', translator, {'units': 0, 'failed': 0}, layout, MarkupPolicy(), record_log)
         else:
-            with patch.object(translator, '_post', side_effect=changed), pytest.raises(ValueError, match='changed'):
+            with patch.object(translator.provider, 'post', side_effect=changed), pytest.raises(ValueError, match='changed'):
                 mirror_xml(source, target, 'aa', 'bb', translator, {'units': 0, 'failed': 0}, layout, MarkupPolicy(), record_log)
     assert target.read_bytes() == (b'owner edit' if change == 'target' else b'original')
     assert not list(tmp_path.glob('.articulous-source-stage-*'))
@@ -249,7 +249,7 @@ def test_i18n002_one_prompt_snapshot_per_request():
 
 @pytest.mark.parametrize('char', [chr(code) for code in (*range(9), 11, 12, *range(14, 32), 0xd800, 0xfffe, 0xffff)])
 def test_review28_59_reject_invalid_xml_before_cache(char):
-    with client() as translator, patch.object(translator, '_post', side_effect=['a' + char + 'b', 'ok\t\U00010000']):
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=['a' + char + 'b', 'ok\t\U00010000']):
         assert translator.translate('x', 'en', 'fr', False) == 'ok\t\U00010000'
         assert translator.translate('x', 'en', 'fr', False) == 'ok\t\U00010000'
         assert translator.calls == 2
@@ -257,7 +257,7 @@ def test_review28_59_reject_invalid_xml_before_cache(char):
 
 def test_review28_59_evict_legacy_xml_poison():
     with client() as translator:
-        translator._store(translator._key('old', 'en', 'fr', False), 'bad\x0breply')
+        translator.cache.put(translator._key('old', 'en', 'fr', False), 'bad\x0breply')
         assert translator.translate('old', 'en', 'fr', False) == 'OLD'
         assert translator.calls == 1 and translator.cache_hits == 0
 
@@ -266,7 +266,7 @@ def test_review29_23_provider_only_receives_text_inside_body(tmp_path):
     source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
     source.write_text('<entry><body>inside <b>nested</b> inner tail</body> outside tail </entry>')
     layout = XmlTranslationLayout((), False, False, None, digest)
-    with client() as translator, patch.object(translator, '_post', wraps=translator._post) as post:
+    with client() as translator, patch.object(translator.provider, 'post', wraps=translator.provider.post) as post:
         mirror_xml(source, target, 'en', 'fr', translator, {'units': 0, 'failed': 0}, layout, MarkupPolicy(), record_log)
         assert [call.args[1].strip() for call in post.call_args_list] == ['inside', 'nested', 'inner tail']
     body = etree.parse(str(target)).find('body')
@@ -341,7 +341,7 @@ def test_review28_60_skip_protected_blocks_but_translate_attributes_and_literals
     def translate(system, text):
         return {'Alt': 'Texte', '&lt;z1/&gt;': 'literal &lt;z1/&gt;',
                 '<z1>word</z1> tail': '<z1>mot</z1> fin'}.get(text, '')
-    with client() as translator, patch.object(translator, '_post', side_effect=translate) as requests:
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=translate) as requests:
         mirror_xml(source, target, 'en', 'fr', translator, stats, layout, MarkupPolicy(), record_log)
     assert [call.args[1] for call in requests.call_args_list] == [
         '&lt;z1/&gt;', '<z1>word</z1> tail', 'Alt']
@@ -359,7 +359,7 @@ def test_review28_61_only_real_retries_are_announced_or_delayed(retries, fault):
     messages = []
     with open_cache(':memory:') as cache:
         translator = Translator(Provider(), cache, prompt, normalize, messages.append, retries=retries)
-        with patch.object(translator, '_post', side_effect=[fault] * (retries + 1)), \
+        with patch.object(translator.provider, 'post', side_effect=[fault] * (retries + 1)), \
                 patch('articulous.translation_client.time.sleep') as sleep:
             assert translator.translate('Original', 'en', 'fr') is None
     assert translator.calls == retries + 1
@@ -438,7 +438,7 @@ def test_namespaced_markup_protects_opaque_subtrees(tmp_path):
     ns = {'h': 'urn:html', 's': 'urn:svg'}
     layout = XmlTranslationLayout((), False, False, None, digest)
     stats = {'units': 0, 'failed': 0}
-    with client() as translator, patch.object(translator, '_post', side_effect=echo) as sent:
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=echo) as sent:
         mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log,
                    rewrite_link=lambda href: '/rewritten' + href)
     assert all('protected' not in call.args[1] and 'Opaque' not in call.args[1] for call in sent.call_args_list)
@@ -540,7 +540,7 @@ def test_mirror_parses_translated_fragment_once_per_candidate(tmp_path):
     bad = 'Other <z1></z1>'
     good = 'Other <z1>good</z1>'
     with client() as translator, patch.object(markup, 'parse_fragment', wraps=markup.parse_fragment) as parsed:
-        with patch.object(translator, '_post', side_effect=[bad, good]):
+        with patch.object(translator.provider, 'post', side_effect=[bad, good]):
             for name in ('generated.xml', 'cached.xml'):
                 mirror_xml(source, tmp_path / name, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
                 assert etree.parse(str(tmp_path / name)).findtext('body/p/b') == 'good'
@@ -549,7 +549,7 @@ def test_mirror_parses_translated_fragment_once_per_candidate(tmp_path):
 
 
 def test_translation_markup_validation_retries_after_invalid_candidates():
-    with client() as translator, patch.object(translator, '_post', side_effect=['bad<ordinary/>', 'first', 'second']):
+    with client() as translator, patch.object(translator.provider, 'post', side_effect=['bad<ordinary/>', 'first', 'second']):
         assert translator.translate('input', 'aa', 'bb', accept=lambda value: value == 'second') == 'second'
 
 
@@ -562,8 +562,8 @@ def test_review31_075_mirror_stamps_only_preserved_root_prose(tmp_path, returned
     source.write_text('<entry><body><p>Keep this<br/></p></body></entry>')
     layout = XmlTranslationLayout((), False, False, None, digest)
     stats = {'units': 0, 'failed': 0}
-    with client() as translator, patch.object(translator, '_post', return_value=returned):
-        translator._store(translator._key('Keep this<z1/>', 'aa', 'bb'), '<z1/>')
+    with client() as translator, patch.object(translator.provider, 'post', return_value=returned):
+        translator.cache.put(translator._key('Keep this<z1/>', 'aa', 'bb'), '<z1/>')
         mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
         assert translator.cache_hits == 0
     root = etree.parse(str(target))
@@ -580,7 +580,7 @@ def test_normalized_surrogate_output_is_accepted_and_reused():
     raw = '\ud800Valid \U0001f600 prose'
     with open_cache(':memory:') as cache:
         translator = Translator(Provider(), cache, prompt, drop_surrogates, record_log)
-        with patch.object(translator, '_post', return_value=raw):
+        with patch.object(translator.provider, 'post', return_value=raw):
             for _ in range(2):
                 assert translator.translate('Prose', 'aa', 'bb') == 'Valid \U0001f600 prose'
         assert (translator.calls, translator.cache_hits) == (1, 1)

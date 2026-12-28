@@ -41993,22 +41993,22 @@
             "projection_sha256": "b381e3b3166a5a47393e305563d8cc4ed4846aafbfaf3194c68e5a60c55ff2fd"
           },
           {
-            "body_sha256": "4e84e7c3af61cf8027333aac838b7d26e216113f9f7c162de32c9e02c4d551ce",
+            "body_sha256": "ad3c63203f31503a90e5c6e1ef2753f4ff78c842cbcf302e64a1d0d34d2bbae1",
             "column": 0,
             "complexity": 1,
             "end_column": 25,
-            "end_line": 209,
+            "end_line": 208,
             "line": 199,
             "name": "test_real_saxonc_denies_external_entities",
-            "projection_sha256": "10bd797370b728c1c9b6f38d7bd0999b6e8ccbefbd0d4822953972920d5017da"
+            "projection_sha256": "e776bd7305fdd32edda10975d0754573f47c68dfbcfff3a341c1156006d2eb31"
           },
           {
             "body_sha256": "884da6ed6e1a9c19a1b343a3e9d97c47e5c14af89c58e247ce62c2499774ce87",
             "column": 0,
             "complexity": 1,
             "end_column": 53,
-            "end_line": 221,
-            "line": 212,
+            "end_line": 220,
+            "line": 211,
             "name": "test_real_saxonc_compile_failure_preserves_output",
             "projection_sha256": "1400f8917ec1a3e8b78fe2d83aa38909aeb34ecab877c86057cf0b5f74341a6e"
           },
@@ -42017,8 +42017,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 73,
-            "end_line": 236,
-            "line": 225,
+            "end_line": 235,
+            "line": 224,
             "name": "test_review29_03_captured_document_preserves_outer_nodes",
             "projection_sha256": "a8db566be412c4bdd2de3770e4125882077f3048b21e872f82953be93ae68007"
           },
@@ -42027,15 +42027,15 @@
             "column": 0,
             "complexity": 1,
             "end_column": 38,
-            "end_line": 252,
-            "line": 240,
+            "end_line": 251,
+            "line": 239,
             "name": "test_review28_33_saxonc_binds_prefixed_parameter_as_literal",
             "projection_sha256": "ab8748eb01180c23c28fb6915c063268001c233bc0ce001b521ded17e8d1ac62"
           }
         ],
         "language": "python",
         "path": "tests/test_saxonc_integration.py",
-        "sha256": "dfea3be81d0e238bdd0326d51c9cd83ee79b2cbd0846fbd6364948939afb77e8"
+        "sha256": "070b12d224b0c0354a24de8c8ed71f6a695b3077f5ac1dea1d142f643fc5ae1f"
       },
       {
         "functions": [

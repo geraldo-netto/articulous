@@ -196,15 +196,14 @@ def test_real_saxonc_does_not_expand_xinclude(tmp_path, saxonc_engine, external_
 
 
 @pytest.mark.parametrize("protocol", ["file", "http"])
-def test_real_saxonc_denies_external_entities(tmp_path, saxonc_engine, external_resource, capfd, protocol):
+def test_real_saxonc_denies_external_entities(tmp_path, saxonc_engine, external_resource, protocol):
     resources, requests = external_resource
     xml = f'<!DOCTYPE root [<!ENTITY secret SYSTEM "{resources[protocol]}">]><root>&secret;</root>'
     stylesheet = _stylesheet(tmp_path / "entity.xsl", '<xsl:value-of select="root"/>')
     output = tmp_path / "output.xml"
-    with pytest.raises(TransformFailure):
+    with pytest.raises(TransformFailure, match="Unsupported XML entity reference") as failure:
         saxonc_engine.run(xml.encode(), stylesheet, output)
-    captured = capfd.readouterr()
-    assert "prohibited" in captured.out + captured.err
+    assert failure.value.returncode is None
     assert not output.exists()
     assert requests == []
 

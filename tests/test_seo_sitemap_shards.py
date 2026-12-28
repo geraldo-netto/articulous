@@ -211,6 +211,28 @@ def test_sitemap_index_preflight_rejects_excess_before_mutation(site_root, seo_c
     assert {path: path.read_bytes() for path in before} == before
 
 
+@pytest.mark.parametrize("limit", [SitemapLimits(max_urls=2), SitemapLimits(max_bytes=300)])
+@pytest.mark.parametrize("late_scope_error", [True, False])
+def test_index_overflow_bounds_spooling_and_preserves_scope_diagnostics(
+    site_root, seo_config, monkeypatch, limit, late_scope_error,
+):
+    cli, config = seo_config
+    ctx = pipeline.build_ctx_from_config(config, cli.dry_run)
+    monkeypatch.setattr(pipeline, "SITEMAP_LIMITS", SitemapLimits(max_urls=1))
+    monkeypatch.setattr(sitemaps, "LIMITS", limit)
+    good = ctx.base_url.rstrip("/") + "/ok/"
+    urls = [good] * 2000
+    if late_scope_error:
+        urls[-1] = "https://outside.test/"
+    problem = "outside its host" if late_scope_error else "50 MiB"
+    with TempWorkspace() as workspace:
+        with pytest.raises(ValueError, match=problem):
+            pipeline.build_sitemap_section(urls, ctx, {}, workspace)
+        frame_size = 4 + len(sitemaps.native_entry(good).encode())
+        assert sum(path.stat().st_size for path in workspace._paths) <= 3 * frame_size
+    assert not (site_root / "output").exists()
+
+
 def test_sitemap_index_preflight_counts_xml_escape_and_utf8_bytes(tmp_path, monkeypatch):
     url = "https://example.test/é?a=1&b=2"
     output = tmp_path / "index.xml"

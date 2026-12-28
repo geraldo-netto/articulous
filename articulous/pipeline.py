@@ -96,7 +96,7 @@ from .sections import (
 from .sitemaps import (
     LIMITS as SITEMAP_LIMITS,
     PreparedSitemapEntry, SitemapSlice, native_entry as _native_sitemap_entry, partition_sitemap,
-    sitemap_entry as _sitemap_entry, validate_index, write_document, write_index,
+    sitemap_entry as _sitemap_entry, write_document, write_index,
 )
 from .projection_routes import projection_route_check
 from .slugs import normalize_slug
@@ -1060,19 +1060,22 @@ class _SitemapIndex:
 
     def __iter__(self):
         for index, shard in enumerate(self.shards, 1):
-            yield self.entry(index, shard)[1]
+            yield self.url(index, shard)
+
+    def url(self, index, shard):
+        return self.entry(index, shard)[1]
 
 
 def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest):
-    shards = partition_sitemap(workspace, source, *SITEMAP_LIMITS)
+    index = _SitemapIndex(sitemap, ())
+    shards = partition_sitemap(workspace, source, *SITEMAP_LIMITS, index_url=index.url)
     if len(shards) == 1:
         return _single_native_section(
             "sitemap", shards[0], ctx.output_dir / sitemap.output_path,
             _write_native_sitemap, ctx, cache, manifest,
         )
     tasks = []
-    index_source = _SitemapIndex(sitemap, tuple(shards))
-    validate_index(index_source)
+    index_source = replace(index, shards=tuple(shards))
     for index, shard in enumerate(shards, start=1):
         filename, url = index_source.entry(index, shard)
         validate_sitemap_location(url)

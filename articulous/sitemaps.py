@@ -3,6 +3,7 @@ import hashlib
 import json
 import struct
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 from typing import NamedTuple
 from xml.sax.saxutils import escape
@@ -175,22 +176,56 @@ def _reject_sitemap(values, problem):
     raise ValueError(problem)
 
 
-def partition_sitemap(workspace: TempWorkspace, values, max_urls: int, max_bytes: int) -> list[SitemapSlice]:
+def _encoded_entries(values, envelope_size, max_bytes):
+    for value in values:
+        prepared = _prepared_entry(value)
+        entry = native_entry(prepared.value).encode("utf-8")
+        if envelope_size + len(entry) > max_bytes:
+            _reject_sitemap(values, "Sitemap entry exceeds the 50 MiB limit")
+        yield prepared.encoded, entry
+
+
+def _shards(out, entries, envelope_size, max_urls, max_bytes):
+    shard = _ShardBuilder(out, envelope_size)
+    for encoded, entry in entries:
+        if shard.count >= max_urls or shard.size + len(entry) > max_bytes:
+            yield shard.finish()
+        shard.append(encoded, entry)
+    yield shard.finish()
+
+
+def _indexed_shards(shards, index_url):
+    first = next(shards)
+    second = next(shards, None)
+    if second is None:
+        return [first]
+    retained = []
+
+    def urls():
+        for number, shard in enumerate(chain((first, second), shards), start=1):
+            retained.append(shard)
+            yield index_url(number, shard)
+
+    validate_index(urls())
+    return retained
+
+
+def partition_sitemap(workspace: TempWorkspace, values, max_urls: int, max_bytes: int, *,
+                      index_url=None) -> list[SitemapSlice]:
     _validate_limits(max_urls, max_bytes)
     values = iter(values)
     envelope_size = len("".join(_envelope("urlset")).encode("utf-8"))
     if envelope_size > max_bytes:
         _reject_sitemap(values, "Sitemap envelope exceeds the 50 MiB limit")
-    shards = []
+    entries = _encoded_entries(values, envelope_size, max_bytes)
     with workspace.named_file("w+b") as out:
-        shard = _ShardBuilder(out, envelope_size)
-        for value in values:
-            prepared = _prepared_entry(value)
-            entry = native_entry(prepared.value).encode("utf-8")
-            if envelope_size + len(entry) > max_bytes:
-                _reject_sitemap(values, "Sitemap entry exceeds the 50 MiB limit")
-            if shard.count >= max_urls or shard.size + len(entry) > max_bytes:
-                shards.append(shard.finish())
-            shard.append(prepared.encoded, entry)
-        shards.append(shard.finish())
-    return shards
+        shards = _shards(out, entries, envelope_size, max_urls, max_bytes)
+        if index_url is None:
+            return list(shards)
+        try:
+            return _indexed_shards(shards, index_url)
+        except ValueError:
+            # Later source-scope and entry errors take precedence over index overflow.
+            for _ in entries:
+                pass
+            raise

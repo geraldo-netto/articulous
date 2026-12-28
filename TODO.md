@@ -80,7 +80,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-104 | open | low | medium | Scalability — the shard planner learns an index cannot hold the produced shards only after spooling all entries. | `sitemaps.py:partition_sitemap` returns the complete list of `SitemapSlice` values before `pipeline._build_partitioned_sitemap` checks the index count and escaped-byte budget. Under scaled limits the workspace and descriptor list grow with the full source even after index capacity becomes impossible. Bound retained shard bookkeeping during partitioning while preserving the existing preference for a later source-scope diagnostic and identical canonical shard names at the exact limit. |
 
 
 ## Configuration

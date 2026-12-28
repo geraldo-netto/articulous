@@ -79,3 +79,20 @@ def test_audit1121_16_counts_each_record_in_one_language_pass():
     assert mixed.tag_counts('en') == (TagCount('c', 1, 'C++'),)
     with pytest.raises(ValueError, match='disabled'):
         mixed.tag_counts('fr')
+
+
+def test_tag_aggregation_keeps_first_label_among_raw_aliases(monkeypatch):
+    from articulous import catalogue
+
+    normalized = []
+    normalize = catalogue.normalize_slug
+
+    def track(tag):
+        normalized.append(tag)
+        return normalize(tag)
+
+    monkeypatch.setattr(catalogue, 'normalize_slug', track)
+    counts = catalogue._TagCounts()
+    counts.add(Metadata('en', ('A-B', 'a-b', 'A B', '+++') * 1000, article().policy))
+    assert normalized == ['A-B', 'A B', '+++']
+    assert counts.freeze() == (TagCount('a-b', 1, 'A-B'),)

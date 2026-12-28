@@ -42,17 +42,15 @@ class _TagCounts:
     def add(self, article):
         if not article.policy.listing:
             return
-        # A slug is already normalized, so a later identical raw tag is also a duplicate.
-        membership = set()
-        for tag in article.tags:
+        membership = {}
+        for tag in dict.fromkeys(article.tags):
             if tag in membership:
                 continue
             slug = normalize_slug(tag)
             if slug and slug not in membership:
-                membership.add(slug)
+                membership[slug] = None
                 self.counts[slug] += 1
                 self.labels.setdefault(slug, tag)
-            membership.add(tag)
 
     def freeze(self):
         return tuple(TagCount(slug, count, self.labels[slug]) for slug, count in sorted(self.counts.items()))

@@ -50,16 +50,22 @@ def check_function(function, region, expected):
     executed = partition(function, expected)
     if executed is None:
         raise ValueError('inconsistent native counters or summary')
+    if type(function.get('start_line')) is not int or function['start_line'] != region.start:
+        raise ValueError('inconsistent native counters or summary')
+    _check_line_summary(function, executed, expected)
+    if expected and len(executed) / len(expected) < 0.8:
+        raise ValueError(f'{100 * len(executed) / len(expected):g}% executable lines; require 80–100%')
+    return executed
+
+
+def _check_line_summary(function, executed, expected):
     summary = _object(function.get('summary', {}), 'summary')
     counts = (summary.get('covered_lines'), summary.get('missing_lines'), summary.get('num_statements'))
     if any(type(value) is not int for value in counts):
         raise ValueError('inconsistent native counters or summary')
-    if (type(function.get('start_line')) is not int
-            or function.get('start_line') != region.start
-            or counts != (len(executed), len(expected) - len(executed), len(expected))):
+    if counts != (len(executed), len(expected) - len(executed), len(expected)):
         raise ValueError('inconsistent native counters or summary')
     check_summary_percentages(summary, len(executed), len(expected))
-    return executed
 
 
 def _arcs(record, key):
@@ -97,8 +103,6 @@ def check_summary_percentages(summary, covered, total):
     check_percent(summary.get('percent_covered'), covered + taken, total + branches)
     if 'percent_statements_covered' in summary:
         check_percent(summary['percent_statements_covered'], covered, total)
-    if total and covered / total < 0.8:
-        raise ValueError(f'{100 * covered / total:g}% executable lines; require 80–100%')
 
 
 def check_percent(percent, executed, expected):
@@ -114,6 +118,11 @@ def partition(counters, expected):
     return executed if not executed & missing and executed | missing == expected else None
 
 
+def _check_optional_summary(record, executed, expected):
+    if 'summary' in record:
+        _check_line_summary(record, executed, expected)
+
+
 def check_file_lines(record, lines, statements, covered):
     executed = partition(record, statements)
     if executed is None:
@@ -123,6 +132,8 @@ def check_file_lines(record, lines, statements, covered):
         raise ValueError('missing native counters for module code')
     if '' in functions and partition(_object(functions[''], 'module'), lines['']) != executed & lines['']:
         raise ValueError('native lines for module code disagree with the file')
+    _check_optional_summary(record, executed, statements)
+    _check_optional_summary(functions.get('', {}), executed & lines[''], lines[''])
     for name in sorted(covered):
         if covered[name] != executed & lines[name]:
             raise ValueError(f'native lines for {name} disagree with the file')

@@ -449,3 +449,20 @@ def test_fuzz_source_and_region_branch_agreement(evidence):
     entry['missing_branches'] = [[2, -1]]
     record.update(executed_branches=[[2, -1]], missing_branches=[[2, 3]])
     assert 'disagree with the file' in check(evidence)[1][0]
+
+
+def test_fuzz_module_and_file_line_summaries(evidence):
+    entry = evidence[1]['files']['code/example.py']
+    module = entry['functions']['']
+    rng = random.Random(35092)
+    for region in (entry, module):
+        move_line(region, 1, 'executed_lines', 'missing_lines')
+        size = len(region['executed_lines']) + 1
+        region['summary'] = dict(num_statements=size, covered_lines=size - 1, missing_lines=1,
+                                 percent_covered=100 * (size - 1) / size)
+    assert check(evidence) == (1, [])
+    for region in (entry, module):
+        for key, value in region['summary'].copy().items():
+            region['summary'][key] = value + rng.randrange(1, 21)
+            assert 'summary' in check(evidence)[1][0]
+            region['summary'][key] = value

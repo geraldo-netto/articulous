@@ -51,8 +51,8 @@ def publication_input(checked: ValidatedBuild, activity: CacheActivity,
 
 
 def _ordered_translations(prepared):
-    with closing(prepared.routes.output_paths()) as rows:
-        yield from translation_history(prepared.cache, (key for key, _ in rows))
+    with closing(prepared.routes.article_keys()) as keys:
+        yield from translation_history(prepared.cache, keys)
 
 
 def _stage_publication(checked, prepared, directory, activity, verify) -> StagedPublicationInput:

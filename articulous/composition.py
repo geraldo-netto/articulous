@@ -71,6 +71,11 @@ class RouteCatalog:
         for key, data in self._rows('SELECT key, data FROM routes ORDER BY key'):
             yield key, json.loads(data)
 
+    def article_keys(self):
+        with closing(self._rows("SELECT key FROM routes WHERE key GLOB 'article:*' ORDER BY key")) as rows:
+            for key, in rows:
+                yield key
+
     def output_paths(self, *, inverse=False):
         query = 'SELECT path, key FROM routes ORDER BY path' if inverse else 'SELECT key, path FROM routes ORDER BY key'
         return self._rows(query)

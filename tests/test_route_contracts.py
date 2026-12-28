@@ -111,3 +111,15 @@ def test_catalog_count_tracks_successful_inserts_only():
         assert not any('COUNT(' in sql for sql in queries)
     with pytest.raises(ValueError, match='closed'):
         len(catalog)
+
+
+def test_article_keys_preserve_case_and_exact_prefix():
+    from articulous.composition_contracts import Route
+    with composition.RouteCatalog() as catalog:
+        for key in ('Article:a', 'tag:a', 'articles:a', 'page:b'):
+            catalog.record(Route(key, 'pages', '/x/', 'x/index.html'))
+        assert list(catalog.article_keys()) == []
+        for key in ('article:z', 'article:a'):
+            catalog.record(Route(key, 'articles', '/x/', 'x/index.html'))
+        assert list(catalog.article_keys()) == ['article:a', 'article:z']
+        assert not catalog._readers

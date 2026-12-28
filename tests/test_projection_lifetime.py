@@ -129,3 +129,17 @@ def test_failed_writer_eviction_is_retried_at_teardown():
             store._writer('e')
         store.close()
         assert first.close.call_count == 2
+
+
+def test_sort_failure_settles_retained_article_iterator(monkeypatch):
+    from articulous import article_store
+
+    with TempWorkspace() as workspace:
+        store = article_store.ArticleStore(workspace)
+        source = (n for n in range(3))
+        monkeypatch.setattr(store, 'iter_lang', lambda _: source)
+        monkeypatch.setattr(article_store, '_SORT_CHUNK_SIZE', 1)
+        monkeypatch.setattr(article_store, '_write_sorted_article_chunk', Mock(side_effect=OSError('full')))
+        with pytest.raises(OSError, match='full') as error:
+            store.sorted('en')
+        assert error.traceback and getattr(source, "gi_frame") is None

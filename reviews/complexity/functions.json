@@ -389,22 +389,22 @@
             "projection_sha256": "b357462df99ba4a2508e3af77776bfbb0185ffa1c09463d91fd73129ceb2ae04"
           },
           {
-            "body_sha256": "e0736c11b69256995423d83f2dd8b1a92bfd5029189aa54cb2b3cb03b81d080d",
+            "body_sha256": "9a9e797fa1cf1b11da21e4ee2e8b2aec169f027903fe890e03b72e8947c05489",
             "column": 4,
             "complexity": 4,
             "end_column": 9,
-            "end_line": 187,
+            "end_line": 188,
             "line": 175,
             "name": "ArticleStore.sorted",
-            "projection_sha256": "5f79047b238470f19fa413d85f0f2b52e6d6a1a620e10f2eee5fd9a3cad0de61"
+            "projection_sha256": "c2dc97fd089cebb1dd9e34f7d0718b4ec0ab704228479fd659b55f41ccc759cc"
           },
           {
             "body_sha256": "022f1f1a42978a905f848ba2558b7fa78450a5ad0355b48980a64ab28c95cb4a",
             "column": 4,
             "complexity": 3,
             "end_column": 36,
-            "end_line": 193,
-            "line": 189,
+            "end_line": 194,
+            "line": 190,
             "name": "ArticleStore.close",
             "projection_sha256": "81ee4e539ea9c217abcd9f990d0a93e03318df502aeefc9896810f57aa347ad2"
           },
@@ -413,15 +413,15 @@
             "column": 0,
             "complexity": 2,
             "end_column": 32,
-            "end_line": 199,
-            "line": 196,
+            "end_line": 200,
+            "line": 197,
             "name": "_read_pickled_articles",
             "projection_sha256": "8223d724cf10e88c118db846bc9dacf28d46d86f87d1c3469754ffc9c7355ee3"
           }
         ],
         "language": "python",
         "path": "articulous/article_store.py",
-        "sha256": "e822899382474067b966caaf70f85946aeeb7034eb4541c1aacda4d842c835b5"
+        "sha256": "865763ee0837c890fd053396aae7d18f6a6a3de39bf440bb22295c1a2bd51fb2"
       },
       {
         "functions": [
@@ -36711,11 +36711,31 @@
             "line": 118,
             "name": "test_failed_writer_eviction_is_retried_at_teardown",
             "projection_sha256": "370ad9e62e53a81a7a292d50f6d36e129759f4b630e941acf3935058647b02fa"
+          },
+          {
+            "body_sha256": "9eca3572f38213dd91b3829dea73dc10fb206d918e0faa71be6b1d5c75d2d559",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 70,
+            "end_line": 145,
+            "line": 134,
+            "name": "test_sort_failure_settles_retained_article_iterator",
+            "projection_sha256": "d4ec3052597ee1ba3d4d30df00742802c2a2238ffa756fb869fb39c487e33443"
+          },
+          {
+            "body_sha256": "a847b4f7a1ffa234f72e7f8273bec07923037720645c28d2a4997d719d998d31",
+            "column": 48,
+            "complexity": 1,
+            "end_column": 64,
+            "end_line": 140,
+            "line": 140,
+            "name": "test_sort_failure_settles_retained_article_iterator.<lambda>@140:48",
+            "projection_sha256": "f2ec6dc2ca8e62687e25801b8166544554baf098cc935f55e27c668c79d3fd7e"
           }
         ],
         "language": "python",
         "path": "tests/test_projection_lifetime.py",
-        "sha256": "0324f5cb51573f9dd463149d8342ca9c2ac174aa3b228e2cb78ce96edc3d6712"
+        "sha256": "f2efc447b7f01f60cecbd3fc8bb96319682665471c2688a5c712aa0cd4486a65"
       },
       {
         "functions": [

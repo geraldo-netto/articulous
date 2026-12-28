@@ -175,11 +175,12 @@ class ArticleStore:
     def sorted(self, lang: str) -> SortedArticleBatch:
         chunks: list[tuple[Path, int]] = []
         chunk = []
-        for art in self.iter_lang(lang):
-            chunk.append(art)
-            if len(chunk) == _SORT_CHUNK_SIZE:
-                chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
-                chunk = []
+        with closing(self.iter_lang(lang)) as articles:
+            for art in articles:
+                chunk.append(art)
+                if len(chunk) == _SORT_CHUNK_SIZE:
+                    chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
+                    chunk = []
         if chunk:
             chunks.append(_write_sorted_article_chunk(self._workspace, chunk))
         return SortedArticleBatch(

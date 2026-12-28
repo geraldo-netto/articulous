@@ -117,3 +117,40 @@ def test_installed_output_survives_cleanup_error(tmp_path, monkeypatch, caplog):
         _raise_after_close(monkeypatch, staged.fd)
     assert target.read_bytes() == b'new'
     assert 'output cleanup failed' in caplog.text
+
+
+def test_invalid_stream_arguments_leave_staged_bytes_and_descriptors_intact(tmp_path, monkeypatch):
+    target = tmp_path / 'page'
+    duplicate = os.dup
+    descriptors = []
+
+    def track(fd):
+        descriptors.append(duplicate(fd))
+        return descriptors[-1]
+
+    with atomic_output(target, generated=True) as staged:
+        staged.write_bytes(b'preserved')
+        monkeypatch.setattr(os, 'dup', track)
+        for i in range(10):
+            with pytest.raises(ValueError):
+                staged.open('wb', encoding='utf-8')
+            with pytest.raises(LookupError):
+                staged.open('w', encoding=f'unknown-{i}')
+        for descriptor in descriptors:
+            with pytest.raises(OSError):
+                os.fstat(descriptor)
+    assert target.read_bytes() == b'preserved'
+
+
+def test_failed_truncation_closes_staged_stream(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    target = tmp_path / 'page'
+    with atomic_output(target, generated=True) as staged:
+        assert isinstance(staged, StagedOutput)
+        with monkeypatch.context() as patch:
+            patch.setattr(os, 'ftruncate', Mock(side_effect=OSError('truncate')))
+            with pytest.raises(OSError, match='truncate'):
+                staged.open()
+        staged.write_bytes(b'complete')
+    assert target.read_bytes() == b'complete'

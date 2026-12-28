@@ -266,12 +266,20 @@ class StagedOutput:
     def name(self) -> str:
         return self.path.name
 
+    def _duplicate(self, _path, _flags):
+        return os.dup(self.fd)
+
     def open(self, mode="w", encoding=None):
         if mode not in {"w", "wb"}:
             raise ValueError("Staged output supports only w and wb modes")
-        os.ftruncate(self.fd, 0)
-        os.lseek(self.fd, 0, os.SEEK_SET)
-        return os.fdopen(os.dup(self.fd), mode, encoding=encoding)
+        stream = open(self.path, mode, encoding=encoding, opener=self._duplicate)
+        try:
+            os.ftruncate(self.fd, 0)
+            os.lseek(self.fd, 0, os.SEEK_SET)
+        except BaseException:
+            stream.close()
+            raise
+        return stream
 
     def write_bytes(self, content: bytes) -> int:
         with self.open("wb") as output:

@@ -27,7 +27,7 @@ from types import MappingProxyType
 from typing import Any, Callable, NamedTuple, Optional, Protocol
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
-from xml.sax.saxutils import escape as _xml_escape, quoteattr as _xml_attr
+from xml.sax.saxutils import escape, quoteattr as _xml_attr
 
 from .articles import ArticleSnapshot, ArticleStats
 from .article_store import ArticleStore, SortedArticleBatch
@@ -217,6 +217,10 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
 # ================================================================
 # XML synthesis helpers
 # ================================================================
+
+def _xml_escape(value: str) -> str:
+    return escape(value).replace("\r", "&#13;")
+
 
 def _xml_doc(root_tag: str, children: list, attrs: str = "") -> str:
     return f"<{root_tag}{attrs}>{''.join(children)}</{root_tag}>"

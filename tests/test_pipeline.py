@@ -2849,3 +2849,18 @@ def test_search_checks_each_xslt_pass(tmp_path, monkeypatch, damaged_pass):
         monkeypatch.setattr(sink, '_raw_lines', replaced)
         with pytest.raises(ValueError, match='changed or truncated'):
             build_search_section(sink, ctx, {}, workspace)
+
+
+@pytest.mark.parametrize('separator', ['\r', '\r\n', '\n\r', '\r\r', '\n', '', '&#13;'])
+def test_synthesized_xml_roundtrips_line_breaks(separator):
+    from articulous import pipeline
+
+    value = f'A & <{separator}> B'
+    model = SimpleNamespace(title=value, url=value, tag=value, lang='en', tag_slug='slug',
+                            previous_url='', next_url='', page=1, total_pages=1, articles=[])
+    item = dict(title=value, description=value, url=value, tags=[value])
+    for xml in (pipeline._article_xml(model), pipeline._rss_item_xml(model),
+                pipeline._search_item_xml(item), pipeline._tag_doc(model, value),
+                pipeline._sitemap_url_xml(value)):
+        root = etree.fromstring(xml.encode())
+        assert set(root.itertext()) == {value}

@@ -45364,14 +45364,14 @@
       {
         "functions": [
           {
-            "body_sha256": "544280e150f969efdbd94765f4a25b7236c94621569ce04df294cec4df0e6d19",
+            "body_sha256": "a9cebf0e73729b0a2c6647fe5e0d9bfce9282a844d092c38700692441a463db6",
             "column": 27,
             "complexity": 1,
             "end_column": 1,
             "end_line": 259,
             "line": 2,
             "name": "Arrow function",
-            "projection_sha256": "544280e150f969efdbd94765f4a25b7236c94621569ce04df294cec4df0e6d19"
+            "projection_sha256": "a9cebf0e73729b0a2c6647fe5e0d9bfce9282a844d092c38700692441a463db6"
           },
           {
             "body_sha256": "3b2b5706037d10eb9c73557ce2ca33e0c14290fdacf707495962e2d0e98c11c0",
@@ -45574,14 +45574,14 @@
             "projection_sha256": "9cac9a07bcc74af117c58c0d501030fa365b48162a88fff76145caa90d5f2f9c"
           },
           {
-            "body_sha256": "a605b40a9fd7c924a4a28c49199e7a8e202bbdaa0a19cf5b520712736362a96b",
+            "body_sha256": "49affc44836b35fe83e02560473ee691a246a0996b0db186f08e7d9830020e42",
             "column": 2,
             "complexity": 5,
             "end_column": 3,
             "end_line": 257,
             "line": 134,
             "name": "Function 'create'",
-            "projection_sha256": "a605b40a9fd7c924a4a28c49199e7a8e202bbdaa0a19cf5b520712736362a96b"
+            "projection_sha256": "49affc44836b35fe83e02560473ee691a246a0996b0db186f08e7d9830020e42"
           },
           {
             "body_sha256": "8918cd9fa624204ecf82baf8981ca51b5bbd8818c9ca53533a83ccb98f1c9405",
@@ -45644,14 +45644,14 @@
             "projection_sha256": "c8288569de139643d13d2224a8ad9c760f4664f89e1fcc6297e8cf9302ee9f1b"
           },
           {
-            "body_sha256": "5f3fdfe457a5eb69028ab13ddd0d2fc0354544128b8e52b4230fa0fd9921ec8c",
+            "body_sha256": "b48e3996230215e02152b71259d476f7f2e22bfbd6aebaebfc404325626be075",
             "column": 4,
-            "complexity": 2,
+            "complexity": 3,
             "end_column": 5,
             "end_line": 182,
             "line": 174,
             "name": "Async function 'selectedIndex'",
-            "projection_sha256": "5f3fdfe457a5eb69028ab13ddd0d2fc0354544128b8e52b4230fa0fd9921ec8c"
+            "projection_sha256": "b48e3996230215e02152b71259d476f7f2e22bfbd6aebaebfc404325626be075"
           },
           {
             "body_sha256": "3a180ba16a9aca7646f3350c8d5d6385f92a6d8462a0bce940b5f03fd6b33aed",
@@ -45766,7 +45766,7 @@
         ],
         "language": "javascript",
         "path": "articulous/theme_assets/assets/js/search-client.js",
-        "sha256": "d5f1d74e4de26981dd26472f62fb94a951b23baa821b998b4c3f7d816fe03576"
+        "sha256": "aec382e1161f4a39b45e28d3322788e229e7923ef783778e30bdb84cec8b3e5a"
       },
       {
         "functions": [
@@ -50377,11 +50377,31 @@
             "line": 623,
             "name": "Arrow function",
             "projection_sha256": "335b0d8805920cd43eeee7c4e7b0edfe3d39e3f596482ed297ef402a6be525a5"
+          },
+          {
+            "body_sha256": "e90a10f7a47d29b28c05c8610fd144bb559e98096f1842495d9beb2e36d60489",
+            "column": 25,
+            "complexity": 1,
+            "end_column": 68,
+            "end_line": 629,
+            "line": 629,
+            "name": "Async method 'select'",
+            "projection_sha256": "e90a10f7a47d29b28c05c8610fd144bb559e98096f1842495d9beb2e36d60489"
+          },
+          {
+            "body_sha256": "d63001b808e8846cb10b662767b0ff81dfd5b4baa328a3fa2da0ace70a9e1bd2",
+            "column": 74,
+            "complexity": 1,
+            "end_column": 2,
+            "end_line": 632,
+            "line": 629,
+            "name": "Method 'match'",
+            "projection_sha256": "d63001b808e8846cb10b662767b0ff81dfd5b4baa328a3fa2da0ace70a9e1bd2"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/search-client-regressions.mjs",
-        "sha256": "b91accf2d960c724ec7298c8f9049811b9e9f81d1da836962c1175a6d1a94242"
+        "sha256": "7eaf357a8b6cac3f5e036b44143b99bd4fa43a7d911e47925df4b0051ad0ce5c"
       },
       {
         "functions": [

@@ -178,7 +178,7 @@ globalThis.SearchClient = (() => {
       const selected=await select(prepared);
       requireOpen();
       if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
-      return snapshotEntries(selected);
+      return selected === prepared ? prepared : snapshotEntries(selected);
     }
 
     function startLoad() {

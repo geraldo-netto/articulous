@@ -623,3 +623,15 @@ for(let seed=0;seed<32;seed++){
  assert.deepEqual(f.events.appended.map(entry=>entry.title),rows.slice(0,size).map(row=>row.title));
  f.controller.dispose();
 }
+
+{
+ let selected;
+ const f=fixture({select:async items=>{selected=items;return items;},match(items){
+  assert.equal(items,selected,'identity selection retains the prepared index');
+  return items;
+ }});
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[]);
+ assert.equal(f.events.appended.length,rows.length);
+ f.controller.dispose();
+}

@@ -1,8 +1,28 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {evaluate,navigate} from './page-navigation.mjs';
+import {evaluate,measureMode,navigate} from './page-navigation.mjs';
 
 const origin='http://127.0.0.1:8080/?mode=';
+
+for(const fault of [false,true]) {
+  const listeners=new Set();
+  async function command(method,params) {
+    if(method==='Page.navigate') return {};
+    if(params.expression==='CodeTest.run()') {
+      if(fault) setTimeout(()=>{
+        for(const listener of listeners) listener({method:'Runtime.exceptionThrown',params:{exceptionDetails:{text:'late callback'}}});
+      },0);
+      return {result:{value:['rejection']}};
+    }
+    await new Promise(resolve=>setTimeout(resolve,0));
+    return {result:{value:true}};
+  }
+  command.subscribe=listener=>{listeners.add(listener);return ()=>listeners.delete(listener);};
+  const mode=measureMode(command,'normal',origin+'normal',{capture:async()=>{}});
+  if(fault) await assert.rejects(mode,/normal.*late callback/);
+  else assert.deepEqual(await mode,['rejection']);
+  assert.equal(listeners.size,0);
+}
 
 function browser(delay) {
   const runs=[];

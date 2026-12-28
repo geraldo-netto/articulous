@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
-import {evaluate,navigate} from './page-navigation.mjs';
+import {measureMode} from './page-navigation.mjs';
 
 const {connectCDP,createProfile,stopBrowser}=await import(process.env.ARTICULOUS_BROWSER_SESSION);
 const {collector}=await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
@@ -59,7 +58,6 @@ async function debuggingPort() {
 }
 
 function pageEvents(message) {
-  if(message.method==='Runtime.exceptionThrown') console.error(JSON.stringify(message.params.exceptionDetails));
   if(message.method==='Runtime.consoleAPICalled') {
     const values=message.params.args.map(argument=>argument.value ?? argument.description);
     if(values[0]?.startsWith('[BUILD-013]')) console.error(...values);
@@ -77,9 +75,8 @@ async function measureModes(command,native) {
   await command('Profiler.startPreciseCoverage',{callCount:true,detailed:true});
   const cases=[];
   for(const mode of ['normal','unsupported','missing-toolbar','missing-prism']) {
-    await navigate(command,`http://127.0.0.1:${server.address().port}/?mode=${mode}`);
-    cases.push(...await evaluate(command,'CodeTest.run()'));
-    await native.capture();
+    const url=`http://127.0.0.1:${server.address().port}/?mode=${mode}`;
+    cases.push(...await measureMode(command,mode,url,native));
     console.error('[BUILD-013] settled browser mode '+mode);
   }
   const browser=await command('Browser.getVersion');

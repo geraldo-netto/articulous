@@ -16,7 +16,7 @@ import shutil
 from .articles import ArticleStats
 from .cache_store import CacheSelection, lock_selected_cache
 from .composition import RouteCatalog
-from .composition_contracts import ExtraArtifact, ExtraPage, RouteReader, artifact_values
+from .composition_contracts import ExtraArtifact, ExtraPage, RouteReader, artifact_values, page_values
 from .build_contracts import (
     ArtifactReader, BuildError, Composer, Diagnostic, PreparedBuild, StagedBuild,
     ValidatedBuild, ValidationReport, Validator,
@@ -286,15 +286,6 @@ def capture_site(cli: BuildOptions, config: ConfigurationInput, project_root: Pa
             snapshot.close()
 
 
-def _full_build(cli, extra_pages):
-    if cli.only_sections or cli.only_langs or cli.only_slugs:
-        raise ValueError('Whole-site preparation requires an unfiltered build')
-    pages = tuple(extra_pages)
-    if not all(isinstance(page, ExtraPage) for page in pages):
-        raise ValueError('extra_pages must contain ExtraPage values')
-    return pages
-
-
 @contextmanager
 def _publication_workspace(parent: Path, committed: Callable[[], bool]) -> Iterator[Path]:
     cleanup = ExitStack()
@@ -417,7 +408,9 @@ def _preparation_lock(original, root, backend):
 def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *,
                   extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
                   backend: PublicationBackend | None = None, composer: Composer | None = None) -> Iterator[PreparedBuild]:
-    pages = _full_build(cli, extra_pages)
+    if cli.only_sections or cli.only_langs or cli.only_slugs:
+        raise ValueError('Whole-site preparation requires an unfiltered build')
+    pages = page_values(extra_pages)
     artifacts = artifact_values(extra_artifacts)
     original = build_ctx_from_config(normalize_configuration(config, cli, project_root), dry_run=False)
     validate_output_path(original.output_dir)

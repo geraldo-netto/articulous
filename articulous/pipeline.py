@@ -41,7 +41,7 @@ from .cache_store import cache_payload, finish_cache_update, lock_selected_cache
 from .config import admit_configuration, normalize_configuration, validate_output_layout
 from .configuration_contracts import BuildOptions, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS
 from .composition import route_from_output, validate_page_url
-from .composition_contracts import ExtraArtifact, ExtraPage, Route, RouteWriter, artifact_values
+from .composition_contracts import ExtraArtifact, ExtraPage, Route, RouteWriter, artifact_values, page_values
 from .engines import (
     NativeEngine,
     StylesheetCapture,
@@ -1970,7 +1970,7 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
     logging.info("Starting build...")
 
     config = normalize_configuration(config, cli, project_root)
-    ctx = replace(build_ctx_from_config(config, dry_run=cli.dry_run), extra_pages=tuple(extra_pages),
+    ctx = replace(build_ctx_from_config(config, dry_run=cli.dry_run), extra_pages=page_values(extra_pages),
                   extra_artifacts=artifact_values(extra_artifacts))
     selection = _BuildSelection.from_request(cli)
     cache_path = _cache_path_for(ctx, project_root)

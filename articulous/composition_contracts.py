@@ -65,6 +65,13 @@ class ExtraArtifact:
             raise ValueError('Artifact content must be bytes')
 
 
+def page_values(values):
+    pages = tuple(values)
+    if not all(isinstance(page, ExtraPage) for page in pages):
+        raise ValueError('extra_pages must contain ExtraPage values')
+    return pages
+
+
 def artifact_values(values):
     result = tuple(values)
     if not all(isinstance(item, ExtraArtifact) for item in result):

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import lxml.etree as etree
 import pytest
 
+from articulous.builds import check_build, prepare_build
 from articulous.composition import RouteCatalog
 from articulous.composition_contracts import ExtraPage, Route
 from articulous.models import build_tag_index_model
@@ -43,6 +44,37 @@ def test_arch003_extra_pages_sitemap_and_cached_routes(site_root, seo_config, en
     with RouteCatalog() as routes:
         run_build(cli, config, site_root, extra_pages=extra, route_catalog=routes)
         assert list(routes) == first
+
+
+@pytest.mark.parametrize('build', [run_build, check_build])
+def test_extra_page_admission_fuzz_before_locking(site_root, seo_config, build, monkeypatch):
+    cli, config = seo_config
+    valid = page(config)
+    rng = random.Random(31143)
+
+    def unexpected_lock(*args, **kwargs):
+        pytest.fail('acquired resources for invalid extra pages')
+
+    monkeypatch.setattr('articulous.pipeline.lock_selected_cache', unexpected_lock)
+    monkeypatch.setattr('articulous.builds._preparation_lock', unexpected_lock)
+    for size in (0, 1, 16):
+        for invalid in (None, valid.route, SimpleNamespace(route=valid.route), rng.getrandbits(256)):
+            mixed: list[object] = [valid] * size
+            mixed.insert(rng.randrange(size + 1), invalid)
+            with pytest.raises(ValueError, match='ExtraPage'):
+                build(cli, config, site_root, extra_pages=iter(mixed))
+
+
+@pytest.mark.parametrize('count', [0, 1, 2])
+def test_one_shot_extra_pages_reach_both_route_catalogs(site_root, seo_config, count):
+    cli, config = seo_config
+    pages = [page(config, f'item-{index}') for index in range(count)]
+    expected = [item.route for item in pages]
+    with RouteCatalog() as routes:
+        run_build(cli, config, site_root, extra_pages=iter(pages), route_catalog=routes)
+        assert [route for route in routes if route.section == 'pages'] == expected
+    with prepare_build(cli, config, site_root, extra_pages=iter(pages)) as prepared:
+        assert [route for route in prepared.routes if route.section == 'pages'] == expected
 
 
 def test_arch003_tag_index_reuses_memberships(seo_config):

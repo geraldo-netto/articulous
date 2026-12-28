@@ -87,6 +87,7 @@ def test_api003_failed_catalog_initialization_closes_connection(monkeypatch):
 def test_api003_reader_admission_failure_closes_unregistered_cursor():
     catalog = composition.RouteCatalog.__new__(composition.RouteCatalog)
     catalog._closed = False
+    catalog._abandoned = composition.deque()
     catalog._db = Mock()
     catalog._readers = Mock()
     catalog._readers.add.side_effect = MemoryError('reader admission failed')
@@ -143,3 +144,12 @@ def test_route_wrapper_releases_retained_iterator(monkeypatch, serialized, inval
             next(wrapper)
             wrapper.close()
         assert not catalog._readers
+
+
+def test_route_count_rejects_foreign_thread():
+    from concurrent.futures import ThreadPoolExecutor
+
+    with composition.RouteCatalog() as catalog, ThreadPoolExecutor(1) as pool:
+        with pytest.raises(sqlite3.ProgrammingError, match='catalog thread'):
+            pool.submit(len, catalog).result(timeout=5)
+        assert len(catalog) == 0

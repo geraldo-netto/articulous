@@ -1,4 +1,5 @@
 """SQLite route catalog and output-to-route boundary projections."""
+from collections import deque
 from contextlib import closing
 from dataclasses import asdict
 import json
@@ -16,6 +17,7 @@ class RouteCatalog:
         self._thread = current_thread()
         self._db = sqlite3.connect('')
         self._readers = set()
+        self._abandoned = deque()
         self._closed = False
         self._count = 0
         try:
@@ -28,6 +30,10 @@ class RouteCatalog:
     def _require_open(self):
         if self._closed:
             raise ValueError('Route catalog is closed')
+        if self._abandoned and current_thread() is self._thread:
+            while self._abandoned:
+                self._release(self._abandoned[0])
+                self._abandoned.popleft()
 
     def record(self, route: contracts.Route) -> None:
         self._require_open()
@@ -48,6 +54,7 @@ class RouteCatalog:
         resource.close()
         if resource is self._db:
             self._readers.clear()
+            self._abandoned.clear()
         else:
             self._readers.remove(resource)
 
@@ -61,7 +68,9 @@ class RouteCatalog:
                     return
                 yield row
         finally:
-            if current_thread() is self._thread and reader in self._readers:
+            if current_thread() is not self._thread:
+                self._abandoned.append(reader)
+            elif reader in self._readers:
                 self._release(reader)
 
     def __iter__(self):

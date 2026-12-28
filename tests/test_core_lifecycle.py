@@ -263,3 +263,16 @@ def test_slow_reader_close_allows_unrelated_reads(site_root, seo_config, monkeyp
                 resume.set()
             work.result(timeout=5)
             assert reader.closed
+
+
+def test_foreign_route_rejection_settles_on_next_owner_access(site_root, seo_config):
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared, ThreadPoolExecutor(1) as pool:
+        catalog = builds._owned_prepared(prepared).routes
+        for _ in range(10):
+            iterator = iter(prepared.routes)
+            next(iterator)
+            assert len(catalog._readers) == 1
+            with pytest.raises(BuildError, match='preparation thread'):
+                pool.submit(next, iterator).result(timeout=5)
+        assert len(prepared.routes)
+        assert not catalog._readers

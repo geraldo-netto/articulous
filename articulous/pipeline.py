@@ -226,18 +226,16 @@ def _xml_doc(root_tag: str, children: list, attrs: str = "") -> str:
     return f"<{root_tag}{attrs}>{''.join(children)}</{root_tag}>"
 
 
+def _summary_fields(article) -> str:
+    return f"<title>{_xml_escape(article.title)}</title><url>{_xml_escape(article.url)}</url>"
+
+
 def _article_xml(a) -> str:
-    return (
-        f"<article><title>{_xml_escape(a.title)}</title>"
-        f"<url>{_xml_escape(a.url)}</url></article>"
-    )
+    return f"<article>{_summary_fields(a)}</article>"
 
 
 def _rss_item_xml(a) -> str:
-    return (
-        f"<item><title>{_xml_escape(a.title)}</title>"
-        f"<url>{_xml_escape(a.url)}</url></item>"
-    )
+    return f"<item>{_summary_fields(a)}</item>"
 
 
 def _sitemap_url_xml(value) -> str:

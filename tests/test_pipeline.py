@@ -2860,6 +2860,9 @@ def test_synthesized_xml_roundtrips_line_breaks(separator):
     model = SimpleNamespace(title=value, url=value, tag=value, lang='en', tag_slug='slug',
                             previous_url='', next_url='', page=1, total_pages=1, articles=[])
     item = dict(title=value, description=value, url=value, tags=[value])
+    article = pipeline._article_xml(model)
+    assert article.replace("article>", "item>") == pipeline._rss_item_xml(model)
+    assert [child.tag for child in etree.fromstring(article.encode())] == ["title", "url"]
     for xml in (pipeline._article_xml(model), pipeline._rss_item_xml(model),
                 pipeline._search_item_xml(item), pipeline._tag_doc(model, value),
                 pipeline._sitemap_url_xml(value)):

@@ -72,7 +72,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW33-042 | open | low | small | Contradictions, observability — sitemap limit errors can name the wrong threshold. | `sitemaps._document_parts`, `_encoded_entries` and `partition_sitemap` admit explicit byte and count limits but report 50 MiB or 50,000 URLs even when a smaller limit triggers rejection. Format the active limits and failing dimension consistently. Check envelope, entry, count and index errors without changing precedence. |
-| REVIEW33-089 | open | low | small | Code duplication — sitemap fingerprints depend on two independent JSON-line encoders. | `pipeline._encode_json_line` and `sitemaps._prepared_entry` separately specify Unicode JSON, newline framing and UTF-8. Changing just one breaks fingerprint equality between streamed and direct values. Share a dependency-neutral encoder and check exact bytes and shard names for Unicode, modified dates and mixed inputs. |
 
 
 ## Configuration

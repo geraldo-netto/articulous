@@ -296,3 +296,21 @@ def test_shard_urls_escape_the_common_stem_once(monkeypatch, tmp_path):
     for i in range(1, 1001):
         assert index.url(i, Mock(fingerprint='abc')) == f'https://example.test/dir/caf%C3%A9%20%26-{i:05d}-abc.xml'
     quote.assert_called_once()
+
+
+def test_sitemap_shard_names_match_across_mixed_and_spooled_inputs(tmp_path):
+    import hashlib
+    from contextlib import closing
+    from articulous.models import Sitemap
+
+    values = ['https://example.test/é/', {'url': 'https://example.test/世界/', 'modified': '2025-01-01'}]
+    expected = b''.join((json.dumps(item, ensure_ascii=False) + '\n').encode() for item in values)
+    index = pipeline._SitemapIndex.for_sitemap(Sitemap([], tmp_path / 'map.xml', 'https://example.test/map.xml'))
+    with TempWorkspace() as workspace, closing(pipeline.SitemapSink(workspace)) as sink:
+        for item in values:
+            sink.append(item)
+        assert b''.join(sink.encoded_lines()) == expected
+        rows = list(pipeline._prepared_sitemap_source(sink))
+        for source in (values, rows, [rows[0], values[1]]):
+            shard, = sitemaps.partition_sitemap(workspace, source, *sitemaps.LIMITS)
+            assert index.url(1, shard) == f'https://example.test/map-00001-{hashlib.sha256(expected).hexdigest()}.xml'

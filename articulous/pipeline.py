@@ -66,6 +66,7 @@ from .models import (
     build_url_from_pattern,
     section_pattern,
 )
+from .json_lines import encode_line
 from .migrations import OutputMigrations
 from .output_cache import last_used, refresh_output_cache
 from .runtime import (
@@ -306,14 +307,10 @@ def _sitemap_doc(sitemap, site_name: str) -> str:
 def _search_doc(index, site_name: str) -> str:
     attrs = f" site={_xml_attr(site_name)}"
     with StringIO() as out:
-        _write_search_json_xml(out, map(_encode_json_line, index.items))
+        _write_search_json_xml(out, map(encode_line, index.items))
         children = [f"<json>{out.getvalue()}</json>"]
     children.extend(_search_item_xml(item) for item in index.items)
     return _xml_doc("search", children, attrs)
-
-
-def _encode_json_line(value) -> bytes:
-    return (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def _verified_lines(lines, count, fingerprint):
@@ -344,7 +341,7 @@ class _JsonLinesSink:
         return Path(self._open_file().name)
 
     def append(self, value) -> None:
-        line = _encode_json_line(value)
+        line = encode_line(value)
         self._open_file().write(line)
         self._digest.update(line)
         self.count += 1
@@ -401,7 +398,7 @@ def _native_search_source(items) -> _NativeSearchSource:
     digest = hashlib.sha256()
     rows = []
     for item in items:
-        line = _encode_json_line(item)
+        line = encode_line(item)
         rows.append(line)
         digest.update(line)
     return _NativeSearchSource(tuple(rows), len(rows), digest.hexdigest())
@@ -992,7 +989,7 @@ def _prepared_sitemap_source(source):
     if isinstance(source, SitemapSink):
         with closing(source.encoded_lines()) as lines:
             for line in lines:
-                yield PreparedSitemapEntry(json.loads(line), line)
+                yield PreparedSitemapEntry.from_line(line)
         return
     yield from _source_values(source)
 

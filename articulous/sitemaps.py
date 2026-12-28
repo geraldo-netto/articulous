@@ -10,6 +10,7 @@ from typing import NamedTuple
 from xml.sax.saxutils import escape
 
 from .filesystem import TempWorkspace
+from .json_lines import encode_line
 
 
 class SitemapLimits(NamedTuple):
@@ -134,11 +135,15 @@ class PreparedSitemapEntry:
     value: str | dict
     encoded: bytes
 
+    @classmethod
+    def from_line(cls, line: bytes):
+        return cls(json.loads(line), line)
+
 
 def _prepared_entry(value) -> PreparedSitemapEntry:
     if isinstance(value, PreparedSitemapEntry):
         return value
-    return PreparedSitemapEntry(value, (json.dumps(value, ensure_ascii=False) + "\n").encode("utf-8"))
+    return PreparedSitemapEntry(value, encode_line(value))
 
 
 class _ShardBuilder:

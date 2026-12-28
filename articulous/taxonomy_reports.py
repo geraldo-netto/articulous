@@ -2,6 +2,8 @@
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from functools import lru_cache, partial
+from itertools import islice, repeat
+from math import comb
 from typing import NamedTuple
 import difflib
 import heapq
@@ -89,6 +91,7 @@ def _occurrences(value, width):
 
 
 _BLOCK_SIZE = 256
+_DEFAULT_THRESHOLD = 0.8
 
 
 def _add_occurrences(planes, mask):
@@ -190,14 +193,17 @@ def _matching_positions(matches, prior, equal):
     return sorted(position for run in postings for position in run)
 
 
-def _indexed_positions(normalized, threshold):
+def _indexed_positions(normalized, threshold, *, include_equal=True):
     lengths = sorted({len(value) for value in normalized})
     windows = {length: _window(length, lengths, threshold) for length in lengths}
     prior = defaultdict(list)
     index = _OverlapIndex(windows, threshold)
     for position, value in enumerate(normalized):
         equal = prior[value]
-        yield _matching_positions(index.matches(value, windows[len(value)]), prior, equal)
+        matches = index.matches(value, windows[len(value)])
+        if not include_equal:
+            matches.discard(value)
+        yield _matching_positions(matches, prior, equal if include_equal else ())
         if not equal:
             index.add(value)
         equal.append(position)
@@ -233,28 +239,58 @@ def _score_candidates(names, normalized, index, positions, threshold):
             yield round(ratio, 2), names[position], names[index]
 
 
-def duplicate_candidates(names: list[str], threshold: float = 0.8):
+def duplicate_candidates(names: list[str], threshold: float = _DEFAULT_THRESHOLD):
     """Score pairs in ascending original-name order, independent of the input order."""
     names = sorted(names)
     normalized = [fold(name) for name in names]
     if len(normalized) < 2:
         return
-    positions = _candidate_positions(normalized, threshold)
+    yield from _scored_pairs(names, normalized, _candidate_positions(normalized, threshold), threshold)
+
+
+def _scored_pairs(names, normalized, positions, threshold):
     for index, matches in enumerate(positions):
         yield from _score_candidates(names, normalized, index, matches, threshold)
 
 
 
-def near_duplicates(names: list[str], threshold: float = 0.8) -> list[tuple[float, str, str]]:
+def near_duplicates(names: list[str], threshold: float = _DEFAULT_THRESHOLD) -> list[tuple[float, str, str]]:
     return sorted(duplicate_candidates(names, threshold), reverse=True)
+
+
+def _equal_pairs(group):
+    # Groups follow ascending original-name order, including repeated labels.
+    counts = Counter(group)
+    for left in reversed(counts):
+        for right in reversed(counts):
+            if right == left:
+                yield from repeat((1.0, left, left), comb(counts[left], 2))
+                break
+            yield from repeat((1.0, left, right), counts[left] * counts[right])
+
+
+def _equal_summary(names, normalized, limit):
+    groups = defaultdict(list)
+    for name, value in zip(names, normalized, strict=True):
+        groups[value].append(name)
+    total = sum(comb(len(group), 2) for group in groups.values())
+    samples = (pair for group in groups.values() if len(group) > 1
+               for pair in islice(_equal_pairs(group), limit))
+    return total, heapq.nlargest(limit, samples)
 
 
 def duplicate_summary(names, limit=20):
     if type(limit) is not int or limit < 1:
         raise ValueError('Duplicate sample size must be a positive integer')
-    best = []
-    total = 0
-    for candidate in duplicate_candidates(names):
+    names = sorted(names)
+    normalized = [fold(name) for name in names]
+    possible = comb(len(names), 2)
+    total, best = _equal_summary(names, normalized, min(limit, possible))
+    if total == possible:
+        return total, best
+    heapq.heapify(best)
+    positions = _indexed_positions(normalized, _DEFAULT_THRESHOLD, include_equal=False)
+    for candidate in _scored_pairs(names, normalized, positions, _DEFAULT_THRESHOLD):
         total += 1
         if len(best) < limit:
             heapq.heappush(best, candidate)

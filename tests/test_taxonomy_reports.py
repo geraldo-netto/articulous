@@ -210,3 +210,24 @@ def test_review28_53_parallel_overlap_counters_match_scalar_counts():
         for minimum in range(1, 6):
             expected = sum(1 << place for place, total in enumerate(totals) if total >= minimum)
             assert reports._at_least(planes, minimum) == expected
+
+
+def test_exact_summary_avoids_scoring_repeated_labels(monkeypatch):
+    def unexpected(*args):
+        pytest.fail("exact groups should not reach the pair scorer")
+
+    monkeypatch.setattr(reports, "_score_candidates", unexpected)
+    names = ["AA"] * 4000 + ["aa"] * 3
+    total, sample = reports.duplicate_summary(names, limit=8)
+    assert total == math.comb(len(names), 2)
+    assert sample == [(1.0, "aa", "aa")] * 3 + [(1.0, "AA", "aa")] * 5
+
+
+def test_seeded_summary_preserves_exact_multiplicity_and_rounded_ties():
+    rng = random.Random(33023)
+    labels = ["aa", "AA", "", "---", "Z", "z", "z" * 100, "z" * 101]
+    for _ in range(24):
+        names = rng.choices(labels, k=26)
+        expected = sorted(_direct_candidates(names, 0.8), reverse=True)
+        for limit in (1, 5, 20, 2 ** 80):
+            assert reports.duplicate_summary(names, limit) == (len(expected), expected[:limit])

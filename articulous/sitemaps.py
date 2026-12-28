@@ -2,6 +2,7 @@
 import hashlib
 import json
 import struct
+from contextlib import closing
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
@@ -108,9 +109,9 @@ class SitemapSlice:
 
     def write(self, output) -> None:
         header, footer = _envelope("urlset")
-        with output.open("wb") as out:
+        with output.open("wb") as out, closing(self.values()) as entries:
             out.write(header.encode("utf-8"))
-            for entry in self.values():
+            for entry in entries:
                 out.write(entry)
             out.write(footer.encode("utf-8"))
 

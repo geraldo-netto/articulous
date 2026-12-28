@@ -24,10 +24,10 @@ from pathlib import Path
 import os
 import articulous.pipeline as pipeline
 from articulous import asset_mirror
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 root = Path.cwd()
-cli = CliOptions(parse_cli_args([]))
+cli = build_request(parse_cli_args([]))
 config = load_or_create_config(root / "config.json")
 apply_cli_overrides(config, cli, root)
 ctx = pipeline.build_ctx_from_config(config, False)

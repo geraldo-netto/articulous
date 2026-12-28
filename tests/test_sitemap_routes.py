@@ -4,7 +4,7 @@ from urllib.parse import unquote, urlsplit
 import lxml.etree as etree
 import pytest
 
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.models import build_url_from_pattern
 from articulous.pipeline import build_ctx_from_config, build_sitemap_section, run_build
@@ -12,7 +12,7 @@ from articulous.sections import validate_sitemap_location
 
 
 def _configuration(root, args=()):
-    cli = CliOptions(parse_cli_args(list(args)))
+    cli = build_request(parse_cli_args(list(args)))
     config = load_or_create_config(root / "config.json")
     apply_cli_overrides(config, cli, root)
     return cli, config

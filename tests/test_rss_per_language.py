@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import lxml.etree as etree
 
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.models import build_rss_model
 from articulous.pipeline import BuildCtx, run_build
@@ -18,7 +18,7 @@ from articulous.sections import section_is_per_lang, validate_url_pattern
 
 
 def _build(root):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(root / "config.json")
     apply_cli_overrides(config, cli, root)
     run_build(cli, config, root)

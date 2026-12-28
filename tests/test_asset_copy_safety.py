@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from articulous.cli import CliOptions, parse_cli_args
+from dataclasses import replace
+
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.filesystem import copy_asset_file
 from articulous.pipeline import run_build
@@ -23,7 +25,7 @@ def _replace(path, victim, kind):
 
 @pytest.mark.parametrize("seed", [2026, 0xC0FFEE])
 def test_fuzz_copy_source_swaps_after_hashing(site_root, monkeypatch, seed):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, cli, site_root)
     victim = site_root.parent / "private.txt"
@@ -124,7 +126,7 @@ def test_source_ancestor_swapped_while_opening_is_rejected(tmp_path, monkeypatch
 def test_same_size_source_change_after_manifest_preserves_installed_asset(site_root, monkeypatch):
     from articulous import asset_mirror
 
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, cli, site_root)
     run_build(cli, config, site_root)
@@ -168,7 +170,7 @@ def test_source_replaced_during_copy_preserves_installed_asset(tmp_path, monkeyp
 
 @pytest.mark.parametrize("side", ["source", "destination"])
 def test_timestamp_only_asset_change_keeps_destination_inode(site_root, side):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, cli, site_root)
     run_build(cli, config, site_root)
@@ -184,7 +186,7 @@ def test_timestamp_only_asset_change_keeps_destination_inode(site_root, side):
     assert target.stat().st_mtime_ns == source.stat().st_mtime_ns
     assert target.read_bytes() == data
 
-    cli.force_full_build = True
+    cli = replace(cli, force_full_build=True)
     run_build(cli, config, site_root)
     assert target.stat().st_ino != before.st_ino
 

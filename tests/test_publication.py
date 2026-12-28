@@ -136,7 +136,7 @@ def test_arch005_process_death_recovery(site_root, seo_config, phase):
     script = '''
 import json, os, sys
 from pathlib import Path
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.backends.posix import PosixPublicationBackend
 from articulous.publication import build_site
 backend = PosixPublicationBackend()
@@ -147,7 +147,7 @@ def crash(transaction, data, phase):
         os._exit(91)
 backend._set_phase = crash
 root = Path(sys.argv[1])
-build_site(CliOptions(parse_cli_args([])), json.loads((root/'config.json').read_text()), root, backend=backend)
+build_site(build_request(parse_cli_args([])), json.loads((root/'config.json').read_text()), root, backend=backend)
 '''
     result = subprocess.run([sys.executable, '-c', script, str(site_root), phase],
                             cwd=Path(__file__).resolve().parents[1], capture_output=True)

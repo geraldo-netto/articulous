@@ -7,7 +7,7 @@ import random
 import pytest
 
 from articulous.sitemaps import SitemapLimits
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.filesystem import validate_path_length
 from articulous.pipeline import build_ctx_from_config, build_sitemap_section
@@ -46,7 +46,7 @@ def test_fuzz_port_boundaries(seed):
 
 def _native_context(site_root):
     config = load_or_create_config(site_root / "config.json")
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     apply_cli_overrides(config, cli, site_root)
     return replace(build_ctx_from_config(config, False), force=True)
 

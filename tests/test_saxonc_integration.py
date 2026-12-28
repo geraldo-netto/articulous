@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from lxml import etree  # type: ignore[attr-defined]
 
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.engines import SaxonCEngine
 from articulous.transform_contracts import TransformFailure
@@ -127,7 +127,7 @@ def test_seo10_real_saxonc_handles_large_jsonld(site_root, seo_config, saxonc_ho
 
 
 def test_real_saxonc_builds_all_sections_and_reuses_cache(site_root, saxonc_home):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     config["saxonc"]["home"] = str(saxonc_home)
     config["engines"] = {

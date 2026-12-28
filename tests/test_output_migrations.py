@@ -7,7 +7,9 @@ from typing import NamedTuple
 
 import pytest
 
-from articulous.cli import CliOptions, parse_cli_args
+from dataclasses import replace
+
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.migrations import OutputMigrations
 from articulous.output_admission import admit_output
@@ -16,7 +18,7 @@ from articulous.pipeline import run_build
 
 
 def _configuration(root, sections):
-    cli = CliOptions(parse_cli_args(["--only", sections]))
+    cli = build_request(parse_cli_args(["--only", sections]))
     config = load_or_create_config(root / "config.json")
     apply_cli_overrides(config, cli, root)
     return cli, config
@@ -31,14 +33,14 @@ def test_owned_routes_migrate_both_directions(site_root, caplog, section, filena
     original = leaf.read_bytes()
     for route in (f"/{filename}/nested/{filename}", f"/{filename}"):
         config["urls"][section] = route
-        cli.dry_run = True
+        cli = replace(cli, dry_run=True)
         journal = ownership_path(output).read_bytes()
         with caplog.at_level(logging.INFO):
             run_build(cli, config, site_root)
         assert "Would remove obsolete route obstruction" in caplog.text
         assert leaf.read_bytes() == original
         assert ownership_path(output).read_bytes() == journal
-        cli.dry_run = False
+        cli = replace(cli, dry_run=False)
         run_build(cli, config, site_root)
         leaf = output / route.lstrip("/")
         original = leaf.read_bytes()
@@ -119,7 +121,7 @@ def test_directory_migration_preserves_unowned_entries(site_root, kind, dry_run)
     owned = directory / "old.xml"
     before = owned.read_bytes()
     config["urls"]["rss"] = "/feed.xml"
-    cli.dry_run = dry_run
+    cli = replace(cli, dry_run=dry_run)
     with pytest.raises(ValueError, match="unowned|symlink"):
         run_build(cli, config, site_root)
     assert owned.read_bytes() == before
@@ -143,7 +145,7 @@ def test_migration_failure_recovers_with_full_build(site_root, monkeypatch, reve
     assert load_ownership(site_root / "output").pending
     with pytest.raises(ValueError, match="full recovery"):
         run_build(cli, config, site_root)
-    cli.only_sections = []
+    cli = replace(cli, only_sections=[])
     run_build(cli, config, site_root)
     assert (site_root / "output" / routes[1].lstrip("/")).is_file()
     assert not load_ownership(site_root / "output").pending
@@ -235,7 +237,7 @@ def test_interrupted_migration_can_revert_routes(site_root, monkeypatch, reverse
         with pytest.raises(OSError, match="interrupted"):
             run_build(cli, config, site_root)
     config["urls"]["rss"] = routes[0]
-    cli.only_sections = []
+    cli = replace(cli, only_sections=[])
     run_build(cli, config, site_root)
     assert (site_root / "output" / routes[0].lstrip("/")).is_file()
     assert not load_ownership(site_root / "output").pending
@@ -250,7 +252,7 @@ def test_asset_preflight_leaves_ownership_and_route_obstruction_unchanged(site_r
     ownership = ownership_path(output).read_bytes()
     (output / "assets" / "invalid").symlink_to("missing")
     config["urls"]["rss"] = "/rss.xml/nested/feed.xml"
-    cli.force_full_build = True
+    cli = replace(cli, force_full_build=True)
 
     with pytest.raises(ValueError, match="Asset destination contains a symlink"):
         run_build(cli, config, site_root)

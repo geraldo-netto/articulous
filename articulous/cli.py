@@ -1,6 +1,5 @@
 """
-Command-line parsing, CLI option container, and the top-level entry
-point that wires every other module together.
+Command-line parsing and build dispatch.
 """
 import argparse
 import logging
@@ -54,27 +53,13 @@ def parse_cli_args(argv=None):
     return parser.parse_args(argv)
 
 
-class CliOptions:
-    """
-    Wrapper around parsed CLI arguments.
-    Normalizes lists and comma-separated values.
-    """
-
-    def __init__(self, args):
-        self.config_path = Path(args.config)
-        self.only_sections = _parse_only_sections(args.only)
-        self.only_langs = args.lang if args.lang else None
-        self.only_slugs = args.slug if args.slug else None
-        self.dry_run = args.dry_run
-        self.force_full_build = args.force
-        self.verbose = args.verbose
-
-    def as_request(self) -> BuildRequest:
-        return BuildRequest(
-            config_path=self.config_path, only_sections=self.only_sections,
-            only_langs=self.only_langs, only_slugs=self.only_slugs, dry_run=self.dry_run,
-            force_full_build=self.force_full_build, verbose=self.verbose,
-        )
+def build_request(args: argparse.Namespace) -> BuildRequest:
+    """Normalize command-line filters and capture a single immutable request."""
+    return BuildRequest(
+        config_path=Path(args.config), only_sections=_parse_only_sections(args.only),
+        only_langs=args.lang, only_slugs=args.slug, dry_run=args.dry_run,
+        force_full_build=args.force, verbose=args.verbose,
+    )
 
 
 def _parse_only_sections(raw):
@@ -163,7 +148,7 @@ def setup_logging(config, project_root: Path, verbose: bool = False):
 def main(argv=None) -> None:
     """Top-level entrypoint used by the console script and python -m articulous."""
     args = parse_cli_args(argv)
-    cli = CliOptions(args).as_request()
+    cli = build_request(args)
     project_root = Path.cwd()
 
     if not cli.config_path.exists():

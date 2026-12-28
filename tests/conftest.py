@@ -24,11 +24,12 @@ import time
 from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import pytest
 
 from articulous.tree_entries import tree_entries
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.filesystem import TempWorkspace
 
@@ -98,10 +99,10 @@ def xml_files(root: Path) -> list:
 
 @pytest.fixture
 def seo_config(site_root):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(site_root / "config.json")
     apply_cli_overrides(config, cli, site_root)
-    return cli, config
+    return SimpleNamespace(**vars(cli)), config
 
 
 def _json_reports(config):

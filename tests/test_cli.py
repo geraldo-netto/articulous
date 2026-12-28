@@ -7,7 +7,7 @@ import pytest
 from articulous.cli import (
     _AppendLogHandler,
     _ConsoleLogHandler,
-    CliOptions,
+    build_request,
     _resolve_log_level,
     main,
     parse_cli_args,
@@ -15,7 +15,7 @@ from articulous.cli import (
 )
 
 
-# --- parse_cli_args + CliOptions ---
+# --- parse_cli_args + build_request ---
 
 def test_parse_cli_args_defaults():
     args = parse_cli_args([])
@@ -26,7 +26,7 @@ def test_parse_cli_args_defaults():
 
 
 def test_cli_options_defaults(caplog):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     assert cli.only_sections is None
     assert cli.only_langs is None
     assert cli.only_slugs is None
@@ -37,18 +37,18 @@ def test_cli_options_defaults(caplog):
 
 
 def test_cli_options_only_splits():
-    cli = CliOptions(parse_cli_args(["--only", "articles, rss, , tags"]))
-    assert cli.only_sections == ["articles", "rss", "tags"]
+    cli = build_request(parse_cli_args(["--only", "articles, rss, , tags"]))
+    assert cli.only_sections == ("articles", "rss", "tags")
 
 
 def test_cli_options_only_empty_string_means_none(caplog):
-    cli = CliOptions(parse_cli_args(["--only", ""]))
+    cli = build_request(parse_cli_args(["--only", ""]))
     assert cli.only_sections is None
     assert "may prune stale outputs" in caplog.text
 
 
 def test_cli_options_only_whitespace_only_means_none(caplog):
-    cli = CliOptions(parse_cli_args(["--only", " , , "]))
+    cli = build_request(parse_cli_args(["--only", " , , "]))
     assert cli.only_sections is None
     assert "may prune stale outputs" in caplog.text
 
@@ -56,19 +56,19 @@ def test_cli_options_only_whitespace_only_means_none(caplog):
 def test_cli_options_only_rejects_unknown_section():
     args = parse_cli_args(["--only", "articles,rrs"])
     with pytest.raises(ValueError, match="Unknown section"):
-        CliOptions(args)
+        build_request(args)
 
 
 def test_cli_options_appendable_flags():
-    cli = CliOptions(parse_cli_args(
+    cli = build_request(parse_cli_args(
         ["--lang", "en", "--lang", "fr", "--slug", "a", "--slug", "b"],
     ))
-    assert cli.only_langs == ["en", "fr"]
-    assert cli.only_slugs == ["a", "b"]
+    assert cli.only_langs == ("en", "fr")
+    assert cli.only_slugs == ("a", "b")
 
 
 def test_cli_options_force_dry_verbose():
-    cli = CliOptions(parse_cli_args(["--force", "--dry-run", "-v"]))
+    cli = build_request(parse_cli_args(["--force", "--dry-run", "-v"]))
     assert cli.force_full_build is True
     assert cli.dry_run is True
     assert cli.verbose is True
@@ -259,3 +259,18 @@ def test_logging_preserves_caller_handlers_and_previous_log_on_open_failure(tmp_
     finally:
         root.removeHandler(caller)
         caller.close()
+
+
+def test_request_captures_ordered_cli_selections():
+    from random import Random
+
+    rng = Random(33076)
+    for count in (1, 2, 8, 100):
+        names = rng.choices(['articles', 'index', 'rss', 'tags'], k=count)
+        args = parse_cli_args(['--only', ', ,'.join(names), '--lang', 'fr', '--lang', 'fr'])
+        request = build_request(args)
+        args.lang.clear()
+        assert request.only_langs == ('fr',)
+        assert request.only_sections == tuple(dict.fromkeys(names))
+        with pytest.raises(ValueError, match='Unknown section'):
+            build_request(parse_cli_args(['--only', f'{args.only},bad-{count}']))

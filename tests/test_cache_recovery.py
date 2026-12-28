@@ -1,14 +1,16 @@
 """A failed cache save must not make stale fingerprints authoritative."""
 import pytest
 
-from articulous.cli import CliOptions, parse_cli_args
+from dataclasses import replace
+
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.ownership import load_ownership
 from articulous.pipeline import run_build
 
 
 def _configuration(root):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(root / "config.json")
     apply_cli_overrides(config, cli, root)
     return cli, config
@@ -46,6 +48,6 @@ def test_failed_cache_save_requires_full_recovery(site_root, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr("articulous.runtime.write_text_atomic", _fail_cache_write)
         run_build(cli, config, site_root)
-    cli.only_sections = ["articles"]
+    cli = replace(cli, only_sections=["articles"])
     with pytest.raises(ValueError, match="full recovery"):
         run_build(cli, config, site_root)

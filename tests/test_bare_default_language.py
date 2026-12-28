@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import (
     DEFAULT_CONFIG,
     apply_cli_overrides,
@@ -79,7 +79,7 @@ def _build_ctx() -> BuildCtx:
 
 
 def _build(root):
-    cli = CliOptions(parse_cli_args([]))
+    cli = build_request(parse_cli_args([]))
     config = load_or_create_config(root / "config.json")
     apply_cli_overrides(config, cli, root)
     run_build(cli, config, root)

@@ -27,7 +27,7 @@ selections remain unfiltered. `SiteConfiguration` composes independent typed
 blocks; their required keys define validation regardless of implementation
 defaults. Malformed schema values raise `ConfigurationError` (a `ValueError`).
 `ConfigurationOptions` narrows the view needed by JSON/CLI path adapters. CLI
-parsing converts through `CliOptions.as_request`; it defines no core schema.
+parsing uses `cli.build_request` to normalize arguments directly into a `BuildRequest`.
 Partial configuration mappings merge with defaults without mutating the caller.
 `admit_configuration` projects types only after complete schema validation;
 `normalize_configuration` additionally validates paths and applies request flags.
@@ -103,11 +103,11 @@ Initialize a caller using the same configuration normalization as the CLI:
 
 ```python
 from pathlib import Path
-from articulous.cli import CliOptions, parse_cli_args
+from articulous.cli import build_request, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 
 root = Path(".").resolve()
-cli = CliOptions(parse_cli_args([]))
+cli = build_request(parse_cli_args([]))
 config = load_or_create_config(root / "config.json")
 apply_cli_overrides(config, cli, root)
 ```
@@ -144,8 +144,8 @@ Closing the connection invalidates all its cursors. Resuming a reader after
 cutoff raises before a native read. Initialization and cursor-admission failures
 close their new resources. The catalog includes planned generated files, cached outputs
 and retained ownership from partial builds; mirrored assets are not routes.
-Discovery does not scan rendered HTML or depend on sitemap inclusion. Set
-`cli.dry_run = True` to discover routes without rendering or publishing files.
+Discovery does not scan rendered HTML or depend on sitemap inclusion. Pass
+`build_request(parse_cli_args(["--dry-run"]))` to discover routes without rendering or publishing files.
 Supply extra pages on each build that should generate them. They use the shared
 collision checks, stylesheet/model fingerprints and output ownership machinery.
 Route metadata is persisted with ownership independently of fingerprint caches,

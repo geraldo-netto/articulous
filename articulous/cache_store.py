@@ -222,22 +222,33 @@ def _dated_usage(path, project):
         return None
 
 
+@contextmanager
+def _maintenance_lock(path):
+    with ExitStack() as owners:
+        with partition_directory_lock(path.parent, pruning=True):
+            owners.enter_context(lock_file(cache_lock_path(path)))
+        yield
+
+
 def _prune_root(path, cutoff, project, base, hint=None):
     try:
-        with partition_directory_lock(path.parent, pruning=True), lock_file(cache_lock_path(path)):
+        with ExitStack() as mutation, _maintenance_lock(path):
             activity = CacheActivity(path, base)
             usage = _locked_usage(path, project, activity, hint)
-            if usage is not None and _eligible_for_pruning(usage, cutoff):
-                if os.path.lexists(activity.queue):
-                    activity.validate(usage[0])
-                activity.retire(usage[0])
-                activity.prepare_retirement()
-                path.unlink()
-                activity.recover(project, {})
-                return True
+            if usage is None:
+                return False
+            mutation.enter_context(partition_directory_lock(path.parent, pruning=True))
+            if not _eligible_for_pruning(usage, cutoff) or file_generation(path.lstat()) != usage[2]:
+                return False
+            if os.path.lexists(activity.queue):
+                activity.validate(usage[0])
+            activity.retire(usage[0])
+            activity.prepare_retirement()
+            path.unlink()
+            activity.recover(project, {})
+            return True
     except FileExistsError:
-        pass
-    return False
+        return False
 
 
 def _confirmed_record(path, root, used, generation):
@@ -291,7 +302,7 @@ def _partition_usage(candidate, cutoff, cached, project, base):
 
 def _recover_partition_queue(path, project, base):
     try:
-        with partition_directory_lock(path.parent, pruning=True), lock_file(cache_lock_path(path)):
+        with _maintenance_lock(path):
             CacheActivity(path, base).recover(project)
     except FileExistsError:
         pass

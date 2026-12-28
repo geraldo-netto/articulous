@@ -261,3 +261,21 @@ def test_pending_ownership_requires_canonical_output_names(tmp_path):
     ownership_path(tmp_path).write_text(json.dumps(dict(data, paths={'a/b': 'k'})))
     assert load_ownership(tmp_path).paths == {'a/b': 'k'}
     assert target.read_text() == 'keep'
+
+
+def test_recovery_does_not_exclude_disjoint_partition_admission(tmp_path, monkeypatch):
+    from articulous import cache_store
+    base = tmp_path / 'cache'
+    path = cache_store.partition_path(base, tmp_path / 'a')
+    path.parent.mkdir()
+    visits = []
+
+    def recover(activity, project):
+        with cache_store.partition_directory_lock(path.parent, pruning=True):
+            visits.append(activity.cache)
+        with pytest.raises(FileExistsError), cache_store.lock_file(cache_store.cache_lock_path(path)):
+            pytest.fail('maintenance must retain its per-cache lock')
+
+    monkeypatch.setattr(cache_store.CacheActivity, 'recover', recover)
+    cache_store._recover_partition_queue(path, tmp_path, base)
+    assert visits == [path]

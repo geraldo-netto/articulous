@@ -16061,14 +16061,14 @@
             "projection_sha256": "1f7df8ed64f03fb703d80ac1dc6dfc1aa9ced6e1df7f18a46436936b8a08fab1"
           },
           {
-            "body_sha256": "ed3c8ed5e7cfab0c2a8101e4efe2b7107e9931cd245b3d0cd583706bc6952afb",
+            "body_sha256": "167a741f63f55932efbf0dbe3e8445eef94872c77d123b5dd0a732db1c4bd2f1",
             "column": 0,
-            "complexity": 4,
+            "complexity": 5,
             "end_column": 5,
             "end_line": 119,
             "line": 113,
             "name": "pytest_sessionstart",
-            "projection_sha256": "7c67cbcadbb67a7013f1c6853948cb4bbc76484c925b93ab7c21c995100d2180"
+            "projection_sha256": "a6286a0b50300cded71b2acd6464141faad07852f00cdc365ea0f233c774a9c0"
           },
           {
             "body_sha256": "45fa8e1f694eb849480f55df7172249cab87e6f5bdcd88a83ea26e74a53fc339",
@@ -16093,7 +16093,7 @@
         ],
         "language": "python",
         "path": "tests/conftest.py",
-        "sha256": "dcbf0e74c4f3d4e9faa378569e1ff2b5bcc827f16a6b06be2ca921172ea54e51"
+        "sha256": "c842ef3904d1ad8288d6407ddeeb48074922f3e8ca808db02df829e7ff115fbb"
       },
       {
         "functions": [
@@ -23167,11 +23167,31 @@
             "line": 291,
             "name": "test_digest_snapshot_only_for_json_coverage.<lambda>@291:66",
             "projection_sha256": "da31c05b95974da23102fa1d47325e9d1b51bc7146bc383514c2d07c01df3e56"
+          },
+          {
+            "body_sha256": "37cd40f6448fae53780480fd4cee121e9b1dbf725a647779ab5418e277fe5772",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 101,
+            "end_line": 313,
+            "line": 299,
+            "name": "test_digest_snapshot_traverses_python_named_directories",
+            "projection_sha256": "2b29a3cdede70a13238fbd08bba9dbb8b792813ae03e67c92bd535e6b5e87279"
+          },
+          {
+            "body_sha256": "c3c4f06e06cfd59ba3f79474e6a78997a52de09937228f816ff3b4caec7fbb99",
+            "column": 66,
+            "complexity": 1,
+            "end_column": 114,
+            "end_line": 310,
+            "line": 310,
+            "name": "test_digest_snapshot_traverses_python_named_directories.<lambda>@310:66",
+            "projection_sha256": "da31c05b95974da23102fa1d47325e9d1b51bc7146bc383514c2d07c01df3e56"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "6f64e9197b517b169cff8a6306e8b2ec2943235306c943832ede06069a2e5320"
+        "sha256": "26e01073262b6089b971628fdc821bd8668096d2b2a3e2d37629f1ba3f8bc87a"
       },
       {
         "functions": [

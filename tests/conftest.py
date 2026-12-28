@@ -115,7 +115,7 @@ def pytest_sessionstart(session):
         return
     session.config.stash[SOURCE_DIGESTS] = {
         path: sha256(path.read_bytes()).hexdigest() for path in tree_entries(PROJECT_ROOT / 'articulous')
-        if path.suffix == '.py'
+        if path.suffix == '.py' and path.is_file()
     }
 
 

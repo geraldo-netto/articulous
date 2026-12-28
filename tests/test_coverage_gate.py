@@ -294,3 +294,20 @@ def test_digest_snapshot_only_for_json_coverage(monkeypatch, disabled):
     conftest.pytest_sessionstart(SimpleNamespace(config=config))
     assert entries.call_count == int(disabled is None)
     assert (conftest.SOURCE_DIGESTS in config.stash) == (disabled is None)
+
+
+def test_digest_snapshot_traverses_python_named_directories(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    import conftest
+
+    nested = tmp_path / 'articulous' / 'examples.py'
+    nested.mkdir(parents=True)
+    source = nested / 'example.py'
+    source.write_bytes(b'pass\n')
+    (nested / 'notes.txt').touch()
+    options = {'cov_report': {'json': 'coverage.json'}}
+    config = SimpleNamespace(stash={}, getoption=Mock(side_effect=lambda name, default: options.get(name, default)))
+    monkeypatch.setattr(conftest, 'PROJECT_ROOT', tmp_path)
+    conftest.pytest_sessionstart(SimpleNamespace(config=config))
+    assert config.stash[conftest.SOURCE_DIGESTS] == {source: sha256(source.read_bytes()).hexdigest()}

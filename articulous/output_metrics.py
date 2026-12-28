@@ -74,22 +74,26 @@ def scan(output: Path, *, regions=()) -> OutputMetrics:
         metrics['sections'][path.relative_to(output).parts[0]] += size
         if path.suffix != '.html':
             continue
-        raw = path.read_bytes()
-        metrics['sizes'].append(len(raw))
-        metrics['raw'] += len(raw)
-        metrics['gzip'] += len(gzip.compress(raw, 6))
-        if not raw.strip():
-            continue
-        document = _html_document(raw)
-        if document is None:
-            continue
-        for label, selector in regions:
-            found = document.xpath(selector)
-            if found:
-                metrics['regions'][label] += _region_bytes(found)
-                metrics['region_pages'][label] += 1
-        _class_metrics(document, metrics)
+        _count_page(path, regions, metrics)
     return metrics
+
+
+def _count_page(path, regions, metrics: OutputMetrics):
+    raw = path.read_bytes()
+    metrics['sizes'].append(len(raw))
+    metrics['raw'] += len(raw)
+    metrics['gzip'] += len(gzip.compress(raw, 6))
+    if not raw.strip():
+        return
+    document = _html_document(raw)
+    if document is None:
+        return
+    for label, selector in regions:
+        found = document.xpath(selector)
+        if found:
+            metrics['regions'][label] += _region_bytes(found)
+            metrics['region_pages'][label] += 1
+    _class_metrics(document, metrics)
 
 
 def overall(metrics: OutputMetrics) -> None:

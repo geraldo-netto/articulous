@@ -163,3 +163,27 @@ def test_output_metrics_use_shared_html_encoding_policy(tmp_path, encoding):
     assert metrics['raw'] == len(page)
     assert metrics['regions']['header'] == len(header.encode('utf-8'))
     assert metrics['class_bytes'] == len(classes.encode('utf-8'))
+
+
+def test_scan_releases_page_before_next_read(tmp_path, monkeypatch):
+    import weakref
+
+    for index in range(6):
+        (tmp_path / f'{index}.html').write_text('<header>page</header>' if index % 2 else ' ')
+    parse = report._html_document
+    read = Path.read_bytes
+    pages = []
+
+    def observe(raw):
+        page = parse(raw)
+        pages.append(weakref.ref(page))
+        return page
+
+    def next_read(path):
+        assert all(ref() is None for ref in pages)
+        return read(path)
+
+    monkeypatch.setattr(report, '_html_document', observe)
+    monkeypatch.setattr(Path, 'read_bytes', next_read)
+    assert report.scan(tmp_path, regions=REGIONS)['region_pages'] == {'header': 3}
+    assert len(pages) == 3

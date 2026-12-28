@@ -257,5 +257,4 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-105 | open | low | small | Documentation, contradictions — the offline wheel workflow omits a copied runtime dependency. | `docs/development.md` describes copying lxml into disposable environments. `tests/test_distributions.py:install_wheel` copies both idna and lxml, the runtime dependencies listed in `pyproject.toml`. List both packages and metadata so the documented offline setup reproduces the installed validation environment. |
 | REVIEW35-127 | open | low | small | Documentation, contradictions — the architecture guide suggests a full build repairs missing route semantics without qualifying ownership state. | `docs/architecture.md` says missing required route semantics force a full build. `ownership._current_ownership` rejects an incomplete committed sidecar even on full builds, as `docs/output.md` describes. Distinguish pending-journal recovery from restoring a committed sidecar or choosing empty output. |

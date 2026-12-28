@@ -114,7 +114,7 @@ module entry points. A deliberately missing-resource control checks the oracle.
 
 The test extra includes setuptools, wheel and pip. Builds use their installed
 PEP 517 backend directly; installation uses `--no-index --no-deps` in disposable
-virtual environments. The already installed lxml package and its metadata are
+virtual environments. The installed idna and lxml packages and their metadata are
 copied into those environments, without downloading dependencies. Set
 `ARTICULOUS_BUILD_PYTHON` to another installed interpreter with setuptools >=68,
 wheel and pip >=24 when the test interpreter lacks those tools. For example:

@@ -132,9 +132,12 @@ def measure_template(template, compiler):
 
 
 def measure_source(content, compiler):
+    return _templates(content, lru_cache(maxsize=256)(compiler))
+
+
+def _templates(content, compiler):
     root = parse_stylesheet(content)
-    cached = lru_cache(maxsize=256)(compiler)
-    return [measure_template(node, cached) for node in root.findall('{' + XSL + '}template')]
+    return [measure_template(node, compiler) for node in root.findall('{' + XSL + '}template')]
 
 
 def source_paths(root):
@@ -148,10 +151,11 @@ def _stylesheet_bytes(path):
 
 def measured_report(root, compiler):
     calibration = calibrate(compiler, measure_source)
+    cached = lru_cache(maxsize=256)(compiler)
     files = []
     for name in source_paths(root):
         content = _stylesheet_bytes(root / name)
-        records = measure_source(content, compiler)
+        records = _templates(content, cached)
         if _stylesheet_bytes(root / name) != content:
             raise ValueError('XSLT source changed during measurement')
         files.append({'path': name, 'sha256': digest(content), 'templates': records})

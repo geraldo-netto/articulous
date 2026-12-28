@@ -303,3 +303,20 @@ def test_stylesheet_reads_stop_after_capacity_probe(tmp_path, monkeypatch):
         assert len(content) == len(source) + 1
         with pytest.raises(ValueError, match='capacity'):
             metric.parse_stylesheet(content)
+
+
+def test_expression_cache_spans_only_one_stylesheet_inventory(tmp_path):
+    directory = tmp_path / metric.DIRECTORY
+    directory.mkdir(parents=True)
+    expressions = []
+
+    def record(expression):
+        expressions.append(expression)
+        return native(expression)
+
+    for name in ('one.xsl', 'two.xsl'):
+        (directory / name).write_bytes(controls.stylesheet('<xsl:if test="shared-expression"/>'))
+    for run in (1, 2):
+        report = metric.measured_report(tmp_path, record)
+        assert metric.check_report(tmp_path, report) == 2
+        assert expressions.count('shared-expression') == run

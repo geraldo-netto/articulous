@@ -48666,11 +48666,21 @@
             "line": 49,
             "name": "test_review31_126_cleanup_failures_retain_the_build_error",
             "projection_sha256": "efc3c731a2fcbf5f5c14c7ebdc7309c3ee3ab1700955859a2fd5031a018e1157"
+          },
+          {
+            "body_sha256": "c939d7b41380a94c7a26b50fe6f81841eeac5fa61d0832899ce09eabcd8ee7fc",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 44,
+            "end_line": 68,
+            "line": 61,
+            "name": "test_repeated_discard_preserves_a_reused_spool_name",
+            "projection_sha256": "7431c935a0595922d4aad806009e5891894dcf86b881f7bcad2cade7ae07477d"
           }
         ],
         "language": "python",
         "path": "tests/test_workspace_cleanup.py",
-        "sha256": "9d5882c328a3b829b46ed013b89015c190703bfac1cd3cfc1a0a6d0a2b5307bb"
+        "sha256": "14cb8bfbb0a3e44dfbbf0edd39b2c72cc3f55ddbc5ce32c9b00723360274fd02"
       },
       {
         "functions": [

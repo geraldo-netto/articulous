@@ -56,3 +56,13 @@ def test_review31_126_cleanup_failures_retain_the_build_error(tmp_path, monkeypa
             raise failure
     assert _failure_messages(error.value) == [f'locked {path.name}' for path in paths]
     assert error.value.__context__ is failure
+
+
+def test_repeated_discard_preserves_a_reused_spool_name(tmp_path):
+    with TempWorkspace(tmp_path) as workspace:
+        path, = _spools(workspace, 1)
+        workspace.discard(path)
+        assert not path.exists()
+        path.write_text('replacement')
+        workspace.discard(path)
+    assert path.read_text() == 'replacement'

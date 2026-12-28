@@ -99,13 +99,14 @@ def new_link(value):
     ('<!-- hidden -->', [], True, False), ('<z1 a="1"/>', ['<z1 a="1"/>'], True, False),
 ])
 def test_i18n001_untrusted_provider_text(text, wanted, xml, valid):
+    from collections import Counter
     from unittest.mock import create_autospec
     from articulous.translation_client import Translator
     from articulous.translation_contracts import TranslationCache, TranslationProvider
 
     translator = Translator(create_autospec(TranslationProvider, instance=True),
                             create_autospec(TranslationCache, instance=True), None, None, None)
-    assert (translator._rejection(text, wanted, xml, None, None) is None) is valid
+    assert (translator._rejection(text, Counter(wanted), xml, None, None) is None) is valid
 
 
 def test_i18n001_bounded_bad_placeholders_and_inline_properties():
@@ -338,3 +339,17 @@ def test_opaque_roots_and_nested_protected_markup():
         assert encoded.text == 'Before <z1/>'
         assert markup.decode_block(outer, encoded.text, encoded)
         assert outer[0].text == 'Private text'
+
+
+def test_fuzz_placeholder_counts_preserve_token_forms():
+    import random
+    from articulous.markup import placeholder_signature
+
+    tokens = ['<z1>', '</z1>', '<z1/>', '<z2 />'] * 1024
+    expected = placeholder_signature(''.join(tokens))
+    random.Random(60).shuffle(tokens)
+    reordered = ''.join(tokens).replace(' />', '/>')
+    assert placeholder_signature(reordered) == expected
+    assert placeholder_signature(reordered + '<z1/>') != expected
+    assert placeholder_signature(''.join(tokens[:-1])) != expected
+    assert placeholder_signature(reordered.replace('</z1>', '<z1/>', 1)) != expected

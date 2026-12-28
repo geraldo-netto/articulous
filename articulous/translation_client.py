@@ -104,7 +104,7 @@ class Translator:
             return text
         system = self.prompt(source, target, keep_placeholders)
         key = self._key(text, source, target, keep_placeholders, system=system)
-        wanted = placeholder_signature(text) if keep_placeholders else []
+        wanted = placeholder_signature(text) if keep_placeholders else None
         hit = self._cache_hit(key, wanted, keep_placeholders, accept, accept_fragment)
         if hit is not None:
             return hit

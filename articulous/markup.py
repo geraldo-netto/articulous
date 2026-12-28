@@ -1,4 +1,5 @@
 """Lxml protected-markup codec; provider and language routing stay caller-owned."""
+from collections import Counter
 from copy import deepcopy
 from itertools import zip_longest
 import re
@@ -101,7 +102,7 @@ def has_encoded_prose(text):
 
 
 def placeholder_signature(text):
-    return sorted(f'<{PH}{match[1]}/>' if match[1] else match[0] for match in PH_RE.finditer(text))
+    return Counter(f'<{PH}{match[1]}/>' if match[1] else match[0] for match in PH_RE.finditer(text))
 
 
 def parse_fragment(text):

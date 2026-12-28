@@ -1,6 +1,8 @@
 """Prepared generation ownership and cleanup boundaries."""
 from concurrent.futures import ThreadPoolExecutor
 
+from threading import Event
+
 import pytest
 
 from articulous import builds, publication
@@ -52,3 +54,30 @@ def test_foreign_publish_cannot_outlive_context(site_root, seo_config):
         publication.publish_validated(checked)
         assert prepared.state == 'published'
     assert not backend.active
+
+
+def test_reader_settlement_waits_for_read(site_root, seo_config, monkeypatch):
+    cli, config = seo_config
+    reading, resume = Event(), Event()
+    with builds.prepare_build(cli, config, site_root) as prepared:
+        staged = builds.render_prepared(prepared)
+        with staged.open_artifact('rss.xml') as reader, ThreadPoolExecutor(2) as pool:
+            read = reader._source.read
+
+            def pause(size):
+                reading.set()
+                assert resume.wait(5)
+                return read(size)
+
+            monkeypatch.setattr(reader._source, 'read', pause)
+            work = pool.submit(reader.read, 1)
+            assert reading.wait(5)
+            cleanup = pool.submit(reader._owner.release_reader, reader)
+            try:
+                assert not cleanup.done()
+            finally:
+                resume.set()
+            assert len(work.result(timeout=5)) == 1
+            cleanup.result(timeout=5)
+            with pytest.raises(BuildError, match='reader is closed'):
+                reader.read()

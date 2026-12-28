@@ -93,10 +93,11 @@ class _BuildState:
     def release_reader(self, reader):
         with self.lifecycle:
             if reader in self.readers:
-                reader._cleanup.close()
-                if not reader._source.closed:
-                    reader._source.close()
-                self.readers.remove(reader)
+                with reader._lock:
+                    reader._cleanup.close()
+                    if not reader._source.closed:
+                        reader._source.close()
+                    self.readers.remove(reader)
 
     def settle_readers(self):
         with self.lifecycle:
@@ -128,20 +129,22 @@ class _ArtifactReader:
     _source: BinaryIO
     _cleanup: ExitStack
     _limit: int
+    _lock: LockType = field(default_factory=Lock)
 
     @property
     def closed(self) -> bool:
         return self._owner.state == 'closed' or self not in self._owner.readers
 
     def read(self, size: int = -1) -> bytes:
-        if self.closed:
-            raise BuildError('Artifact reader is closed')
-        self._owner.require_state('rendered', 'validated')
-        if type(size) is not int or size < -1:
-            raise BuildError('Artifact read size must be -1 or a nonnegative integer')
-        remaining = max(0, self._limit - self._source.tell())
-        amount = remaining if size == -1 else min(size, remaining)
-        return self._source.read(amount)
+        with self._lock:
+            if self.closed:
+                raise BuildError('Artifact reader is closed')
+            self._owner.require_state('rendered', 'validated')
+            if type(size) is not int or size < -1:
+                raise BuildError('Artifact read size must be -1 or a nonnegative integer')
+            remaining = max(0, self._limit - self._source.tell())
+            amount = remaining if size == -1 else min(size, remaining)
+            return self._source.read(amount)
 
 
 @dataclass(frozen=True)

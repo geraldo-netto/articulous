@@ -64,7 +64,7 @@ def fingerprint(path):
 
 def check_overwrite(path, previous, content, force):
     require_edit_flag(force, "force")
-    if previous is not None and previous != hashlib.sha256(content).digest() and not force:
+    if not force and previous is not None and previous != hashlib.sha256(content).digest():
         raise ValueError(f'Refusing to overwrite edited source: {path}; review and use --force deliberately')
 
 

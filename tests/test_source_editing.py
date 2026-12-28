@@ -163,6 +163,20 @@ def test_edit001_noop_repeated_capture_and_new_parent(tmp_path):
         assert transaction.changes() == []
 
 
+def test_forced_source_overwrite_skips_hashing_candidate_but_checks_staged_conflicts(tmp_path):
+    (tmp_path / 'old').write_bytes(b'old')
+    with source_transaction(tmp_path) as transaction:
+        with patch('articulous.source_transactions.hashlib.sha256') as digest:
+            transaction.write('old', b'first', force=True)
+            transaction.write('old', b'second', force=True)
+            digest.assert_not_called()
+        transaction.write('new', b'first')
+        with pytest.raises(ValueError, match='edited source'):
+            transaction.write('new', b'second')
+    assert (tmp_path / 'old').read_bytes() == b'second'
+    assert (tmp_path / 'new').read_bytes() == b'first'
+
+
 def test_edit001_publish_detects_late_change(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='changed during publication'):
         with source_transaction(tmp_path) as transaction:

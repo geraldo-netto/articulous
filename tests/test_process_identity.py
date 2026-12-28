@@ -317,3 +317,17 @@ def test_review30_041_failed_final_wait_after_settlement_completes_recovery(tmp_
     with pytest.raises(InterruptedError, match='wait completed'):
         processes.recover_session(token)
     assert not scratch.exists() and token not in processes._RETAINED
+
+
+def test_stop_retries_failed_stream_closes_before_reaping():
+    with open_session([sys.executable, '-c', 'print("done")']) as session:
+        assert isinstance(session, LinuxSession)
+        session.communicate()
+        with patch.object(session._stdout, 'close', side_effect=OSError('out')), \
+                patch.object(session._stderr, 'close', side_effect=OSError('err')):
+            with pytest.raises(ExceptionGroup) as errors:
+                session.stop()
+        assert [str(error) for error in errors.value.exceptions] == ['out', 'err']
+        assert not session.settled and session._process.returncode is None
+        assert session.stop() == ('done\n', '')
+        assert session._stdout.closed and session._stderr.closed and session.settled

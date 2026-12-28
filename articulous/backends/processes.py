@@ -2,6 +2,7 @@
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from operator import call, methodcaller
 import os
 from pathlib import Path
 import selectors
@@ -180,6 +181,7 @@ class LinuxSession:
             pass
 
     def stop(self):
+        from ..filesystem import release_all
         if self.settled:
             return self._output()
         if not self._quiet:
@@ -193,9 +195,7 @@ class LinuxSession:
                 await_group_exit(self._process.pid)
                 self._quiet = True
         self._collect(1)
-        self._selector.close()
-        self._stdout.close()
-        self._stderr.close()
+        release_all(methodcaller("close"), (self._selector, self._stdout, self._stderr))
         self._reap()
         if not self.settled:
             raise RuntimeError('Native wait returned without exit evidence')
@@ -217,7 +217,7 @@ def stop_uninitialized(process):
     pending = [pipe.close for pipe in (process.stdout, process.stderr) if not pipe.closed]
     if process.returncode is None:
         pending.append(process.wait)
-    release_all(lambda settle: settle(), pending)
+    release_all(call, pending)
 
 
 def native_settled(session, process):

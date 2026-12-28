@@ -121,6 +121,7 @@ for(const event of ['error','close']) {
   const failed=await createProfile('articulous-failed-control-');
   await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,failed),/ENOENT/);await access(failed.path);
   await checkStuckNativeFence(python,server);
+  await checkNoisyNativeFence(python,server);
  } finally {process.env.ARTICULOUS_PYTHON=python;}
 }
 
@@ -171,4 +172,20 @@ async function checkStuckNativeFence(python,server) {
   syncBuiltinESMExports();
   await rm(profile.path,{recursive:true,force:true});
  }
+}
+
+async function checkNoisyNativeFence(python,server) {
+ const fake=join(tmpdir(),'noisy-python');
+ await writeFile(fake,'#!'+python+'\nimport os,time\n'
+  +'os.write(2,b"early"+b"x"*200000+b"late \\xe2")\ntime.sleep(.04)\n'
+  +'os.write(2,b"\\x82\\xac")\nraise SystemExit(1)\n',{mode:0o700});
+ process.env.ARTICULOUS_PYTHON=fake;
+ const profile=await createProfile('articulous-noisy-control-');
+ try {
+  await assert.rejects(stopBrowser({exitCode:0,signalCode:null},server,profile),error=>{
+   assert.match(error.message,/failed: \[truncated\] x+late €$/);
+   assert.ok(error.message.length<66000);
+   return true;
+  });
+ } finally {await rm(profile.path,{recursive:true,force:true});}
 }

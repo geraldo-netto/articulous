@@ -78,9 +78,19 @@ function exited(child,timeout) {
 
 function awaitNativePhase(child,timeout) {
   return new Promise((resolve,reject)=>{
-    let diagnostic='', deadlineError, timer;
+    const tail=Buffer.alloc(64*1024);
+    let written=0, deadlineError, timer;
     function record(chunk) {
-      diagnostic+=chunk;
+      const bytes=chunk.subarray(-tail.length);
+      written+=chunk.length;
+      const start=(written-bytes.length)%tail.length;
+      const copied=bytes.copy(tail,start);
+      bytes.copy(tail,0,copied);
+    }
+    function diagnostic() {
+      if(written<=tail.length)return tail.toString('utf8',0,written);
+      const end=written%tail.length;
+      return '[truncated] '+Buffer.concat([tail.subarray(end),tail.subarray(0,end)]).toString('utf8');
     }
     function finish(error) {
       clearTimeout(timer);
@@ -95,7 +105,7 @@ function awaitNativePhase(child,timeout) {
     }
     function closed(code) {
       if (deadlineError) finish(deadlineError);
-      else finish(code===0 ? undefined : new Error('Native browser fence failed: '+diagnostic));
+      else finish(code===0 ? undefined : new Error('Native browser fence failed: '+diagnostic()));
     }
     function expire() {
       deadlineError=new Error('Native browser fence timed out; profile retained');

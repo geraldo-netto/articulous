@@ -116,8 +116,9 @@ def test_capture_reuses_and_verifies_content_slices(site_root, seo_config, damag
         assert reader.tell() == 0
         with open(reader.name, "wb") as target:
             target.write(damage)
-        with pytest.raises(ValueError, match="changed or truncated"):
+        with pytest.raises(ValueError, match="changed or truncated") as error:
             next(snapshot.articles())
+        assert error.traceback and not snapshot._active
     assert reader.closed
     assert isinstance(saved, bytes) and saved
 
@@ -142,8 +143,10 @@ def test_capture_keeps_live_and_external_snapshots_separate_from_private_slices(
     with capture_site(cli, config, site_root) as captured:
         assert [row.source_xml for row in captured.articles("en")] == [original, b"<article/>", original, original]
         path.write_bytes(original + b" ")
-        with pytest.raises(ValueError, match="changed or truncated"):
+        with pytest.raises(ValueError, match="changed or truncated") as error:
             list(captured.articles("en"))
+        assert isinstance(captured, Snapshot)
+        assert error.traceback and not captured._active
 
 
 def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_root, seo_config):

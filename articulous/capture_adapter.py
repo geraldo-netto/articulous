@@ -115,13 +115,14 @@ class Snapshot:
         return source.read_slice(self._reader)
 
     def articles(self, language=None):
-        for article in self.original_articles(language):
-            yield CapturedArticle(
-                article.title, article.slug, article.lang, article.date, article.datetime,
-                article.description, article.tags, article.url, article.policy, self._content(article),
-                article.modified, article.author, article.image, article.indexing, article.translation,
-                article.display_date,
-            )
+        with closing(self.original_articles(language)) as articles:
+            for article in articles:
+                yield CapturedArticle(
+                    article.title, article.slug, article.lang, article.date, article.datetime,
+                    article.description, article.tags, article.url, article.policy, self._content(article),
+                    article.modified, article.author, article.image, article.indexing, article.translation,
+                    article.display_date,
+                )
 
     def close(self):
         self._closed = True

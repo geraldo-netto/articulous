@@ -16512,12 +16512,22 @@
             "projection_sha256": "d88cd8859559bf3ef263a0cad64a32e8c0641fbe518b31567d253d3ef67f6b9f"
           },
           {
+            "body_sha256": "bb70ffa8ae4cd6baf96d900045aa96c1931a940d941ccefd507ddd23abf7215c",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 34,
+            "end_line": 47,
+            "line": 46,
+            "name": "TransformSpec.relative_output",
+            "projection_sha256": "be855a79a1e090a48fb6fd1d187f9f4588af6a0560848a633a20584172bfa5b2"
+          },
+          {
             "body_sha256": "cbe31460e671d484096ba37c4411f49b053438b2bde8c9b93ffef0938ced2d97",
             "column": 4,
             "complexity": 1,
             "end_column": 49,
-            "end_line": 54,
-            "line": 53,
+            "end_line": 58,
+            "line": 57,
             "name": "XsltTask.__call__",
             "projection_sha256": "d42a1d43927fa4df534e0787c8505e019ce4c2b41e65e6f5931853b831a86d6c"
           },
@@ -16526,8 +16536,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 66,
-            "end_line": 64,
-            "line": 56,
+            "end_line": 68,
+            "line": 60,
             "name": "XsltTask._run",
             "projection_sha256": "3f3c8e2c864d876e9957801bd9537e5b4e6a464bad6989108d09042017dc2fdc"
           },
@@ -16536,8 +16546,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 21,
-            "end_line": 70,
-            "line": 66,
+            "end_line": 74,
+            "line": 70,
             "name": "XsltTask.admitted_input",
             "projection_sha256": "07d16c573538fd8edcde817ae3a4a5b93cb04068cdd9fa552d1d23c3aec567d8"
           },
@@ -16546,28 +16556,28 @@
             "column": 4,
             "complexity": 1,
             "end_column": 9,
-            "end_line": 81,
-            "line": 72,
+            "end_line": 85,
+            "line": 76,
             "name": "XsltTask._transform",
             "projection_sha256": "ce744e782676b043cf69b8d40d19964edbb8fa4634d0e3328622c614e162a131"
           },
           {
-            "body_sha256": "6c3bee9768483d1430b7d6c67bb90e1e3b70eeaa514389d2c351a0f762816423",
+            "body_sha256": "15e401ae4b65d287c17ab08be6ffe1f281bd770c91c8654ca4da261e58a02aa3",
             "column": 4,
             "complexity": 5,
             "end_column": 57,
-            "end_line": 94,
-            "line": 83,
+            "end_line": 98,
+            "line": 87,
             "name": "XsltTask._model",
-            "projection_sha256": "052b3f1ebd9f97bb35f5609f549d2746321bc6bfb15d96999e0392ba0d2d55e8"
+            "projection_sha256": "15a770f946b2dbbedd4ab9d6058319a5740106a583da197c06340576863c4e2e"
           },
           {
             "body_sha256": "4fb22fdf0363710fa8e9fe687306399ce5586404c733d3cc335959884c731a34",
             "column": 0,
             "complexity": 3,
             "end_column": 32,
-            "end_line": 102,
-            "line": 97,
+            "end_line": 106,
+            "line": 101,
             "name": "input_bytes",
             "projection_sha256": "39c16d83a66d7dc5679df05669fcf2175f6f6bc98f9a88d8300552c56905965f"
           },
@@ -16576,8 +16586,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 23,
-            "end_line": 114,
-            "line": 106,
+            "end_line": 118,
+            "line": 110,
             "name": "TaskQueue.__init__",
             "projection_sha256": "b884786bdabd441ea8ef64efad08c9bcf809b617058219ed419f4ab057e811aa"
           },
@@ -16586,8 +16596,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 24,
-            "end_line": 132,
-            "line": 116,
+            "end_line": 136,
+            "line": 120,
             "name": "TaskQueue.append",
             "projection_sha256": "a2c5c11b03820e7c83c2b8448522adb0b79c34940760cd2824aec89a44c185de"
           },
@@ -16596,8 +16606,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 17,
-            "end_line": 141,
-            "line": 134,
+            "end_line": 145,
+            "line": 138,
             "name": "TaskQueue._rollback",
             "projection_sha256": "d14e53aaec45706d167f6a154fb485e38e085696cf04e85022ca528928b9f67c"
           },
@@ -16606,8 +16616,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 29,
-            "end_line": 145,
-            "line": 143,
+            "end_line": 149,
+            "line": 147,
             "name": "TaskQueue.extend",
             "projection_sha256": "747bd07e0e342c922ee8dffb62b10edca14c4b2edd0df64f4410946567021aa4"
           },
@@ -16616,8 +16626,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 26,
-            "end_line": 148,
-            "line": 147,
+            "end_line": 152,
+            "line": 151,
             "name": "TaskQueue.__len__",
             "projection_sha256": "a814ecb1fa5b67a0c972093080e234d59e8d61cd5c8d7d9ddfffe6b6bbb76c6d"
           },
@@ -16626,8 +16636,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 152,
-            "line": 150,
+            "end_line": 156,
+            "line": 154,
             "name": "TaskQueue._entry",
             "projection_sha256": "4db0e53f58d6733d93dfc763eb3122c1bfaec487426f1c05ba4a3bb13a016a5f"
           },
@@ -16636,8 +16646,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 24,
-            "end_line": 160,
-            "line": 154,
+            "end_line": 164,
+            "line": 158,
             "name": "TaskQueue.__iter__",
             "projection_sha256": "26a80a52bec882d5cc0fbc567f39fe5082ce11951d05ec3223aa6be46c92475b"
           },
@@ -16646,8 +16656,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 14,
-            "end_line": 169,
-            "line": 162,
+            "end_line": 173,
+            "line": 166,
             "name": "TaskQueue._run_at",
             "projection_sha256": "8f616a1ed9804c9fe8cd8853cb88481c6ae6a4aee39a733c972b87d5365cf82b"
           },
@@ -16656,8 +16666,8 @@
             "column": 4,
             "complexity": 8,
             "end_column": 28,
-            "end_line": 186,
-            "line": 171,
+            "end_line": 190,
+            "line": 175,
             "name": "TaskQueue.admitted",
             "projection_sha256": "8473f301f99a869d73bf6afb62256c230cbd4a0b2c211aafdf5d434e0546cc51"
           },
@@ -16666,15 +16676,15 @@
             "column": 4,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 189,
-            "line": 188,
+            "end_line": 193,
+            "line": 192,
             "name": "TaskQueue.close",
             "projection_sha256": "c79f7387982f114f404470e5982ebbd7f7cc7a788b2db4ccb7f9bd1db4d633c3"
           }
         ],
         "language": "python",
         "path": "articulous/xslt_tasks.py",
-        "sha256": "dbeb0526e741d81c7956927ff2f3ea3b1f18755bb7b483fce531b5ac47c06985"
+        "sha256": "6da190913ac54e1fb645a2a6d35f83cb31845ddaf16f510b5b1d6a984f81d873"
       },
       {
         "functions": [

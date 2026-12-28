@@ -14,7 +14,7 @@ from typing import Optional, Protocol
 from .articles import ArticleSnapshot
 from .extensions import ModelInput, ModelProjection
 from .filesystem import read_at, release_all
-from .output_admission import OutputContext, admit_output
+from .output_admission import OutputContext
 from .runtime import WeightedTask, run_timed, update_cache
 from .transform_contracts import TransformEngine
 
@@ -41,6 +41,10 @@ class TransformSpec:
     fingerprint: tuple
     xml_base_uri: Optional[str] = None
     parameters: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def relative_output(self) -> str:
+        return self.fingerprint[3]
 
 
 @dataclass(frozen=True)
@@ -86,7 +90,7 @@ class XsltTask:
             source = source.read_bytes()
         if self.ctx.model_projection is None or not isinstance(source, bytes):
             return source, self.spec.fingerprint[0]
-        model = ModelInput(source, admit_output(self.ctx, self.spec.output_path).relative,
+        model = ModelInput(source, self.spec.relative_output,
                            self.spec.parameters)
         source = self.ctx.model_projection(model)
         if not isinstance(source, bytes):

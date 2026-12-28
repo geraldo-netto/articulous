@@ -72,25 +72,22 @@ def image_generation(path):
                            metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns)
 
 
-def _capture_image(path):
-    generation = image_generation(path)
+def _capture_image(path, expected_generation=None):
     try:
+        generation = image_generation(path)
+        if expected_generation is not None and generation != expected_generation:
+            raise ValueError(f'Image source changed during optimization: {path}')
         digest = fingerprint(path)
-        unchanged = digest is not None and image_generation(path) == generation
+        if digest is None or image_generation(path) != generation:
+            raise ValueError(f'Image source changed during optimization: {path}')
     except FileNotFoundError as error:
         raise ValueError(f'Image source changed during optimization: {path}') from error
-    if not unchanged:
-        raise ValueError(f'Image source changed during optimization: {path}')
     return generation, digest
 
 
 def require_image(path, generation, digest):
-    try:
-        unchanged = (image_generation(path) == generation and fingerprint(path) == digest
-                     and image_generation(path) == generation)
-    except FileNotFoundError:
-        unchanged = False
-    if not unchanged:
+    observed = _capture_image(path, generation)
+    if observed != (generation, digest):
         raise ValueError(f'Image source changed during optimization: {path}')
 
 

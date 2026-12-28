@@ -505,3 +505,24 @@ def test_image_candidates_are_lazy_and_ordered_by_path_components(tmp_path):
         assert len(scans.call_args_list) == 3
         assert [first, *images] == sorted(paths)
         assert len(scans.call_args_list) == 4
+
+
+@pytest.mark.parametrize('recheck', [False, True])
+@pytest.mark.parametrize('step', ['first', 'hash', 'last'])
+def test_observation_failure_stops_image_processing(tmp_path, recheck, step):
+    from articulous.image_optimization import _capture_image, image_generation, require_image
+    from articulous.source_transactions import fingerprint
+
+    path = tmp_path / 'source.jpg'
+    path.write_bytes(b'original')
+    generation = image_generation(path)
+    digest = fingerprint(path)
+    reads = [FileNotFoundError()] if step == 'first' else [generation, FileNotFoundError()]
+    with patch('articulous.image_optimization.image_generation', side_effect=reads):
+        with patch('articulous.image_optimization.fingerprint', return_value=None if step == 'hash' else digest):
+            with pytest.raises(ValueError, match='changed during optimization'):
+                if recheck:
+                    require_image(path, generation, digest)
+                else:
+                    _capture_image(path)
+    assert path.read_bytes() == b'original'

@@ -86,10 +86,6 @@ class OutputMigrations:
                 return {self._owned_file(parent)}
         return set()
 
-    def requires_rebuild(self, path: Path) -> bool:
-        validate_output_path(path)
-        return self.admitted_requires_rebuild(path)
-
     def admitted_requires_rebuild(self, path):
         if not self._obstructions(path):
             return False

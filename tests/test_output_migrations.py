@@ -3,12 +3,14 @@ import logging
 import os
 import random
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from articulous.cli import CliOptions, parse_cli_args
 from articulous.config import apply_cli_overrides, load_or_create_config
 from articulous.migrations import OutputMigrations
+from articulous.output_admission import admit_output
 from articulous.ownership import journal_ownership, load_ownership, ownership_path
 from articulous.pipeline import run_build
 
@@ -76,15 +78,28 @@ def test_migration_rejects_unsafe_obstructions_fuzz(tmp_path, seed):
         assert entry.lstat()
 
 
+def _requires_rebuild(plan, target):
+    ctx = SimpleNamespace(output_dir=plan.root, output_migrations=plan)
+    admitted = admit_output(ctx, target)
+    return plan.admitted_requires_rebuild(admitted.path)
+
+
+def test_migration_admission_rejects_direct_target_symlink(tmp_path):
+    target = tmp_path / "feed"
+    target.symlink_to(tmp_path / "absent")
+    with pytest.raises(ValueError, match="symlink"):
+        _requires_rebuild(OutputMigrations(tmp_path, {}, {}), target)
+
+
 def _check_obstruction(plan, target, kind, owner):
     if kind == "directory":
-        assert not plan.requires_rebuild(target)
+        assert not _requires_rebuild(plan, target)
     elif kind == "file" and owner == "selected":
-        assert plan.requires_rebuild(target)
+        assert _requires_rebuild(plan, target)
         assert len(plan.removals()) == 1
     else:
         with pytest.raises((ValueError, OSError)):
-            plan.requires_rebuild(target)
+            _requires_rebuild(plan, target)
 
 
 @pytest.mark.parametrize("kind", ["file", "fifo", "directory", "symlink"])
@@ -138,7 +153,7 @@ def test_migration_indexes_prior_descendants_only_for_conflicting_routes(tmp_pat
     for name in ("early", "middle"):
         previous[name] = previous[name + "/file"] = "rss"
     plan = OutputMigrations(tmp_path, previous, {})
-    assert not plan.requires_rebuild(tmp_path / "absent")
+    assert not _requires_rebuild(plan, tmp_path / "absent")
     assert plan._previous_paths is None
     expected = []
     for name in ("other", "early", "middle"):
@@ -146,13 +161,13 @@ def test_migration_indexes_prior_descendants_only_for_conflicting_routes(tmp_pat
         directory.mkdir()
         (directory / "file").write_bytes(b"owned")
         expected.append(directory / "file")
-        assert plan.requires_rebuild(directory)
+        assert _requires_rebuild(plan, directory)
     index = plan._previous_paths
     assert index is not None
     for name in ("feed", "last"):
         (tmp_path / name).mkdir()
         with pytest.raises(ValueError, match="regular file"):
-            plan.requires_rebuild(tmp_path / name)
+            _requires_rebuild(plan, tmp_path / name)
     assert plan.removals() == sorted(expected)
     assert plan._previous_paths is index
     plan.finish_planning()
@@ -168,13 +183,13 @@ def test_migration_rechecks_nested_symlinks_each_pass(tmp_path, stage):
     old.write_bytes(b"keep")
     plan = OutputMigrations(tmp_path, {"feed/nested/old.xml": "rss"}, {})
     if stage == "removals":
-        assert plan.requires_rebuild(directory)
+        assert _requires_rebuild(plan, directory)
     moved = tmp_path / "moved"
     nested.rename(moved)
     nested.symlink_to(moved, target_is_directory=True)
     with pytest.raises(ValueError, match="symlink"):
         if stage == "admission":
-            plan.requires_rebuild(directory)
+            _requires_rebuild(plan, directory)
         else:
             plan.removals()
     assert old.read_bytes() == b"keep"
@@ -186,7 +201,7 @@ def test_migration_revalidates_before_removal(tmp_path):
     old = directory / "old.xml"
     old.write_bytes(b"keep")
     plan = OutputMigrations(tmp_path, {"feed/old.xml": "rss"}, {})
-    assert plan.requires_rebuild(directory)
+    assert _requires_rebuild(plan, directory)
     (directory / "manual").write_bytes(b"manual")
     with pytest.raises(ValueError, match="unowned"):
         plan.removals()
@@ -250,7 +265,7 @@ def test_migration_propagates_partial_walk_failure(tmp_path, monkeypatch, stage)
     other.write_bytes(b"keep this too")
     plan = OutputMigrations(tmp_path, {"feed/old.xml": "rss", "feed/other.xml": "rss"}, {})
     if stage == "removals":
-        assert plan.requires_rebuild(root)
+        assert _requires_rebuild(plan, root)
 
     def interrupted(path):
         assert path == root
@@ -260,7 +275,7 @@ def test_migration_propagates_partial_walk_failure(tmp_path, monkeypatch, stage)
     monkeypatch.setattr("articulous.migrations.tree_entries", interrupted)
     with pytest.raises(OSError, match="directory read interrupted"):
         if stage == "admission":
-            plan.requires_rebuild(root)
+            _requires_rebuild(plan, root)
         else:
             plan.removals()
     assert original.read_bytes() == b"keep"

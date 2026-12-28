@@ -1,6 +1,5 @@
 """Rebuildable cache-usage observations keyed by file generation."""
 from hashlib import sha256
-from itertools import islice
 import json
 import os
 
@@ -75,12 +74,21 @@ def _write_index(path, entries):
             stream.write(payload)
 
 
+def _bounded_observations(candidates):
+    observed = {}
+    remaining = _MAX_FILE_BYTES - 67  # SHA-256 hex line, newline and two braces
+    for key, hint in candidates:
+        if hint is None or len(observed) >= _MAX_ENTRIES or remaining <= 0:
+            continue
+        size = len(json.dumps({key: hint}, separators=(',', ':'))) - 2 + bool(observed)
+        if size <= remaining:
+            observed[key] = hint
+            remaining -= size
+    return observed
+
+
 def save_usage_index(path, previous, candidates):
-    entries = ((key, hint) for key, hint in candidates if hint is not None)
-    observed = dict(islice(entries, _MAX_ENTRIES))
-    # Every candidate still needs retention processing when the advisory index is full.
-    for _ in entries:
-        pass
+    observed = _bounded_observations(candidates)
     if observed != previous:
         try:
             _write_index(path, observed)

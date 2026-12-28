@@ -931,3 +931,21 @@ def test_pruning_requires_an_unambiguous_complete_record(tmp_path):
         assert path.read_text() == malformed
     path.write_text(original)
     assert cache_store._prune_root(path, None, tmp_path, _base(tmp_path))
+
+
+def test_expiry_keeps_fitting_hints_after_long_names(tmp_path, monkeypatch):
+    visits = []
+    hint = [1, 2, 3, 4, 5, None]
+
+    def candidates():
+        for name in ('a', 'long' * 1000, 'b', 'c'):
+            visits.append(name)
+            yield name, hint
+
+    index = tmp_path / 'index'
+    expected = {'a': hint, 'b': hint}
+    size = len(_index_message(json.dumps(expected, separators=(',', ':')).encode()))
+    monkeypatch.setattr(cache_usage_index, '_MAX_FILE_BYTES', size)
+    cache_usage_index.save_usage_index(index, {}, candidates())
+    assert len(visits) == 4
+    assert cache_usage_index.read_usage_index(index) == expected

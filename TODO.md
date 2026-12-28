@@ -38,7 +38,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-019 | open | low | medium | Performance — an oversized advisory index gets serialized and discarded every build. | `cache_usage_index.save_usage_index` limits count before `_write_index` builds the complete JSON bytes, then abandons all observations over 16 MiB. Bound encoded size during collection and persist the fitting subset. Verify all remaining candidates still receive retention processing with long root names. |
 | REVIEW31-108 | open | low | medium | Scalability — opt-in cache activation scans the entire project even when there are no journals. | `cache_store.py:_has_pending_journal` exhausts an `os.walk` before reading migration records. It visits generated output, content and unrelated directories for a journal namespace check, and enumeration failure in any of them delays activation. Measure large roots and narrow the search using an authoritative journal inventory or safe traversal bounds. Keep coverage for active and retired journals after interruption. |
 | REL-01 | wont_fix | low | — | Reliability/correctness: `save_cache` swallows `TypeError` | Intentional: a broken cache write must never crash the build. |
 

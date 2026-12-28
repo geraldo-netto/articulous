@@ -154,3 +154,27 @@ def test_run_build_validates_original_filters_before_io(site_root, seo_config, f
     setattr(cli, field, [])
     run_build(cli, config, site_root)
     assert (site_root / 'output/rss.xml').exists()
+
+
+def test_http_bases_match_search_destination_admission(tmp_path):
+    from random import Random
+    from articulous.configuration_contracts import BuildRequest
+    from articulous.search_destination import check_search_destination
+
+    rng = Random(35080)
+    for code in (0, 32, 127, 255, *[rng.randrange(32) for _ in range(12)]):
+        base = f'https://foo%{code:02X}bar.example'
+        with pytest.raises(ValueError, match='base_url'):
+            config.normalize_configuration({'site': {'base_url': base}}, BuildRequest(), tmp_path)
+    for host in ('[::1]:65535', '127.0.0.1:1', 'foo%2Dbar.example'):
+        base = f'https://{host}/a%20b'
+        cfg = config.normalize_configuration({'site': {'base_url': base}}, BuildRequest(), tmp_path)
+        check_search_destination(cfg['site']['base_url'] + '/page/', 'https')
+
+
+@pytest.mark.parametrize('label', ['xn--', 'xn--a-', 'xn--é', 'xn--' + 'Ａ'.encode('punycode').decode()])
+def test_web_authority_rejects_invalid_encoded_labels(label):
+    from articulous.search_destination import validate_web_authority
+
+    with pytest.raises(ValueError):
+        validate_web_authority(label + '.test')

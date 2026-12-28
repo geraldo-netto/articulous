@@ -8,6 +8,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from .output_paths import validate_relative_output
+from .search_destination import validate_web_authority
 
 
 @dataclass(frozen=True)
@@ -171,6 +172,7 @@ def _validate_absolute_web_url(url: str) -> None:
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("URL must be absolute HTTP(S) with a host")
     _validate_web_url_resource(url)
+    validate_web_authority(parsed.netloc)
 
 
 def _validate_web_url_resource(url: str) -> None:

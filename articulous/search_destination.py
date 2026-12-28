@@ -1,4 +1,5 @@
 """Structural HTTP(S) destination checks for packaged SearchClient rows."""
+from functools import lru_cache
 from ipaddress import IPv6Address
 import re
 from urllib.parse import unquote
@@ -67,6 +68,11 @@ def _search_domain(host):
 
 def _search_authority(value):
     authority = re.split(r'[/\\?#]', value.lstrip('/\\'), maxsplit=1)[0].rpartition('@')[2]
+    validate_web_authority(authority)
+
+
+@lru_cache(maxsize=32)
+def validate_web_authority(authority):
     match = _SEARCH_AUTHORITY.fullmatch(authority)
     if not match:
         raise ValueError('Invalid authority')

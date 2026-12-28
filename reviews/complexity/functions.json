@@ -4795,19 +4795,19 @@
             "projection_sha256": "6cc86347fee31e42ace9339b4cecbd04a03ba22f1bb2e1dd99ee6031f12cc16e"
           },
           {
-            "body_sha256": "2e59b907e6694fe83825a801f3ffbca1f8b63937ee646b2c49fecdf2fe4e0b35",
+            "body_sha256": "026346fee4bdfb1c33f1ff809f60eb704c06f917e75a9e241c1a791d1356357a",
             "column": 0,
             "complexity": 4,
             "end_column": 52,
             "end_line": 171,
             "line": 156,
             "name": "main",
-            "projection_sha256": "22d08a98520798b4c7084574af49223aaeb4bcf9bdeb4a4a30cb60729235c67a"
+            "projection_sha256": "4542b7f2291a4485f38f6765fe149c5e23ca736b665a4a167fb5b935f6057eb8"
           }
         ],
         "language": "python",
         "path": "articulous/cli.py",
-        "sha256": "c4135c3214f8971c7b6776be01d3e428f330a8c226e7545809cbf2da773ab1a3"
+        "sha256": "3e98c853145bfc78e2a493620a588f43bc23204244c0727a1ed88c909b317511"
       },
       {
         "functions": [
@@ -7693,19 +7693,29 @@
             "projection_sha256": "ab2d6ef8f7ae9ddf34b35853998d2c45f18513e3d9430b1cb3482844d40e9345"
           },
           {
-            "body_sha256": "7cd0d06f07c8ff477a48e78ffb1cc211d7327c24c9655d9ac0dca1435c1fa1ca",
+            "body_sha256": "b9bedf0447bf47e540c249e042c02035d7ca534c4cec6535fa6dff65e3b3b548",
             "column": 0,
-            "complexity": 9,
-            "end_column": 60,
-            "end_line": 508,
+            "complexity": 5,
+            "end_column": 54,
+            "end_line": 476,
             "line": 472,
+            "name": "_required_stylesheets",
+            "projection_sha256": "d83cebe36ad4d9476423fa0a5511fb167fdcbf8cbfa0f9b8257281f40b299d0b"
+          },
+          {
+            "body_sha256": "7c261d5ec5d3a9249e8055be952e50c9ddce65e5dbe635062e21100edbdecc80",
+            "column": 0,
+            "complexity": 7,
+            "end_column": 60,
+            "end_line": 506,
+            "line": 479,
             "name": "check_dependencies",
-            "projection_sha256": "228e73dafa6e291d3f72fc86c0933d130aeb5f76b946ad877b10b018bd93e60b"
+            "projection_sha256": "40b63c5213dad8f82cc0b770ff4330b04984fec0e6779ecd9e765705b096ae53"
           }
         ],
         "language": "python",
         "path": "articulous/engines.py",
-        "sha256": "5e333388af24a4de0869e1d3f8aef0a727f9aef9e89e2ce59eb26ec4839ebf92"
+        "sha256": "1c83d012c09a889d371c62d480db2a7587a2bec6a8df3aad09e83ca58a8e9db2"
       },
       {
         "functions": [
@@ -21238,11 +21248,21 @@
             "line": 279,
             "name": "test_empty_selection_warning_uses_current_log",
             "projection_sha256": "c3404050a45a0ba5d3f111dfc49ef900bc223e4c331240ba9a8120c1f2937915"
+          },
+          {
+            "body_sha256": "388a9e244a42e53a34dc6f5a1d0f01039d71a37ba4d2ffc4c2655d8307b1e7ea",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 31,
+            "end_line": 303,
+            "line": 294,
+            "name": "test_cli_native_partial_build_ignores_unselected_stylesheets",
+            "projection_sha256": "c7fcf7eea96ef223ff15cdd231c0c06c85a38652393c35e2f154946ed30fef82"
           }
         ],
         "language": "python",
         "path": "tests/test_cli.py",
-        "sha256": "c83bd976ece90dce5bef0712b8ec3c9cf43cc8df840038af6aa5d8a1afc50ce6"
+        "sha256": "35c57aa68f75b19bae0f7e370c8d44a0d6e50c10deffc864564dd2738933b44f"
       },
       {
         "functions": [

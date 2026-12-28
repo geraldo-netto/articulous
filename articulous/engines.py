@@ -469,7 +469,14 @@ def make_engine(
 # Dependency check
 # ------------------------------------------------------------
 
-def check_dependencies(config, project_root: Path) -> None:
+def _required_stylesheets(config, only_sections):
+    configured = config.get("engines", {})
+    sections_to_build = only_sections or configured or sections.SECTION_XSL
+    return sorted(sections.SECTION_XSL[name] for name in sections_to_build
+                  if configured.get(name) != "native")
+
+
+def check_dependencies(config, project_root: Path, *, only_sections=None) -> None:
     """
     Ensure required *input* directories and XSL files exist. Raises
     :class:`FileNotFoundError` on anything missing. The output directory
@@ -479,27 +486,18 @@ def check_dependencies(config, project_root: Path) -> None:
     content_dir = project_root / paths["content_dir"]
     xsl_dir = project_root / paths["xsl_dir"]
 
-    for d, name in [
-        (content_dir, "content_dir"),
-        (xsl_dir, "xsl_dir"),
-    ]:
-        if not d.is_dir():
-            raise FileNotFoundError(
-                f"Required directory '{name}' not found: {d}"
-            )
+    if not content_dir.is_dir():
+        raise FileNotFoundError(f"Required directory 'content_dir' not found: {content_dir}")
+    required_xsl = _required_stylesheets(config, only_sections)
+    if not required_xsl:
+        return
+    if not xsl_dir.is_dir():
+        raise FileNotFoundError(f"Required directory 'xsl_dir' not found: {xsl_dir}")
 
     pages_dir = xsl_dir / "pages"
     if not pages_dir.is_dir():
         raise FileNotFoundError(f"Missing XSL pages directory: {pages_dir}")
 
-    configured = config.get("engines")
-    required_xsl = sections.REQUIRED_XSL_FILES
-    if isinstance(configured, dict):
-        required_xsl = sorted(
-            sections.SECTION_XSL[section]
-            for section, name in configured.items()
-            if name != "native"
-        )
     for fname in required_xsl:
         f = pages_dir / fname
         if not f.is_file():

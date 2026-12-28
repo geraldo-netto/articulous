@@ -289,3 +289,15 @@ def test_empty_selection_warning_uses_current_log(site_root, capsys):
     assert capsys.readouterr().err.count(message) == 1
     assert message not in (site_root / 'first.log').read_text()
     assert (site_root / 'second.log').read_text().count(message) == 1
+
+
+def test_cli_native_partial_build_ignores_unselected_stylesheets(site_root):
+    xsl = site_root / 'xsl'
+    (xsl / 'pages/rss.xsl').unlink()
+    with pytest.raises(FileNotFoundError, match='rss.xsl'):
+        main([])
+    xsl.rename(site_root / 'disabled')
+    main(['--only', 'search'])
+    assert (site_root / 'output/search.json').is_file()
+    with pytest.raises(FileNotFoundError, match='xsl_dir'):
+        main(['--only', 'rss'])

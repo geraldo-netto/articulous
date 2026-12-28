@@ -166,6 +166,6 @@ def main(argv=None) -> None:
     setup_logging(config, project_root, verbose=cli.verbose)
     if args.only is not None and cli.only_sections is None:
         _warn_empty_selection()
-    check_dependencies(config, project_root)
+    check_dependencies(config, project_root, only_sections=cli.only_sections)
     logging.info("Starting build...")
     _run_normalized_build(cli, config, project_root)

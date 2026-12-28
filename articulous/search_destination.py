@@ -3,6 +3,8 @@ from ipaddress import IPv6Address
 import re
 from urllib.parse import unquote
 
+import idna
+
 
 _SEARCH_SCHEME = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.-]*):')
 _SEARCH_AUTHORITY = re.compile(r'(?:\[([0-9A-Fa-f:.]+)\]|([^\[\]:]+))(?::([0-9]*))?')
@@ -10,9 +12,6 @@ _SEARCH_HOST_FORBIDDEN = re.compile(r'[\x00-\x20\x7f#%/:<>?@\[\\\]\^|\ud800-\udf
 _SEARCH_IPV4_END = re.compile(r'(?:[0-9]+|0[xX][0-9a-fA-F]*)')
 _SEARCH_URL_TRIM = ''.join(map(chr, range(33)))
 _SEARCH_TEXT_TRIM = '\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff'
-# Width and dot mappings can turn a Unicode host into an IPv4 address or introduce a delimiter.
-_SEARCH_HOST_WIDTH_MAP: dict[int, int | None] = {code + 0xFEE0: code for code in range(0x21, 0x7F)}
-_SEARCH_HOST_WIDTH_MAP.update({0x3002: ord('.'), 0xFF61: ord('.'), 0xAD: None})
 _SEARCH_IPV4_RADICES = {8: '[0-7]*', 10: '[0-9]+', 16: '[0-9a-fA-F]*'}
 
 
@@ -31,11 +30,34 @@ def _search_ipv4_number(part):
     return int(digits or '0', radix)
 
 
+def _unicode_label(label):
+    if not label.isascii() or label.endswith('-'):
+        raise ValueError('Invalid encoded host label')
+    decoded = label[4:].encode('ascii').decode('punycode')
+    if not decoded or decoded != idna.uts46_remap(decoded, std3_rules=False) or '.' in decoded:
+        raise ValueError('Invalid encoded host label')
+    return decoded
+
+
+def _check_domain_label(label):
+    if label.startswith('xn--'):
+        label = _unicode_label(label)
+    if label.isascii():
+        return
+    idna.check_initial_combiner(label)
+    idna.check_bidi(label)
+    for position, char in enumerate(label):
+        if char in '\u200c\u200d' and not idna.valid_contextj(label, position):
+            raise ValueError('Invalid host joiner context')
+
+
 def _search_domain(host):
-    host = unquote(host, errors='strict').translate(_SEARCH_HOST_WIDTH_MAP)
+    host = idna.uts46_remap(unquote(host, errors='strict'), std3_rules=False)
     if not host or _SEARCH_HOST_FORBIDDEN.search(host):
         raise ValueError('Invalid host')
     labels = host.removesuffix('.').split('.')
+    for label in labels:
+        _check_domain_label(label)
     if not _SEARCH_IPV4_END.fullmatch(labels[-1]):
         return
     numbers = list(map(_search_ipv4_number, labels))

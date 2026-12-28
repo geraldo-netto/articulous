@@ -767,7 +767,14 @@ Set `require_search_client_rows=True` to check the packaged SearchClient's
 required text fields, optional tags, and HTTP(S) destinations. Relative hrefs
 use the publication base. Root-relative and empty deployment bases use an
 HTTPS origin for this check. The validator checks schemes and authority
-structure. The browser applies full internationalized-domain processing.
+structure. Internationalized host labels use nontransitional UTS #46 mapping
+and checks for leading combining marks, joiner context and bidirectional
+text, including Punycode labels. HTTP hosts can contain underscores, so
+validation leaves DNS-specific spelling and length rules disabled.
+URL parsers differ on mixed-direction labels. For example, Node 24 accepts
+the letter x followed by Hebrew aleph. Chromium 159 rejects the Unicode
+spelling but accepts `xn--x-0hc`. Strict validation rejects both spellings
+because the decoded label violates the bidirectional text rule.
 Search URL membership uses the strings stored in the index. Custom indexes can
 use URL-only rows.
 Set `require_canonicals=False` for relative-only output that omits canonical links.

@@ -58,7 +58,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-157 | open | low | medium | Correctness, contradictions — strict search authority checks do not cover browser IDNA admission. | `search_destination.check_search_destination("https://foo\u200d.test", "https")` accepts a host with an invalid joiner context. The packaged `SearchClient.prepareIndex` rejects that row through the browser URL parser. Select a maintained UTS-46 implementation or prove equivalent host admission, with passing internationalized-host and failing contextual/bidi controls. |
 
 
 ## Sitemap generation

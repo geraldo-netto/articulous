@@ -11,6 +11,7 @@ import sys
 import venv
 import zipfile
 
+import idna
 import lxml
 import pytest
 
@@ -105,11 +106,13 @@ def install_wheel(wheel, environment):
              'install', '--no-index', '--no-deps', '--no-build-isolation',
              '--disable-pip-version-check', wheel])
     library = Path(command([python, '-I', '-c', "import sysconfig; print(sysconfig.get_path('purelib'))"]))
-    shutil.copytree(Path(lxml.__file__).parent, library / 'lxml')
-    metadata = importlib.metadata.distribution('lxml')
-    assert metadata.files is not None
-    record = next(path for path in metadata.files if path.name == 'METADATA')
-    shutil.copytree(Path(str(metadata.locate_file(record))).parent, library / record.parent.name)
+    for dependency in (idna, lxml):
+        assert dependency.__file__ is not None
+        shutil.copytree(Path(dependency.__file__).parent, library / dependency.__name__)
+        metadata = importlib.metadata.distribution(dependency.__name__)
+        assert metadata.files is not None
+        record = next(path for path in metadata.files if path.name == 'METADATA')
+        shutil.copytree(Path(str(metadata.locate_file(record))).parent, library / record.parent.name)
     return python
 
 

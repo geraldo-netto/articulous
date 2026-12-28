@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 dependencies = [
+    "idna>=3.10,<4",
     "lxml>=5.0,<7",
 ]
 

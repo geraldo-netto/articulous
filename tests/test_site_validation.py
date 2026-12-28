@@ -679,3 +679,23 @@ def test_sitemap_location_comment_boundaries_and_malformed_content(tmp_path):
         path.write_text(template.format(field))
         with pytest.raises(ValueError):
             list(_sitemap_entries(path))
+
+
+def test_search_host_joiners_bidi_and_encoded_labels():
+    from articulous.search_destination import check_search_destination
+    import random
+
+    rng = random.Random(31157)
+    for label in ('café', 'مثال', 'क्‍ष', 'ب‌ب', '😀', '﷽'):
+        check_search_destination(f'https://{label}.example/', 'https')
+        encoded = label.encode('punycode').decode('ascii')
+        check_search_destination(f'https://xn--{encoded}.example/', 'https')
+    invalid = ['xא', 'אx', '\u0301a', 'a\u202eb', 'ا‌ا']
+    for _ in range(32):
+        label = 'a' * rng.randrange(1, 24)
+        index = rng.randrange(len(label) + 1)
+        invalid.append(label[:index] + rng.choice('\u200c\u200d') + label[index:])
+    for label in invalid:
+        for host in (label, quote(label), 'xn--' + label.encode('punycode').decode('ascii')):
+            with pytest.raises(ValueError):
+                check_search_destination(f'https://{host}.test/', 'https')

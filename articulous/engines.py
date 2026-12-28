@@ -106,6 +106,7 @@ class _StylesheetSnapshot:
     root_uri: str
     documents: tuple[tuple[str, bytes], ...]
     fingerprint: str
+    explicit_method: bool
 
 
 @dataclass(frozen=True)
@@ -142,7 +143,10 @@ def _stylesheet_dependencies(uri, content, standalone):
     nodes = root.xpath("//xsl:include | //xsl:import", namespaces=_XSL_NAMESPACE)
     if standalone and nodes:
         raise ValueError("SaxonC stylesheets must be standalone; includes/imports are not supported")
-    return map(_stylesheet_uri_path, [urljoin(node.base, node.get('href')) for node in nodes if node.get('href') is not None])
+    method = root.xpath('/xsl:stylesheet/xsl:output[@method] | /xsl:transform/xsl:output[@method]',
+                        namespaces=_XSL_NAMESPACE)
+    dependencies = [urljoin(node.base, node.get('href')) for node in nodes if node.get('href') is not None]
+    return map(_stylesheet_uri_path, dependencies), bool(method)
 
 
 def _capture_stylesheet(path, documents, active, standalone, overlay):
@@ -152,13 +156,15 @@ def _capture_stylesheet(path, documents, active, standalone, overlay):
     if resolved in active:
         raise ValueError(f"Circular stylesheet dependency: {logical}")
     if uri in documents:
-        return resolved, iter(())
+        return resolved, iter(()), False
     with open_regular_file(resolved) as source:
         documents[uri] = source.read()
-    return resolved, _stylesheet_dependencies(uri, documents[uri], standalone)
+    dependencies, explicit_method = _stylesheet_dependencies(uri, documents[uri], standalone)
+    return resolved, dependencies, explicit_method
 
 
-def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> None:
+def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> bool:
+    explicit_method = False
     active: set[Path | None] = set()
     pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter((path,)))]
     while pending:
@@ -168,22 +174,24 @@ def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overl
             active.discard(owner)
             pending.pop()
             continue
-        captured = _capture_stylesheet(dependency, documents, active, standalone, overlay)
-        active.add(captured[0])
-        pending.append(captured)
+        resolved, children, explicit = _capture_stylesheet(dependency, documents, active, standalone, overlay)
+        active.add(resolved)
+        pending.append((resolved, children))
+        explicit_method = explicit_method or explicit
+    return explicit_method
 
 
 def _snapshot_stylesheet(path: Path, *, standalone=False, overlay=None) -> _StylesheetSnapshot:
     if overlay is not None:
         path = overlay.logical_path(Path(os.path.abspath(path)))
     documents: dict[str, bytes] = {}
-    _collect_stylesheets(path, documents, standalone=standalone, overlay=overlay)
+    explicit_method = _collect_stylesheets(path, documents, standalone=standalone, overlay=overlay)
     digest = hashlib.sha256()
     for uri, content in documents.items():
         for data in (uri.encode("utf-8"), content):
             digest.update(len(data).to_bytes(8, "big"))
             digest.update(data)
-    return _StylesheetSnapshot(next(iter(documents)), tuple(documents.items()), digest.hexdigest())
+    return _StylesheetSnapshot(next(iter(documents)), tuple(documents.items()), digest.hexdigest(), explicit_method)
 
 
 class _SnapshotResolver(etree.Resolver):
@@ -381,15 +389,6 @@ class _DeferredEngine(XsltEngine):
                          xml_base_uri=xml_base_uri, parameters=parameters)
 
 
-def _explicit_output_method(snapshot):
-    for _, content in snapshot.documents:
-        root = etree.fromstring(content, parser=safe_xml_parser())
-        if root.xpath('/xsl:stylesheet/xsl:output[@method] | /xsl:transform/xsl:output[@method]',
-                      namespaces=_XSL_NAMESPACE):
-            return True
-    return False
-
-
 def _lxml_input(xml_input, base_uri):
     if isinstance(xml_input, bytes):
         return xml_input, base_uri
@@ -427,7 +426,7 @@ class LxmlEngine(XsltEngine):
                 etree.fromstring(snapshot.documents[0][1], parser=parser, base_url=snapshot.root_uri),
                 access_control=safe_xslt_access_control(),
             )
-            cache[key] = transform, _explicit_output_method(snapshot)
+            cache[key] = transform, snapshot.explicit_method
         return cache[key]
 
     def _do_transform(

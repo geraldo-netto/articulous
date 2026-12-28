@@ -88,6 +88,44 @@ def test_html5_001_explicit_dependency_method_prevents_html_inference(tmp_path, 
     assert target.read_bytes() == b'<html><source/></html>\n'
 
 
+@pytest.mark.parametrize("kind", ["include", "import"])
+@pytest.mark.parametrize("explicit", [True, False])
+def test_output_method_discovery_reuses_capture_across_workers(tmp_path, monkeypatch, kind, explicit):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    start = '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">'
+    method = 'method="xml"' if explicit else ''
+    common = tmp_path / 'common.xsl'
+    common.write_text(f'{start}<xsl:output {method} encoding="UTF-8"/></xsl:stylesheet>')
+    root = tmp_path / 'root.xsl'
+    root.write_text(f'<!DOCTYPE xsl:stylesheet>{start}<xsl:{kind} href="common.xsl"/>'
+                    '<xsl:template match="/"><html><source/></html></xsl:template></xsl:stylesheet>')
+    parse = etree.fromstring
+    calls = []
+
+    def observe(content, **options):
+        calls.append(content)
+        return parse(content, **options)
+
+    monkeypatch.setattr(etree, "fromstring", observe)
+    engine = LxmlEngine()
+    fingerprint = engine.prepare_stylesheet(root)
+    barrier = Barrier(3, timeout=5)
+
+    def run(index):
+        barrier.wait()
+        output = tmp_path / str(index)
+        engine.run(b'<input/>', root, output, stylesheet_fingerprint=fingerprint)
+        return output.read_bytes()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = list(pool.map(run, range(3)))
+    assert calls.count(common.read_bytes()) == 1
+    assert calls.count(root.read_bytes()) == 4
+    assert all((b'<source/>' in result) == explicit for result in results)
+
+
 def test_html5_001_serialization_failure_keeps_prior_output(tmp_path, monkeypatch):
     from articulous.backends import lxml_output
     from articulous.transform_contracts import TransformFailure

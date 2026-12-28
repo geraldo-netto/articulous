@@ -4475,14 +4475,14 @@
             "projection_sha256": "b5c4e8e4b4fe9ea55460d07ad87f2b20323f1220c64e7438065e8890e7c4813b"
           },
           {
-            "body_sha256": "4d9ce2ad07cb3fac1ca7af1eb7eac589911bce1c834d632f4ff184e6d947dbf4",
+            "body_sha256": "43b035fa404d4569add5315e2676f02bf1bec9f4c45bf47a70e57d785e64fd8d",
             "column": 0,
             "complexity": 1,
             "end_column": 33,
             "end_line": 63,
             "line": 60,
             "name": "write_report",
-            "projection_sha256": "c9920715938e310e54546729b3f72cbe1d8c0b649a354de9c195f72f605cc44e"
+            "projection_sha256": "59045da5e3374eb814a343378e21ca3dc2115fadecae24edb2c8b0c5365f434a"
           },
           {
             "body_sha256": "9e3d654276d2304a043842d456941c36ec0900524208843d19baac74eb522f72",
@@ -4687,7 +4687,7 @@
         ],
         "language": "python",
         "path": "articulous/complexity_gate.py",
-        "sha256": "37fe8c72aa8692ba3b6284b969865d541ac526abffd92b30dd43fc61a425b42b"
+        "sha256": "c2def36335a2bb5368a89168b2918833cda9704971d22217a75284775e146849"
       },
       {
         "functions": [
@@ -20443,11 +20443,21 @@
             "line": 834,
             "name": "test_review31_004_invalid_bigint_literals_fail_parsing",
             "projection_sha256": "8d334b44441502015f22a5ba14c0e00815dab329a17907ae39b28d395750fcbd"
+          },
+          {
+            "body_sha256": "46acd5af5fc44ce6cd079d8a5c5da199ddee369a1e4aa0caa32fb8a3d6871b64",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 40,
+            "end_line": 850,
+            "line": 841,
+            "name": "test_ascii_evidence_matches_exact_byte_limit",
+            "projection_sha256": "8995e6360241dc4163c4f3fb2c99d362037d82b783fe19bdafd470f35368eff4"
           }
         ],
         "language": "python",
         "path": "tests/test_complexity_gate.py",
-        "sha256": "927f91253fd1dbd968ad621a5a8e7259492055be152e81dffddf8af3cd4e0f88"
+        "sha256": "5f6e583450ba715aae906529d6d8bd56b365d0ef2477fa1a3ae1add81dd93091"
       },
       {
         "functions": [

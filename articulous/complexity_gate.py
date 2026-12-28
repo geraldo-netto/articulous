@@ -58,8 +58,8 @@ def _check_evidence_capacity(size):
 
 
 def write_report(path, report):
-    text = json.dumps(report, indent=2, sort_keys=True) + '\n'
-    _check_evidence_capacity(len(text.encode('utf-8')))
+    text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + '\n'
+    _check_evidence_capacity(len(text))
     write_text_atomic(path, text)
 
 

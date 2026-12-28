@@ -836,3 +836,15 @@ def test_review31_004_invalid_bigint_literals_fail_parsing(tmp_path, literal):
     path.write_text(f'const big=()=>{literal};')
     with pytest.raises(subprocess.CalledProcessError):
         native.javascript_tree(path)
+
+
+def test_ascii_evidence_matches_exact_byte_limit(tmp_path, monkeypatch):
+    path = tmp_path / 'evidence.json'
+    payload = {'title': '🌍' * 64}
+    expected = (json.dumps(payload, indent=2, sort_keys=True) + '\n').encode()
+    monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', len(expected))
+    gate.write_report(path, payload)
+    assert path.read_bytes() == expected
+    with pytest.raises(ValueError, match='capacity'):
+        gate.write_report(path, {'title': payload['title'] + 'a'})
+    assert path.read_bytes() == expected

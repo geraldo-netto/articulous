@@ -87,6 +87,8 @@ def encode_children(element, out, slots, policy):
 
 
 def encode_block(block, policy=DEFAULT_POLICY):
+    if opaque(block, policy):
+        raise ValueError('Cannot encode an opaque block')
     out, slots = [], {}
     if block.text:
         out.append(escape(block.text))

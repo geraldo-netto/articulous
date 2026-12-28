@@ -319,3 +319,22 @@ def test_borrow_rejects_mismatched_slot_count(missing):
         encoded.slots[2] = etree.Element('br')
     assert not markup._same_borrow(block, encoded, MarkupPolicy())
     encoded.close()
+
+
+def test_opaque_roots_and_nested_protected_markup():
+    rng = random.Random(31078)
+    for name in sorted(MarkupPolicy().opaque_tags) + ['p']:
+        tag = ''.join(rng.choice((c.lower(), c.upper())) for c in name)
+        protected = etree.Element(tag)
+        if name == 'p':
+            protected.set('translate', 'no')
+        protected.text = 'Private text'
+        with pytest.raises(ValueError, match='opaque block'):
+            markup.encode_block(protected)
+        outer = etree.Element('p')
+        outer.text = 'Before '
+        outer.append(protected)
+        encoded = markup.encode_block(outer)
+        assert encoded.text == 'Before <z1/>'
+        assert markup.decode_block(outer, encoded.text, encoded)
+        assert outer[0].text == 'Private text'

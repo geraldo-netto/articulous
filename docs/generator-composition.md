@@ -856,8 +856,9 @@ names match without regard to case; namespace URIs match exactly.
 
 `markup.encode_block`,
 `decode_block`, `block_units` and `loose_text_nodes` share protected markup
-handling. Signature comparison accepts an explicit link-rewrite callback; no
-language or route scheme is embedded. Morpha adds its `site-value` and
+handling. `encode_block` raises `ValueError` for an opaque root. Opaque children
+remain protected by atomic placeholders. Signature comparison accepts an explicit
+link-rewrite callback. The caller supplies language and route rules. Morpha adds its `site-value` and
 `projects-list` widgets and provides its own language-link projection.
 
 An `Encoded` object owns placeholder text/snapshot bytes and borrows the original

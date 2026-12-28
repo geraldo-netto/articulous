@@ -965,3 +965,24 @@ def test_incremental_capacity_rejection_precedes_remaining_values(tmp_path, monk
         with pytest.raises(ValueError, match='capacity'):
             gate.write_report(path, payload)
         assert path.read_bytes() == expected
+
+
+@pytest.mark.parametrize('order', ['sorted', 'shuffled', 'reversed'])
+def test_scope_sweep_bounds_candidates_and_keeps_message_order(order, monkeypatch):
+    nodes = [region_node(start=index, end=index + 10) for index in range(0, 1000, 10)]
+    messages = [diagnostic(column=node['start'] + 1) for node in nodes]
+    if order == 'reversed':
+        messages.reverse()
+    if order == 'shuffled':
+        random.Random(33098).shuffle(messages)
+    choose = native.diagnostic_region
+
+    def counted(message, candidates):
+        assert len(candidates) <= 2
+        return choose(message, candidates)
+
+    monkeypatch.setattr(native, 'diagnostic_region', counted)
+    records = native.javascript_records(iter(messages), nodes, 'x' * 1000)
+    assert [row['column'] for row in records] == [message['column'] - 1 for message in messages]
+    with pytest.raises(ValueError, match='Ambiguous'):
+        native.javascript_records(messages, [*nodes, nodes[50]], 'x' * 1000)

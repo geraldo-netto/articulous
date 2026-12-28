@@ -204,18 +204,17 @@ def _matching_regions(messages, regions):
     ordered = sorted(regions, key=itemgetter('start'))
     active = []
     cursor = 0
-    previous = (0, 0)
-    for message in messages:
-        position = message['line'], message['column'] - 1
-        if position < previous:
-            yield message, diagnostic_region(message, regions)
-            continue
-        previous = position
+    messages = list(messages)
+    matches = [None] * len(messages)
+    indexed = [(message['line'], message['column'] - 1, index) for index, message in enumerate(messages)]
+    for line, column, index in sorted(indexed):
+        position = line, column
         while cursor < len(ordered) and ordered[cursor]['start'] <= position:
             active.append(ordered[cursor])
             cursor += 1
         active = [item for item in active if position < item['end']]
-        yield message, diagnostic_region(message, active)
+        matches[index] = diagnostic_region(messages[index], active)
+    return zip(messages, matches)
 
 
 def javascript_records(messages, tree, source):

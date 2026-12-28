@@ -52,13 +52,18 @@ export function collector(command, expectedFiles, socket) {
       if (!expected.has(file)) continue;
       const source = await sourceFor(script.scriptId);
       assert.equal(source, expected.get(file), `REV-064 measured source differs from its expected file: ${file}`);
-      if (!files.has(file)) files.set(file, {source, runs:[]});
-      files.get(file).runs.push(script.functions);
+      if (files.get(file)?.error) continue;
+      try {
+        if (!files.has(file)) files.set(file, sourceCounters(file, source));
+        files.get(file).add(script.functions);
+      } catch (error) {
+        files.set(file, {error});
+      }
     }
   }
   function report() {
     assert.deepEqual([...files.keys()].sort(), [...expected.keys()].sort(), 'REV-064 missing native counters for a production asset');
-    return coverageRows(files);
+    return reportCoverage(files);
   }
 
   return {capture, report, dispose:sourceFor.dispose};
@@ -156,17 +161,43 @@ function functionRow(fn) {
     percent:fn.executable.size ? fn.covered.size*100/fn.executable.size : (fn.called ? 100 : 0)};
 }
 
-export function coverageRows(files) {
-  const functions=new Map();
-  for (const [file,{source,runs}] of files) {
-    const lines=sourceLines(source);
-    const {tree,tokens}=parseJavaScript(source);
-    const children=sourceFunctions(tree,tokens);
-    const counters=completeCounters(source,runs,children);
-    indexExecutableTokens(lines,tokens,children);
-    for (const {fn,identity} of counters) recordFunction(file,fn,functions,lines,identity);
+function sourceCounters(file,source) {
+  const lines=sourceLines(source), functions=new Map();
+  const {tree,tokens}=parseJavaScript(source);
+  const children=sourceFunctions(tree,tokens);
+  const expected=new Set(children.map(rangeIdentity)), seen=new Set();
+  indexExecutableTokens(lines,tokens,children);
+  function add(run) {
+    const identities=runCounters(run,source.length,expected);
+    identities.forEach((identity,index)=>{
+      seen.add(identity);
+      recordFunction(file,run[index],functions,lines,identity);
+    });
   }
-  const coverage=[...functions.values()].map(functionRow);
+  function complete() {
+    for (const identity of expected) assert.ok(seen.has(identity),`Missing native counters for function ${identity}`);
+    assert.ok(seen.has('module'),'Missing native counters for module');
+    return functions.values();
+  }
+  return {add,complete};
+}
+
+export function coverageRows(files) {
+  const measured=new Map();
+  for (const [file,{source,runs}] of files) {
+    const counters=sourceCounters(file,source);
+    for (const run of runs) counters.add(run);
+    measured.set(file,counters);
+  }
+  return reportCoverage(measured);
+}
+
+function reportCoverage(files) {
+  const coverage=[];
+  for (const counters of files.values()) {
+    if (counters.error) throw counters.error;
+    for (const fn of counters.complete()) coverage.push(functionRow(fn));
+  }
   for (const fn of coverage) assert.ok(fn.percent>=80,`Per-function coverage below 80%: ${JSON.stringify(fn)}`);
   return coverage;
 }
@@ -246,22 +277,14 @@ function counterIdentity(fn,index,length) {
   return rangeIdentity(range);
 }
 
-function runCounters(run,length,expected,seen) {
+function runCounters(run,length,expected) {
   const current=new Set();
   return run.map((fn,index)=>{
     checkedFunction(fn,length);
     const identity=counterIdentity(fn,index,length);
     assert.ok(identity==='module' || expected.has(identity),'Unexpected native function boundary');
     assert.ok(!current.has(identity),'Duplicate native function counter');
-    current.add(identity);seen.add(identity);
-    return {fn,identity};
+    current.add(identity);
+    return identity;
   });
-}
-
-function completeCounters(source,runs,functions) {
-  const expected=new Set(functions.map(rangeIdentity)),seen=new Set();
-  const counters=runs.flatMap(run=>runCounters(run,source.length,expected,seen));
-  for (const identity of expected) assert.ok(seen.has(identity),`Missing native counters for function ${identity}`);
-  assert.ok(seen.has('module'),'Missing native counters for module');
-  return counters;
 }

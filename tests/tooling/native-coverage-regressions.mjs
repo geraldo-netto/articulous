@@ -17,6 +17,7 @@ function fixture() {
     scripts.set(id,body);
     socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({method:'Debugger.scriptParsed',params:{scriptId:id,url:'http://localhost'+file}})}));
     counters=[{scriptId:id,url:'http://localhost'+file,functions:[counter(body,''),counter(body,'run')]}];
+    return counters[0].functions;
   }
   return {socket,command,parsed,forget:()=>scripts.clear()};
 }
@@ -78,6 +79,24 @@ function fixture() {
     native.dispose();
     assert.equal(getEventListeners(f.socket,'message').length,0);
   }
+}
+{
+  const f=fixture(), native=collector(f.command,expected,f.socket);
+  const first=f.parsed('one');
+  first.pop();
+  await native.capture();
+  assert.throws(()=>native.report(),/Missing native counters for function/);
+  first[0].ranges.length=0;
+  const second=f.parsed('two');
+  second.shift();
+  await native.capture();
+  assert.ok(native.report().every(row=>row.percent===100));
+  const invalid=f.parsed('three');
+  invalid.push(invalid[1]);
+  await native.capture();
+  await native.capture();
+  assert.throws(()=>native.report(),/Duplicate native function/);
+  native.dispose();
 }
 console.log('BUILD-012 source lifetime regressions passed');
 {

@@ -52,10 +52,10 @@ def _optional_scalar(root, name):
     return None if node is None else scalar_text(node)
 
 
-def _glob_documents(root, parts):
+def _glob_documents(root, parts, visited):
     head, *tail = parts
     if head == '**':
-        yield from _recursive_documents(root, tail)
+        yield from _recursive_documents(root, tail, visited)
         return
     for path in root.iterdir():
         if fnmatch(path.name, head):
@@ -63,21 +63,25 @@ def _glob_documents(root, parts):
                 if path.is_file():
                     yield path
             elif not path.name.startswith(SOURCE_STAGE_PREFIX) and path.is_dir():
-                yield from _glob_documents(path, tail)
+                yield from _glob_documents(path, tail, visited)
 
 
-def _recursive_documents(root, tail):
+def _recursive_documents(root, tail, visited):
     first = 0
     while tail[first] == '**':
         first += 1
     tail = tail[first:]
+    state = root, len(tail)
+    if state in visited:
+        return
+    visited.add(state)
     if len(tail) == 1:
         yield from _recursive_file_matches(root, tail[0])
         return
-    yield from _glob_documents(root, tail)
+    yield from _glob_documents(root, tail, visited)
     for directory in tree_entries(root, skip_directory_prefix=SOURCE_STAGE_PREFIX):
         if not directory.is_symlink() and directory.is_dir():
-            yield from _glob_documents(directory, tail)
+            yield from _glob_documents(directory, tail, visited)
 
 
 def _recursive_file_matches(root, pattern):
@@ -94,7 +98,7 @@ def _document_paths(root, pattern):
         raise ValueError('Expected a taxonomy pattern selecting files')
     if any('**' in part and part != '**' for part in path.parts):
         raise ValueError('Recursive wildcards must be entire path components')
-    return sorted(set(_glob_documents(root, path.parts)))
+    return sorted(set(_glob_documents(root, path.parts, set())))
 
 
 def _stage_tags(path, relative, transaction, layout, mapping, staged):

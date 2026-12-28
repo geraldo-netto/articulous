@@ -13860,52 +13860,52 @@
             "projection_sha256": "09c76dda4ccedeb591f3b1847b4e4d3cc5d7d91524c2515943acb178241bca2a"
           },
           {
-            "body_sha256": "68b7816f256e216eb690f2c04c2d221ed5fca3ff4625b05eea3a73ae0e77b07d",
+            "body_sha256": "90252afd925323730a2362f72a2085eb2cfc16dd0f8a595b271c2cffeb261728",
             "column": 0,
             "complexity": 8,
-            "end_column": 54,
+            "end_column": 63,
             "end_line": 66,
             "line": 55,
             "name": "_glob_documents",
-            "projection_sha256": "321db3d105e21faebc72ae04cc2170b43185e13ae2fd6bf92abe31e40c06fd88"
+            "projection_sha256": "7c7cc55d9718e01ce241d98e87a537fa603972794d512e3e78039e12e27707e1"
           },
           {
-            "body_sha256": "8ad9298d7eaef3b43328f4c885c4b317f66a3a5ef0f0868edaa2786b8b9ac39f",
+            "body_sha256": "381d45fa489f98e14305e927c7b822704b00d46f33dc875e89a642a2bf9f7d5b",
             "column": 0,
-            "complexity": 6,
-            "end_column": 55,
-            "end_line": 80,
+            "complexity": 7,
+            "end_column": 64,
+            "end_line": 84,
             "line": 69,
             "name": "_recursive_documents",
-            "projection_sha256": "977075d2afe015f3578259f1b6968129216cf28dcf45f308d069d3e8446098e0"
+            "projection_sha256": "aeda4e2dcf74d3ca01535496f2acfdc3ddfe4bbd3f6b47d2c006900c7f66c58c"
           },
           {
             "body_sha256": "536fe38eb45e3d54152be290509d0e2793a7dace87615035b7a5eb43579aa168",
             "column": 0,
             "complexity": 4,
             "end_column": 22,
-            "end_line": 86,
-            "line": 83,
+            "end_line": 90,
+            "line": 87,
             "name": "_recursive_file_matches",
             "projection_sha256": "b4de8c7882277779b4de98c805a482a40493be7987d8c8ffee430c0022b5f3ad"
           },
           {
-            "body_sha256": "c066a4ccf87eb426c2c29073c8d87deabaf31bd20df6f4a79e73be305d957b95",
+            "body_sha256": "f1be2ece55f9a1229989f772f8e0dcab99052b740aa76d52519ca0f004e7be5c",
             "column": 0,
             "complexity": 9,
-            "end_column": 57,
-            "end_line": 97,
-            "line": 89,
+            "end_column": 64,
+            "end_line": 101,
+            "line": 93,
             "name": "_document_paths",
-            "projection_sha256": "a6b345f2a1766b633be59d658bdf02d1a9a448845fb79588b882fa71dad2e763"
+            "projection_sha256": "8bec6e160efc617cc09f8b3414617f3aa3a60114cafca14973a59157605b60ef"
           },
           {
             "body_sha256": "5d49858fd9d2f7912589f08d688dfeb4140b898c70bb97747edc4996737d6b8b",
             "column": 0,
             "complexity": 2,
             "end_column": 28,
-            "end_line": 107,
-            "line": 100,
+            "end_line": 111,
+            "line": 104,
             "name": "_stage_tags",
             "projection_sha256": "7c969ed8a3372b4884c1b428c106fb19a5f2a1fd219bf0569e1262309c8eb90c"
           },
@@ -13914,8 +13914,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 30,
-            "end_line": 117,
-            "line": 110,
+            "end_line": 121,
+            "line": 114,
             "name": "_stage_edits",
             "projection_sha256": "89f473f2e0a4ace41db7e48a6b8bcee379d6c33e522a470f909da08c027f072f"
           },
@@ -13924,8 +13924,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 18,
-            "end_line": 130,
-            "line": 120,
+            "end_line": 134,
+            "line": 124,
             "name": "_current_provenance",
             "projection_sha256": "08ba566d94f683c4e746dcaf37a6ab419c5d909b952bb7d5c61d3305c8270307"
           },
@@ -13934,8 +13934,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 18,
-            "end_line": 150,
-            "line": 133,
+            "end_line": 154,
+            "line": 137,
             "name": "replace_tags",
             "projection_sha256": "3c2d4812edb1ce486cca43abb94a7a5070bb9d4ebd9fca288097c34f168c47b1"
           },
@@ -13944,8 +13944,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 51,
-            "end_line": 157,
-            "line": 153,
+            "end_line": 161,
+            "line": 157,
             "name": "stage_document",
             "projection_sha256": "5262b0ace57ea70ad869a44c25e4f7a52343798fc7ef313b7deafb618dfcf629"
           },
@@ -13954,8 +13954,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 75,
-            "end_line": 163,
-            "line": 160,
+            "end_line": 167,
+            "line": 164,
             "name": "_staged_generation",
             "projection_sha256": "f2d1dae52229a5b081d9c7278fbbf5460d571bfa0c154cd46df30822e115d78e"
           },
@@ -13964,8 +13964,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 15,
-            "end_line": 176,
-            "line": 166,
+            "end_line": 180,
+            "line": 170,
             "name": "_refresh_document",
             "projection_sha256": "ab063713d697ed7533b22fb178f78f01e959319fb91d6f029c463b42e7269092"
           },
@@ -13974,8 +13974,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 20,
-            "end_line": 185,
-            "line": 179,
+            "end_line": 189,
+            "line": 183,
             "name": "_refresh_provenance",
             "projection_sha256": "f4e212c783015071b9bce477c328210902469326f820574eb9e4b18922aaf6dc"
           },
@@ -13984,15 +13984,15 @@
             "column": 0,
             "complexity": 2,
             "end_column": 46,
-            "end_line": 196,
-            "line": 188,
+            "end_line": 200,
+            "line": 192,
             "name": "apply_map",
             "projection_sha256": "2cd8f8af5c34cdbaa3db45982d508393ddebdefdf6b5b30b5c42598f9800c3aa"
           }
         ],
         "language": "python",
         "path": "articulous/taxonomy_editing.py",
-        "sha256": "fcd8a5b74127f2fa3eaffe97862862759b4f9d9784bbf3b7703c87f18a032c94"
+        "sha256": "967637401899b0ef232d564ff3df52dcff9db305c9a52609541c72c10dfcf185"
       },
       {
         "functions": [
@@ -40208,12 +40208,22 @@
             "projection_sha256": "77cf7df412f20c6ac5e4666fa28a7e6194eaf91d8e27fa90a1f92ab5f5412f60"
           },
           {
+            "body_sha256": "8994a35ff3f7f23fd7e78cfb861acd6bd5799661ac0fc1f3c2ebcf4d358dd9fb",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 81,
+            "end_line": 375,
+            "line": 361,
+            "name": "test_separated_recursive_components_enumerate_each_matching_state_once",
+            "projection_sha256": "5f56cf712c0df5c91feefa1c78d96c528c1106176d06e009d63ec4b605c9ec12"
+          },
+          {
             "body_sha256": "fe43f63c12e941eec5931616eab519a1c7d7fb6f06945f6531db2349535835b9",
             "column": 0,
             "complexity": 2,
             "end_column": 56,
-            "end_line": 375,
-            "line": 361,
+            "end_line": 392,
+            "line": 378,
             "name": "test_comment_split_provenance_fields_read_and_refresh",
             "projection_sha256": "6c7e206aaea282679e5a2968e76bf296e4fd0a020e494daf1c7a8aabe5d6b98e"
           },
@@ -40222,8 +40232,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 384,
-            "line": 378,
+            "end_line": 401,
+            "line": 395,
             "name": "test_mixed_content_provenance_rejects_batch",
             "projection_sha256": "0c3d086a774e7b4dd38f0d89dec792f499b7ea67e0facfb3b61c0a8d02d3fa2d"
           },
@@ -40232,15 +40242,15 @@
             "column": 0,
             "complexity": 1,
             "end_column": 55,
-            "end_line": 393,
-            "line": 387,
+            "end_line": 410,
+            "line": 404,
             "name": "test_nonrecursive_taxonomy_pattern_skips_matching_directories",
             "projection_sha256": "db4e5fca6b5541d549b26c1f5b3f183cd99498cdeaeba0273b0f8e477cf1e0e5"
           }
         ],
         "language": "python",
         "path": "tests/test_taxonomy_editing.py",
-        "sha256": "c8aaa475e764cbbd56883ce2faba404b5a4783dbb12d029be329226a1bf34829"
+        "sha256": "f3c527a85c5177e2948484a23367fdc1dee32cdf864818a69cc17ecd101e47fe"
       },
       {
         "functions": [

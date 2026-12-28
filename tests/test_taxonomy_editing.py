@@ -358,6 +358,23 @@ def test_review29_19_adjacent_recursive_components_share_one_walk(tmp_path, repe
         walk.assert_called_once_with(tmp_path, skip_directory_prefix=taxonomy_editing.SOURCE_STAGE_PREFIX)
 
 
+def test_separated_recursive_components_enumerate_each_matching_state_once(tmp_path):
+    from articulous import taxonomy_editing
+
+    parent = tmp_path
+    files = []
+    for _ in range(5):
+        parent /= 'dir'
+        parent.mkdir()
+        file = parent / 'article.xml'
+        file.touch()
+        files.append(file)
+    pattern = '**/dir/**/dir/**/*.xml'
+    with patch.object(taxonomy_editing, 'tree_entries', wraps=taxonomy_editing.tree_entries) as walk:
+        assert taxonomy_editing._document_paths(tmp_path, pattern) == sorted(files[1:])
+        assert sum(entry.args == (parent,) for entry in walk.call_args_list) == 2
+
+
 def test_comment_split_provenance_fields_read_and_refresh(provenance_root):
     root = provenance_root
     original = provenance_document(root, 'en')

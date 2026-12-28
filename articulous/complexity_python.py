@@ -11,6 +11,11 @@ import re
 import subprocess
 import tokenize
 
+if __package__:
+    from .python_definitions import definitions
+else:
+    from python_definitions import definitions
+
 BASELINE = 'd879c1c3b8f5523fc41dc9ebf4e54a2934411ac3'
 
 
@@ -32,18 +37,6 @@ def ast_identity(node):
     if isinstance(node, list):
         return '[' + ','.join(ast_identity(value) for value in node) + ']'
     return repr(node)
-
-
-def definitions(node, prefix=''):
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, ast.ClassDef):
-            yield from definitions(child, prefix + child.name + '.')
-        elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            name = getattr(child, 'name', f'<lambda>@{child.lineno}:{child.col_offset}')
-            yield prefix + name, child
-            yield from definitions(child, prefix + name + '.')
-        else:
-            yield from definitions(child, prefix)
 
 
 def definition_inputs(node):

@@ -178,7 +178,7 @@ def check_python_calibration(python):
     _check_python_calibration_rows(python.get('calibration'))
     adapter = python.get('adapter_sha256')
     require_digest(adapter)
-    if adapter != digest(Path(native.__file__).with_name('complexity_python.py').read_bytes()):
+    if adapter != native.python_adapter_digest():
         raise ValueError('Python analyzer adapter provenance mismatch')
 
 

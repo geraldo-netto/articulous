@@ -341,3 +341,10 @@ def test_each_coverage_counter_pair_read_once(evidence, monkeypatch):
     monkeypatch.setattr(coverage_gate, 'line_counters', counters)
     assert check(evidence) == (1, [])
     assert counters.call_count == 6
+
+
+def test_shared_python_inventory_keeps_coverage_lambda_policy():
+    tree = ast.parse('class A:\n @decorator\n async def work(self, x=value()):\n  class B:\n   def nested(self): pass')
+    assert inventory(tree) == ['A.work', 'A.work.B.nested']
+    with pytest.raises(ValueError, match='named function'):
+        inventory(ast.parse('def f(x=lambda: 0): pass'))

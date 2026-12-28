@@ -46,9 +46,14 @@ def _python_batch(arguments, paths):
     return result, records
 
 
+def python_adapter_digest():
+    worker = Path(__file__).with_name('complexity_python.py')
+    return digest(worker.read_bytes() + b'\0' + worker.with_name('python_definitions.py').read_bytes())
+
+
 def python_measurements(root, files, interpreter):
     worker = Path(__file__).with_name('complexity_python.py')
-    adapter = digest(worker.read_bytes())
+    adapter = python_adapter_digest()
     arguments = [interpreter, worker, root]
     batches = _batches(files)
     result, records = _python_batch(arguments, next(batches))
@@ -58,7 +63,7 @@ def python_measurements(root, files, interpreter):
             raise ValueError('Python analyzer changed during measurement')
         records.extend(rows)
     result['files'] = records
-    if digest(worker.read_bytes()) != adapter:
+    if python_adapter_digest() != adapter:
         raise ValueError('Python adapter changed during measurement')
     result['adapter_sha256'] = adapter
     return result

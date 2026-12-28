@@ -9,21 +9,16 @@ from pathlib import Path
 from coverage import Coverage
 from coverage.python import PythonFileReporter
 
+from .python_definitions import definitions
 from .tree_entries import tree_entries
 
 
 def inventory(node, prefix=''):
     names = []
-    for child in ast.iter_child_nodes(node):
+    for name, child in definitions(node, prefix):
         if isinstance(child, ast.Lambda):
             raise ValueError('Use a named function so coverage can measure it individually')
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            name = prefix + child.name
-            if not isinstance(child, ast.ClassDef):
-                names.append(name)
-            names.extend(inventory(child, name + '.'))
-        else:
-            names.extend(inventory(child, prefix))
+        names.append(name)
     return names
 
 

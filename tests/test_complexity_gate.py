@@ -182,14 +182,14 @@ def test_cc003_calibration_controls(monkeypatch):
     monkeypatch.setattr(worker, 'measure_source', measured)
     rows = worker.calibrate(None)
     gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows,
-                                   'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes())})
+                                   'adapter_sha256': native.python_adapter_digest()})
     expected[worker.CALIBRATIONS[0][1]] = [2]
     with pytest.raises(ValueError, match='calibration failed'):
         worker.calibrate(None)
     rows[0]['actual'] = [2]
     with pytest.raises(ValueError, match='Failed Python'):
         gate.check_python_calibration({'analyzer': 'Lizard', 'version': '1', 'calibration': rows,
-                                   'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes())})
+                                   'adapter_sha256': native.python_adapter_digest()})
 
 
 @pytest.mark.parametrize('metadata', [
@@ -368,7 +368,7 @@ def evidence(tmp_path, record):
     parser_version, parser_digest = native.active_javascript_parser()
     report = {'schema': 1, 'baseline': worker.BASELINE, 'upstream': {},
               'analyzers': {'python': {'analyzer': 'Lizard', 'version': '1.23.0',
-                  'adapter_sha256': worker.digest(Path(worker.__file__).read_bytes()),
+                  'adapter_sha256': native.python_adapter_digest(),
                   'calibration': [{'name': name, 'source': source, 'expected': values, 'actual': values}
                                   for name, source, values in worker.CALIBRATIONS]},
                   'javascript': {'analyzer': 'ESLint', 'version': '10.8.1', 'parser': 'Acorn',
@@ -871,6 +871,7 @@ def test_javascript_scope_sweep_handles_unordered_nested_diagnostics():
 def test_python_adapter_replacement_rejects_measurements(tmp_path, monkeypatch):
     worker = tmp_path / 'complexity_python.py'
     worker.write_bytes(b'original')
+    (tmp_path / 'python_definitions.py').write_bytes(b'definitions')
     monkeypatch.setattr(native, '__file__', str(tmp_path / 'complexity_native.py'))
 
     def replace_adapter(_):

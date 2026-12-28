@@ -45934,12 +45934,82 @@
       {
         "functions": [
           {
+            "body_sha256": "f8c44adb0eaa0d4653f430b385cb9d82450dee38f2cb2eb42abc781de1ea8c6b",
+            "column": 2,
+            "complexity": 2,
+            "end_column": 3,
+            "end_line": 18,
+            "line": 14,
+            "name": "Async function 'allocate'",
+            "projection_sha256": "f8c44adb0eaa0d4653f430b385cb9d82450dee38f2cb2eb42abc781de1ea8c6b"
+          },
+          {
+            "body_sha256": "e20bda0fe6788bd49dfc3e7f7fac1d35398db94ab3850cab477b218af50e9211",
+            "column": 2,
+            "complexity": 2,
+            "end_column": 3,
+            "end_line": 22,
+            "line": 19,
+            "name": "Function 'launch'",
+            "projection_sha256": "e20bda0fe6788bd49dfc3e7f7fac1d35398db94ab3850cab477b218af50e9211"
+          },
+          {
+            "body_sha256": "c33369241f6cdfa22ee7253b8e9292eb423c414c2d16148f5af398ec6c2cc36a",
+            "column": 2,
+            "complexity": 1,
+            "end_column": 3,
+            "end_line": 27,
+            "line": 23,
+            "name": "Function 'stop'",
+            "projection_sha256": "c33369241f6cdfa22ee7253b8e9292eb423c414c2d16148f5af398ec6c2cc36a"
+          },
+          {
+            "body_sha256": "9978dac5a266c0c3cc08d1e939329a6912bc96eab1503452e40ae943102c4b95",
+            "column": 47,
+            "complexity": 2,
+            "end_column": 5,
+            "end_line": 26,
+            "line": 24,
+            "name": "Async arrow function",
+            "projection_sha256": "9978dac5a266c0c3cc08d1e939329a6912bc96eab1503452e40ae943102c4b95"
+          },
+          {
+            "body_sha256": "d42b5e491447e703247ce09cd71a3916b85738ab0c6f4f9a80c1fa6b02376424",
+            "column": 2,
+            "complexity": 1,
+            "end_column": 3,
+            "end_line": 30,
+            "line": 28,
+            "name": "Function 'run'",
+            "projection_sha256": "d42b5e491447e703247ce09cd71a3916b85738ab0c6f4f9a80c1fa6b02376424"
+          },
+          {
+            "body_sha256": "f1fc106a833e88680f4b80dade17ce8cf9280041f83aff1532f56d768e7e305a",
+            "column": 25,
+            "complexity": 1,
+            "end_column": 41,
+            "end_line": 29,
+            "line": 29,
+            "name": "Method 'close'",
+            "projection_sha256": "f1fc106a833e88680f4b80dade17ce8cf9280041f83aff1532f56d768e7e305a"
+          },
+          {
+            "body_sha256": "2bd94c3dc0bcb8d28bbf89226b0fa416accc6583356f1fedc4e3519089dccc19",
+            "column": 43,
+            "complexity": 1,
+            "end_column": 81,
+            "end_line": 29,
+            "line": 29,
+            "name": "Async arrow function",
+            "projection_sha256": "2bd94c3dc0bcb8d28bbf89226b0fa416accc6583356f1fedc4e3519089dccc19"
+          },
+          {
             "body_sha256": "611dbd01551fe9f8defe5fd003c4cdd2b39ef8f46df61cd256042c0c0f990401",
             "column": 0,
             "complexity": 1,
             "end_column": 1,
-            "end_line": 11,
-            "line": 9,
+            "end_line": 44,
+            "line": 42,
             "name": "Function 'child'",
             "projection_sha256": "611dbd01551fe9f8defe5fd003c4cdd2b39ef8f46df61cd256042c0c0f990401"
           },
@@ -45948,25 +46018,65 @@
             "column": 87,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 38,
-            "line": 35,
+            "end_line": 71,
+            "line": 68,
             "name": "Arrow function",
             "projection_sha256": "50474091cd8506623e86d582bbae56e4e15bb0646f4953d0d81b7c4ef121aaaf"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/browser-startup-regressions.mjs",
-        "sha256": "f3754ddbebf4aa95151a0a0e2d93b5f078891c382d1b8414b3fcfbabf4c194e7"
+        "sha256": "d3396c5e761036e84c4b927bfd912617652304b59999a9acb7306a785688176f"
       },
       {
         "functions": [
+          {
+            "body_sha256": "e9ea2d50e2e55baca20b485cda67e06211cf3eb611d9ee6bfdaef24aecf55d99",
+            "column": 7,
+            "complexity": 4,
+            "end_column": 1,
+            "end_line": 23,
+            "line": 6,
+            "name": "Async function 'withBrowser'",
+            "projection_sha256": "e9ea2d50e2e55baca20b485cda67e06211cf3eb611d9ee6bfdaef24aecf55d99"
+          },
+          {
+            "body_sha256": "9a60cfaecafa90c936539dc966aee7d02fc864662895505b113cb96453d917dd",
+            "column": 24,
+            "complexity": 1,
+            "end_column": 92,
+            "end_line": 20,
+            "line": 20,
+            "name": "Arrow function",
+            "projection_sha256": "9a60cfaecafa90c936539dc966aee7d02fc864662895505b113cb96453d917dd"
+          },
+          {
+            "body_sha256": "07465951d9a0e3adb75ceac79da524a820d9e2135a7af914311e26c3ba2c925c",
+            "column": 55,
+            "complexity": 2,
+            "end_column": 91,
+            "end_line": 20,
+            "line": 20,
+            "name": "Arrow function",
+            "projection_sha256": "07465951d9a0e3adb75ceac79da524a820d9e2135a7af914311e26c3ba2c925c"
+          },
+          {
+            "body_sha256": "34643a3cae3767ec96ced722068e51cc800efa790efe673e536c5db7595866a6",
+            "column": 7,
+            "complexity": 2,
+            "end_column": 1,
+            "end_line": 34,
+            "line": 25,
+            "name": "Async function 'withCDP'",
+            "projection_sha256": "34643a3cae3767ec96ced722068e51cc800efa790efe673e536c5db7595866a6"
+          },
           {
             "body_sha256": "ed60b6b4e1613018a9342bd44e833a96b6466f3b78889068449ab5641beb7300",
             "column": 0,
             "complexity": 7,
             "end_column": 1,
-            "end_line": 17,
-            "line": 5,
+            "end_line": 48,
+            "line": 36,
             "name": "Async function 'readPort'",
             "projection_sha256": "ed60b6b4e1613018a9342bd44e833a96b6466f3b78889068449ab5641beb7300"
           },
@@ -45975,8 +46085,8 @@
             "column": 7,
             "complexity": 7,
             "end_column": 1,
-            "end_line": 33,
-            "line": 19,
+            "end_line": 64,
+            "line": 50,
             "name": "Async function 'debuggingPort'",
             "projection_sha256": "3ebe627a6080ef5121b5fbde5b432e6eb213fe72447a6705c549a5f5fe16d11f"
           },
@@ -45985,8 +46095,8 @@
             "column": 26,
             "complexity": 1,
             "end_column": 77,
-            "end_line": 23,
-            "line": 23,
+            "end_line": 54,
+            "line": 54,
             "name": "Arrow function",
             "projection_sha256": "e5a3fd3c0ebf29cff23625aed0057b02e8288aa0aa7177250810690156e06033"
           },
@@ -45995,15 +46105,15 @@
             "column": 20,
             "complexity": 1,
             "end_column": 46,
-            "end_line": 24,
-            "line": 24,
+            "end_line": 55,
+            "line": 55,
             "name": "Arrow function",
             "projection_sha256": "a5f7e55753b2fe2411f8fc5de810c524f1e7044747205269cab22ed17cce3e36"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/browser-startup.mjs",
-        "sha256": "f49b37b659c90af779f25b795084a756fc464c9fad0a350431ebd6d79a650916"
+        "sha256": "4b238e7434b83135c8b7b11a23e07f75c57e6a337d61b1a9c68c05eb3454a758"
       },
       {
         "functions": [
@@ -46425,22 +46535,22 @@
             "projection_sha256": "11efc875cbef265a52b44674ba6fc0fdbe5c154637cd92995e9e1f95bebc04b3"
           },
           {
-            "body_sha256": "e135f98cea4e1b0f99b74d2565169d3b0a2f58fdf575d2b06457400c530caab0",
-            "column": 18,
+            "body_sha256": "3fe9b8f6a45fa33b0975b2c816517455ae6d0aabaef2c0219361cb080193ae6f",
+            "column": 0,
             "complexity": 1,
-            "end_column": 63,
-            "end_line": 36,
-            "line": 36,
-            "name": "Arrow function",
-            "projection_sha256": "e135f98cea4e1b0f99b74d2565169d3b0a2f58fdf575d2b06457400c530caab0"
+            "end_column": 1,
+            "end_line": 45,
+            "line": 37,
+            "name": "Function 'launch'",
+            "projection_sha256": "3fe9b8f6a45fa33b0975b2c816517455ae6d0aabaef2c0219361cb080193ae6f"
           },
           {
             "body_sha256": "e5c7eb7a161c630e896002bac02e121cd3c350f90bd63623d9f0b7980eb10940",
             "column": 0,
             "complexity": 4,
             "end_column": 1,
-            "end_line": 50,
-            "line": 45,
+            "end_line": 52,
+            "line": 47,
             "name": "Function 'pageEvents'",
             "projection_sha256": "e5c7eb7a161c630e896002bac02e121cd3c350f90bd63623d9f0b7980eb10940"
           },
@@ -46449,8 +46559,8 @@
             "column": 41,
             "complexity": 2,
             "end_column": 89,
-            "end_line": 47,
-            "line": 47,
+            "end_line": 49,
+            "line": 49,
             "name": "Arrow function",
             "projection_sha256": "87ed7e31d804b7e6c15814d9818455e6363999646d143fb764a6848781e135d5"
           },
@@ -46459,8 +46569,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 1,
-            "end_line": 56,
-            "line": 52,
+            "end_line": 58,
+            "line": 54,
             "name": "Async function 'measure'",
             "projection_sha256": "04b8ba3fcddc04be81fd3cc284cc4682ae91bc7229979227cae63fc315c300d2"
           },
@@ -46469,8 +46579,8 @@
             "column": 56,
             "complexity": 1,
             "end_column": 85,
-            "end_line": 53,
-            "line": 53,
+            "end_line": 55,
+            "line": 55,
             "name": "Arrow function",
             "projection_sha256": "5b853b137a2c14b121ca1fd52fdf309bc12979455b1927e7773e039fd445db6b"
           },
@@ -46479,8 +46589,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 1,
-            "end_line": 70,
-            "line": 58,
+            "end_line": 72,
+            "line": 60,
             "name": "Async function 'measureModes'",
             "projection_sha256": "8b87b55bdf083a40f3086efe42fca669955a5780bb20495e6169a9d7c9c47a37"
           },
@@ -46489,15 +46599,35 @@
             "column": 50,
             "complexity": 1,
             "end_column": 122,
-            "end_line": 68,
-            "line": 68,
+            "end_line": 70,
+            "line": 70,
             "name": "Arrow function",
             "projection_sha256": "94b12fb5d2e6d39189c17e4d5db818a155647e6fb7ca9210882014ec3d28174e"
+          },
+          {
+            "body_sha256": "856eb5c78e91f6ece2da74f7ce037885ecf3d12353d9d298506993b59c9c677e",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 1,
+            "end_line": 83,
+            "line": 74,
+            "name": "Async function 'run'",
+            "projection_sha256": "856eb5c78e91f6ece2da74f7ce037885ecf3d12353d9d298506993b59c9c677e"
+          },
+          {
+            "body_sha256": "9dc848212ca65bfa7e81266517e9360958e09c73bb2d069d69749cca61d829ba",
+            "column": 71,
+            "complexity": 1,
+            "end_column": 3,
+            "end_line": 82,
+            "line": 77,
+            "name": "Async arrow function",
+            "projection_sha256": "9dc848212ca65bfa7e81266517e9360958e09c73bb2d069d69749cca61d829ba"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/code-browser.mjs",
-        "sha256": "9cea39a0ff4b18c7a90ce471d8305a24c6f1cd01688b7684410bf43fe62b333d"
+        "sha256": "bdc150340acd38a2edebd22c45a094baecba6dc24827a560f34e97a211080652"
       },
       {
         "functions": [

@@ -1,10 +1,43 @@
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {appendFile,mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {access,appendFile,mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-import {debuggingPort} from './browser-startup.mjs';
+import {debuggingPort,withBrowser,withCDP} from './browser-startup.mjs';
+const {createProfile,stopBrowser}=await import(process.env.ARTICULOUS_BROWSER_SESSION);
+
+for(const stage of ['profile','spawn','connect','fence']) {
+  const server=createServer();
+  let owned,closed=false;
+  async function allocate(prefix) {
+    if(stage==='profile') throw new Error(stage);
+    owned=await createProfile(prefix);
+    return owned;
+  }
+  function launch() {
+    if(stage==='spawn') throw new Error(stage);
+    return {exitCode:0,signalCode:null};
+  }
+  function stop(chrome,http,profile) {
+    return stopBrowser(chrome,http,profile,200,async()=>{
+      if(stage==='fence') throw new Error(stage);
+    });
+  }
+  function run() {
+    return withCDP({close(){closed=true;}},async()=>{throw new Error('connect');},assert.fail);
+  }
+  try {
+    await assert.rejects(withBrowser(server,{createProfile:allocate,launch,stopBrowser:stop},run),new RegExp(stage));
+    assert.equal(server.listening,false);
+    assert.equal(closed,stage==='connect'||stage==='fence');
+    if(stage==='fence') await access(owned.path);
+    else if(owned) await assert.rejects(access(owned.path),{code:'ENOENT'});
+  } finally {
+    if(owned) await rm(owned.path,{recursive:true,force:true});
+  }
+}
 
 function child() {
   return Object.assign(new EventEmitter(),{stderr:new EventEmitter(),exitCode:null,signalCode:null});

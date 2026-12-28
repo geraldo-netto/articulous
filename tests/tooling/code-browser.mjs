@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {debuggingPort} from './browser-startup.mjs';
+import {debuggingPort,withBrowser,withCDP} from './browser-startup.mjs';
 import {measureMode} from './page-navigation.mjs';
 
 const {connectCDP,createProfile,stopBrowser}=await import(process.env.ARTICULOUS_BROWSER_SESSION);
@@ -33,15 +33,17 @@ const server=createServer((request,response)=>{
   response.setHeader('Content-Type','text/javascript; charset=utf-8');
   response.end(source || '');
 });
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const profile=await createProfile('articulous-code-');
-const chrome=spawn(process.env.ARTICULOUS_CHROMIUM,[
-  '--headless=new','--no-sandbox','--no-first-run','--disable-dev-shm-usage',
-  '--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic',
-  '--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1;localhost',
-  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
-  '--remote-debugging-port=0','--user-data-dir='+profile.path,'about:blank',
-],{stdio:['ignore','ignore','pipe']});
+
+function launch(profile) {
+  return spawn(process.env.ARTICULOUS_CHROMIUM,[
+    '--headless=new','--no-sandbox','--no-first-run','--disable-dev-shm-usage',
+    '--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic',
+    '--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1;localhost',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+    '--remote-debugging-port=0','--user-data-dir='+profile.path,'about:blank',
+  ],{stdio:['ignore','ignore','pipe']});
+}
+
 function pageEvents(message) {
   if(message.method==='Runtime.consoleAPICalled') {
     const values=message.params.args.map(argument=>argument.value ?? argument.description);
@@ -69,15 +71,15 @@ async function measureModes(command,native) {
   return {browser,node:process.versions.node,cases,sources,coverage:native.report()};
 }
 
-try {
+async function run(profile,chrome) {
   const port=await debuggingPort(profile,chrome);
   const target=await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();
-  const socket=new WebSocket(target.webSocketDebuggerUrl);
-  const command=await connectCDP(socket);
-  const unsubscribe=command.subscribe(pageEvents);
-  try {
+  return withCDP(new WebSocket(target.webSocketDebuggerUrl),connectCDP,async (command,socket)=>{
+    command.subscribe(pageEvents);
     const report=await measure(command,socket);
     await writeFile(process.env.ARTICULOUS_CODE_COVERAGE,JSON.stringify(report,null,2)+'\n');
     console.log(JSON.stringify({cases:report.cases.length,functions:report.coverage.length,browser:report.browser.product}));
-  } finally {unsubscribe();command.dispose();socket.close();}
-} finally {await stopBrowser(chrome,server,profile);}
+  });
+}
+
+await withBrowser(server,{createProfile,launch,stopBrowser},run);

@@ -452,3 +452,22 @@ def test_high_cardinality_path_and_link_caches_stay_bounded(tmp_path):
     for fragment in ('yes', 'no', 'yes'):
         validation.check_link(tmp_path, f'/last.html#{fragment}', base, base, redirects, {target: refs}, failures, 'index')
     assert failures == ['index: missing fragment /last.html#no']
+
+
+def test_review33_059_xml_encoding_probe():
+    from articulous.html_documents import _declares_encoding, _use_utf8_fallback, parse_html
+
+    rng = random.Random(33059)
+    body = '<p id="café"></p>'.encode()
+    for quote in ("'", '"'):
+        for name in ('utf-8', 'iso-8859-1'):
+            pi = f'<?xml version="1.0" encoding={quote}{name}{quote}?>'.encode()
+            assert _declares_encoding(pi)
+            assert not _use_utf8_fallback(pi + body)
+    tokens = ['', 'utf-8', '"UTF-8', "''", "'?'", '"wrong-name"']
+    tokens.extend('"bad-' + str(rng.getrandbits(64)) + '"' for _ in range(32))
+    for token in tokens:
+        raw = f'<?xml version="1.0" encoding={token}?>'.encode() + body
+        assert _use_utf8_fallback(raw)
+        assert parse_html(raw).xpath('string(//p/@id)') == 'café'
+        assert not _use_utf8_fallback(b'\xef\xbb\xbf' + raw)

@@ -32,7 +32,11 @@ class _EncodingDeclaration(HTMLParser):
             self.found = True
 
     def handle_pi(self, data):
-        if re.match(r'^xml\s+.*\bencoding\s*=', data, re.IGNORECASE | re.DOTALL):
+        declaration = re.match(
+            r'''^xml\s+(?:version\s*=\s*(["'])1\.[0-9]+\1\s+)?encoding\s*=\s*(["'])([A-Za-z][A-Za-z0-9._-]*)\2''',
+            data, re.IGNORECASE | re.ASCII,
+        )
+        if declaration and _supported_charset(declaration[3]):
             self.found = True
 
 

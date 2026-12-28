@@ -227,18 +227,21 @@ const CodeTest = (() => {
 
   function interruptHighlight(pre, run) {
     const failure = new Error('injected toolbar failure');
-    let button, caught;
+    let buttons, caught;
     const hooks = Prism.hooks.all.complete;
     hooks.push(({element}) => {
       if (element.parentElement !== pre) return;
-      button = pre.parentElement.querySelector('button');
+      buttons = pre.parentElement.parentElement.querySelectorAll('button');
       throw failure;
     });
     try {run();}
     catch (error) {caught = error;}
     finally {hooks.pop();}
     check(caught === failure, 'highlighting error propagated');
-    check(button.disabled && !button.isConnected, 'interrupted clipboard control retired');
+    for (const button of buttons) {
+      check(button.disabled && !button.isConnected, 'interrupted clipboard control retired');
+    }
+    return buttons.length;
   }
 
   function failedMount() {
@@ -248,13 +251,32 @@ const CodeTest = (() => {
     const pre = host.firstElementChild, code = pre.querySelector('code'), bold = code.querySelector('b');
     const before = host.innerHTML;
     try {
-      interruptHighlight(pre, () => CodeBlocks.mount(pre));
+      check(interruptHighlight(pre, () => CodeBlocks.mount(pre)) === 1, 'one interrupted mount');
       check(host.innerHTML === before, 'failed mount restored original markup');
       check(code.parentElement === pre && bold.parentElement === code, 'authored nodes preserved');
       const retry = CodeBlocks.mount(pre);
       check(host.querySelectorAll('button').length === 1, 'clean mount retry');
       retry.dispose();
     } finally {host.remove();}
+  }
+
+  function failedInitialization() {
+    const host = document.createElement('section');
+    host.innerHTML = '<pre>first</pre><div>skip</div><pre>second</pre><pre>last</pre>';
+    document.body.append(host);
+    const [, second, last] = host.querySelectorAll('pre');
+    let retry = [];
+    try {
+      const count = interruptHighlight(second, () => CodeBlocks.init(host, 'pre, div'));
+      check(count === 2, 'two admitted controllers before failure');
+      check(!host.querySelector('.code-toolbar'), 'failed initialization retired wrappers');
+      check(!last.querySelector('code'), 'no later mount after failure');
+      retry = CodeBlocks.init(host);
+      check(retry.length === 3 && host.querySelectorAll('button').length === 3, 'clean batch retry');
+    } finally {
+      for (const controller of retry) controller.dispose();
+      host.remove();
+    }
   }
 
   async function initialization() {
@@ -313,7 +335,8 @@ const CodeTest = (() => {
 
   async function normal() {
     const cases = [admission,grammarAdmission,normalization,success,rejection,defaultLabels,cutoffBeforeWrite,
-      detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,failedMount,initialization];
+      detachedAdmission,detachedSettlement,movedWrapper,changedWrapperClass,staleTimer,wrapperOwnership,
+      failedMount,failedInitialization,initialization];
     for (const run of cases) {
       await run();
       console.log('[BUILD-013] settled '+run.name);

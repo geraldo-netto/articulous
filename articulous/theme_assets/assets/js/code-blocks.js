@@ -91,7 +91,17 @@ const CodeBlocks = (() => {
   }
 
   function init(doc, selector = 'pre') {
-    return [...doc.querySelectorAll(selector)].map(mount).filter(Boolean);
+    const controllers = [];
+    try {
+      for (const pre of doc.querySelectorAll(selector)) {
+        const controller = mount(pre);
+        if (controller) controllers.push(controller);
+      }
+      return controllers;
+    } catch (error) {
+      for (const controller of controllers.reverse()) controller.dispose();
+      throw error;
+    }
   }
   return {language, mount, init};
 })();

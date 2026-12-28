@@ -918,7 +918,9 @@ The JS adapter has no automatic DOM admission: call
 `CodeBlocks.init(document, selector)` or mount individual code containers, then
 dispose controllers before reusing those identities. If highlighting throws,
 the failing mount retires its generated controls and restores the original
-code markup before propagating the exception. A `language-*` class selects
+code markup before propagating the exception. If a batch fails, `init` also
+disposes the controllers it already created, in reverse order.
+A `language-*` class selects
 a registered Prism grammar, including the aliases `cmd`, `vb`, `xml` and `js`.
 Without that prefix, the adapter uses the first class naming a registered grammar
 or alias. Unknown names and registry helpers render as plain text. The plugin fences

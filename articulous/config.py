@@ -25,6 +25,7 @@ from .sections import (
     PER_LANG_SECTIONS,
     SECTION_NAMES,
     bare_pattern,
+    section_is_per_lang,
     url_key_for_section,
     validate_base_url,
     validate_expanded_route,
@@ -289,7 +290,8 @@ def _validate_bare_default_language(config: dict) -> None:
 def _language_patterns(urls):
     for section in SECTION_NAMES:
         key = url_key_for_section(section)
-        yield section, key, urls[key]
+        if section_is_per_lang(section, urls[key]):
+            yield section, key, urls[key]
     if urls["index_first"] is not None:
         yield "index", "index_first", urls["index_first"]
 

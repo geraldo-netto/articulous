@@ -440,3 +440,19 @@ def test_configured_paths_reject_embedded_nuls(block, key):
             cfg[block][key] = path[:offset] + '\0' + path[offset:]
             with pytest.raises(ConfigurationError, match=rf'{block}\.{key}.*NUL'):
                 validate_config(cfg)
+
+
+def test_language_independent_routes_are_not_revalidated(monkeypatch):
+    from unittest.mock import Mock
+    from articulous import config
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    cfg['site']['languages'] = ['en', 'fr', 'es']
+    cfg['site']['default_language'] = 'en'
+    observe = Mock(wraps=config.validate_expanded_route)
+    monkeypatch.setattr(config, 'validate_expanded_route', observe)
+    validate_config(cfg)
+    assert {call.args[0] for call in observe.call_args_list} == {'articles', 'index', 'tags'}
+    observe.reset_mock()
+    cfg['urls']['rss'] = '/{lang}/rss.xml'
+    validate_config(cfg)
+    assert [call.kwargs['lang'] for call in observe.call_args_list if call.args[0] == 'rss'] == ['en', 'fr', 'es']

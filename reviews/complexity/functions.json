@@ -923,42 +923,42 @@
             "projection_sha256": "a2ba0f2066d54505a2c0a07f4bbb93aa9b42cc32106c6e05fe857f4b8d221c86"
           },
           {
-            "body_sha256": "7a1d105709fed60ae641012c2a45f3512912f828ca0c8d4745d0b43daaf3d9b0",
+            "body_sha256": "3c63bb399198ae87333b6aabb2cdd75e3dce35c6065620b7a705a72eef9fdca4",
             "column": 0,
-            "complexity": 5,
+            "complexity": 7,
             "end_column": 41,
-            "end_line": 209,
+            "end_line": 213,
             "line": 199,
             "name": "_prune_missing_assets",
-            "projection_sha256": "3db52a4b91a4b1dffe5c5af5f8ef8d5fff0b0d8172a922fb5cc11cbdfeb8424b"
+            "projection_sha256": "3f9765c7bbe4b000e88ac8b1f4b2cf6a6121fee77bacfd84d4178b54fc4a36cc"
           },
           {
             "body_sha256": "5adbc6cc7047c80ab15780422fd115304c8e312e3b4c245fb8274e4c975890fb",
             "column": 0,
             "complexity": 2,
             "end_column": 30,
-            "end_line": 219,
-            "line": 212,
+            "end_line": 223,
+            "line": 216,
             "name": "copy_assets",
             "projection_sha256": "588ed00edea4721818adaba9c1acf50067d928dcfcdd2060e51869d907952656"
           },
           {
-            "body_sha256": "854acf69315e012b663751aeea6a33df1f4fa2a4cbecb4ad9ec2b0f15f1b997e",
+            "body_sha256": "9957464898aecf43b870ac262be1a074fa8666db167808c37d0b4106ae61a85f",
             "column": 0,
             "complexity": 2,
             "end_column": 76,
-            "end_line": 231,
-            "line": 222,
+            "end_line": 235,
+            "line": 226,
             "name": "plan_asset_mirror",
-            "projection_sha256": "8781483bfdba43677efd58da902ad6dbf04a08d0201d4100129be6464abfd0d1"
+            "projection_sha256": "4bb3ab1092daafb0e1b5c6709102e83f1522fc798da5f4432b2b606b5d9ca169"
           },
           {
             "body_sha256": "e7ea4799aa8486c44ceed551d27c9a45c78911e142f25c64cda656401d95d571",
             "column": 0,
             "complexity": 8,
             "end_column": 89,
-            "end_line": 252,
-            "line": 234,
+            "end_line": 256,
+            "line": 238,
             "name": "_plan_existing_assets",
             "projection_sha256": "1d018b6b33c4338031c199c66165c8080852d97af94a9e88a77d32a6e5fe58b4"
           },
@@ -967,8 +967,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 62,
-            "end_line": 260,
-            "line": 255,
+            "end_line": 264,
+            "line": 259,
             "name": "_apply_asset_delta",
             "projection_sha256": "75bb6089f471d89dc6e6387c8f1b6960735bf978ec8f90aba085048cbf12f45e"
           },
@@ -977,15 +977,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 36,
-            "end_line": 269,
-            "line": 264,
+            "end_line": 273,
+            "line": 268,
             "name": "_delete_asset_entry",
             "projection_sha256": "507c9d6e926a802cb4178a9e48fadeefe57aa2ef5306e06681bcc54bb72d0598"
           }
         ],
         "language": "python",
         "path": "articulous/asset_mirror.py",
-        "sha256": "6b4c521bbcee930521ce0ad863a93e3889aa6e0003eca1007699135d40b5859d"
+        "sha256": "0e28c4e1e53e5bbb5a18a2ee617a171a7a2a13e11a106e2692c96e520ff3ea54"
       },
       {
         "functions": [
@@ -23065,6 +23065,33 @@
         "language": "python",
         "path": "tests/test_converter_cancellation.py",
         "sha256": "5eb675f58190e944b9214bb7fc8b553d354bdd0f2961dfab541d117ef28506df"
+      },
+      {
+        "functions": [
+          {
+            "body_sha256": "6d4f0430de7860b8c995ceeefbfeb8c1f8fe5194ad930ee84331108a788b0fda",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 56,
+            "end_line": 21,
+            "line": 8,
+            "name": "test_missing_source_prune_diagnostics",
+            "projection_sha256": "492afa37981761606a697e6280d4f96e047b37eb70ec4884fdd66cad46933128"
+          },
+          {
+            "body_sha256": "df38a6c0db0102aa1321f9281d13b989907c85e0c39cfe2424ad05f530e3cf7a",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 56,
+            "end_line": 29,
+            "line": 24,
+            "name": "test_missing_source_stage_diagnostics",
+            "projection_sha256": "edabb97f39ae6580a0534949695737f7e8ce2e250d2da4312f4c9240a06e8961"
+          }
+        ],
+        "language": "python",
+        "path": "tests/test_core_assets.py",
+        "sha256": "59fa53f8789dbe9b8097e1416fdde0054999e856ef84b6ae759f3f06bd9c4161"
       },
       {
         "functions": [

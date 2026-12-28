@@ -197,10 +197,14 @@ def _copy_asset_delta(
 
 
 def _prune_missing_assets(ctx: AssetContext, dest: Path, cache: Optional[dict], before_mutation) -> None:
+    exists = dest.exists()
+    if not exists:
+        logging.debug("Assets output already absent: %s", dest)
     if ctx.dry_run:
-        logging.debug(f"[DRY RUN] Would remove stale assets output: {dest}")
+        if exists:
+            logging.debug(f"[DRY RUN] Would remove stale assets output: {dest}")
         return
-    if dest.exists():
+    if exists:
         if before_mutation is not None:
             before_mutation()
         _delete_asset_entry(dest, ctx.output_dir.resolve())
@@ -226,7 +230,7 @@ def plan_asset_mirror(ctx, cache):
     try:
         ctx.assets_dir.lstat()
     except FileNotFoundError:
-        logging.debug(f"Assets directory not present, skipping: {ctx.assets_dir}")
+        logging.debug("Missing assets source %s, planning to prune stale output at %s", ctx.assets_dir, dest)
         return partial(_prune_missing_assets, ctx, dest, cache)
     return _plan_existing_assets(ctx, cache, dest, destination_paths, probe)
 

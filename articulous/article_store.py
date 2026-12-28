@@ -30,9 +30,6 @@ class SortedArticleBatch:
     def __len__(self) -> int:
         return self._count
 
-    def __eq__(self, other) -> bool:
-        return self._count == 0 and other == []
-
     def discard_chunks(self) -> None:
         for path, _ in self._chunks:
             path.unlink()

@@ -375,9 +375,6 @@ class _JsonLinesSink:
     def __len__(self) -> int:
         return self.count
 
-    def __eq__(self, other) -> bool:
-        return self.count == 0 and other == []
-
 
 class SitemapSink(_JsonLinesSink):
     def append_url(self, url: str, modified: str = "") -> None:

@@ -1248,7 +1248,7 @@ def test_compat04_planner_requires_owned_workspace(tmp_path):
 
 
 def test_sorted_store_articles_none_returns_empty():
-    assert _sorted_store_articles(None, "en") == []
+    assert len(_sorted_store_articles(None, "en")) == 0
 
 
 def test_article_sort_bounds_open_chunks_and_closes_early(tmp_path, monkeypatch):
@@ -1301,7 +1301,7 @@ def test_sorted_store_articles_uses_sorted_chunk_batch(tmp_path, monkeypatch):
         assert len(batch) == 3
         assert [a.slug for a in batch] == ["new", "mid", "old"]
         assert batch != []
-        assert _sorted_store_articles(store, "fr") == []
+        assert len(_sorted_store_articles(store, "fr")) == 0
 
 
 # --- _passes_cli_filters ---
@@ -1470,8 +1470,8 @@ def test_stream_projections_can_partition_without_cross_work(tmp_path, planning_
         collect_cross=False,
         collect_articles=True,
     )
-    assert projection.sitemap_urls == []
-    assert projection.search_items == []
+    assert len(projection.sitemap_urls) == 0
+    assert len(projection.search_items) == 0
     assert projection.rss_heap == []
     assert projection.articles_by_lang is not None
     assert [a.slug for a in projection.articles_by_lang.iter_lang("en")] == ["a"]

@@ -12802,14 +12802,14 @@
             "projection_sha256": "cb9d7e40f742bbd9e95d8dc3e4fe45f7a01fa3f1dcd8a1f4e48a9d428aca434d"
           },
           {
-            "body_sha256": "25edae5113afcfac9bee5a13bba50ceb073ebd1fb7ebf9efcbbef407642d1890",
+            "body_sha256": "86ad7babf3d5ceb8c97cca08733b6876745b51c58c6ec3ebaf9160c308b3b1f8",
             "column": 0,
-            "complexity": 3,
-            "end_column": 20,
+            "complexity": 4,
+            "end_column": 15,
             "end_line": 141,
             "line": 126,
             "name": "save_cache",
-            "projection_sha256": "abd10aa774c985db144d63beb9b6bc9f8de3dba220d76379e204da56dbdfce59"
+            "projection_sha256": "c468a0dc38c7669a000f0e2823977028ae45378a8b3a795b149560fcc63d2657"
           },
           {
             "body_sha256": "e68f15edc6815c7a296237004f958ea5860e02181d516a2c643fc4f6005e2392",
@@ -12984,7 +12984,7 @@
         ],
         "language": "python",
         "path": "articulous/runtime.py",
-        "sha256": "6b71246d71b60c03383ac1d790283153bb426246a7c8be1f4f46a45ba4904cc9"
+        "sha256": "e1917b5c7bcba8f6410f8e31ff654ce5503f273035c3157c3a9acb9819b16604"
       },
       {
         "functions": [
@@ -23073,8 +23073,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 36,
-            "end_line": 18,
-            "line": 10,
+            "end_line": 19,
+            "line": 11,
             "name": "test_cache_pop_tracks_only_successful_removals",
             "projection_sha256": "da1a9f1e5a8a63e1188bc4d008eee589a1034f2b1e70cf6a8febdfa659945867"
           },
@@ -23083,15 +23083,35 @@
             "column": 0,
             "complexity": 6,
             "end_column": 61,
-            "end_line": 37,
-            "line": 21,
+            "end_line": 38,
+            "line": 22,
             "name": "test_retirement_queue_rejects_duplicate_roots",
             "projection_sha256": "a262295d1592d905d1c83ac85c045bac38f5334b250eebb2275d1de23b892eef"
+          },
+          {
+            "body_sha256": "c50847716448113817c9076a77f9ec287b8fd4c9a95d33e712403a191ea21a59",
+            "column": 0,
+            "complexity": 7,
+            "end_column": 39,
+            "end_line": 68,
+            "line": 41,
+            "name": "test_cache_encoding_failures_preserve_bytes_and_dirty_state",
+            "projection_sha256": "20d8c4834e40422f614a2847bd55d809a7cf6f4d27da9b7e1822a1b68680a165"
+          },
+          {
+            "body_sha256": "d6e393c1fee0776afb735f732773e6c163cc9e470a46906cf0090e6ffc5da788",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 39,
+            "end_line": 64,
+            "line": 63,
+            "name": "test_cache_encoding_failures_preserve_bytes_and_dirty_state.rejected",
+            "projection_sha256": "25d06b85f3b9b9655ea8e24edd6e52c28d7930c1731c81c5416af1e2823eb36a"
           }
         ],
         "language": "python",
         "path": "tests/test_core_cache.py",
-        "sha256": "ebc34f18ee1b4728d5eb751c5769d7d866da0b692bdef0e97137549b9e3b1556"
+        "sha256": "a0bcb62a2947b3d5cd17930d5e8cfd251aad2d3cb4f725041b2a809b275c512c"
       },
       {
         "functions": [

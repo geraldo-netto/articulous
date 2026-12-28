@@ -124,21 +124,21 @@ def load_cache(cache_path: Path) -> dict:
 
 
 def save_cache(cache_path: Path, cache: dict) -> bool:
-    """
-    Save the build cache to disk. Logs and swallows both I/O errors
-    (``OSError``) and serialisation errors (``TypeError`` when a cache
-    value sneaks in that ``json.dumps`` can't handle); a broken cache
-    write should never crash the build.
-    """
+    """Log encoding and I/O failures. Propagate output path policy errors."""
     try:
-        write_text_atomic(cache_path, json.dumps(cache, indent=2))
-        if isinstance(cache, TrackedCache):
-            cache.mark_clean()
-        logging.debug("Cache saved successfully")
-        return True
-    except (OSError, TypeError):
+        payload = json.dumps(cache, indent=2)
+    except (TypeError, ValueError, RecursionError):
         logging.exception("Failed to save cache")
         return False
+    try:
+        write_text_atomic(cache_path, payload)
+    except OSError:
+        logging.exception("Failed to save cache")
+        return False
+    if isinstance(cache, TrackedCache):
+        cache.mark_clean()
+    logging.debug("Cache saved successfully")
+    return True
 
 
 def _admitted_rebuild(key, cache, new_hashes, force, output_path):

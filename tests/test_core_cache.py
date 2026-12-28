@@ -1,6 +1,7 @@
 """Incremental cache semantics and maintenance boundaries."""
 import json
 import random
+import sys
 
 import pytest
 
@@ -35,3 +36,33 @@ def test_retirement_queue_rejects_duplicate_roots(tmp_path):
     activity.queue.write_text(json.dumps({root: first}))
     activity.recover(tmp_path, {})
     assert not stamp.exists() and not activity.queue.exists()
+
+
+def test_cache_encoding_failures_preserve_bytes_and_dirty_state(tmp_path, monkeypatch):
+    path = tmp_path / 'cache'
+    path.write_text('old')
+    cache = runtime.TrackedCache()
+    cycle = []
+    cycle.append(cycle)
+    deep = []
+    for _ in range(sys.getrecursionlimit()):
+        deep = [deep]
+    invalid = [cycle, deep]
+    limit = sys.get_int_max_str_digits()
+    if limit:
+        invalid.append(10 ** limit)
+    rng = random.Random(33085)
+    for value in invalid:
+        cache['key'] = {rng.randbytes(12).hex(): value}
+        assert not runtime.save_cache(path, cache)
+        assert cache.dirty and path.read_text() == 'old'
+    cache['key'] = 10 ** (limit - 1) if limit else 0
+    assert runtime.save_cache(path, cache)
+    assert not cache.dirty and json.loads(path.read_text()) == cache
+
+    def rejected(*args):
+        raise ValueError('unsafe path')
+
+    monkeypatch.setattr(runtime, 'write_text_atomic', rejected)
+    with pytest.raises(ValueError, match='unsafe path'):
+        runtime.save_cache(path, cache)

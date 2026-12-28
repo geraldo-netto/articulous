@@ -1108,3 +1108,11 @@ def test_duplicate_evidence_keys_rejected_before_inventory_validation(tmp_path):
                 coverage_gate.main([str(path), '--directory', '.'])
         path.write_text(prefix + '{"score":0,"scores":[0,0]}' + suffix)
         assert gate.load_json(path) == json.loads(path.read_text())
+
+
+def test_component_schema_requires_an_actual_integer(evidence):
+    root, report = evidence
+    for schema in (True, False, 1.0, '1', None, -1, 0, 2, 10**60):
+        with pytest.raises(ValueError, match='version or baseline'):
+            gate.check_report(root, dict(report, schema=schema))
+    assert gate.check_report(root, report) == 14

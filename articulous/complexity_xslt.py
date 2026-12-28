@@ -7,6 +7,7 @@ import re
 
 from lxml import etree  # type: ignore[attr-defined]
 
+from .complexity_contracts import valid_component_version
 from .complexity_python import digest
 from .complexity_xslt_calibration import calibrate, check_calibration
 from .complexity_xslt_contracts import (
@@ -185,7 +186,7 @@ def check_file(root, entry):
 
 
 def check_report(root, report):
-    if report['schema'] != 1 or report['metric'] != XSLT_METRIC:
+    if not valid_component_version(report) or report['metric'] != XSLT_METRIC:
         raise ValueError('Unsupported XSLT complexity metric')
     if [entry['path'] for entry in report['files']] != source_paths(root):
         raise ValueError('XSLT source inventory changed')

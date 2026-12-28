@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import complexity_native as native
 from . import complexity_xslt as xslt
-from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, require_aggregate, require_digest, require_relative
+from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, require_aggregate, require_digest, require_relative, valid_component_version
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
 from .filesystem import atomic_output
 from .json_objects import unique_object
@@ -233,7 +233,7 @@ def check_javascript_calibration(root, report):
 
 
 def check_report(root, report):
-    if report['schema'] != 1 or report['baseline'] != BASELINE:
+    if not valid_component_version(report) or report['baseline'] != BASELINE:
         raise ValueError('Invalid complexity evidence version or baseline')
     check_python_calibration(report['analyzers']['python'])
     check_javascript_calibration(root, report)

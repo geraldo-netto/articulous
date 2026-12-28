@@ -6,6 +6,10 @@ MAX_EVIDENCE_BYTES = 32 * 1024 * 1024
 AGGREGATE_SCHEMA = 2
 
 
+def valid_component_version(report):
+    return isinstance(report, dict) and type(report.get("schema")) is int and report["schema"] == 1
+
+
 def require_aggregate(value):
     if not isinstance(value, dict) or set(value) != {'schema', 'python_javascript', 'xslt'}:
         raise ValueError('Missing or unknown aggregate complexity components')

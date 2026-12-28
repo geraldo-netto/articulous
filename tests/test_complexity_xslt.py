@@ -320,3 +320,11 @@ def test_expression_cache_spans_only_one_stylesheet_inventory(tmp_path):
         report = metric.measured_report(tmp_path, record)
         assert metric.check_report(tmp_path, report) == 2
         assert expressions.count('shared-expression') == run
+
+
+def test_xslt_schema_requires_an_actual_integer(evidence):
+    root, report = evidence
+    for schema in (True, False, 1.0, '1', None, -1, 0, 2, 10**60):
+        with pytest.raises(ValueError, match='complexity metric'):
+            metric.check_report(root, dict(report, schema=schema))
+    assert metric.check_report(root, report) == 1

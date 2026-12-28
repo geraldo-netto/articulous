@@ -393,3 +393,50 @@ def test_abandoned_source_transaction_cannot_resume(tmp_path):
     with pytest.raises(RuntimeError, match='closed'):
         transaction.write('file', b'late')
     assert not transaction.workspace.exists()
+
+
+def test_stable_staged_bytes_hashed_once_for_new_and_existing_files(tmp_path):
+    import hashlib
+
+    (tmp_path / 'old').write_bytes(b'old')
+    observed = []
+    digest = hashlib.file_digest
+
+    def track(source, algorithm):
+        observed.append(Path(source.name))
+        return digest(source, algorithm)
+
+    with patch('articulous.source_transactions.hashlib.file_digest', track):
+        with source_transaction(tmp_path) as transaction:
+            transaction.write('old', b'first', force=True)
+            transaction.write('old', b'second', force=True)
+            transaction.capture('direct')
+            (transaction.stage / 'direct').write_bytes(b'direct')
+    assert observed.count(transaction.stage / 'old') == 1
+    assert observed.count(transaction.stage / 'direct') == 1
+    assert (tmp_path / 'old').read_bytes() == b'second'
+
+
+def test_rollback_rechecks_direct_stage_changed_after_planning(tmp_path, monkeypatch):
+    (tmp_path / 'a').write_bytes(b'old')
+    replace = Path.replace
+
+    def fail_last(path, target):
+        if path.name == 'b':
+            raise OSError('final publication failed')
+        return replace(path, target)
+
+    with pytest.raises(OSError, match='final publication failed'):
+        with source_transaction(tmp_path) as transaction:
+            transaction.write('a', b'candidate', force=True)
+            transaction.write('b', b'last')
+            changes = transaction.changes
+
+            def modify():
+                result = changes()
+                (transaction.stage / 'a').write_bytes(b'updated')
+                return result
+
+            monkeypatch.setattr(transaction, 'changes', modify)
+            monkeypatch.setattr(Path, 'replace', fail_last)
+    assert (tmp_path / 'a').read_bytes() == b'old'

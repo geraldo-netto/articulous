@@ -85,14 +85,14 @@ class TagMapTests(unittest.TestCase):
 
     def test_rev053_late_stage_failure_leaves_all_files_unchanged(self):
         before = self.snapshot()
-        real_write = Path.write_bytes
+        from articulous.filesystem import regular_file_opener
 
-        def write(path, data):
-            if path.parts[-2:] == ("pt", "b.xml"):
+        def open_stage(path, flags):
+            if Path(path).parts[-2:] == ("pt", "b.xml"):
                 raise OSError("injected stage failure")
-            return real_write(path, data)
+            return regular_file_opener(path, flags)
 
-        with patch.object(Path, "write_bytes", write):
+        with patch("articulous.source_transactions.regular_file_opener", open_stage):
             with self.assertRaisesRegex(OSError, "injected stage failure"):
                 self.apply({"alpha": "new", "beta": "new"})
         self.assertEqual(before, self.snapshot())

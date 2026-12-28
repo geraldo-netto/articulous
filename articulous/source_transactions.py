@@ -7,7 +7,7 @@ import stat
 from pathlib import Path
 
 from .tree_entries import tree_entries
-from .filesystem import open_regular_file
+from .filesystem import file_generation, open_regular_file, regular_file_opener
 from .source_files import SOURCE_STAGE_PREFIX, allocate_workspace, cleanup_workspace, require_edit_flag, require_workspace, workspace_identity
 
 
@@ -61,16 +61,15 @@ def fingerprint(path):
         return None
 
 
-def check_overwrite(path, previous, content, force):
-    require_edit_flag(force, "force")
-    if not force and previous is not None and previous != hashlib.sha256(content).digest():
-        raise ValueError(f'Refusing to overwrite edited source: {path}; review and use --force deliberately')
-
-
-def write_import(path, content, force):
-    check_overwrite(path, fingerprint(path), content, force)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
+def _check_overwrites(target, previous, staged, content):
+    digest = None
+    if previous is not None:
+        digest = hashlib.sha256(content).digest()
+        if previous != digest:
+            raise ValueError(f'Refusing to overwrite edited source: {target}; review and use --force deliberately')
+    existing = fingerprint(staged)
+    if existing is not None and existing != (digest or hashlib.sha256(content).digest()):
+        raise ValueError(f'Refusing to overwrite edited source: {staged}; review and use --force deliberately')
 
 
 class SourceTransaction:
@@ -82,6 +81,7 @@ class SourceTransaction:
         self.stage = workspace / 'new'
         self.stage.mkdir()
         self.expected = {}
+        self._observed = {}
         self.recovery_required = False
         self._closed = False
 
@@ -103,9 +103,11 @@ class SourceTransaction:
 
     def capture(self, relative):
         self._require_active()
-        relative = Path(relative)
+        return self._capture(Path(relative))
+
+    def _capture(self, relative, target=None):
         if relative not in self.expected:
-            self.expected[relative] = fingerprint(self.destination(relative))
+            self.expected[relative] = fingerprint(target or self.destination(relative))
         return self.expected[relative]
 
     def capture_bytes(self, relative):
@@ -121,25 +123,45 @@ class SourceTransaction:
 
     def write(self, relative, content, force=False):
         require_edit_flag(force, "force")
-        previous = self.capture(relative)
-        check_overwrite(self.destination(relative), previous, content, force)
-        write_import(self.stage / relative, content, force)
+        self._require_active()
+        relative = Path(relative)
+        target = self.destination(relative)
+        previous = self._capture(relative, target)
+        staged = self.stage / relative
+        if not force:
+            _check_overwrites(target, previous, staged, content)
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        with open(staged, 'wb', opener=regular_file_opener) as output:
+            output.write(content)
+
+    def _changed(self, source, relative, metadata):
+        if relative not in self.expected:
+            raise ValueError(f'Call capture() before writing a staged file directly: {relative}')
+        if self.expected[relative] is None:
+            return True
+        digest = fingerprint(source)
+        if digest is None:
+            raise ValueError(f'Staged source disappeared: {source}')
+        if digest == self.expected[relative]:
+            return False
+        self._observed[relative] = file_generation(metadata), digest
+        return True
 
     def changes(self):
         self._require_active()
         require_workspace(self.workspace, self.identity)
         changes = []
+        self._observed.clear()
         self._validate_destinations()
         for source in tree_entries(self.stage):
-            mode = source.lstat().st_mode
+            metadata = source.lstat()
+            mode = metadata.st_mode
             if stat.S_ISDIR(mode):
                 continue
             if not stat.S_ISREG(mode):
                 raise ValueError(f'Unsupported staged source entry: {source}')
             relative = source.relative_to(self.stage)
-            if relative not in self.expected:
-                raise ValueError(f'Call capture() before writing a staged file directly: {relative}')
-            if fingerprint(source) != self.expected[relative]:
+            if self._changed(source, relative, metadata):
                 changes.append(relative)
         final_paths = frozenset(self.final_paths)
 
@@ -152,6 +174,20 @@ class SourceTransaction:
         for relative, expected in self.expected.items():
             if fingerprint(self.destination(relative)) != expected:
                 raise ValueError(f'Import destination changed during staging: {relative}')
+
+    def _install_version(self, relative, staged, target):
+        if self.expected[relative] is None:
+            return source_version(staged)
+        mode = target.stat().st_mode
+        metadata = staged.lstat()
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError(f'Unsupported staged source entry: {staged}')
+        observed = self._observed.pop(relative, None)
+        if metadata.st_mode != mode:
+            staged.chmod(mode)
+        elif observed and observed[0] == file_generation(metadata):
+            return SourceVersion(metadata.st_dev, metadata.st_ino, mode, observed[1])
+        return source_version(staged)
 
     def publish(self):
         try:
@@ -168,10 +204,8 @@ class SourceTransaction:
                 backup = self.workspace / 'previous' / relative
                 backup.parent.mkdir(parents=True, exist_ok=True)
                 staged = self.stage / relative
-                if self.expected[relative] is not None:
-                    staged.chmod(target.stat().st_mode)
                 change = SourceChange(target, backup, staged, self.expected[relative] is not None,
-                                      source_version(staged))
+                                      self._install_version(relative, staged, target))
                 journal.append(change)
                 if change.existed:
                     target.replace(backup)

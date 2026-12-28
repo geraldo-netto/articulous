@@ -66,3 +66,12 @@ def test_social_images_inside_templates_are_inert():
             etree.SubElement(head, 'meta', name='twitter:image', content=f'tw-{index}')
         assert site_validation.page_references(root).links == ('og-0', 'tw-0')
         assert site_validation._native_references(root).links == ('og-0', 'tw-0')
+
+
+def test_late_template_uses_only_the_template_aware_extractor(monkeypatch):
+    def unexpected(*args):
+        raise AssertionError('duplicate attribute extraction')
+
+    monkeypatch.setattr(site_validation, '_collect_references', unexpected)
+    doc = html.fromstring('<div>' + '<a href="live"/>' * 200 + '<template><a href="inert"/></template></div>')
+    assert site_validation._native_references(doc).links == ('live',) * 200

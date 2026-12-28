@@ -13393,14 +13393,14 @@
             "projection_sha256": "b8ab654a7d330da7fdf55dd3926b34e1a177bdb61a1f51dd229d9263771491f3"
           },
           {
-            "body_sha256": "9574ac2ca9c3ba718524ce0b437c8ffae7af46106ac4a3ed38f960e4356dd68b",
+            "body_sha256": "66fd610ea1ff0eed46573ce053f19368c1d0e340660ba81f1d439addf2867d72",
             "column": 0,
             "complexity": 8,
             "end_column": 84,
             "end_line": 192,
             "line": 181,
             "name": "_native_references",
-            "projection_sha256": "dc118a84492b403352d813c120dc01dfef7dd95563a65932e0a03ed9f1c12827"
+            "projection_sha256": "da1705f2083f92feee1d0fa76011c5e61ba39130e7b8c7d784badfbf57b782bb"
           },
           {
             "body_sha256": "23e9b14fb3ce4b774f2b079a5f10c5e7f410406a20995893216cd1fa280673ad",
@@ -13595,7 +13595,7 @@
         ],
         "language": "python",
         "path": "articulous/site_validation.py",
-        "sha256": "11d11b24357a3dd36fa8985a8daff860df0a7f70cfc152d754363924a23cba7e"
+        "sha256": "0b7f73d4d7a896cfe611849dc14ed9a1600bd1bc9930087b6c3fa639ed8615de"
       },
       {
         "functions": [
@@ -28924,11 +28924,31 @@
             "line": 56,
             "name": "test_social_images_inside_templates_are_inert",
             "projection_sha256": "afd55ac36513101a39e480aef5649113c93bf0f153294898175cb092b1a13cda"
+          },
+          {
+            "body_sha256": "58e32e8c21fed7b2eb00c64e505087dd7d4ff340694934d21e01b8246718de0a",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 75,
+            "end_line": 77,
+            "line": 71,
+            "name": "test_late_template_uses_only_the_template_aware_extractor",
+            "projection_sha256": "d500e88551e71effc10b39957da794bfd5cbd9f3150aef1b9df238253edc272d"
+          },
+          {
+            "body_sha256": "dc9239944e8587fc4b7dfdcb8759540a50d32944ac527bc4e57a7328e7408dd8",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 62,
+            "end_line": 73,
+            "line": 72,
+            "name": "test_late_template_uses_only_the_template_aware_extractor.unexpected",
+            "projection_sha256": "a6d9a3f0f28fe8e3fe0657be1b21e85896c6207f3621dcc990c924a134bda71d"
           }
         ],
         "language": "python",
         "path": "tests/test_page_references.py",
-        "sha256": "eb9bec65cde055677a8c157ba7b3505146eb49a464ae8e74c3aa008c121170dd"
+        "sha256": "0f4b8ab4f76fc8406bb5e89ac6769ff0b7110b7f18264489db67a782478d96ed"
       },
       {
         "functions": [

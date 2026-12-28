@@ -179,11 +179,11 @@ def _read_pages(root, failures, html_errors, planned_paths, identities):
 
 
 def _native_references(document):
+    if document.xpath('boolean(//template)'):
+        return page_references(document)
     canonicals, links, anchors = [], [], set()
     base = None
-    for node in document.xpath('//*[@* or self::template]'):
-        if node.tag == 'template':
-            return page_references(document)
+    for node in document.xpath('//*[@*]'):
         if node.tag == 'base' and base is None:
             base = node.get('href')
         if node.tag == 'link' and _is_canonical(node.get('rel', '')) and 'href' in node.attrib:

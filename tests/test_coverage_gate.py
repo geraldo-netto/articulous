@@ -466,3 +466,20 @@ def test_fuzz_module_and_file_line_summaries(evidence):
             region['summary'][key] = value + rng.randrange(1, 21)
             assert 'summary' in check(evidence)[1][0]
             region['summary'][key] = value
+
+
+@pytest.mark.parametrize('count, issue', [(0, 'mismatch'), (2, 'duplicate')])
+def test_native_region_mismatch_is_local(evidence, count, issue, monkeypatch):
+    root, report, _ = evidence
+    (root / 'code/other.py').write_text(SOURCE)
+    report['files']['code/other.py'] = report['files']['code/example.py']
+    original = PythonFileReporter.code_regions
+
+    def altered(reporter):
+        regions = list(original(reporter))
+        return regions * count if reporter.filename.endswith('example.py') else regions
+
+    monkeypatch.setattr(PythonFileReporter, 'code_regions', altered)
+    measured, failures = check(evidence)
+    assert measured == 1
+    assert len(failures) == 1 and issue in failures[0] and 'work' in failures[0]

@@ -200,13 +200,27 @@ def _check_functions(filename, names, functions, regions, lines):
     return covered, failures
 
 
+def _function_regions(reporter, names):
+    regions = {}
+    for region in reporter.code_regions():
+        if region.kind != 'function':
+            continue
+        if region.name in regions:
+            raise ValueError(f'duplicate native region: {region.name}')
+        regions[region.name] = region
+    mismatch = set(names) ^ regions.keys()
+    if mismatch:
+        raise ValueError(f'native region mismatch: {sorted(mismatch)}')
+    return regions
+
+
 def check_file(path, root, report, *, coverage=None):
     filename = path.relative_to(root).as_posix()
     source = path.read_bytes()
     names = _function_names(source, filename)
     reporter = PythonFileReporter(str(path), coverage if coverage is not None else Coverage())
     statements = reporter.lines()
-    regions = {region.name: region for region in reporter.code_regions() if region.kind == 'function'}
+    regions = _function_regions(reporter, names)
     record = _object(_files(report).get(filename, {}), 'file record')
     functions = _object(record.get('functions', {}), 'functions')
     lines = {name: statements & region.lines for name, region in regions.items()}

@@ -531,8 +531,8 @@ function deferredSelection(){
   }})});
  f.options.renderer.create=()=>{readsBeforeRender=reads;return [];};
  await f.controller.search('title');
- assert.equal(readsBeforeRender,3,'REVIEW31-024 frozen matches are scanned once for gaps');
- assert.equal(reads,6,'REVIEW31-025 frozen matches are rendered without a copy');
+ assert.equal(readsBeforeRender,0,'REVIEW33-021 inspect descriptors without invoking getters');
+ assert.equal(reads,3,'REVIEW31-025 frozen matches are rendered without a copy');
  assert.equal(f.events.published[0].count,3);
  f.controller.dispose();
 }
@@ -607,4 +607,19 @@ function deferredSelection(){
   assert.equal(f.events.selected,0);
   f.controller.dispose();
  }
+}
+
+for(let seed=0;seed<32;seed++){
+ const pick=seeded(seed),size=2+pick(10),index=1+pick(size-1);
+ let yielded=false,reads=0;
+ const f=fixture({load:async()=>rows.slice(0,size),batchSize:1,schedule:async()=>{yielded=true;},
+  match(items){
+   const result=[...items];
+   Object.defineProperty(result,index,{get(){reads++;return yielded?undefined:items[index];}});
+   return Object.freeze(result);
+  }});
+ await f.controller.search('title');
+ assert.equal(reads,1);
+ assert.deepEqual(f.events.appended.map(entry=>entry.title),rows.slice(0,size).map(row=>row.title));
+ f.controller.dispose();
 }

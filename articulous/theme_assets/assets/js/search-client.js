@@ -200,10 +200,18 @@ globalThis.SearchClient = (() => {
       return pending;
     }
 
+    function stableMatches(matches) {
+      if (!Object.isFrozen(matches)) return false;
+      for (let index=0;index<matches.length;index++) {
+        if (Object.getOwnPropertyDescriptor(matches,index)?.value === undefined) return false;
+      }
+      return true;
+    }
+
     function matching(items, query) {
       const matches = match(items, query);
       if (!Array.isArray(matches)) throw new TypeError('Search matching must return an array');
-      return Object.isFrozen(matches) && !matches.includes(undefined) ? matches : snapshotEntries(matches);
+      return matches === items || stableMatches(matches) ? matches : snapshotEntries(matches);
     }
 
     function appendBatch(container, items, offset, current) {

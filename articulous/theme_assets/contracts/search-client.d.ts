@@ -32,7 +32,7 @@ export interface SearchOptions<Metadata extends SearchMetadata, Container> {
   select: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[]) =>
     readonly PreparedSearchEntry<NoInfer<Metadata>>[] |
     PromiseLike<readonly PreparedSearchEntry<NoInfer<Metadata>>[]>;
-  /** The result is copied before rendering unless it is frozen, so a mutable array may be reused. */
+  /** The result is copied before rendering unless it has frozen, dense, defined data properties, so a mutable array may be reused. */
   match: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[], query: string) =>
     readonly PreparedSearchEntry<NoInfer<Metadata>>[];
   renderer: SearchRenderer<PreparedSearchEntry<NoInfer<Metadata>>, Container>;

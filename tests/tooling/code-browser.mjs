@@ -18,7 +18,7 @@ assets.set('/test-page.js',await readFile(new URL('./code-block-page.js',import.
 function page(mode) {
   let scripts=['/test-page.js'];
   if(mode!=='missing-prism') scripts.push(...vendor.filter(name=>mode!=='missing-toolbar'||name!=='prism-toolbar').map(name=>'/assets/vendor/prism/'+name+'.js'));
-  scripts.push('/assets/js/prism-copy-to-clipboard.js');
+  if(mode!=='toolbar-only') scripts.push('/assets/js/prism-copy-to-clipboard.js');
   if(!mode.startsWith('missing')) scripts.push('/assets/js/code-blocks.js');
   return '<!doctype html><html><head><meta charset="utf-8"><title>Code lifecycle</title></head><body>'+
     scripts.map(path=>'<script src="'+path+'"></script>').join('')+'</body></html>';
@@ -61,7 +61,7 @@ async function measureModes(command,native) {
   await command('Debugger.enable');await command('Runtime.enable');await command('Profiler.enable');
   await command('Profiler.startPreciseCoverage',{callCount:true,detailed:true});
   const cases=[];
-  for(const mode of ['normal','unsupported','missing-toolbar','missing-prism']) {
+  for(const mode of ['normal','unsupported','toolbar-only','missing-toolbar','missing-prism']) {
     const url=`http://127.0.0.1:${server.address().port}/?mode=${mode}`;
     cases.push(...await measureMode(command,mode,url,native));
     console.error('[BUILD-013] settled browser mode '+mode);

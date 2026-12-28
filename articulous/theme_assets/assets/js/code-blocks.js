@@ -79,7 +79,10 @@ const CodeBlocks = (() => {
       if (owners.get(pre) !== controller) return;
       owners.delete(pre);
       if (!wrapper) return;
-      Prism.plugins.copyToClipboard.dispose(code);
+      Prism.plugins.copyToClipboard?.dispose(code);
+      unwrap();
+    }
+    function unwrap() {
       if (pre.parentElement !== wrapper || !wrapper.classList.contains('code-toolbar')) return;
       if (toolbar?.parentElement === wrapper) toolbar.remove();
       if (!wrapper.parentNode) return;

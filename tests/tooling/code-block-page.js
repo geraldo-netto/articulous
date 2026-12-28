@@ -355,6 +355,18 @@ const CodeTest = (() => {
     if (mode === 'missing-toolbar') {
       check(!Prism.plugins.copyToClipboard, 'missing toolbar guard');return [mode];
     }
+    if (mode === 'toolbar-only') {
+      const f = fixture();
+      try {
+        check(f.wrapper.classList.contains('code-toolbar'), 'independent toolbar');
+        f.controller.dispose();
+        check(!f.wrapper.isConnected, 'toolbar removed without copy plugin');
+        check(interruptHighlight(f.pre, () => CodeBlocks.mount(f.pre)) === 0, 'no clipboard controls');
+        f.controller = CodeBlocks.mount(f.pre);
+        check(f.pre.parentElement.classList.contains('code-toolbar'), 'retry after failure');
+      } finally {await release(f);}
+      return [mode];
+    }
     if (mode === 'unsupported') {
       const f = fixture();
       try {check(!f.button, 'unsupported clipboard has no copy button');}

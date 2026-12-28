@@ -184,32 +184,39 @@ def _coverage_sources(root, directory):
                   and path.relative_to(root).as_posix() != 'articulous/__main__.py')
 
 
-def check_report(root: Path, directories, report):
-    """Borrow source/report for this call; retain only bounded scalar diagnostics."""
-    failures = []
-    count = 0
-    coverage = Coverage()
+def _selected_sources(root, directories, failures):
     seen = set()
     for directory in directories:
-        source = root / directory
+        source = (root / directory).resolve()
+        if not source.is_relative_to(root):
+            failures.append(f'Coverage source outside root: {directory}')
+            continue
         if not source.is_dir():
             failures.append(f'Missing coverage source directory: {directory}')
             continue
         paths = _coverage_sources(root, source)
         if not paths:
             failures.append(f'Empty coverage source directory: {directory}')
-            continue
         for path in paths:
-            if path in seen:
-                continue
-            seen.add(path)
-            try:
-                measured, errors = check_file(path, root, report, coverage=coverage)
-            except (SyntaxError, ValueError) as error:
-                failures.append(f'{path.relative_to(root)}: {error}')
-                continue
-            count += measured
-            failures.extend(errors)
+            if path not in seen:
+                seen.add(path)
+                yield path
+
+
+def check_report(root: Path, directories, report):
+    """Borrow source/report for this call; retain only bounded scalar diagnostics."""
+    failures = []
+    count = 0
+    coverage = Coverage()
+    root = root.resolve()
+    for path in _selected_sources(root, directories, failures):
+        try:
+            measured, errors = check_file(path, root, report, coverage=coverage)
+        except (SyntaxError, ValueError) as error:
+            failures.append(f'{path.relative_to(root)}: {error}')
+            continue
+        count += measured
+        failures.extend(errors)
     return count, failures
 
 

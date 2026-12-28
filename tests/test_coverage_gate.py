@@ -395,3 +395,14 @@ def test_branch_partitions_match_summary_on_every_region(evidence):
             assert 'branch' in check(evidence)[1][0]
         summary['missing_branches'] = 1
         assert check(evidence) == (1, [])
+
+
+def test_coverage_selection_containment(evidence):
+    root, report, _ = evidence
+    (root / 'external').symlink_to(root.parent, target_is_directory=True)
+    for outside in (root.parent, '../', 'external', 'code/../external', '../' * 40):
+        count, errors = check_report(root, [outside, 'code'], report)
+        assert count == 1
+        assert errors == [f'Coverage source outside root: {outside}']
+    assert check_report(root, ['./code', 'code/../code', root / 'code'], report) == (1, [])
+    assert check_report(root, ['code/missing'], report) == (0, ['Missing coverage source directory: code/missing'])

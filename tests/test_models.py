@@ -1,4 +1,5 @@
 """Unit tests for articulous.models."""
+from collections import UserList
 from dataclasses import FrozenInstanceError
 from datetime import datetime
 from pathlib import Path
@@ -202,6 +203,15 @@ def test_build_tags_models_url_encoded():
 
 
 # --- build_rss_model ---
+
+@pytest.mark.parametrize("collection", [list, tuple, UserList])
+@pytest.mark.parametrize("limit", [0, 1, 3, 4, 2**128])
+def test_feed_owns_one_bounded_selection(collection, limit):
+    source = collection(_art(f"a{i}") for i in range(3))
+    result = build_rss_model(source, _ctx(rss_items=limit))
+    assert result.articles == list(source[:limit])
+    assert result.articles is not source
+
 
 def test_build_rss_model_respects_limit():
     arts = [_art(f"a{i}") for i in range(20)]

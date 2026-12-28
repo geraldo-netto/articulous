@@ -333,6 +333,15 @@ def build_tags_models(
     return list(_iter_tag_pages(lang_articles, lang, ctx, paginate=paginate))
 
 
+def _feed_articles(articles, limit):
+    if type(articles) is list:
+        return articles[:limit]
+    if type(articles) is tuple:
+        stop = slice(None, limit).indices(len(articles))[1]
+        return list(islice(articles, stop))
+    return list(articles[:limit])
+
+
 def build_rss_model(articles, ctx: SiteModelCtx, lang: str | None = None) -> RssFeed:
     """
     Build RSS feed model. ``articles`` is expected to be the already
@@ -344,7 +353,7 @@ def build_rss_model(articles, ctx: SiteModelCtx, lang: str | None = None) -> Rss
     pattern = section_pattern(ctx, "rss", lang)
     fields = {"lang": lang} if lang is not None else {}
     return RssFeed(
-        articles=list(articles[:ctx.rss_items]),
+        articles=_feed_articles(articles, ctx.rss_items),
         output_path=build_output_path_from_pattern("rss", pattern, **fields),
         url=build_url_from_pattern(ctx.base_url, pattern, **fields),
     )

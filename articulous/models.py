@@ -351,10 +351,14 @@ def build_rss_model(articles, ctx: SiteModelCtx, lang: str | None = None) -> Rss
     when ``urls.rss`` names ``{lang}`` and the site publishes one feed per
     language.
     """
+    return _selected_rss_model(_feed_articles(articles, ctx.rss_items), ctx, lang)
+
+
+def _selected_rss_model(articles, ctx: SiteModelCtx, lang: str | None) -> RssFeed:
     pattern = section_pattern(ctx, "rss", lang)
     fields = {"lang": lang} if lang is not None else {}
     return RssFeed(
-        articles=_feed_articles(articles, ctx.rss_items),
+        articles=articles,
         output_path=build_output_path_from_pattern("rss", pattern, **fields),
         url=build_url_from_pattern(ctx.base_url, pattern, **fields),
     )

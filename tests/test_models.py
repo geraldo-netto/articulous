@@ -256,3 +256,9 @@ def test_tag_page_size_boundaries_and_invalid_types():
     for size, count in ((1, 2), (2, 1), (10**100, 1)):
         ctx = _ctx(per_page=size, url_patterns={'tag': '/tags/{tag}/'})
         assert len(build_tags_models(rows, '', ctx, paginate=True)) == count
+
+
+def test_selected_rss_model_takes_ownership_of_heap_result():
+    from articulous.models import _selected_rss_model
+    articles = [_art('a')]
+    assert _selected_rss_model(articles, _ctx(), None).articles is articles

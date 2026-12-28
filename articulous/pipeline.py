@@ -57,7 +57,7 @@ from .models import (
     IndexOptions,
     Sitemap,
     build_index_models,
-    build_rss_model,
+    _selected_rss_model,
     build_search_model,
     build_sitemap_model,
     _iter_tag_pages,
@@ -572,13 +572,13 @@ def build_rss_section(projection, ctx: BuildCtx, cache, manifest=None, tasks=Non
     # Every enabled language gets a feed, so a reader can subscribe before the
     # first article in that language exists.
     for lang in ctx.languages:
-        articles = _rss_sorted_from_heap(projection.rss_by_lang.get(lang, ()))
+        articles = _rss_sorted_from_heap(projection.rss_by_lang.get(lang, []))
         tasks.extend(_build_rss_feed(articles, ctx, cache, manifest, lang))
     return tasks
 
 
 def _build_rss_feed(articles, ctx: BuildCtx, cache, manifest, lang=None) -> list:
-    feed = build_rss_model(articles, ctx, lang)
+    feed = _selected_rss_model(articles, ctx, lang)
     xml_bytes = _encode_xml(writers.rss_doc(feed, ctx.site_name, lang))
     return _single_xslt_section(
         "rss", xml_bytes, ctx.output_dir / feed.output_path,
@@ -1175,7 +1175,8 @@ def _push_rss_entry(rss_heap: list, entry: tuple, limit: int) -> None:
 
 def _rss_sorted_from_heap(rss_heap) -> list:
     """Newest-first list extracted from the min-heap."""
-    return [art for _, _, art in sorted(rss_heap, reverse=True)]
+    rss_heap.sort()
+    return [art for _, _, art in reversed(rss_heap)]
 
 
 def _collect_cross_lang_plan(

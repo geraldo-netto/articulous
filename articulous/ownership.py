@@ -95,7 +95,6 @@ _ROUTE_FIELDS = frozenset(item.name for item in fields(Route))
 def _decode_routes(values, paths):
     if not isinstance(values, dict):
         raise ValueError('Invalid output route metadata')
-    routes = {}
     for key, value in values.items():
         if not isinstance(value, dict) or value.keys() != _ROUTE_FIELDS:
             raise ValueError('Invalid output route metadata')
@@ -105,8 +104,8 @@ def _decode_routes(values, paths):
             raise ValueError('Invalid output route metadata') from error
         if route.key != key or paths.get(route.output_path) != key:
             raise ValueError('Output route metadata does not match ownership')
-        routes[key] = route
-    return routes
+        values[key] = route
+    return values
 
 
 def _admitted_paths(output_dir, paths, existing, pending):
@@ -120,7 +119,7 @@ def _admitted_paths(output_dir, paths, existing, pending):
 def _current_ownership(output_dir, data, paths):
     pending = data['pending']
     published = _admitted_paths(output_dir, paths, data.get('existing'), pending)
-    routes = _decode_routes(data.get('routes'), paths)
+    routes = _decode_routes(data.pop('routes', None), paths)
     if pending:
         routes = {key: route for key, route in routes.items() if route.output_path in published}
     elif len(routes) != len(published):
@@ -170,6 +169,7 @@ def load_ownership(output_dir: Path, *, allow_pending: bool = True) -> Ownership
         data = json.loads(payload.decode("utf-8"), object_pairs_hook=unique_object)
     except (ValueError, RecursionError) as error:
         raise ValueError(f"Invalid output ownership at {path}; restore it before building") from error
+    del payload
     try:
         ownership = _decode_ownership(output_dir, data)
     except ValueError as error:

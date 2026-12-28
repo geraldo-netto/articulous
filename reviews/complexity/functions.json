@@ -10292,42 +10292,42 @@
             "projection_sha256": "79ce6a52468632bd25303295c60f1c73934354eef4faf7dd0a474ffb140c0f3c"
           },
           {
-            "body_sha256": "ff5b4a27c8bb4a36b44c6ce7f75b3d84916082203fcc35a408c1915028016c83",
+            "body_sha256": "ae5dcf26b5d758d249597fe6efe5f729a681555f8e897fb1f0bbb6a1f2bab33c",
             "column": 0,
             "complexity": 8,
             "end_column": 17,
-            "end_line": 109,
+            "end_line": 108,
             "line": 95,
             "name": "_decode_routes",
-            "projection_sha256": "eaacb348bc32bf237133699747b798babb17db318fb1f3522910e070ce6ba304"
+            "projection_sha256": "a6485b84405e8962e4b7405377d8801f46829a4bc18a78ef267ce7f79b536c10"
           },
           {
             "body_sha256": "3b254190c8962222186735d76b221b77d61bbeaf82d296c9ebf52abab1533b1c",
             "column": 0,
             "complexity": 3,
             "end_column": 16,
-            "end_line": 117,
-            "line": 112,
+            "end_line": 116,
+            "line": 111,
             "name": "_admitted_paths",
             "projection_sha256": "09245db00fe7bf5782526b2d59aaff8b5d1a1ab53263c54b8717e695ddd53b80"
           },
           {
-            "body_sha256": "b8b12ffc65a40cae73e096c957880cae36045c91264b8c08cb9820aa30a24698",
+            "body_sha256": "e523d44e7ae003e83b73b5afd2392c9eea22302e3c9e99a11bd8da4bf2b1a126",
             "column": 0,
             "complexity": 7,
             "end_column": 108,
-            "end_line": 132,
-            "line": 120,
+            "end_line": 131,
+            "line": 119,
             "name": "_current_ownership",
-            "projection_sha256": "6bef0e4d29cdb1474dd8ec43cbeab33a6a3c4ddf2691e1177a266d748211c103"
+            "projection_sha256": "130593929d3622998412a391d4db415540662f9bc3388c76b494602a6b95c622"
           },
           {
             "body_sha256": "1c07a6206724284b6fbd4b15ab664cb103b332b37c8335f3aea820d5e61b9e40",
             "column": 0,
             "complexity": 5,
             "end_column": 16,
-            "end_line": 140,
-            "line": 135,
+            "end_line": 139,
+            "line": 134,
             "name": "_generation",
             "projection_sha256": "005acd680e3abe1b7e0b91c8471ab158497e14c9353f4eaf4921e036a19a7dc7"
           },
@@ -10336,8 +10336,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 102,
-            "end_line": 144,
-            "line": 143,
+            "end_line": 143,
+            "line": 142,
             "name": "_valid_translation_pair",
             "projection_sha256": "52645754f2153b4b05adcecbff79d309a0b6edd94efadd9f67e6877e3e1b122a"
           },
@@ -10346,20 +10346,20 @@
             "column": 0,
             "complexity": 7,
             "end_column": 17,
-            "end_line": 156,
-            "line": 147,
+            "end_line": 155,
+            "line": 146,
             "name": "_translation_metadata",
             "projection_sha256": "0f5bc28a540c55e7b90106c65a1b20f3c011f22854836c29109bd2fb01521289"
           },
           {
-            "body_sha256": "34377b9790e1513257d1e1fab29365d70ffa32e03145fbb69def8fa1d1428723",
+            "body_sha256": "b6905f790159f8cd237d363334471ec81496d8a1d4879f53c2311b8bde32cd3f",
             "column": 0,
             "complexity": 8,
             "end_column": 59,
             "end_line": 179,
-            "line": 159,
+            "line": 158,
             "name": "load_ownership",
-            "projection_sha256": "d19ab46bb8651facf486ef7c1fb072f87960ff5cadbd52e340b6e77ca826827d"
+            "projection_sha256": "e787b36c25be8076ade973325f9ed6088ba284f301865db855194e46c89787e3"
           },
           {
             "body_sha256": "9ecb12b9b9be83772990e59880d010ba4df2d5530105c2b3e939b1607c0dadf1",
@@ -10434,7 +10434,7 @@
         ],
         "language": "python",
         "path": "articulous/ownership.py",
-        "sha256": "5601dd01ef474dbb6fe19d6f58fd0241baae6f27f15cf9dd0c4c963f0d89da69"
+        "sha256": "22e267d07f370b956ab76c2594431e19191bc44eae924f32c5654c18daff01ea"
       },
       {
         "functions": [

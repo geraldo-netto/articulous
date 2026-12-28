@@ -106,11 +106,11 @@ def test_seo08_unshardable_entry_and_empty_envelope_limits(tmp_path):
     with TempWorkspace() as workspace:
         shards = sitemaps.partition_sitemap(workspace, [], 50_000, envelope)
         assert list(shards[0].values()) == []
-        with pytest.raises(ValueError, match="envelope"):
+        with pytest.raises(ValueError, match=f"envelope exceeds the {envelope - 1:,} byte limit"):
             sitemaps.partition_sitemap(workspace, [], 50_000, envelope - 1)
-        with pytest.raises(ValueError, match="entry"):
+        with pytest.raises(ValueError, match=f"entry exceeds the {envelope:,} byte limit"):
             sitemaps.partition_sitemap(workspace, ["https://example.test/a/"], 50_000, envelope)
-    with pytest.raises(ValueError, match="50 MiB"):
+    with pytest.raises(ValueError, match=f"{envelope - 1:,} byte limit"):
         sitemaps.write_document(output, [], "urlset", sitemaps.native_entry, 50_000, envelope - 1)
 
 
@@ -135,7 +135,8 @@ def test_seo08_corrupt_spool_is_rejected(kind):
 @pytest.mark.parametrize("limit", ["max_urls", "max_bytes"])
 def test_seo08_index_limits_are_enforced(tmp_path, monkeypatch, limit):
     monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: 1}))
-    with pytest.raises(ValueError, match="50,000 URL|50 MiB"):
+    reason = "1 URL" if limit == "max_urls" else "1 byte"
+    with pytest.raises(ValueError, match=f"Sitemap index.*{reason} limit"):
         sitemaps.write_index(tmp_path / "index.xml", ["https://example.test/a.xml", "https://example.test/b.xml"])
 
 
@@ -206,7 +207,8 @@ def test_sitemap_index_preflight_rejects_excess_before_mutation(site_root, seo_c
     monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: exact}))
     pipeline.run_build(cli, config, site_root)
     monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(**{limit: exact - 1}))
-    with pytest.raises(ValueError, match="50,000 URL or 50 MiB"):
+    unit = "URL" if limit == "max_urls" else "byte"
+    with pytest.raises(ValueError, match=f"Sitemap index exceeds the {exact - 1:,} {unit} limit"):
         pipeline.run_build(cli, config, site_root)
     assert {path: path.read_bytes() for path in before} == before
 
@@ -224,7 +226,7 @@ def test_index_overflow_bounds_spooling_and_preserves_scope_diagnostics(
     urls = [good] * 2000
     if late_scope_error:
         urls[-1] = "https://outside.test/"
-    problem = "outside its host" if late_scope_error else "50 MiB"
+    problem = "outside its host" if late_scope_error else "2 URL limit|300 byte limit"
     with TempWorkspace() as workspace:
         with pytest.raises(ValueError, match=problem):
             pipeline.build_sitemap_section(urls, ctx, {}, workspace)
@@ -241,7 +243,7 @@ def test_sitemap_index_preflight_counts_xml_escape_and_utf8_bytes(tmp_path, monk
     monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(max_bytes=exact))
     sitemaps.validate_index([url])
     monkeypatch.setattr(sitemaps, "LIMITS", SitemapLimits(max_bytes=exact - 1))
-    with pytest.raises(ValueError, match="50 MiB"):
+    with pytest.raises(ValueError, match=f"{exact - 1:,} byte limit"):
         sitemaps.validate_index([url])
 
 

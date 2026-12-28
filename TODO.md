@@ -69,7 +69,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW33-042 | open | low | small | Contradictions, observability — sitemap limit errors can name the wrong threshold. | `sitemaps._document_parts`, `_encoded_entries` and `partition_sitemap` admit explicit byte and count limits but report 50 MiB or 50,000 URLs even when a smaller limit triggers rejection. Format the active limits and failing dimension consistently. Check envelope, entry, count and index errors without changing precedence. |
 
 
 ## Configuration

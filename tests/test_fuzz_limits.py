@@ -69,7 +69,7 @@ def test_fuzz_sitemap_count_limit_preserves_prior_publication(site_root, monkeyp
         urls = [f"https://example.test/page-{index}/" for index in range(limit)]
         before = _publish_sitemap(ctx, cache, urls)
         previous_cache = copy.deepcopy(cache)
-        with pytest.raises(ValueError, match="50,000 URL"):
+        with pytest.raises(ValueError, match=f"{limit:,} URL limit"):
             _publish_sitemap(ctx, cache, [*urls, "https://example.test/extra/"])
         assert (ctx.output_dir / "sitemap.xml").read_bytes() == before
         assert cache == previous_cache
@@ -88,7 +88,7 @@ def test_fuzz_sitemap_byte_limit_and_neighbors(site_root, monkeypatch, seed):
         previous_cache = copy.deepcopy(cache)
         with monkeypatch.context() as patch:
             patch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=len(before) - 1))
-            with pytest.raises(ValueError, match="50 MiB"):
+            with pytest.raises(ValueError, match=f"{len(before) - 1:,} byte limit"):
                 _publish_sitemap(ctx, cache, urls)
             assert (ctx.output_dir / "sitemap.xml").read_bytes() == before
             assert cache == previous_cache

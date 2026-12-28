@@ -1071,7 +1071,7 @@ def test_native_sitemap_counts_utf8_bytes(tmp_path, monkeypatch):
     previous = output.read_bytes()
     monkeypatch.setattr("articulous.pipeline.SITEMAP_LIMITS", SitemapLimits(max_bytes=len(previous)))
     build_sitemap_section(urls, ctx, {})[0]()
-    with pytest.raises(ValueError, match="50 MiB"):
+    with pytest.raises(ValueError, match=f"{len(previous):,} byte limit"):
         build_sitemap_section(["https://e.test/%C3%A9%C3%A9/"], ctx, {})[0]()
     assert output.read_bytes() == previous
 

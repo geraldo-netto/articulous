@@ -48,16 +48,19 @@ def _validate_limits(max_urls, max_bytes):
 
 def _document_parts(values, tag, render, max_urls, max_bytes):
     _validate_limits(max_urls, max_bytes)
+    label = "Sitemap index" if tag == "sitemapindex" else "Sitemap"
     header, footer = _envelope(tag)
     size = len((header + footer).encode("utf-8"))
     if size > max_bytes:
-        raise ValueError("Sitemap exceeds the 50 MiB limit")
+        raise ValueError(f"{label} envelope exceeds the {max_bytes:,} byte limit")
     yield header
     for count, value in enumerate(values, start=1):
         entry = render(value)
         size += len(entry.encode("utf-8"))
-        if count > max_urls or size > max_bytes:
-            raise ValueError("Sitemap exceeds the 50,000 URL or 50 MiB limit")
+        if count > max_urls:
+            raise ValueError(f"{label} exceeds the {max_urls:,} URL limit")
+        if size > max_bytes:
+            raise ValueError(f"{label} exceeds the {max_bytes:,} byte limit")
         yield entry
     yield footer
 
@@ -187,7 +190,7 @@ def _encoded_entries(values, envelope_size, max_bytes):
         prepared = _prepared_entry(value)
         entry = native_entry(prepared.value).encode("utf-8")
         if envelope_size + len(entry) > max_bytes:
-            _reject_sitemap(values, "Sitemap entry exceeds the 50 MiB limit")
+            _reject_sitemap(values, f"Sitemap entry exceeds the {max_bytes:,} byte limit")
         yield prepared.encoded, entry
 
 
@@ -222,7 +225,7 @@ def partition_sitemap(workspace: TempWorkspace, values, max_urls: int, max_bytes
     values = iter(values)
     envelope_size = len("".join(_envelope("urlset")).encode("utf-8"))
     if envelope_size > max_bytes:
-        _reject_sitemap(values, "Sitemap envelope exceeds the 50 MiB limit")
+        _reject_sitemap(values, f"Sitemap envelope exceeds the {max_bytes:,} byte limit")
     entries = _encoded_entries(values, envelope_size, max_bytes)
     with workspace.named_file("w+b") as out:
         shards = _shards(out, entries, envelope_size, max_urls, max_bytes)

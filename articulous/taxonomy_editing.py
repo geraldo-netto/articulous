@@ -20,11 +20,17 @@ def validate_map(mapping):
     for key, value in mapping.items():
         if not isinstance(key, str) or (value is not None and not isinstance(value, str)):
             raise ValueError('Tag map must have string keys and string/null values')
-        for text in (key, value):
-            try:
-                etree.Element('tag').text = text
-            except (ValueError, UnicodeError) as error:
-                raise ValueError('Tag map contains text invalid in XML') from error
+        _validate_edit(key, value)
+
+
+def _validate_edit(key, value):
+    if not key or key != key.strip():
+        raise ValueError('Tag map keys must be nonempty and trimmed')
+    for text in (key, value):
+        try:
+            etree.Element('tag').text = text
+        except (ValueError, UnicodeError) as error:
+            raise ValueError('Tag map contains text invalid in XML') from error
 
 
 def _read_document(path, expected):

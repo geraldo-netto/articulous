@@ -69,6 +69,10 @@ class TagMapTests(unittest.TestCase):
             except TypeError:
                 pass
         maps += [{"alpha": "new", "beta": "\x00"}, {"\ud800": "new"}]
+        for whitespace in ('', ' ', '\t', '\r\n', '\u3000'):
+            maps.append({whitespace: 'removed'})
+            if whitespace:
+                maps.append({'x': 'new', whitespace + 'x' + whitespace: None})
         before = self.snapshot()
         for mapping in maps:
             with self.subTest(mapping=mapping):

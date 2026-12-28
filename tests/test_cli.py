@@ -44,13 +44,13 @@ def test_cli_options_only_splits():
 def test_cli_options_only_empty_string_means_none(caplog):
     cli = build_request(parse_cli_args(["--only", ""]))
     assert cli.only_sections is None
-    assert "may prune stale outputs" in caplog.text
+    assert "may prune stale outputs" not in caplog.text
 
 
 def test_cli_options_only_whitespace_only_means_none(caplog):
     cli = build_request(parse_cli_args(["--only", " , , "]))
     assert cli.only_sections is None
-    assert "may prune stale outputs" in caplog.text
+    assert "may prune stale outputs" not in caplog.text
 
 
 def test_cli_options_only_rejects_unknown_section():
@@ -274,3 +274,18 @@ def test_request_captures_ordered_cli_selections():
         assert request.only_sections == tuple(dict.fromkeys(names))
         with pytest.raises(ValueError, match='Unknown section'):
             build_request(parse_cli_args(['--only', f'{args.only},bad-{count}']))
+
+
+def test_empty_selection_warning_uses_current_log(site_root, capsys):
+    import json
+    path = site_root / "config.json"
+    cfg = json.loads(path.read_text())
+    for name, level in [('first', 'ERROR'), ('second', 'WARNING')]:
+        cfg['logging'] = {'level': level, 'file': f'{name}.log'}
+        path.write_text(json.dumps(cfg))
+        main(['--only', ', ', '--dry-run'])
+    setup_logging({'logging': {'level': 'INFO', 'file': None}}, site_root)
+    message = 'may prune stale outputs'
+    assert capsys.readouterr().err.count(message) == 1
+    assert message not in (site_root / 'first.log').read_text()
+    assert (site_root / 'second.log').read_text().count(message) == 1

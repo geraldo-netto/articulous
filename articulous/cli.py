@@ -73,7 +73,6 @@ def _parse_only_sections(raw):
         return None
     sections = [s.strip() for s in raw.split(",") if s.strip()]
     if not sections:
-        logging.getLogger(__name__).warning("Empty --only selection builds all sections and may prune stale outputs")
         return None
     invalid = [s for s in sections if s not in SECTION_NAMES]
     if invalid:
@@ -82,6 +81,15 @@ def _parse_only_sections(raw):
             f"Valid sections: {sorted(SECTION_NAMES)}"
         )
     return sections
+
+
+def _warn_empty_selection():
+    message = "Empty --only selection builds all sections and may prune stale outputs"
+    logger = logging.getLogger(__name__)
+    if logger.isEnabledFor(logging.WARNING):
+        logger.warning(message)
+    else:
+        print("WARNING:", message, file=sys.stderr)
 
 
 def _resolve_log_level(level_name: str) -> int:
@@ -156,6 +164,8 @@ def main(argv=None) -> None:
     config = load_or_create_config(cli.config_path)
     apply_cli_overrides(config, cli, project_root)
     setup_logging(config, project_root, verbose=cli.verbose)
+    if args.only is not None and cli.only_sections is None:
+        _warn_empty_selection()
     check_dependencies(config, project_root)
     logging.info("Starting build...")
     _run_normalized_build(cli, config, project_root)

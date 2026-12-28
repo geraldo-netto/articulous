@@ -58,7 +58,8 @@ def python_measurements(root, files, interpreter):
     worker = Path(__file__).with_name('complexity_python.py')
     adapter = python_adapter_digest()
     arguments = [interpreter, worker, root]
-    batches = _batches(files)
+    sizes = {name: (root / name).stat().st_size for name in files}
+    batches = _batches(files, sizes)
     result, records = _python_batch(arguments, next(batches))
     for batch in batches:
         identity, rows = _python_batch(arguments, batch)

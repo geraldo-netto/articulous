@@ -235,7 +235,8 @@ def test_cc003_installed_analyzer_and_baseline(monkeypatch, tmp_path):
     assert list(baseline['functions']) == ['a.py']
 
 
-def test_cc003_native_command_and_python_adapter(monkeypatch):
+def test_cc003_native_command_and_python_adapter(monkeypatch, tmp_path):
+    (tmp_path / 'a.py').touch()
     result = SimpleNamespace(returncode=0, stdout='output', check_returncode=lambda: pytest.fail('unexpected'))
     monkeypatch.setattr(native, 'run_browser_suite', lambda *_, **__: result)
     assert native.command(['tool']) == 'output'
@@ -244,7 +245,7 @@ def test_cc003_native_command_and_python_adapter(monkeypatch):
     with pytest.raises(ValueError, match='exit'):
         native.command(['tool'])
     monkeypatch.setattr(native, 'command', lambda _: json.dumps({'analyzer': 'Lizard', 'calibration': [1], 'files': [{'path': 'a.py'}]}))
-    assert native.python_measurements(Path('.'), ['a.py'], 'python')['adapter_sha256']
+    assert native.python_measurements(tmp_path, ['a.py'], 'python')['adapter_sha256']
 
 
 @pytest.mark.parametrize('value', [{}, {'analyzer': 'Lizard', 'calibration': []}])
@@ -875,6 +876,7 @@ def test_javascript_scope_sweep_handles_unordered_nested_diagnostics():
 
 
 def test_python_adapter_replacement_rejects_measurements(tmp_path, monkeypatch):
+    (tmp_path / 'a.py').touch()
     worker = tmp_path / 'complexity_python.py'
     worker.write_bytes(b'original')
     (tmp_path / 'python_definitions.py').write_bytes(b'definitions')
@@ -890,8 +892,11 @@ def test_python_adapter_replacement_rejects_measurements(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('fault', ['none', 'missing', 'changed'])
-def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, fault):
+@pytest.mark.parametrize('volume', [True, False])
+def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, tmp_path, fault, volume):
     paths = ['é.py', 'b.py', 'c.py']
+    for name in paths:
+        (tmp_path / name).write_bytes(name.encode())
     calls = []
 
     def analyze(args, **kwargs):
@@ -904,12 +909,15 @@ def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, fault
                            'files': [] if fault == 'missing' else [{'path': path} for path in batch]})
 
     monkeypatch.setattr(native, 'command', analyze)
-    monkeypatch.setattr(native, '_PATH_BUDGET', 10)
+    if volume:
+        monkeypatch.setattr(native, '_SOURCE_BUDGET', 8)
+    else:
+        monkeypatch.setattr(native, '_PATH_BUDGET', 10)
     if fault != 'none':
         with pytest.raises(ValueError, match='inventory|changed'):
-            native.python_measurements(Path('.'), paths, 'python')
+            native.python_measurements(tmp_path, paths, 'python')
         return
-    rows = native.python_measurements(Path('.'), paths, 'python')['files']
+    rows = native.python_measurements(tmp_path, paths, 'python')['files']
     assert [row['path'] for row in rows] == paths
     assert calls == [paths[:1], paths[1:]]
     monkeypatch.setattr(native, '_PATH_BUDGET', 6)

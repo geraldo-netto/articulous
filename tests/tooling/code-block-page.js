@@ -353,6 +353,19 @@ const CodeTest = (() => {
     } finally {delete Prism.languages['test-invalid'];}
   }
 
+  function checkHintCase() {
+    const code = document.createElement("code");
+    Prism.languages["custom-grammar"] = {};
+    try {
+      for (const prefix of ["", "language-"]) {
+        for (const [hint, expected] of [["JS","javascript"],["jS","javascript"],["Custom-Grammar","custom-grammar"],["UNKNOWN","none"]]) {
+          code.className = prefix + hint;
+          check(CodeBlocks.language(code) === expected, "grammar case: " + code.className);
+        }
+      }
+    } finally {delete Prism.languages["custom-grammar"];}
+  }
+
   function grammarAdmission() {
     const host = document.createElement('section');
     host.innerHTML = '<pre><code class="language-constructor">literal</code></pre>'+
@@ -366,6 +379,7 @@ const CodeTest = (() => {
       check(host.querySelectorAll('code.language-none').length === 2, 'unavailable grammars use plain text');
       check(host.querySelector('code.language-javascript .token.keyword'), 'later block highlighted');
       invalidGrammars();
+      checkHintCase();
     } finally {
       for (const controller of controllers) controller.dispose();
       host.remove();

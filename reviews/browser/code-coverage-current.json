@@ -1,0 +1,321 @@
+{
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.112",
+    "revision": "@320e043c27115e490236803d38a3bac84239eff5",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "node": "24.18.0",
+  "cases": [
+    "admission",
+    "grammarAdmission",
+    "normalization",
+    "success",
+    "rejection",
+    "defaultLabels",
+    "cutoffBeforeWrite",
+    "detachedAdmission",
+    "detachedSettlement",
+    "movedWrapper",
+    "changedWrapperClass",
+    "staleTimer",
+    "wrapperOwnership",
+    "failedMount",
+    "failedInitialization",
+    "failedRollback",
+    "initialization",
+    "stale-success",
+    "stale-error",
+    "unsupported",
+    "toolbar-only",
+    "missing-toolbar",
+    "missing-prism"
+  ],
+  "sources": {
+    "/assets/js/code-blocks.js": "a66d56eaf1be7dd8083713109f88606154e58ecfb770490d2a5ac7203a6be6b8",
+    "/assets/js/prism-copy-to-clipboard.js": "29c6653de5a705db861fcc33f7c0b70aca5774cd40045a0923ade1d181b40fdd"
+  },
+  "coverage": [
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "(module/callback)",
+      "line": 1,
+      "covered": 0,
+      "executable": 0,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "(module/callback)",
+      "line": 1,
+      "covered": 10,
+      "executable": 10,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "registerClipboard",
+      "line": 24,
+      "covered": 3,
+      "executable": 3,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "element.addEventListener.signal",
+      "line": 25,
+      "covered": 4,
+      "executable": 4,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "copyTextToClipboard",
+      "line": 32,
+      "covered": 5,
+      "executable": 5,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "dispose",
+      "line": 42,
+      "covered": 3,
+      "executable": 3,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "getSettings",
+      "line": 55,
+      "covered": 15,
+      "executable": 15,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "(module/callback)",
+      "line": 78,
+      "covered": 26,
+      "executable": 26,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "getText",
+      "line": 99,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "success",
+      "line": 100,
+      "covered": 4,
+      "executable": 4,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "error",
+      "line": 105,
+      "covered": 4,
+      "executable": 4,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "settled",
+      "line": 110,
+      "covered": 2,
+      "executable": 2,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "active",
+      "line": 116,
+      "covered": 2,
+      "executable": 2,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "ownsControl",
+      "line": 120,
+      "covered": 3,
+      "executable": 3,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "dispose",
+      "line": 125,
+      "covered": 5,
+      "executable": 5,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "resetText",
+      "line": 132,
+      "covered": 4,
+      "executable": 4,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "(module/callback)",
+      "line": 134,
+      "covered": 2,
+      "executable": 2,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/prism-copy-to-clipboard.js",
+      "function": "setState",
+      "line": 139,
+      "covered": 3,
+      "executable": 3,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 1,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 3,
+      "covered": 4,
+      "executable": 4,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "grammarName",
+      "line": 7,
+      "covered": 5,
+      "executable": 5,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "language",
+      "line": 14,
+      "covered": 8,
+      "executable": 8,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 16,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "highlight",
+      "line": 25,
+      "covered": 9,
+      "executable": 9,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "saveMarkup",
+      "line": 36,
+      "covered": 5,
+      "executable": 5,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 38,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 40,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "restore",
+      "line": 41,
+      "covered": 7,
+      "executable": 7,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "mount",
+      "line": 53,
+      "covered": 11,
+      "executable": 11,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "rollback",
+      "line": 67,
+      "covered": 7,
+      "executable": 7,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "own",
+      "line": 77,
+      "covered": 6,
+      "executable": 6,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "dispose",
+      "line": 83,
+      "covered": 6,
+      "executable": 6,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "unwrap",
+      "line": 91,
+      "covered": 7,
+      "executable": 7,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "init",
+      "line": 102,
+      "covered": 9,
+      "executable": 9,
+      "percent": 100
+    },
+    {
+      "file": "/assets/js/code-blocks.js",
+      "function": "(module/callback)",
+      "line": 111,
+      "covered": 1,
+      "executable": 1,
+      "percent": 100
+    }
+  ]
+}

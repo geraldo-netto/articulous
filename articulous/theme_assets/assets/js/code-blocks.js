@@ -4,7 +4,8 @@ const CodeBlocks = (() => {
   const owners = new WeakMap();
   const aliases = {cmd:'batch', vb:'visual-basic', xml:'markup', js:'javascript'};
 
-  function grammarName(hint) {
+  function grammarName(label) {
+    const hint = label.toLowerCase();
     const name = Object.hasOwn(aliases, hint) ? aliases[hint] : hint;
     if (!Object.hasOwn(Prism.languages, name)) return null;
     return Prism.util.type(Prism.languages[name]) === 'Object' ? name : null;
@@ -13,7 +14,7 @@ const CodeBlocks = (() => {
   function language(code) {
     const classes = [...code.classList];
     const labelled = classes.find(name => name.startsWith('language-'));
-    if (labelled) return grammarName(labelled.slice(9).toLowerCase()) || 'none';
+    if (labelled) return grammarName(labelled.slice(9)) || 'none';
     for (const name of classes) {
       const grammar = grammarName(name);
       if (grammar) return grammar;

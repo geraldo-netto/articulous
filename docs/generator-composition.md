@@ -953,7 +953,9 @@ disposes the controllers it already created, in reverse order.
 A `language-*` class selects
 a registered Prism grammar, including the aliases `cmd`, `vb`, `xml` and `js`.
 Without that prefix, the adapter uses the first class naming a registered grammar
-or alias. Unknown names and registry helpers render as plain text. The plugin
+or alias. Both forms look up the lowercase language name, as Prism does.
+Register custom grammars under a lowercase key. Unknown names and registry
+helpers render as plain text. The plugin
 captures the text on click and checks that the controller is still active
 before writing it. The controller fences late results, timers and listeners.
 A write that settles while its block is detached re-enables the button without

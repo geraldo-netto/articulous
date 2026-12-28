@@ -58,3 +58,12 @@ scenarios, including failed initialization, rollback, toolbar-only operation
 and ownership changes. Its 34 coverage records all measured 100% executable
 line coverage. The source hashes identify the exact adapter and clipboard
 plugin at this revision. The earlier report above remains historical.
+
+## Maintained grammar and timer checks
+
+`code-coverage-current.json` records the run after the detached timer and
+grammar case changes. Chromium 159.0.8154.112 and Node 24.18.0 ran the 23
+named scenarios. The grammar scenario now checks mixed-case aliases and
+custom languages. The detached settlement scenario also checks the timer
+after a successful copy. All 35 coverage records measured 100% executable
+line coverage. Check the two source hashes before comparing future runs.

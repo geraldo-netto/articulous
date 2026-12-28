@@ -316,3 +316,20 @@ def test_sitemap_shard_names_match_across_mixed_and_spooled_inputs(tmp_path):
         for source in (values, rows, [rows[0], values[1]]):
             shard, = sitemaps.partition_sitemap(workspace, source, *sitemaps.LIMITS)
             assert index.url(1, shard) == f'https://example.test/map-00001-{hashlib.sha256(expected).hexdigest()}.xml'
+
+
+def test_long_escaped_index_links_match_truncated_shard_files(site_root, seo_config, monkeypatch):
+    from urllib.parse import unquote, urlsplit
+    cli, config = seo_config
+    stem = 'café & ' * 8
+    config['urls']['sitemap'] = f'/{stem}.xml'
+    monkeypatch.setattr(pipeline, 'SITEMAP_LIMITS', SitemapLimits(max_urls=1))
+    pipeline.run_build(cli, config, site_root)
+    root = site_root / 'output'
+    index = etree.parse(str(root / f'{stem}.xml'))
+    links = index.xpath('//*[local-name()="loc"]/text()')
+    assert len(links) == 3
+    for url in links:
+        filename = unquote(urlsplit(url).path).lstrip('/')
+        assert filename.startswith(stem[:40] + '-')
+        assert (root / filename).is_file()

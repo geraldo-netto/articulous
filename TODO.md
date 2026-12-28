@@ -72,7 +72,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-031 | open | low | small | Code duplication — shard path and public URL assembly have two owners. | `pipeline._build_partitioned_sitemap` assembles filenames and URLs independently of `_SitemapIndex.url`, which generates the index entries. Derive both from one shard descriptor and verify escaped stems, truncation and the final link-to-file mapping. |
 | REVIEW35-032 | open | low | medium | Scalability — planning a large sitemap constructs one nested callable per dirty shard. | `pipeline._build_partitioned_sitemap` keeps individual timed task closures plus a sequential wrapper and a second collection of slices. Store compact dirty shard descriptors and execute them through one writer loop. Preserve per-shard cache updates, index-last ordering and unchanged-shard skips. |
 
 

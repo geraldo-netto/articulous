@@ -701,6 +701,11 @@ def build_sitemap_section(urls, ctx: BuildCtx, cache, workspace=None, manifest=N
     )
 
 
+class _ShardLocation(NamedTuple):
+    filename: str
+    url: str
+
+
 @dataclass(frozen=True)
 class _SitemapIndex:
     stem: str
@@ -717,11 +722,12 @@ class _SitemapIndex:
         for index, shard in enumerate(self.shards, 1):
             yield self.url(index, shard)
 
-    def suffix(self, index, shard):
-        return f"-{index:05d}-{shard.fingerprint}.xml"
+    def location(self, index, shard):
+        suffix = f"-{index:05d}-{shard.fingerprint}.xml"
+        return _ShardLocation(self.stem + suffix, self.url_stem + suffix)
 
     def url(self, index, shard):
-        return self.url_stem + self.suffix(index, shard)
+        return self.location(index, shard).url
 
 
 def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest):
@@ -735,12 +741,10 @@ def _build_partitioned_sitemap(source, sitemap, ctx, cache, workspace, manifest)
     tasks = []
     index_source = replace(index, shards=tuple(shards))
     for index, shard in enumerate(shards, start=1):
-        suffix = index_source.suffix(index, shard)
-        filename = index_source.stem + suffix
-        url = index_source.url_stem + suffix
-        validate_sitemap_location(url)
+        location = index_source.location(index, shard)
+        validate_sitemap_location(location.url)
         task = _make_native_task(
-            source=shard, output_path=ctx.output_dir / sitemap.output_path.parent / filename,
+            source=shard, output_path=ctx.output_dir / sitemap.output_path.parent / location.filename,
             cache=cache, cache_key=f"sitemap:shard:{index}", engine=ctx.engine_for("sitemap"),
             writer=_write_native_sitemap, ctx=ctx, manifest=manifest,
         )

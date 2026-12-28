@@ -1154,14 +1154,14 @@
             "projection_sha256": "9fe8ada3bdcaf9d55c51b2be8fc3496c98434977bea2d56c3dfc83d554262484"
           },
           {
-            "body_sha256": "7c706f59e64d74b8486092c7caf03f805769ad34a78c14eaff64dd754d099640",
+            "body_sha256": "50ddeb050913eb6c9f4eb2731d37b79e26c0ff0b990a6c3bf10d6638eb52e0d5",
             "column": 0,
-            "complexity": 6,
+            "complexity": 7,
             "end_column": 15,
             "end_line": 41,
             "line": 31,
             "name": "_cgroup_path",
-            "projection_sha256": "ea64cc67abeb192da521056a3b50eede14fb748cacf16a905fc5a2611dc6aa2f"
+            "projection_sha256": "1c6294c63129fd422a7e860e5b3ea754835f1ba92697681021ab4c687db680f8"
           },
           {
             "body_sha256": "2bb7221ea7447104016d062733fd5ef873eeb15769af0234e875c4cb14814857",
@@ -1186,7 +1186,7 @@
         ],
         "language": "python",
         "path": "articulous/backends/cpu_capacity.py",
-        "sha256": "6d5e3def49e76200a8c3c87efef31d18babc5407b0ba32dffd417906d236560d"
+        "sha256": "a9998af936c3943c4284b95027af3688754977be043e14f091c27dd0c390ce2b"
       },
       {
         "functions": [
@@ -23524,8 +23524,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 46,
-            "end_line": 18,
-            "line": 15,
+            "end_line": 19,
+            "line": 16,
             "name": "test_perf30_bandwidth_bounds",
             "projection_sha256": "1d1455056b854458c46d8da7be833038853e6717a97c0c5d689c0dae401d2374"
           },
@@ -23534,8 +23534,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 47,
-            "end_line": 25,
-            "line": 22,
+            "end_line": 26,
+            "line": 23,
             "name": "test_perf30_invalid_cgroup_membership_is_ignored",
             "projection_sha256": "3022b4f27b8b48e2a9b57b1b0c9a53afee69e0768a85a65aa6c4da69a616f1c0"
           },
@@ -23544,8 +23544,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 42,
-            "line": 28,
+            "end_line": 43,
+            "line": 29,
             "name": "test_perf30_uses_tightest_quota_in_the_ancestry",
             "projection_sha256": "1881b33b2c339f5d84a554edd651d2a8753bf2575c492b3bdf57bbe5518f25ad"
           },
@@ -23554,8 +23554,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 50,
-            "line": 45,
+            "end_line": 51,
+            "line": 46,
             "name": "test_perf30_native_probe_falls_back_when_unavailable",
             "projection_sha256": "ae1647fbd25b368be32fbb496a371502d1dd4a4f1dfdc157a794e08d7349edc1"
           },
@@ -23564,8 +23564,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 57,
-            "line": 53,
+            "end_line": 58,
+            "line": 54,
             "name": "test_perf30_portable_cpu_count_avoids_linux_probes",
             "projection_sha256": "bf4f4e1f7ae2a94ced344ba8d27b63bbb9303116cda74f6390609266ab3a512a"
           },
@@ -23574,15 +23574,25 @@
             "column": 0,
             "complexity": 1,
             "end_column": 51,
-            "end_line": 65,
-            "line": 60,
+            "end_line": 66,
+            "line": 61,
             "name": "test_perf30_direct_runtime_uses_cpu_provider",
             "projection_sha256": "d2cc7483ccad25e3ee48ea450ef1b6d5dcb0153af7503b1a42449489ba98c31a"
+          },
+          {
+            "body_sha256": "f7691552876fec86608dc0fbd5c004328a593f4fb48233667dfbcb5349ae176c",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 55,
+            "end_line": 81,
+            "line": 69,
+            "name": "test_cgroup_non_text_names_and_invalid_records",
+            "projection_sha256": "552272da71ea3a0c462e100d2a904fa5f272a35803ab1490dd2cb0a0cf6e4ca9"
           }
         ],
         "language": "python",
         "path": "tests/test_cpu_capacity.py",
-        "sha256": "53df1d964ee4c549b8ed91f18187c670ef39b06be08f53148a83793628c4cd6f"
+        "sha256": "f57b534bfe6e30f56fce80c732265103943823fb95ec9d374b69559ad76c74f5"
       },
       {
         "functions": [

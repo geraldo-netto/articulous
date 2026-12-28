@@ -30,13 +30,13 @@ def _bandwidth(path: Path) -> int | None:
 
 def _cgroup_path(membership: Path) -> Path | None:
     try:
-        lines = membership.read_text().splitlines()
+        lines = membership.read_bytes().split(b'\n')
     except OSError:
         return None
     for line in lines:
-        if line.startswith('0::/'):
-            path = Path(line[4:])
-            if not path.is_absolute() and '..' not in path.parts:
+        if line.startswith(b'0::/'):
+            path = Path(os.fsdecode(line[4:]))
+            if b'\0' not in line and not path.is_absolute() and '..' not in path.parts:
                 return path
     return None
 

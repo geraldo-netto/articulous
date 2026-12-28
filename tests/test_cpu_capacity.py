@@ -1,5 +1,6 @@
 """PERF-30: process-local workers and Linux CPU bandwidth boundaries."""
 from unittest.mock import Mock
+import random
 
 import pytest
 
@@ -63,3 +64,18 @@ def test_perf30_direct_runtime_uses_cpu_provider(monkeypatch):
     monkeypatch.setattr(runtime, 'ThreadPoolExecutor', executor)
     assert runtime.run_parallel_tasks([str]) == ['']
     executor.assert_called_once_with(max_workers=1)
+
+
+def test_cgroup_non_text_names_and_invalid_records(tmp_path):
+    membership = tmp_path / 'cgroup'
+    (tmp_path / 'cpu.max').write_text('2 1')
+    rng = random.Random(33061)
+    for _ in range(32):
+        name = bytes([rng.randrange(128, 256)]) + rng.randbytes(5).hex().encode()
+        membership.write_bytes(b'4:cpu:/' + name + b'\n0::/slice/' + name)
+        assert cpu._cgroup_count(tmp_path, membership) == 2
+        for prefix in (b'0:://', b'0::/../', b'0::/a\x00', b'0:/'):
+            membership.write_bytes(prefix + name)
+            assert cpu._cgroup_path(membership) is None
+    membership.write_bytes(b'0::/')
+    assert cpu._cgroup_count(tmp_path, membership) == 2

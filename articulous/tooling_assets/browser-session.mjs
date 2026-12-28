@@ -61,8 +61,12 @@ export async function connectCDP(socket, timeout = 10000) {
 export async function createProfile(prefix='articulous-browser-') {
   if (typeof prefix!=='string' || !prefix || /[/\\]/.test(prefix)) throw new TypeError('Invalid browser profile prefix');
   const path=await mkdtemp(join(tmpdir(),prefix));
-  const identity=await lstat(path,{bigint:true});
-  return Object.freeze({path,dev:identity.dev,ino:identity.ino});
+  try {
+    const identity=await lstat(path,{bigint:true});
+    return Object.freeze({path,dev:identity.dev,ino:identity.ino});
+  } catch (cause) {
+    throw new Error(`Browser profile identity unavailable; retained: ${path}`, {cause});
+  }
 }
 
 async function removeProfile(profile) {

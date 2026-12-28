@@ -230,3 +230,19 @@ for (const state of [0,2,3]) {
  await assert.rejects(bounded(opening),/socket closed/);
  for (const event of ['close','open','error','message']) assert.equal(getEventListeners(socket,event).length,0);
 }
+
+{
+ const fs=(await import('node:fs/promises')).default;
+ const original=fs.lstat, cause=new Error('inspection failure');
+ let retained;
+ try {
+  fs.lstat=async path=>{retained=path;throw cause;};
+  syncBuiltinESMExports();
+  await assert.rejects(createProfile(),error=>error.cause===cause && error.message.includes(retained));
+  await access(retained);
+ } finally {
+  fs.lstat=original;
+  syncBuiltinESMExports();
+  if (retained) await rm(retained,{recursive:true});
+ }
+}

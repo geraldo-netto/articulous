@@ -9159,14 +9159,14 @@
             "projection_sha256": "f126a969338c243a827bd9c1c419b177549aea383b3623da94e79c807477264c"
           },
           {
-            "body_sha256": "4f772baab4342b5ad09ee3e1d96502798086b767281fdef89ef70d71604ab972",
+            "body_sha256": "6f1da9546d78c927bc647068cc49c959e8273d19894c7b7d6cddd5088461c706",
             "column": 0,
-            "complexity": 2,
-            "end_column": 84,
+            "complexity": 3,
+            "end_column": 99,
             "end_line": 101,
             "line": 100,
             "name": "placeholder_signature",
-            "projection_sha256": "d31848818f7406ffc91717a1d5d5db88de99c3a598a72062b7645cf75a690217"
+            "projection_sha256": "4b39cde9fe2add9e212e2362d34689e85c441fc09eb9db9ff684a63e2e40e84e"
           },
           {
             "body_sha256": "946c62146f99b2d345cf3f4d495759a491f4d5ab38396b2c439c295ff4ff65df",
@@ -9381,7 +9381,7 @@
         ],
         "language": "python",
         "path": "articulous/markup.py",
-        "sha256": "aeaa06cbc45af376d1508776f0a8353fedf84083d4b2ce07755acbaa84406f28"
+        "sha256": "ff10df83a8541054b37de3d03aba885cf2c2157d1a0ea66046228887a9232b6e"
       },
       {
         "functions": [
@@ -27755,11 +27755,21 @@
             "line": 287,
             "name": "test_seeded_namespace_case_changes_do_not_match_a_policy_tag",
             "projection_sha256": "e905e2e5a56bc86d2368104ab30168e8471852b4cdc7e4fe544d718a0ada68af"
+          },
+          {
+            "body_sha256": "4d25036aa79d7a7977be83526acfc8533c485fd80d2acd1b7af204d59bad327d",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 68,
+            "end_line": 309,
+            "line": 298,
+            "name": "test_seeded_empty_placeholder_xml_whitespace",
+            "projection_sha256": "bbbff322198af4a4959014c21f496d78e470605c9897214bb35355feb7537984"
           }
         ],
         "language": "python",
         "path": "tests/test_markup.py",
-        "sha256": "a0720907bbd8134b3aececd21f71c2f978df6272718b3cb19c1916e58f5f0b55"
+        "sha256": "fb0ba185d76c1a4c3626f29eee000264a51a9adc948554b5bd28ab513d49615b"
       },
       {
         "functions": [
@@ -43728,11 +43738,21 @@
             "line": 669,
             "name": "test_shared_cache_isolates_models_and_provenance",
             "projection_sha256": "84329443a22e7f60cdb107904435e8a785fa9470c3e2afa91cd69cead995b30d"
+          },
+          {
+            "body_sha256": "2ef26f4a81444c067603f0468ba96a81f060193db55d2b379252802452d41e91",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 36,
+            "end_line": 691,
+            "line": 688,
+            "name": "test_empty_placeholder_whitespace_skips_provider_retries",
+            "projection_sha256": "72a476721a795e41b64988ce6bc4ed287737d1ffa3481e074a1f00a308336060"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "d373ad19e9fc6bc604b5bf4db2e96c626217b275fa9557665aacf3b3f635fdde"
+        "sha256": "8e731c079f4fa25e03f2f2dec06d6de69f66150e0dc57b878d0c869c7358b15f"
       },
       {
         "functions": [

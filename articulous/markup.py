@@ -6,7 +6,7 @@ from .markup_contracts import Encoded, MarkupPolicy
 
 DEFAULT_POLICY = MarkupPolicy()
 PH = 'z'
-PH_RE = re.compile(r'<' + PH + r'(\d+)\s*/>|<' + PH + r'(\d+)>|</' + PH + r'(\d+)>')
+PH_RE = re.compile(r'<' + PH + r'(\d+)[ \t\r\n]*/>|<' + PH + r'(\d+)>|</' + PH + r'(\d+)>')
 _PLACEHOLDERS_ONLY = re.compile(rf'(?:{PH_RE.pattern}|\s)*+')
 
 
@@ -98,7 +98,7 @@ def has_encoded_prose(text):
 
 
 def placeholder_signature(text):
-    return sorted(match.group(0).replace(' ', '') for match in PH_RE.finditer(text))
+    return sorted(f'<{PH}{match[1]}/>' if match[1] else match[0] for match in PH_RE.finditer(text))
 
 
 def parse_fragment(text):

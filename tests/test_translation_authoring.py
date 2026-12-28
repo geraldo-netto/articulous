@@ -683,3 +683,9 @@ def test_shared_cache_isolates_models_and_provenance(tmp_path):
             assert root.findtext('translated-by') == model
             assert root.findtext('body/p') == model.upper()
             assert translator.cache_hits == int(index == 2)
+
+
+def test_empty_placeholder_whitespace_skips_provider_retries():
+    with client() as translator, patch.object(translator.provider, 'post', return_value='Text<z1\t\r\n/>'):
+        assert translator.translate('Source<z1/>', 'aa', 'bb') == 'Text<z1\t\r\n/>'
+        assert translator.calls == 1

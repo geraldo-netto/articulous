@@ -293,3 +293,17 @@ def test_seeded_namespace_case_changes_do_not_match_a_policy_tag():
             block = etree.Element('p')
             etree.SubElement(block, etree.QName(uri, rng.choice(('item', 'ITEM')))).text = 'text'
             assert markup.encode_block(block, policy).text == expected
+
+
+def test_seeded_empty_placeholder_xml_whitespace():
+    rng = random.Random(33092)
+    expected = markup.placeholder_signature('text<z1/>')
+    for count in range(64):
+        gap = ''.join(rng.choices(' \t\r\n', k=count))
+        valid = f'text<z1{gap}/>'
+        assert markup.placeholder_signature(valid) == expected
+        assert markup.validated_fragment(valid) is not None
+        invalid = valid.replace('/>', rng.choice('\f\v\u00a0\u2003') + '/>')
+        assert markup.placeholder_signature(invalid) != expected
+        assert markup.validated_fragment(invalid) is None
+    assert markup.placeholder_signature('<z1>text</z1>') != expected

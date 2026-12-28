@@ -113,3 +113,19 @@ def test_cleanup_preserves_active_error_and_each_callback(active, failures, owne
     assert isinstance(error.__context__, RuntimeError) == active
     for resource in resources:
         resource.close.assert_called_once_with()
+
+
+def test_failed_writer_eviction_is_retried_at_teardown():
+    from articulous.article_store import ArticleStore
+
+    with TempWorkspace() as workspace:
+        store = ArticleStore(workspace)
+        first = Mock()
+        first.close.side_effect = [OSError('eviction'), None]
+        store._files['a'] = first
+        for lang in 'bcd':
+            store._writer(lang)
+        with pytest.raises(OSError, match='eviction'):
+            store._writer('e')
+        store.close()
+        assert first.close.call_count == 2

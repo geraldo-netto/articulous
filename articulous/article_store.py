@@ -131,8 +131,9 @@ class ArticleStore:
             self._files.move_to_end(lang)
             return active
         if len(self._files) >= _ARTICLE_WRITER_LIMIT:
-            _, oldest = self._files.popitem(last=False)
+            key, oldest = next(iter(self._files.items()))
             oldest.close()
+            del self._files[key]
         if lang in self._paths:
             active = self._paths[lang].open("ab")
         else:

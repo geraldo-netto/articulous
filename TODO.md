@@ -103,7 +103,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-065 | open | low | small | API correctness — image candidate discovery admits options rejected by optimization. | `image_optimization.candidates(root, -1, {"png"})` returned a zero-byte PNG, while `optimize` rejects negative and non-integer thresholds. Share threshold validation at the public candidate boundary and retain zero and exact-size acceptance. |
 
 
 ## Translation authoring

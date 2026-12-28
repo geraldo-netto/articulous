@@ -12,6 +12,10 @@ def validate_options(largest, quality, threshold=0):
         raise ValueError('--max must be a positive integer')
     if type(quality) is not int or not 0 <= quality <= 100:
         raise ValueError('--quality must be an integer from 0 through 100')
+    validate_threshold(threshold)
+
+
+def validate_threshold(threshold):
     if type(threshold) is not int or threshold < 0:
         raise ValueError('--min-bytes must be a nonnegative integer')
 

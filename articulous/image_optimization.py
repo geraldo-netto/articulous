@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import stat
 
-from .image_contracts import ImageBackend, ImageGeneration, ImageResult, KINDS, validate_options
+from .image_contracts import ImageBackend, ImageGeneration, ImageResult, KINDS, validate_options, validate_threshold
 from .source_files import SOURCE_STAGE_PREFIX, replace_file, require_edit_flag
 from .filesystem import regular_size
 from .source_transactions import fingerprint
@@ -14,6 +14,7 @@ from .resource_locks import resource_lock
 
 
 def candidates(root: Path, threshold: int, kinds: set[str]):
+    validate_threshold(threshold)
     validate_kinds(kinds)
     if kinds:
         yield from _candidates(root, threshold, kinds)

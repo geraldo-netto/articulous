@@ -526,3 +526,23 @@ def test_observation_failure_stops_image_processing(tmp_path, recheck, step):
                 else:
                     _capture_image(path)
     assert path.read_bytes() == b'original'
+
+
+def test_candidate_threshold_domain_and_exact_size(tmp_path):
+    import random
+
+    rng = random.Random(31065)
+    photo = tmp_path / 'image.png'
+    for _ in range(50):
+        with pytest.raises(ValueError, match='nonnegative integer'):
+            list(candidates(tmp_path / 'absent', -rng.randrange(1, 2**64), {'png'}))
+    for size in (0, 1, 1024, *[rng.randrange(1024) for _ in range(12)]):
+        photo.write_bytes(rng.randbytes(size))
+        assert list(candidates(tmp_path, size, {'png'})) == [photo]
+        assert list(candidates(tmp_path, size + 1, {'png'})) == []
+
+
+@pytest.mark.parametrize('threshold', [None, '', False, True, 0.0, []])
+def test_candidate_threshold_rejects_non_integers(tmp_path, threshold):
+    with pytest.raises(ValueError, match='nonnegative integer'):
+        list(candidates(tmp_path / 'absent', threshold, {'png'}))

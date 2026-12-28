@@ -25,7 +25,6 @@ from lxml import etree  # type: ignore[attr-defined]
 from .article_contracts import PublicationPolicy, PublicationState, _PUBLICATION_POLICIES
 from .slugs import normalize_slug
 from .xml_sources import read_source
-from .xml_fields import scalar_text
 from .xml_contracts import XmlSource
 from .filesystem import open_regular_file, read_at
 from .source_files import SOURCE_STAGE_PREFIX
@@ -158,12 +157,10 @@ def _track_singleton_field(tag, seen: set) -> None:
     seen.add(tag)
 
 
-def _field_text(child) -> str:
+def _field_text(child, read_scalar) -> str:
     if child.tag not in _SCALAR_FIELDS:
         return ""
-    if len(child):
-        return scalar_text(child).strip()
-    return (child.text or "").strip()
+    return read_scalar(child).strip()
 
 
 def _validated_indexing(raw: str) -> str:
@@ -221,12 +218,12 @@ def _validated_structured_data(raw: str | None) -> str:
     return raw
 
 
-def _capture_display_date(child, fields) -> None:
+def _capture_display_date(child, fields, read_scalar) -> None:
     if 'display-date' not in fields:
-        fields['display-date'] = scalar_text(child)
+        fields['display-date'] = read_scalar(child)
 
 
-def _read_article_fields(root) -> dict:
+def _read_article_fields(root, read_scalar) -> dict:
     """
     Single pass over the article's child elements. Replaces four
     separate ``root.find(...)`` XPath traversals with one walk.
@@ -242,9 +239,9 @@ def _read_article_fields(root) -> dict:
         tag = child.tag
         _track_singleton_field(tag, seen)
         if tag == 'display-date':
-            _capture_display_date(child, fields)
+            _capture_display_date(child, fields, read_scalar)
             continue
-        text = _field_text(child)
+        text = _field_text(child, read_scalar)
         if tag in fields:
             fields[tag] = text
         elif tag == "tag" and text:
@@ -392,7 +389,7 @@ def parse_article_source(path: Path, source: XmlSource, *, default_lang: str = "
         return None
 
     try:
-        fields = _read_article_fields(root)
+        fields = _read_article_fields(root, source.read_scalar)
     except ValueError as error:
         logging.warning(f"Article {path} has {error} — skipping")
         return None

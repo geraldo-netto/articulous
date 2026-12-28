@@ -45,6 +45,7 @@ class XmlSource:
     base_uri: str
     root: XmlElement
     serialize: Callable[[], bytes]
+    read_scalar: Callable[[XmlElement], str]
 
     def __post_init__(self):
         if not isinstance(self.content, bytes) or not self.content:
@@ -53,3 +54,5 @@ class XmlSource:
             raise ValueError('XML source requires its captured base URI')
         if not isinstance(self.root, XmlElement) or not callable(self.serialize):
             raise ValueError('XML source requires a tree view and owned serializer')
+        if not callable(self.read_scalar):
+            raise ValueError('XML source requires a scalar reader')

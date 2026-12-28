@@ -5,9 +5,14 @@
 `xml_sources.read_source(Path)` captures a regular file through the existing
 safe XML parser and closes its reader before returning. `XmlSource`, defined
 independently in `xml_contracts`, owns original bytes, their base URI, a matching
-mutable `XmlElement` view and a serializer. The adapter is responsible for their
+mutable `XmlElement` view, a serializer and a `read_scalar(element)` callback. The adapter is responsible for their
 consistency. The native serializer retains the tree, including document-level
 processing instructions; it does not retain an open file.
+
+The adapter reads scalar fields using its own representation of comments.
+Return the original text plus any comment tails in order, preserving whitespace.
+An empty value returns an empty string. Raise `ValueError` on any child other
+than a comment, including nested elements and processing instructions.
 
 Call `articles.parse_article_source(path, source, ...)` before editing that view.
 This applies the same admission, date, language, slug and publication rules as

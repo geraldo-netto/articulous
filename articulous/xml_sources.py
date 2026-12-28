@@ -3,6 +3,7 @@ from functools import partial
 import lxml.etree as etree
 from .filesystem import open_regular_file
 from .xml_contracts import XmlSource
+from .xml_fields import scalar_text
 
 
 def safe_xml_parser() -> etree.XMLParser:
@@ -34,4 +35,4 @@ def read_source(path):
     root = etree.fromstring(content, parser=safe_xml_parser(), base_url=base_uri)
     reject_entity_references(root)
     serialize = partial(etree.tostring, root.getroottree(), encoding='utf-8', xml_declaration=True)
-    return XmlSource(content, base_uri, root, serialize)
+    return XmlSource(content, base_uri, root, serialize, scalar_text)

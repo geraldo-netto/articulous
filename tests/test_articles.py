@@ -9,6 +9,7 @@ import lxml.etree as etree
 import pytest
 
 from articulous.article_contracts import PublicationState
+from articulous.xml_fields import scalar_text
 from articulous.articles import (
     Article,
     ArticleStats,
@@ -48,7 +49,7 @@ def test_read_article_fields_single_pass():
         b"<description>D</description><lang>fr</lang>"
         b"<tag>a</tag><tag>b</tag><tag></tag></article>"
     )
-    fields = _read_article_fields(root)
+    fields = _read_article_fields(root, scalar_text)
     assert fields == {
         "title": "T",
         "date": "2025-01-01",
@@ -69,7 +70,7 @@ def test_read_article_fields_single_pass():
 
 def test_read_article_fields_missing_optionals():
     root = etree.fromstring(b"<article><title>T</title></article>")
-    fields = _read_article_fields(root)
+    fields = _read_article_fields(root, scalar_text)
     assert fields["title"] == "T"
     assert fields["date"] == ""
     assert fields["description"] == ""
@@ -82,7 +83,7 @@ def test_read_article_fields_missing_optionals():
 def test_read_article_fields_handles_none_text():
     # <title/> element with no text content
     root = etree.fromstring(b"<article><title/></article>")
-    fields = _read_article_fields(root)
+    fields = _read_article_fields(root, scalar_text)
     assert fields["title"] == ""
 
 
@@ -90,7 +91,7 @@ def test_read_article_fields_reads_publish_at():
     root = etree.fromstring(
         b"<article><publish-at>2025-01-01T00:00:00</publish-at></article>"
     )
-    assert _read_article_fields(root)["publish_at"] == "2025-01-01T00:00:00"
+    assert _read_article_fields(root, scalar_text)["publish_at"] == "2025-01-01T00:00:00"
 
 
 # --- _validated_lang ---
@@ -453,7 +454,7 @@ def test_ignored_body_and_extension_text_stay_in_tree():
     etree.SubElement(root, "tag").text = " actual "
     tracemalloc.start()
     try:
-        assert _read_article_fields(root)["tags"] == ["actual"]
+        assert _read_article_fields(root, scalar_text)["tags"] == ["actual"]
         assert tracemalloc.get_traced_memory()[1] < 100_000
     finally:
         tracemalloc.stop()

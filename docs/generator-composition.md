@@ -237,21 +237,32 @@ by ordinary builds and source-audit tools.
 
 Pass `composer=captured_site_callback` to `prepare_build`, `check_build` or
 `build_site` to compose against the engine's article generation. The callback
-receives the `extensions.CapturedSite` contract and returns `BuildComposition`:
-an immutable extra-page tuple and an optional template-data factory. Iterate
+receives a `CapturedSite` and returns a [`BuildComposition`](../articulous/extensions.py).
+Iterate
 `snapshot.articles(language=None)` for immutable `CapturedArticle` records,
 newest first with stable discovery-order ties. Records own their XML bytes;
 they do not expose spool paths. All publication policies use `captured_at`.
 `invalid_articles` lets a caller reject parse failures before rendering.
 
-The template factory receives that snapshot and the actual re-iterable route
-catalog after all built-in/extra-page models are planned. It returns unique
-`TemplateInput(relative_path, bytes)` values. Inputs are written into a private
-stylesheet overlay, never project sources; unsafe paths/symlinks are rejected.
-The engine then captures stylesheet dependencies and freezes their revisions.
-This order supports route-aware generated includes without a second source scan,
-dummy templates or inferring routes from a sitemap. External stylesheet resources
-are captured at their existing logical locations rather than relocated.
+The four optional fields take effect in this order.
+
+1. `pages` adds a tuple of [extra pages](#composed-routes-and-extra-pages) to
+   the caller's declarations. The planner records built-in routes, extra pages
+   and any `extra_artifacts` supplied directly by the caller.
+2. `artifacts(snapshot, routes)` sees that catalog and returns
+   [`ExtraArtifact` values](../articulous/composition_contracts.py). The planner
+   registers their routes before invoking the template factory.
+3. `templates(snapshot, routes)` sees the complete, re-iterable catalog and
+   returns unique `TemplateInput(relative_path, bytes)` values. The engine
+   writes them into a private overlay, rejects unsafe paths and symlinks,
+   then captures stylesheet dependencies and freezes their revisions.
+   External resources keep their logical locations.
+4. During rendering, workers call `project_model(model)` immediately before
+   transforming captured article bytes or other in-memory XML. Each
+   [`ModelInput`](../articulous/extensions.py) carries source bytes, a relative
+   output path and read-only transform parameters. Return XML bytes for the
+   transform. Calls may run concurrently. Path-based models and native writers
+   bypass projection.
 
 The prepared context owns source spools, active readers, the route catalog,
 overlay and captured engines. It closes readers before reclaiming their storage;

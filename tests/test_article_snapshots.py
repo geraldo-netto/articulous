@@ -237,7 +237,8 @@ def test_review29_03_saxon_snapshot_keeps_dtd_cutoff(tmp_path, as_path, encoding
     assert data == f'<?editor note?>\n<r xml:base="{(tmp_path / "media").as_uri()}/">caf&#233;</r><!--after-->'.encode()
 
 
-def test_saxon_file_input_rejects_malformed_and_entity_bytes(tmp_path):
+@pytest.mark.parametrize("as_bytes", [True, False])
+def test_saxon_input_rejects_malformed_and_entity_bytes(tmp_path, as_bytes):
     from io import BytesIO
     import random
     from articulous.backends.saxon_input import _write_saxon_input
@@ -246,17 +247,17 @@ def test_saxon_file_input_rejects_malformed_and_entity_bytes(tmp_path):
     out = BytesIO()
     path.write_bytes(b'<!DOCTYPE r [<!ENTITY x "untrusted">]><r>&x;</r>')
     with pytest.raises(ValueError, match="entity reference"):
-        _write_saxon_input(out, path, None)
+        _write_saxon_input(out, path.read_bytes() if as_bytes else path, None)
     rng = random.Random(31093)
     doc = "<r>日本</r>".encode()
     for stop in rng.sample(range(len(doc)), len(doc)):
         path.write_bytes(doc[:stop])
         with pytest.raises(etree.XMLSyntaxError):
-            _write_saxon_input(out, path, None)
+            _write_saxon_input(out, path.read_bytes() if as_bytes else path, None)
     assert out.getvalue() == b""
     path.write_bytes(doc)
-    _write_saxon_input(out, path, None)
-    assert etree.fromstring(out.getvalue()).base == path.as_uri()
+    _write_saxon_input(out, path.read_bytes() if as_bytes else path, None)
+    assert etree.fromstring(out.getvalue()).base == (None if as_bytes else path.as_uri())
 
 
 def test_snapshot_short_reads_and_truncation(tmp_path, monkeypatch):

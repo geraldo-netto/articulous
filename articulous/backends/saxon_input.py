@@ -19,16 +19,14 @@ _ARGUMENT_OVERHEAD = 9  # terminating NUL and argv pointer
 
 def _write_saxon_input(target, xml_input, base_uri):
     if isinstance(xml_input, bytes):
-        if base_uri is None:
-            target.write(xml_input)
-            return
         root = etree.fromstring(xml_input, parser=safe_xml_parser(), base_url=base_uri)
     else:
         with open_regular_file(xml_input.resolve()) as source:
             uri = base_uri or xml_input.absolute().as_uri()
             root = etree.parse(source, parser=safe_xml_parser(), base_url=uri).getroot()
     reject_entity_references(root)
-    root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)
+    if root.base is not None:
+        root.set("{http://www.w3.org/XML/1998/namespace}base", root.base)
     root.getroottree().write(target, doctype="")
 
 

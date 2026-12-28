@@ -304,8 +304,12 @@ def _partition_entries(active, current, cutoff, project, base):
 def _expire_partitions(active: Path, retention_days: int, project: Path, base: Path) -> None:
     cutoff = cutoff_for(retention_days)
     index = active.parent / 'expiry-v1'
-    current = read_usage_index(index)
-    save_usage_index(index, current, _partition_entries(active, current, cutoff, project, base))
+    try:
+        with lock_file(index.with_name('.expiry-v1.articulous.lock')):
+            current = read_usage_index(index)
+            save_usage_index(index, current, _partition_entries(active, current, cutoff, project, base))
+    except FileExistsError:
+        pass
 
 
 def _recover_active_partition(selected, project, roots):

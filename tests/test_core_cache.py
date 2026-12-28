@@ -164,3 +164,36 @@ def test_fuzz_activity_hints_require_current_stamp(tmp_path):
         value = rng.choice([None, {}, [], rng.randbytes(size).hex(), -1])
         for tail in ([value, generation, 0], [root, value, 0], [root, generation, -1], [value, 0]):
             assert index.reusable_usage(base, [*header, *tail], base) is None
+
+
+def test_partition_sweeps_coalesce_without_blocking_admission(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from articulous import cache_store
+
+    base = tmp_path / 'cache'
+    first = cache_store.partition_path(base, tmp_path / 'a')
+    second = cache_store.partition_path(base, tmp_path / 'b')
+    first.parent.mkdir()
+    entered, finish = Event(), Event()
+    scans = []
+
+    def paused(active, *_):
+        scans.append(active)
+        entered.set()
+        assert finish.wait(5)
+        return []
+
+    monkeypatch.setattr(cache_store, '_partition_entries', paused)
+    with ThreadPoolExecutor(2) as pool:
+        initial = pool.submit(cache_store._expire_partitions, first, 3, tmp_path, base)
+        try:
+            assert entered.wait(5)
+            pool.submit(cache_store._expire_partitions, second, 3, tmp_path, base).result(timeout=3)
+            with cache_store.partition_directory_lock(first.parent, pruning=True):
+                assert scans == [first]
+        finally:
+            finish.set()
+        initial.result(timeout=5)
+    cache_store._expire_partitions(second, 3, tmp_path, base)
+    assert scans == [first, second]

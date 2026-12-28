@@ -120,6 +120,30 @@ def test_capture_reuses_and_verifies_content_slices(site_root, seo_config, damag
     assert isinstance(saved, bytes) and saved
 
 
+def test_capture_keeps_live_and_external_snapshots_separate_from_private_slices(site_root, seo_config, monkeypatch):
+    from dataclasses import replace
+    from hashlib import sha256
+    from articulous.articles import ArticleSnapshot, parse_article_xml
+
+    cli, config = seo_config
+    path = site_root / "content/en/first-post.xml"
+    article = parse_article_xml(path)
+    assert article is not None
+    original = path.read_bytes()
+    live = ArticleSnapshot(path, 0, len(original), sha256(original).hexdigest(), whole_file=True)
+    other = site_root / "other.xml"
+    other.write_bytes(b"xx<article/>yy")
+    external = ArticleSnapshot(other, 2, 10, sha256(b"<article/>").hexdigest())
+    records = [article, replace(article, slug="external", source_xml=external),
+               replace(article, slug="live", source_xml=live), replace(article, slug="path", source_xml=None)]
+    monkeypatch.setattr("articulous.capture_adapter.article_stream_factory", lambda *_: records.__iter__)
+    with capture_site(cli, config, site_root) as captured:
+        assert [row.source_xml for row in captured.articles("en")] == [original, b"<article/>", original, original]
+        path.write_bytes(original + b" ")
+        with pytest.raises(ValueError, match="changed or truncated"):
+            list(captured.articles("en"))
+
+
 def test_review011_readers_borrow_independent_handles_and_keep_tie_order(site_root, seo_config):
     import lxml.etree as etree
     for path in (site_root / 'content').rglob('*.xml'):

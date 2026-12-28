@@ -26,6 +26,7 @@ def test_uri_escapes_and_utf8_boundaries(seed):
     from articulous.sections import decode_url_component, decode_web_url_path, validate_image_url
     rng = random.Random(seed)
     base = "https://example.test/"
+    validate_image_url(base + "%C3%A9.jpg")
     for _ in range(32):
         broken = "%" + rng.choice(["", "a", "GG", "3z"])
         for invalid in [base + broken, base + "ok?" + broken]:

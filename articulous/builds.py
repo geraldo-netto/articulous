@@ -250,6 +250,7 @@ class _ValidatedBuild:
         token = object()
         with owner.lifecycle:
             self.require_current()
+            owner.require_thread()
             owner.state = 'publishing'
             owner.publication_token = token
         return partial(self._verify_publication, token)

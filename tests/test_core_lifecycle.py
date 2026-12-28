@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from articulous import builds
+from articulous import builds, publication
+from test_publication_contract import IndependentBackend
 from articulous.build_contracts import BuildError
 
 
@@ -35,3 +36,19 @@ def test_render_reservation(site_root, seo_config, monkeypatch, failed):
             builds.render_prepared(prepared)
             assert prepared.state == 'rendered'
     assert prepared.closed
+
+
+def test_foreign_publish_cannot_outlive_context(site_root, seo_config):
+    cli, config = seo_config
+    backend = IndependentBackend()
+    with builds.prepare_build(cli, config, site_root, backend=backend) as prepared:
+        checked = builds.validate_generated(builds.render_prepared(prepared))
+        previous = list(backend.recovered)
+        with ThreadPoolExecutor(1) as pool:
+            with pytest.raises(BuildError, match='preparation thread'):
+                pool.submit(publication.publish_validated, checked).result(timeout=5)
+        assert backend.recovered == previous
+        assert backend.received == []
+        publication.publish_validated(checked)
+        assert prepared.state == 'published'
+    assert not backend.active

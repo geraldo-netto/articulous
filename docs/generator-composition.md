@@ -460,7 +460,10 @@ backends borrow the serialized data and verification callback. Native operations
 [`filesystem.py`](../articulous/filesystem.py) adapter primitives. Configuration,
 route serialization, models and validation hooks remain shared.
 
-The preparation context owns the staged tree and validation capability. The
+The preparation context owns the staged tree and validation capability.
+Publish and exit the context on its preparation thread. A publication attempt
+on a different thread fails before backend recovery or handoff. This keeps
+the stage and site locks live until synchronous publication settles. The
 adapter reserves the validated generation before backend recovery or handoff.
 A second publication attempt using the same build is rejected during that
 reservation. The backend borrows the staged tree and verification callback for

@@ -134,7 +134,7 @@ def test_perf15_force_skips_destination_content_comparison(site_root, monkeypatc
 
     def unexpected(*_args):
         pytest.fail('forced asset writes must not read destination bytes')
-    monkeypatch.setattr(asset_mirror, '_asset_output_mismatches', unexpected)
+    monkeypatch.setattr(asset_mirror, '_asset_output_changes', unexpected)
     pipeline.run_build(BuildRequest(force_full_build=True), config, site_root)
     assert copied.read_bytes() == (site_root / 'assets/style.css').read_bytes()
 

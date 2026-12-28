@@ -14352,32 +14352,32 @@
             "projection_sha256": "cc8529fda7b6af775de5cf0a9267fb3532a718e70c0626f33e56af3e4ce6d9a5"
           },
           {
-            "body_sha256": "70279a68c72911d4f229c1e7c0271a0a8b397ec15456b1517ad4f818c0fde481",
+            "body_sha256": "6601754530b86cb4f5c45115478eb219ec96ff57e4241296fc825837f8a9a45b",
             "column": 0,
-            "complexity": 4,
+            "complexity": 5,
             "end_column": 50,
-            "end_line": 89,
+            "end_line": 91,
             "line": 78,
             "name": "_capture_stylesheet",
-            "projection_sha256": "25fae6f3bfb8a417741758df7dad0d45cd04f260583999068a182aee7660473d"
+            "projection_sha256": "865f7dc2cb542c3902cdaab17137ec9a3320a60c7ffb3b1ead9fae8234131daa"
           },
           {
-            "body_sha256": "5fcb10557904ec806530978332bad9af46b641bf659f9909fd91518306ea95dd",
+            "body_sha256": "240f0c5ebdaf6c5bef90952956916e105bfb546e9c02579cb8ed56d3f4622395",
             "column": 0,
             "complexity": 4,
             "end_column": 26,
-            "end_line": 107,
-            "line": 92,
+            "end_line": 110,
+            "line": 94,
             "name": "_collect_stylesheets",
-            "projection_sha256": "ce9aab170037aa681478203ed94ec999f36ed99772504c8db1d7b227de02e20d"
+            "projection_sha256": "db51bd4cec22e9ea43a9125cba0d2ab15ca0385bc47b183ed503504c2f5c2a28"
           },
           {
             "body_sha256": "0267869df7a657544395ec8bf1dca18b896d7f491be57b41ddb0b92dca0a5907",
             "column": 0,
             "complexity": 4,
             "end_column": 115,
-            "end_line": 120,
-            "line": 110,
+            "end_line": 123,
+            "line": 113,
             "name": "snapshot_stylesheet",
             "projection_sha256": "225f5cd074a49b09d50be522ffa4665ddd25b34ea4ef1fafa710146548d2fe43"
           },
@@ -14386,8 +14386,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 50,
-            "end_line": 125,
-            "line": 124,
+            "end_line": 128,
+            "line": 127,
             "name": "SnapshotResolver.__init__",
             "projection_sha256": "6f9165d1f59a289d33523cd9995ab9a698ac1face7eff395ec0cdd468cc2f1d4"
           },
@@ -14396,15 +14396,15 @@
             "column": 4,
             "complexity": 2,
             "end_column": 79,
-            "end_line": 131,
-            "line": 127,
+            "end_line": 134,
+            "line": 130,
             "name": "SnapshotResolver.resolve",
             "projection_sha256": "abc07a43ef6d4b1fcc11e19c1034d44555295253ced5b1a06a1a041956a59d40"
           }
         ],
         "language": "python",
         "path": "articulous/stylesheet_graph.py",
-        "sha256": "634cdcd879d632b6d72d17c6cae6a3478558013542b3ce31d8e4705b39fd38e2"
+        "sha256": "9085e83c171b730010666733a4dfd75be288518528a53d7fee1bf7b87a047112"
       },
       {
         "functions": [
@@ -23850,6 +23850,33 @@
         "language": "python",
         "path": "tests/test_core_native.py",
         "sha256": "301d7e7ab370cd734a465536cf49b32f9416a991a0720f690f98b4d77c5ac5e2"
+      },
+      {
+        "functions": [
+          {
+            "body_sha256": "817fc3f89dd186f320da67f89da2252f54ae5748e384cfca37f4dfe4b572bf56",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 36,
+            "end_line": 30,
+            "line": 7,
+            "name": "test_repeated_dependencies_resolve_once_per_capture",
+            "projection_sha256": "fcfe5d19229325336b670362fc324e8fc99d0a10ef0385a3e7498435177ba62c"
+          },
+          {
+            "body_sha256": "a2e9752a1756636dd36baa3a1e0180d778c554abe55bdc3f647467289937c5cb",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 45,
+            "end_line": 23,
+            "line": 21,
+            "name": "test_repeated_dependencies_resolve_once_per_capture.observed",
+            "projection_sha256": "2c43eece665064ecba82cd245310b1bcfb4e28f2fdc08f16f80a1557f57f9d45"
+          }
+        ],
+        "language": "python",
+        "path": "tests/test_core_stylesheets.py",
+        "sha256": "c67c4ae224c143735feefa2a5e3e91d63405290f6740a8210335fe08a1bec694"
       },
       {
         "functions": [

@@ -75,10 +75,12 @@ def _stylesheet_dependencies(uri, content, standalone):
     return map(_stylesheet_uri_path, dependencies), bool(method)
 
 
-def _capture_stylesheet(path, documents, active, standalone, overlay):
+def _capture_stylesheet(path, documents, identities, active, standalone, overlay):
     logical = Path(os.path.abspath(path))
     uri = logical.as_uri()
-    resolved = overlay.resolve(logical) if overlay is not None else logical.resolve()
+    if uri not in identities:
+        identities[uri] = overlay.resolve(logical) if overlay is not None else logical.resolve()
+    resolved = identities[uri]
     if resolved in active:
         raise ValueError(f"Circular stylesheet dependency: {logical}")
     if uri in documents:
@@ -92,6 +94,7 @@ def _capture_stylesheet(path, documents, active, standalone, overlay):
 def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> bool:
     explicit_method = False
     active: set[Path | None] = set()
+    identities = {}
     pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter((path,)))]
     while pending:
         owner, dependencies = pending[-1]
@@ -100,7 +103,7 @@ def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overl
             active.discard(owner)
             pending.pop()
             continue
-        resolved, children, explicit = _capture_stylesheet(dependency, documents, active, standalone, overlay)
+        resolved, children, explicit = _capture_stylesheet(dependency, documents, identities, active, standalone, overlay)
         active.add(resolved)
         pending.append((resolved, children))
         explicit_method = explicit_method or explicit

@@ -16,7 +16,7 @@ def transaction_path(destination: Path) -> Path:
 def retirement_path(transaction: Path) -> Path:
     retired = transaction.with_name(transaction.name + '-retired')
     try:
-        validate_path_length(retired)
+        validate_path_length(retired / 'journal.json')
     except ValueError:
         return transaction.with_name(transaction.name.removesuffix(_TRANSACTION) + _SHORT_RETIREMENT)
     return retired

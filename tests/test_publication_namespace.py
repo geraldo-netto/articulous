@@ -142,8 +142,9 @@ def test_review31_120_retirement_journal_path_includes_terminator(tmp_path, monk
     journal = retirement_path(transaction_path(output)) / 'journal.json'
     limits = {'PC_NAME_MAX': 255, 'PC_PATH_MAX': len(os.fsencode(journal)) + padding}
     monkeypatch.setattr(os, 'pathconf', lambda _path, key: limits[key])
-    if padding:
-        validate_publication_paths(output, [])
-    else:
-        with pytest.raises(ValueError, match='path exceeds filesystem limit'):
-            validate_publication_paths(output, [])
+    validate_publication_paths(output, [])
+    retired = retirement_path(transaction_path(output))
+    assert (retired == journal.parent) == bool(padding)
+    assert retired.name.endswith('-retired')
+    retired.mkdir()
+    assert _has_pending_journal(tmp_path / 'cache', tmp_path)

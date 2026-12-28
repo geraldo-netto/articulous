@@ -12936,14 +12936,14 @@
             "projection_sha256": "bf039ca06a8cf4c726ef148d28d15b356cbf1a4611ba2f8629f71e451c973007"
           },
           {
-            "body_sha256": "bd33b8b6d32bc5f103449bcef6f75f8a027186df7c14a2df6f83f354ab277d7e",
+            "body_sha256": "b319a5768bfbab03460b7f7d9594faaa5ac4339f0341a5b14925566a6520d612",
             "column": 0,
             "complexity": 2,
             "end_column": 18,
             "end_line": 22,
             "line": 16,
             "name": "retirement_path",
-            "projection_sha256": "8fbbc16f791fb4e4883c96ad6850021865831f44fea4699a2f0c93fb9f13a726"
+            "projection_sha256": "8d3b410d955cd95e1fec848c9a368beb8978b8d912291ce5eab20dd90e57b852"
           },
           {
             "body_sha256": "53e127c97fe719d6b8cf69af0f1ebc7c2cce75e0e825528cc4bf66acc072f035",
@@ -12978,7 +12978,7 @@
         ],
         "language": "python",
         "path": "articulous/publication_paths.py",
-        "sha256": "fdf01a6aa49da01d6180cad586de0eafb7214a3eb136d1dfa394ce126e2a1bc3"
+        "sha256": "97f13ee821d32e3dcaefec57dedd0426da5c1edfe572e601270917b2ffd23d6e"
       },
       {
         "functions": [
@@ -38071,14 +38071,14 @@
             "projection_sha256": "de83e675c012be226337257d0349f2427f6d3be97eb97bbb8dbe0c2e18318256"
           },
           {
-            "body_sha256": "e8e774f657fe175737eed1e3ae13fe760c79d579e8cba2552557544c18237750",
+            "body_sha256": "0d24e887da229ddc263ae228dedda33c63db9587f3f378db9fda5d917d417eea",
             "column": 0,
-            "complexity": 2,
-            "end_column": 50,
-            "end_line": 149,
+            "complexity": 1,
+            "end_column": 61,
+            "end_line": 150,
             "line": 140,
             "name": "test_review31_120_retirement_journal_path_includes_terminator",
-            "projection_sha256": "8d69d6aa78832b187f2ce7e519c1972245aa60eb0e5ccf96176c62858bba3d3f"
+            "projection_sha256": "2696bb83aa6a7f88c7c14889a2b19a5e8073f1a80b61d4b4952c986703848850"
           },
           {
             "body_sha256": "23a144ecc5de41233c2c3239fefe5d2f317e969e4ca7236d08d76178d8a4776a",
@@ -38093,7 +38093,7 @@
         ],
         "language": "python",
         "path": "tests/test_publication_namespace.py",
-        "sha256": "d8ec30469bfc9e1fe4fa1a899cb52b8a36652a66125d39c09adb811b6f1f48d3"
+        "sha256": "727d571f8260577ad5bf2b8a97702ae36a4912e06e2063c6911c421a1dc2de01"
       },
       {
         "functions": [

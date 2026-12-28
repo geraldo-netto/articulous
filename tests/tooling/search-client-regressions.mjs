@@ -635,3 +635,17 @@ for(let seed=0;seed<32;seed++){
  assert.equal(f.events.appended.length,rows.length);
  f.controller.dispose();
 }
+
+for(let seed=0;seed<12;seed++){
+ const pick=seeded(seed),size=[199,200,201,401][pick(4)],input=new Array(2**32-1);
+ const wanted=rows.slice(0,size);
+ for(let i=0;i<size;i++)Object.defineProperty(input,10000*i,{value:wanted[i],configurable:true});
+ input['010000']=null;
+ input['4294967295']=null;
+ input[3000.5]=null;
+ const f=fixture({load:async()=>input,match:items=>items,schedule:async()=>{input.length=0;}});
+ await f.controller.search('title');
+ assert.deepEqual(f.events.failed,[]);
+ assert.deepEqual(f.events.appended.map(entry=>entry.title),wanted.map(row=>row.title));
+ f.controller.dispose();
+}

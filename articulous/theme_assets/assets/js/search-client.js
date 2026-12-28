@@ -62,14 +62,34 @@ globalThis.SearchClient = (() => {
     return Object.freeze(record);
   }
 
-  // Drops array gaps and undefined entries.
-  function snapshotEntries(items) {
-    const snapshot = [];
-    for (let index=0;index<items.length;index++) {
+  function sparseTail(items, start, snapshot) {
+    const indices = [];
+    for (const key of Object.getOwnPropertyNames(items)) {
+      const index = Number(key);
+      if (Number.isInteger(index) && index >= start && index < items.length && String(index) === key) {
+        indices.push(index);
+      }
+    }
+    for (const index of indices.sort((a,b) => a-b)) {
       const item = items[index];
       if (item !== undefined) snapshot.push(item);
     }
-    return Object.freeze(snapshot);
+  }
+
+  function snapshotEntries(items) {
+    const snapshot = [];
+    let gaps = 0;
+    for (let index=0;index<items.length;index++) {
+      if (!Object.hasOwn(items,index)) {
+        if (++gaps < 2048) continue;
+        sparseTail(items,index+1,snapshot);
+        break;
+      }
+      gaps = 0;
+      const item = items[index];
+      if (item !== undefined) snapshot.push(item);
+    }
+    return snapshot;
   }
 
   function validateMetadata(metadata) {
@@ -92,19 +112,18 @@ globalThis.SearchClient = (() => {
 
   function allocateIndex(data) {
     if (!Array.isArray(data)) throw new Error('Invalid search index');
-    const items = snapshotEntries(data);
-    return {items, prepared:new Array(items.length)};
+    return snapshotEntries(data);
   }
 
   function prepareIndex(data, origin, prepare) {
-    const {items, prepared} = allocateIndex(data);
-    prepareBatch(items, prepared, 0, items.length, origin, prepare);
+    const prepared = allocateIndex(data);
+    prepareBatch(prepared, 0, prepared.length, origin, prepare);
     return Object.freeze(prepared);
   }
 
-  function prepareBatch(data, prepared, start, end, origin, prepare) {
+  function prepareBatch(prepared, start, end, origin, prepare) {
     for (let index=start;index<end;index++) {
-      prepared[index]=prepareRow(data[index],origin,prepare);
+      prepared[index]=prepareRow(prepared[index],origin,prepare);
     }
   }
 
@@ -161,12 +180,12 @@ globalThis.SearchClient = (() => {
     }
 
     async function prepareLoaded(data) {
-      const {items, prepared} = allocateIndex(data);
+      const prepared = allocateIndex(data);
       const size=200;
       for (let offset=0;offset<prepared.length;offset+=size) {
         if (offset && !closed) await schedule(lifetime.signal);
         requireOpen();
-        prepareBatch(items,prepared,offset,Math.min(offset+size,prepared.length),origin,prepareActive);
+        prepareBatch(prepared,offset,Math.min(offset+size,prepared.length),origin,prepareActive);
       }
       return Object.freeze(prepared);
     }
@@ -178,7 +197,7 @@ globalThis.SearchClient = (() => {
       const selected=await select(prepared);
       requireOpen();
       if (!Array.isArray(selected)) throw new TypeError('Search selection must return an array');
-      return selected === prepared ? prepared : snapshotEntries(selected);
+      return selected === prepared ? prepared : Object.freeze(snapshotEntries(selected));
     }
 
     function startLoad() {

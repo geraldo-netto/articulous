@@ -406,3 +406,18 @@ def test_coverage_selection_containment(evidence):
         assert errors == [f'Coverage source outside root: {outside}']
     assert check_report(root, ['./code', 'code/../code', root / 'code'], report) == (1, [])
     assert check_report(root, ['code/missing'], report) == (0, ['Missing coverage source directory: code/missing'])
+
+
+def test_stale_coverage_only_in_selected_sources(evidence):
+    root, report, _ = evidence
+    files = report['files']
+    for path in ('articulous/__main__.py', 'code-shadow/gone.py', 'code/gone.txt'):
+        files[path] = {}
+    assert check(evidence) == (1, [])
+    del files['code-shadow/gone.py']
+    assert check_report(root, ['.'], report) == (1, [])
+    for depth in (0, 1, 2, 8, 63):
+        name = 'code/' + 'nested/' * depth + 'gone.py'
+        files[name] = {}
+        assert check(evidence) == (1, [f'{name}: stale coverage source'])
+        del files[name]

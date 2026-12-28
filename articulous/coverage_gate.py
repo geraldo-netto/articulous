@@ -184,8 +184,8 @@ def _coverage_sources(root, directory):
                   and path.relative_to(root).as_posix() != 'articulous/__main__.py')
 
 
-def _selected_sources(root, directories, failures):
-    seen = set()
+def _selected_sources(root, directories, failures, report):
+    selected, seen = set(), set()
     for directory in directories:
         source = (root / directory).resolve()
         if not source.is_relative_to(root):
@@ -194,6 +194,7 @@ def _selected_sources(root, directories, failures):
         if not source.is_dir():
             failures.append(f'Missing coverage source directory: {directory}')
             continue
+        selected.add(source)
         paths = _coverage_sources(root, source)
         if not paths:
             failures.append(f'Empty coverage source directory: {directory}')
@@ -201,6 +202,20 @@ def _selected_sources(root, directories, failures):
             if path not in seen:
                 seen.add(path)
                 yield path
+    try:
+        files = _files(report)
+    except ValueError:
+        return
+    failures.extend(_stale_files(root, files, selected, seen))
+
+
+def _stale_files(root, files, selected, seen):
+    for name in sorted(files):
+        path = root / name
+        if path.suffix != '.py' or name == 'articulous/__main__.py' or path in seen:
+            continue
+        if any(parent in selected for parent in path.parents):
+            yield f'{name}: stale coverage source'
 
 
 def check_report(root: Path, directories, report):
@@ -209,7 +224,7 @@ def check_report(root: Path, directories, report):
     count = 0
     coverage = Coverage()
     root = root.resolve()
-    for path in _selected_sources(root, directories, failures):
+    for path in _selected_sources(root, directories, failures, report):
         try:
             measured, errors = check_file(path, root, report, coverage=coverage)
         except (SyntaxError, ValueError) as error:

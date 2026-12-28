@@ -20,19 +20,17 @@ import time
 from dataclasses import dataclass, field, replace
 from contextlib import closing, contextmanager
 from functools import partial
-from io import StringIO
-from itertools import chain, islice
+from itertools import chain
 from pathlib import Path
 
-from types import MappingProxyType
-from typing import Any, Callable, NamedTuple, Optional, Protocol
+from typing import Callable, NamedTuple, Optional
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
-from xml.sax.saxutils import escape, quoteattr as _xml_attr
+from xml.sax.saxutils import quoteattr as _xml_attr
 
 from .articles import ArticleSnapshot, ArticleStats, owned_iterator
 from .article_store import ArticleStore, SortedArticleBatch
-from . import incremental_outputs
+from . import incremental_outputs, projection_writers as writers
 from .build_inputs import (
     article_input, article_stream_factory, cache_build_lock, cache_path_for, lock_path_for, selected_output_key,
 )
@@ -42,8 +40,8 @@ from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, lock_selected_cache, selected_roots
 from .config import admit_configuration, normalize_configuration, validate_output_layout
 from .configuration_contracts import BuildOptions, BuildRequest, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration
-from .composition import route_from_output, validate_page_url
-from .composition_contracts import ExtraArtifact, ExtraPage, Route, RouteWriter, artifact_values, page_values
+from .composition import validate_page_url
+from .composition_contracts import ExtraArtifact, ExtraPage, Route, artifact_values, page_values
 from .engines import (
     NativeEngine,
     StylesheetCapture,
@@ -66,7 +64,8 @@ from .models import (
     build_url_from_pattern,
     section_pattern,
 )
-from .json_lines import encode_line
+from .output_manifest import OutputManifest, OutputRecorder
+from .projection_writers import SearchSink, SitemapSink
 from .migrations import OutputMigrations
 from .output_cache import last_used, refresh_output_cache
 from .runtime import (
@@ -216,194 +215,6 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
     )
 
 
-# ================================================================
-# XML synthesis helpers
-# ================================================================
-
-def _xml_escape(value: str) -> str:
-    return escape(value).replace("\r", "&#13;")
-
-
-def _xml_doc(root_tag: str, children: list, attrs: str = "") -> str:
-    return f"<{root_tag}{attrs}>{''.join(children)}</{root_tag}>"
-
-
-def _summary_fields(article) -> str:
-    return f"<title>{_xml_escape(article.title)}</title><url>{_xml_escape(article.url)}</url>"
-
-
-def _article_xml(a) -> str:
-    return f"<article>{_summary_fields(a)}</article>"
-
-
-def _rss_item_xml(a) -> str:
-    return f"<item>{_summary_fields(a)}</item>"
-
-
-def _sitemap_url_xml(value) -> str:
-    url, modified = _sitemap_entry(value)
-    attrs = f" lastmod={_xml_attr(modified)}" if modified else ""
-    return f"<url{attrs}>{_xml_escape(url)}</url>"
-
-
-def _search_item_xml(item) -> str:
-    tags = "".join(f"<tag>{_xml_escape(t)}</tag>" for t in item["tags"])
-    return (
-        f"<item><title>{_xml_escape(item['title'])}</title>"
-        f"<description>{_xml_escape(item['description'])}</description>"
-        f"<url>{_xml_escape(item['url'])}</url>"
-        f"<tags>{tags}</tags></item>"
-    )
-
-
-# Per-section root-element synthesisers. Each one folds the page-model
-# metadata (canonical URL, pagination counters, display name) into the
-# XML attributes / children so XSL templates can render headers,
-# `<link rel="canonical">`, "page N of M", etc. Without these helpers
-# the model fields would be computed and discarded.
-def _index_doc(page, site_name: str) -> str:
-    attrs = (
-        f" site={_xml_attr(site_name)} "
-        f"lang={_xml_attr(page.lang)} "
-        f'page="{page.page}" total="{page.total_pages}" '
-        f"self={_xml_attr(page.url)} "
-        f"previous={_xml_attr(page.previous_url)} next={_xml_attr(page.next_url)}"
-    )
-    return _xml_doc(
-        "index", [_article_xml(a) for a in page.articles], attrs,
-    )
-
-
-def _tag_doc(page, site_name: str) -> str:
-    attrs = (
-        f" site={_xml_attr(site_name)} "
-        f"lang={_xml_attr(page.lang)} "
-        f"slug={_xml_attr(page.tag_slug)} "
-        f'page="{page.page}" total="{page.total_pages}" '
-        f"self={_xml_attr(page.url)} "
-        f"previous={_xml_attr(page.previous_url)} next={_xml_attr(page.next_url)}"
-    )
-    children = [f"<display-name>{_xml_escape(page.tag)}</display-name>"]
-    children.extend(_article_xml(a) for a in page.articles)
-    return _xml_doc("tag", children, attrs)
-
-
-def _rss_doc(feed, site_name: str, lang: str | None = None) -> str:
-    attrs = f" site={_xml_attr(site_name)} self={_xml_attr(feed.url)}"
-    if lang:
-        attrs += f" lang={_xml_attr(lang)}"
-    return _xml_doc(
-        "rss", [_rss_item_xml(a) for a in feed.articles], attrs,
-    )
-
-
-def _sitemap_doc(sitemap, site_name: str) -> str:
-    attrs = f" site={_xml_attr(site_name)} self={_xml_attr(sitemap.url)}"
-    return _xml_doc(
-        "sitemap", [_sitemap_url_xml(u) for u in sitemap.urls], attrs,
-    )
-
-
-def _search_doc(index, site_name: str) -> str:
-    attrs = f" site={_xml_attr(site_name)}"
-    with StringIO() as out:
-        _write_search_json_xml(out, map(encode_line, index.items))
-        children = [f"<json>{out.getvalue()}</json>"]
-    children.extend(_search_item_xml(item) for item in index.items)
-    return _xml_doc("search", children, attrs)
-
-
-def _verified_lines(lines, count, fingerprint):
-    digest = hashlib.sha256()
-    seen = 0
-    for line in lines:
-        seen += 1
-        digest.update(line)
-        yield line
-    if seen != count or digest.hexdigest() != fingerprint:
-        raise ValueError("Projection spool changed or truncated")
-
-
-class _JsonLinesSink:
-    def __init__(self, workspace: TempWorkspace):
-        self._workspace = workspace
-        self._file: Any = None
-        self.count = 0
-        self._digest = hashlib.sha256()
-
-    def _open_file(self):
-        if self._file is None:
-            self._file = self._workspace.named_file("w+b")
-        return self._file
-
-    @property
-    def path(self) -> Path:
-        return Path(self._open_file().name)
-
-    def append(self, value) -> None:
-        line = encode_line(value)
-        self._open_file().write(line)
-        self._digest.update(line)
-        self.count += 1
-
-    def encoded_lines(self):
-        with closing(self._raw_lines()) as lines:
-            yield from _verified_lines(lines, self.count, self.fingerprint())
-
-    def _raw_lines(self):
-        self.flush()
-        if self._file is not None:
-            with self.path.open("rb") as source:
-                yield from source
-
-    def values(self):
-        with closing(self.encoded_lines()) as lines:
-            yield from map(json.loads, lines)
-
-    def fingerprint(self) -> str:
-        return self._digest.hexdigest()
-
-    def flush(self) -> None:
-        if self._file is not None:
-            self._file.flush()
-
-    def close(self) -> None:
-        if self._file is not None:
-            self._file.close()
-
-    def __len__(self) -> int:
-        return self.count
-
-
-class SitemapSink(_JsonLinesSink):
-    def append_url(self, url: str, modified: str = "") -> None:
-        self.append({"url": url, "modified": modified} if modified else url)
-
-
-class SearchSink(_JsonLinesSink):
-    def append_item(self, item: dict) -> None:
-        self.append(item)
-
-
-@dataclass(frozen=True)
-class _NativeSearchSource:
-    rows: tuple[bytes, ...] | SearchSink
-    count: int
-    fingerprint: str
-
-
-def _native_search_source(items) -> _NativeSearchSource:
-    if isinstance(items, SearchSink):
-        return _NativeSearchSource(items, len(items), items.fingerprint())
-    digest = hashlib.sha256()
-    rows = []
-    for item in items:
-        line = encode_line(item)
-        rows.append(line)
-        digest.update(line)
-    return _NativeSearchSource(tuple(rows), len(rows), digest.hexdigest())
-
-
 @dataclass
 class _FilteredArticles:
     articles: SortedArticleBatch | _FilteredArticles
@@ -418,11 +229,6 @@ class _FilteredArticles:
         return self.count
 
 
-class _OutputRecorder(Protocol):
-    def record(self, cache_key: str, relpath: str, route: Route | None = None) -> None:
-        ...
-
-
 class _ListingRecords:
     def __init__(self):
         self.records: list[tuple[str, str, Route | None]] = []
@@ -430,131 +236,10 @@ class _ListingRecords:
     def record(self, cache_key: str, relpath: str, route: Route | None = None) -> None:
         self.records.append((cache_key, relpath, route))
 
-    def replay(self, manifest: _OutputRecorder | None) -> None:
+    def replay(self, manifest: OutputRecorder | None) -> None:
         if manifest is not None:
             for record in self.records:
                 manifest.record(*record)
-
-
-def _record_output_path(owners: dict, relpath: str) -> None:
-    *parents, leaf = Path(relpath).parts
-    for part in parents:
-        child = owners.setdefault(part, {})
-        if child is None:
-            raise ValueError(f"Duplicate generated output path: {relpath}")
-        owners = child
-    if leaf in owners:
-        raise ValueError(f"Duplicate generated output path: {relpath}")
-    owners[leaf] = None
-
-
-class OutputManifest(dict):
-    def __init__(self, ctx=None, catalog: RouteWriter | None = None, *, route_store: RouteWriter | None = None):
-        super().__init__()
-        self._owners: dict = {}
-        self.ctx = ctx
-        self.catalog = catalog
-        self._route_store = route_store
-        self._routes: dict[str, Route] = {}
-
-    def overlaps_path(self, relpath: str) -> bool:
-        node = self._owners
-        for part in Path(relpath).parts:
-            if node is None:
-                return True
-            if part not in node:
-                return False
-            node = node[part]
-        return True
-
-    def release_path_index(self) -> None:
-        self._owners.clear()
-
-    def reserve_path(self, relpath: str) -> None:
-        _record_output_path(self._owners, relpath)
-
-    def record(self, cache_key: str, relpath: str, route: Route | None = None) -> None:
-        if cache_key in self:
-            raise ValueError(f"Duplicate generated cache key: {cache_key}")
-        self.reserve_path(relpath)
-        super().__setitem__(cache_key, relpath)
-        if self.ctx is not None:
-            self.record_route(route or route_from_output(self.ctx.base_url, cache_key, relpath))
-
-    def record_route(self, route: Route) -> None:
-        if self._route_store is None:
-            self._routes[route.key] = route
-        else:
-            self._route_store.record(route)
-        if self.catalog is not None:
-            self.catalog.record(route)
-
-    def retains_route_order(self):
-        return self.catalog is not None or self._route_store is not None
-
-    def route_values(self):
-        if self._route_store is None:
-            return MappingProxyType(self._routes)
-        return MappingProxyType({route.key: route for route in self._route_store})
-
-
-def _write_sitemap_model_file(
-    workspace: TempWorkspace, attrs: str, sink: SitemapSink,
-) -> Path:
-    with workspace.named_file("w", encoding="utf-8") as out:
-        out.write(f"<sitemap{attrs}>")
-        with closing(sink.values()) as values:
-            for url in values:
-                out.write(_sitemap_url_xml(url))
-        out.write("</sitemap>")
-        return Path(out.name)
-
-
-def _write_search_json_xml(out, lines) -> None:
-    out.write("[\n")
-    for index, line in enumerate(lines):
-        if index:
-            out.write(",\n")
-        out.write(_xml_escape(str(_search_row_view(line), "utf-8")))
-    out.write("\n]")
-
-
-def _write_search_model_file(
-    workspace: TempWorkspace, attrs: str, sink: SearchSink,
-) -> Path:
-    with workspace.named_file("w", encoding="utf-8") as out:
-        out.write(f"<search{attrs}><json>")
-        with closing(sink.encoded_lines()) as lines:
-            _write_search_json_xml(out, lines)
-        out.write("</json>")
-        with closing(sink.values()) as values:
-            for item in values:
-                out.write(_search_item_xml(item))
-        out.write("</search>")
-        return Path(out.name)
-
-
-def _source_values(source):
-    if isinstance(source, _JsonLinesSink):
-        return source.values()
-    return iter(source)
-
-
-def _source_hash(source) -> str:
-    if isinstance(source, bytes):
-        return hashlib.sha256(source).hexdigest()
-    if isinstance(source, (SitemapSlice, _NativeSearchSource)):
-        return source.fingerprint
-    if isinstance(source, _JsonLinesSink):
-        return source.fingerprint()
-    digest = hashlib.sha256()
-    for value in source:
-        encoded = json.dumps(
-            value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-        ).encode()
-        digest.update(encoded)
-        digest.update(b"\n")
-    return digest.hexdigest()
 
 
 def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
@@ -562,37 +247,9 @@ def _write_native_sitemap(output_path: Path | StagedOutput, source) -> None:
         source.write(output_path)
         return
     write_document(
-        output_path, _source_values(source), "urlset", _native_sitemap_entry,
+        output_path, writers.source_values(source), "urlset", _native_sitemap_entry,
         *SITEMAP_LIMITS,
     )
-
-
-def _search_rows(source: _NativeSearchSource):
-    if isinstance(source.rows, SearchSink):
-        with closing(source.rows._raw_lines()) as lines:
-            prefix = islice(lines, source.count)
-            yield from map(_search_row_view, _verified_lines(prefix, source.count, source.fingerprint))
-        return
-    yield from map(_search_row_view, source.rows)
-
-
-def _search_row_view(line):
-    view = memoryview(line)
-    return view[:-1] if line.endswith(b"\n") else view
-
-
-def _write_native_search(output_path: Path | StagedOutput, source: _NativeSearchSource) -> None:
-    with output_path.open("wb") as out, closing(_search_rows(source)) as rows:
-        out.write(b"[\n")
-        for index, row in enumerate(rows):
-            if index:
-                out.write(b",\n")
-            out.write(row)
-        out.write(b"\n]")
-
-
-def _write_robots(output_path: Path | StagedOutput, source) -> None:
-    output_path.write_text(f"User-agent: *\nAllow: /\nSitemap: {source[0]}\n", encoding="utf-8")
 
 
 def _build_robots(ctx: BuildCtx, cache, manifest) -> list:
@@ -602,7 +259,7 @@ def _build_robots(ctx: BuildCtx, cache, manifest) -> list:
     validate_sitemap_location(url)
     task = _make_native_task(
         source=[url], output_path=ctx.output_dir / "robots.txt", cache=cache,
-        cache_key="sitemap:robots", engine=NativeEngine(), writer=_write_robots,
+        cache_key="sitemap:robots", engine=NativeEngine(), writer=writers.write_robots,
         ctx=ctx, manifest=manifest,
     )
     return [task] if task is not None else []
@@ -629,7 +286,7 @@ def _weighted_direct_tasks(tasks):
 
 
 def _record_planned_output(
-    manifest: Optional[_OutputRecorder],
+    manifest: Optional[OutputRecorder],
     ctx: BuildCtx,
     cache_key: str,
     output_path: Path | AdmittedOutput,
@@ -681,7 +338,7 @@ def _make_xslt_task(
     cache_key: str,
     engine: TransformEngine,
     ctx: BuildCtx,
-    manifest: Optional[_OutputRecorder] = None,
+    manifest: Optional[OutputRecorder] = None,
     xml_base_uri: Optional[str] = None,
     parameters: Optional[dict[str, str]] = None,
     route: Route | None = None,
@@ -723,13 +380,13 @@ def _make_native_task(
     engine: NativeEngine,
     writer: Callable,
     ctx: BuildCtx,
-    manifest: Optional[_OutputRecorder] = None,
+    manifest: Optional[OutputRecorder] = None,
     route: Route | None = None,
 ) -> Optional[Callable]:
     output_path, relpath = _record_planned_output(
         manifest, ctx, cache_key, output_path, route,
     )
-    fingerprint = (_source_hash(source), engine.cache_identity, relpath)
+    fingerprint = (writers.source_hash(source), engine.cache_identity, relpath)
     if not _needs_output_rebuild(ctx, cache_key, cache, fingerprint, output_path):
         return None
 
@@ -849,7 +506,7 @@ def build_index_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest
         if pages is None:
             pages = build_index_models(lang_articles, lang, ctx)
         for page in pages:
-            xml_bytes = _encode_xml(_index_doc(page, ctx.site_name))
+            xml_bytes = _encode_xml(writers.index_doc(page, ctx.site_name))
             output = admit_output(ctx, ctx.output_dir / page.output_path)
             cache_key = f"index:{page.lang}:{page.page}"
             task = _make_xslt_task(
@@ -881,7 +538,7 @@ def build_tags_section(lang_articles, lang: str, ctx: BuildCtx, cache, manifest=
         if pages is None:
             pages = _iter_tag_pages(lang_articles, lang, ctx, paginate=ctx.paginate_tags)
         for page in pages:
-            xml_bytes = _encode_xml(_tag_doc(page, ctx.site_name))
+            xml_bytes = _encode_xml(writers.tag_doc(page, ctx.site_name))
             output = admit_output(ctx, ctx.output_dir / page.output_path)
             cache_key = _tag_cache_key(page)
             task = _make_xslt_task(
@@ -922,7 +579,7 @@ def build_rss_section(projection, ctx: BuildCtx, cache, manifest=None, tasks=Non
 
 def _build_rss_feed(articles, ctx: BuildCtx, cache, manifest, lang=None) -> list:
     feed = build_rss_model(articles, ctx, lang)
-    xml_bytes = _encode_xml(_rss_doc(feed, ctx.site_name, lang))
+    xml_bytes = _encode_xml(writers.rss_doc(feed, ctx.site_name, lang))
     return _single_xslt_section(
         "rss", xml_bytes, ctx.output_dir / feed.output_path,
         "rss" if lang is None else f"rss:{lang}",
@@ -991,7 +648,7 @@ def _prepared_sitemap_source(source):
             for line in lines:
                 yield PreparedSitemapEntry.from_line(line)
         return
-    yield from _source_values(source)
+    yield from writers.source_values(source)
 
 
 def _validated_sitemap_source(base_url: str, sitemap_url: str, source):
@@ -1025,7 +682,7 @@ def build_sitemap_section(urls, ctx: BuildCtx, cache, workspace=None, manifest=N
             with closing(_prepared_sitemap_source(urls)) as source:
                 with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, source)) as validated:
                     return _build_partitioned_sitemap(validated, sitemap, ctx, cache, workspace, manifest)
-        with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, _source_values(urls))) as validated:
+        with closing(_validated_sitemap_source(ctx.base_url, sitemap.url, writers.source_values(urls))) as validated:
             source = [value.copy() if isinstance(value, dict) else value for value in validated]
         return _single_native_section(
             "sitemap", source, ctx.output_dir / sitemap.output_path,
@@ -1034,10 +691,10 @@ def build_sitemap_section(urls, ctx: BuildCtx, cache, workspace=None, manifest=N
     if isinstance(urls, SitemapSink):
         assert isinstance(workspace, TempWorkspace)
         attrs = f" site={_xml_attr(ctx.site_name)} self={_xml_attr(sitemap.url)}"
-        xml_input = _write_sitemap_model_file(workspace, attrs, urls)
+        xml_input = writers.write_sitemap_model_file(workspace, attrs, urls)
     else:
         sitemap = build_sitemap_model(urls, ctx)
-        xml_input = _encode_xml(_sitemap_doc(sitemap, ctx.site_name))
+        xml_input = _encode_xml(writers.sitemap_doc(sitemap, ctx.site_name))
     return _single_xslt_section(
         "sitemap", xml_input, ctx.output_dir / sitemap.output_path,
         "sitemap", "Skipping unchanged sitemap", ctx, cache, manifest,
@@ -1108,19 +765,19 @@ def build_search_section(items, ctx: BuildCtx, cache, workspace=None, manifest=N
         _require_workspace(workspace)
     index = build_search_model([], ctx)
     if isinstance(ctx.engine_for("search"), NativeEngine):
-        source = _native_search_source(items)
+        source = writers.native_search_source(items)
         return _single_native_section(
             "search", source, ctx.output_dir / index.output_path,
-            _write_native_search, ctx, cache, manifest,
+            writers.write_native_search, ctx, cache, manifest,
         )
     if isinstance(items, SearchSink):
         assert isinstance(workspace, TempWorkspace)
         attrs = f" site={_xml_attr(ctx.site_name)}"
         items.flush()
-        xml_input = _write_search_model_file(workspace, attrs, items)
+        xml_input = writers.write_search_model_file(workspace, attrs, items)
     else:
         index = build_search_model(items, ctx)
-        xml_input = _encode_xml(_search_doc(index, ctx.site_name))
+        xml_input = _encode_xml(writers.search_doc(index, ctx.site_name))
     return _single_xslt_section(
         "search", xml_input, ctx.output_dir / index.output_path,
         "search", "Skipping unchanged search index", ctx, cache, manifest,
@@ -1329,11 +986,6 @@ def _extra_page_engine(ctx, name):
     return require_transform(engine)
 
 
-def _write_extra_artifact(output, content):
-    with output.open('wb') as destination:
-        destination.write(content)
-
-
 def build_artifacts_section(artifacts, ctx, cache, manifest):
     tasks = []
     for artifact in artifact_values(artifacts):
@@ -1342,7 +994,7 @@ def build_artifacts_section(artifacts, ctx, cache, manifest):
                       path, category='excluded', sitemap=False)
         task = _make_native_task(source=artifact.content, output_path=ctx.output_dir / path,
                                  cache=cache, cache_key=route.key, engine=NativeEngine(),
-                                 writer=_write_extra_artifact, ctx=ctx, manifest=manifest, route=route)
+                                 writer=writers.write_extra_artifact, ctx=ctx, manifest=manifest, route=route)
         if task is not None:
             tasks.append(task)
     return tasks

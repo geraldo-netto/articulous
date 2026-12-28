@@ -28,35 +28,37 @@ from articulous.transform_contracts import TransformFailure
 from articulous.filesystem import TempWorkspace, cache_lock_path, lock_file
 from articulous.build_inputs import article_url_builder, cache_path_for, lock_path_for
 from articulous.incremental_outputs import OutputPaths
+from articulous.projection_writers import (
+    _article_xml,
+    index_doc,
+    rss_doc,
+    _rss_item_xml,
+    search_doc,
+    _search_item_xml,
+    sitemap_doc,
+    _sitemap_url_xml,
+    tag_doc,
+    _xml_doc,
+)
 from articulous.pipeline import (
     BuildCtx,
     BuildPlan,
     OutputManifest,
     SearchSink,
     SitemapSink,
-    _article_xml,
     _cleanup_stream_projection,
     _close_task_queues,
     collect_tasks,
     _encode_xml,
-    _index_doc,
     _load_build_cache,
     _log_article_stats,
     _make_xslt_task,
     _passes_cli_filters,
     _resolve_parallelism,
     _run_plan,
-    _rss_doc,
-    _rss_item_xml,
     _rss_sorted_from_heap,
-    _search_doc,
-    _search_item_xml,
-    _sitemap_doc,
-    _sitemap_url_xml,
     _sorted_store_articles,
     _stream_projections,
-    _tag_doc,
-    _xml_doc,
     build_articles_section,
     build_ctx_from_config,
     build_index_section,
@@ -757,7 +759,7 @@ def test_index_doc_attrs():
         articles=[_art("a")], output_path=Path("p"),
         url="https://e.test/en/page/2/",
     )
-    doc = _index_doc(p, "My Site")
+    doc = index_doc(p, "My Site")
     assert doc.startswith("<index site=\"My Site\" lang=\"en\" page=\"2\" total=\"5\" ")
     assert "self=\"https://e.test/en/page/2/\"" in doc
     assert "<article>" in doc
@@ -769,7 +771,7 @@ def test_tag_doc_includes_display_name():
         articles=[_art("a")], output_path=Path("p"),
         url="https://e.test/en/tags/news-updates/",
     )
-    doc = _tag_doc(p, "My Site")
+    doc = tag_doc(p, "My Site")
     assert "<display-name>News &amp; Updates</display-name>" in doc
     assert "slug=\"news-updates\"" in doc
     assert "site=\"My Site\"" in doc
@@ -780,7 +782,7 @@ def test_rss_doc_self_attr():
         articles=[_art("a")], output_path=Path("rss.xml"),
         url="https://e.test/rss.xml",
     )
-    doc = _rss_doc(feed, "My Site")
+    doc = rss_doc(feed, "My Site")
     assert doc.startswith("<rss site=\"My Site\" self=\"https://e.test/rss.xml\">")
 
 
@@ -789,7 +791,7 @@ def test_sitemap_doc_self_attr():
         urls=["https://e.test/a/"], output_path=Path("sitemap.xml"),
         url="https://e.test/sitemap.xml",
     )
-    doc = _sitemap_doc(sm, "My Site")
+    doc = sitemap_doc(sm, "My Site")
     assert doc.startswith(
         "<sitemap site=\"My Site\" self=\"https://e.test/sitemap.xml\">"
     )
@@ -800,7 +802,7 @@ def test_search_doc_includes_json_and_items():
     index = SimpleNamespace(
         items=[{"title": "A", "description": "d", "url": "u", "tags": ["t"]}],
     )
-    doc = _search_doc(index, "My Site")
+    doc = search_doc(index, "My Site")
     assert doc.startswith("<search site=\"My Site\">")
     assert '"title": "A"' in doc
     assert "<item><title>A</title>" in doc
@@ -813,7 +815,7 @@ def test_site_name_escaped_in_attrs():
         articles=[], output_path=Path("p"),
         url="https://e.test/en/page/1/",
     )
-    doc = _index_doc(p, 'Foo & <Bar>')
+    doc = index_doc(p, 'Foo & <Bar>')
     # &/</> escaped → result parses as XML
     import lxml.etree as etree
     root = etree.fromstring(doc.encode())
@@ -1091,8 +1093,8 @@ def test_native_failure_preserves_published_output(tmp_path, monkeypatch, sectio
         yield b'{"title": "new"}' if section == "search" else source[0]
         raise OSError("source read failed")
 
-    stream = "_search_rows" if section == "search" else "_source_values"
-    monkeypatch.setattr(f"articulous.pipeline.{stream}", broken_stream)
+    stream = "_search_rows" if section == "search" else "source_values"
+    monkeypatch.setattr(f"articulous.projection_writers.{stream}", broken_stream)
     with pytest.raises(OSError, match="source read failed"):
         tasks[0]()
     assert output.read_text() == "published"
@@ -2854,18 +2856,17 @@ def test_search_checks_each_xslt_pass(tmp_path, monkeypatch, damaged_pass):
 
 @pytest.mark.parametrize('separator', ['\r', '\r\n', '\n\r', '\r\r', '\n', '', '&#13;'])
 def test_synthesized_xml_roundtrips_line_breaks(separator):
-    from articulous import pipeline
 
     value = f'A & <{separator}> B'
     model = SimpleNamespace(title=value, url=value, tag=value, lang='en', tag_slug='slug',
                             previous_url='', next_url='', page=1, total_pages=1, articles=[])
     item = dict(title=value, description=value, url=value, tags=[value])
-    article = pipeline._article_xml(model)
-    assert article.replace("article>", "item>") == pipeline._rss_item_xml(model)
+    article = _article_xml(model)
+    assert article.replace("article>", "item>") == _rss_item_xml(model)
     assert [child.tag for child in etree.fromstring(article.encode())] == ["title", "url"]
-    for xml in (pipeline._article_xml(model), pipeline._rss_item_xml(model),
-                pipeline._search_item_xml(item), pipeline._tag_doc(model, value),
-                pipeline._sitemap_url_xml(value)):
+    for xml in (_article_xml(model), _rss_item_xml(model),
+                _search_item_xml(item), tag_doc(model, value),
+                _sitemap_url_xml(value)):
         root = etree.fromstring(xml.encode())
         assert set(root.itertext()) == {value}
 

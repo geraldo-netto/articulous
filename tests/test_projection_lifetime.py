@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from articulous import sitemaps
+from articulous import projection_writers, sitemaps
 from articulous.filesystem import TempWorkspace
 
 
@@ -37,7 +37,7 @@ def test_interrupted_model_write_closes_retained_iterator(monkeypatch, kind):
 
     writer.write.side_effect = write
     sink_type = pipeline.SearchSink if kind == 'search' else pipeline.SitemapSink
-    generate = getattr(pipeline, f'_write_{kind}_model_file')
+    generate = getattr(projection_writers, f'write_{kind}_model_file')
     with TempWorkspace() as store, closing(sink_type(store)) as sink:
         sink.append(dict(title='a', tags=[], description='', url='u', modified=''))
         entries = sink.values()

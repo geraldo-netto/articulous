@@ -7,7 +7,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW33-008 | open | low | medium | Architecture — output registration and native serialization still share the planner. | `pipeline.py` owns `OutputManifest`, its collision trie, JSON sinks, model-file writers, native serializers and section planning. Move the manifest and path index behind the existing output recorder contract, then isolate sink and writer ownership. Keep cross-section order, retained-path conflicts and spool shutdown covered by the same planning checks. |
 | PERF-01 | wont_fix | low | — | Performance: XSL hashed per-section, not per-item | Intentional amortisation; per-item hash would re-read XSL N times. |
 | PERF-02 | wont_fix | low | — | Performance: In-memory XML model hashed directly, not via temp file | Intentional optimisation; documented at use site. |
 | DUP-01 | wont_fix | low | — | Code duplication: Section builders share a planning structure | Model construction differs by section; task creation already uses common XSLT/native helpers. |

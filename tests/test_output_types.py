@@ -7,13 +7,14 @@ from unittest.mock import Mock
 import pytest
 
 from articulous.engines import NativeEngine
-from articulous.pipeline import BuildCtx, _make_native_task, _source_hash
+from articulous.pipeline import BuildCtx, _make_native_task
+from articulous.projection_writers import source_hash
 
 
 def _plan_output(path, cache, force):
     context = Mock(spec=BuildCtx, output_dir=path.parent, output_migrations=None, force=force)
     engine = NativeEngine()
-    fingerprints = {key: [_source_hash(value[0].encode()), engine.cache_identity, path.name]
+    fingerprints = {key: [source_hash(value[0].encode()), engine.cache_identity, path.name]
                     for key, value in cache.items()}
     return _make_native_task(source=b"new", output_path=path, cache=fingerprints, cache_key="page",
                              engine=engine, writer=Mock(), ctx=context)

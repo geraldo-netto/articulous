@@ -35,7 +35,8 @@ from .filesystem import (
 from .asset_mirror import copy_assets
 from .output_paths import validate_artifact_path
 from .build_inputs import article_stream_factory, cache_build_lock, cache_path_for, lock_path_for
-from .pipeline import BuildCtx, BuildPlan, OutputManifest, build_artifacts_section, _normalized_build_ctx, collect_tasks
+from .output_manifest import OutputManifest
+from .pipeline import BuildCtx, BuildPlan, build_artifacts_section, _normalized_build_ctx, collect_tasks
 from .capture_adapter import Snapshot
 
 

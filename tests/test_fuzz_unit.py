@@ -24,13 +24,15 @@ from articulous.articles import (
     normalize_slug,
     parse_article_xml,
 )
-from articulous.pipeline import (
-    BuildCtx,
+from articulous.projection_writers import (
     _article_xml,
-    _make_xslt_task,
     _rss_item_xml,
     _sitemap_url_xml,
     _xml_doc,
+)
+from articulous.pipeline import (
+    BuildCtx,
+    _make_xslt_task,
 )
 from articulous.engines import LxmlEngine
 

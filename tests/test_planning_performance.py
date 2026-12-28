@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from articulous import article_store, asset_mirror, builds, incremental_outputs, output_admission, pipeline, xslt_tasks
+from articulous import projection_writers as writers
 from articulous.composition_contracts import Route
 from articulous.configuration_contracts import BuildRequest
 from articulous.config import load_or_create_config
@@ -535,18 +536,18 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
     from articulous.filesystem import TempWorkspace
 
     expected = tmp_path / "expected.json"
-    pipeline._write_native_search(expected, pipeline._native_search_source(rows))
+    writers.write_native_search(expected, writers.native_search_source(rows))
     with TempWorkspace() as workspace:
         sink = pipeline.SearchSink(workspace)
         for row in rows:
             sink.append_item(row)
         digest = hashlib.sha256(b"".join(sink.encoded_lines())).hexdigest()
-        assert pipeline._source_hash(sink) == digest
+        assert writers.source_hash(sink) == digest
         with monkeypatch.context() as patch:
-            patch.setattr(pipeline.json, "loads", lambda *args, **kwargs: pytest.fail("row parsed again"))
-            patch.setattr(pipeline.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
+            patch.setattr(writers.json, "loads", lambda *args, **kwargs: pytest.fail("row parsed again"))
+            patch.setattr(writers.json, "dumps", lambda *args, **kwargs: pytest.fail("row serialized again"))
             actual = tmp_path / "actual.json"
-            pipeline._write_native_search(actual, pipeline._native_search_source(sink))
+            writers.write_native_search(actual, writers.native_search_source(sink))
         sink.close()
     assert actual.read_bytes() == expected.read_bytes()
     encoded = [json.dumps(row, ensure_ascii=False) for row in rows]
@@ -564,18 +565,18 @@ def test_search_model_reuses_serialized_json(count, monkeypatch):
     rows = [{"title": f"日本 {i}", "description": "<&\n>", "tags": ['"世界"'], "url": "/?a=b&c",
              "extra": {"nested": [None, i]}} for i in range(count)]
     encoded = "[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n]"
-    items = "".join(pipeline._search_item_xml(row) for row in rows)
+    items = "".join(writers._search_item_xml(row) for row in rows)
     with TempWorkspace() as workspace, closing(pipeline.SearchSink(workspace)) as sink:
         for row in rows:
             sink.append_item(row)
         loads = Mock(wraps=json.loads)
         with monkeypatch.context() as patch:
-            patch.setattr(pipeline.json, "loads", loads)
-            patch.setattr(pipeline.json, "dumps", lambda *_args, **_kwargs: pytest.fail("row serialized again"))
-            model = pipeline._write_search_model_file(workspace, "", sink)
+            patch.setattr(writers.json, "loads", loads)
+            patch.setattr(writers.json, "dumps", lambda *_args, **_kwargs: pytest.fail("row serialized again"))
+            model = writers.write_search_model_file(workspace, "", sink)
         assert loads.call_count == count
         assert model.read_bytes() == f"<search><json>{escape(encoded)}</json>{items}</search>".encode()
-        direct = pipeline._search_doc(SimpleNamespace(items=rows), "site")
+        direct = writers.search_doc(SimpleNamespace(items=rows), "site")
         assert direct == model.read_text().replace("<search>", '<search site="site">')
 
 

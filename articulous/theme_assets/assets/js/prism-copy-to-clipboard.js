@@ -25,16 +25,16 @@
 		element.addEventListener('click', function () {
 			if (!copyInfo.active() || element.disabled) { return; }
 			element.disabled = true;
-			copyTextToClipboard(copyInfo).finally(copyInfo.settled);
+			copyTextToClipboard(copyInfo).then(copyInfo.success, copyInfo.error).finally(copyInfo.settled);
 		}, { signal: signal });
 	}
 
-	function copyTextToClipboard(copyInfo) {
-		return Promise.resolve().then(function () {
-			if (copyInfo.active()) {
-				return navigator.clipboard.writeText(copyInfo.getText());
-			}
-		}).then(copyInfo.success, copyInfo.error);
+	async function copyTextToClipboard(copyInfo) {
+		var text = copyInfo.getText();
+		await Promise.resolve();
+		if (copyInfo.active()) {
+			return navigator.clipboard.writeText(text);
+		}
 	}
 
 	var owners = new WeakMap();

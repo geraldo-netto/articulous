@@ -79,6 +79,7 @@ const CodeTest = (() => {
     const f = fixture();
     try {
       f.button.click();
+      f.code.textContent = 'changed before write';
       await tick();
       check(requests.length === 1, 'single clipboard admission');
       check(requests[0].text === '  exact & text\n', 'exact clipboard text');
@@ -121,7 +122,9 @@ const CodeTest = (() => {
   async function cutoffBeforeWrite() {
     const f = fixture();
     try {
-      f.button.click();f.controller.dispose();await tick();
+      f.button.click();
+      f.code.textContent = 'changed before disposal';
+      f.controller.dispose();await tick();
       check(requests.length === 0, 'disposed controller cannot start native write');
       f.button.dispatchEvent(new Event('click'));await tick();
       check(requests.length === 0, 'aborted listener cannot admit work');

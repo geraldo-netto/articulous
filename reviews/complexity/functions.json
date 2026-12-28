@@ -42414,54 +42414,44 @@
       {
         "functions": [
           {
-            "body_sha256": "c8ffee0d37c9c34152bb3fcb4e2e444976672ed1bf191d3b74d6692ec45a9f1d",
+            "body_sha256": "600ff71f782b4cef87c0ee48ed92b920fc423396ba6fe3ad55edfd6c0b224b40",
             "column": 1,
             "complexity": 4,
             "end_column": 1,
             "end_line": 140,
             "line": 1,
             "name": "Function",
-            "projection_sha256": "c8ffee0d37c9c34152bb3fcb4e2e444976672ed1bf191d3b74d6692ec45a9f1d"
+            "projection_sha256": "600ff71f782b4cef87c0ee48ed92b920fc423396ba6fe3ad55edfd6c0b224b40"
           },
           {
-            "body_sha256": "dcd5b5c46325d4f17bfe727d59424f33ed58feaeceb694a180b4276172760310",
+            "body_sha256": "de06a1f026f1dfafda2ae43b9742adf35516c13415dc37e2fd6550dc32201d86",
             "column": 1,
             "complexity": 1,
             "end_column": 2,
             "end_line": 30,
             "line": 24,
             "name": "Function 'registerClipboard'",
-            "projection_sha256": "dcd5b5c46325d4f17bfe727d59424f33ed58feaeceb694a180b4276172760310"
+            "projection_sha256": "de06a1f026f1dfafda2ae43b9742adf35516c13415dc37e2fd6550dc32201d86"
           },
           {
-            "body_sha256": "05ebd7bd736d90850477bb1b1345e614bff10e6acb17f6c579991000f404b15f",
+            "body_sha256": "f973419a09df8cd1b6e4f8582af804a77d171d45ec306e7d70aaa36f0606aaf7",
             "column": 36,
             "complexity": 3,
             "end_column": 3,
             "end_line": 29,
             "line": 25,
             "name": "Function",
-            "projection_sha256": "05ebd7bd736d90850477bb1b1345e614bff10e6acb17f6c579991000f404b15f"
+            "projection_sha256": "f973419a09df8cd1b6e4f8582af804a77d171d45ec306e7d70aaa36f0606aaf7"
           },
           {
-            "body_sha256": "2c821b641268657b2edf5e4b703bd214da37ec79e740349f05a5264e0d2d4b64",
+            "body_sha256": "c439e7169e35172bdf530bbd003870d901bbb6d95e3540fba822597e8889b403",
             "column": 1,
-            "complexity": 1,
+            "complexity": 2,
             "end_column": 2,
             "end_line": 38,
             "line": 32,
-            "name": "Function 'copyTextToClipboard'",
-            "projection_sha256": "2c821b641268657b2edf5e4b703bd214da37ec79e740349f05a5264e0d2d4b64"
-          },
-          {
-            "body_sha256": "f3972821ebd13eaa63d6ec014e969d537de0312d7a7ba2688cad17edc2f2e0ee",
-            "column": 32,
-            "complexity": 2,
-            "end_column": 3,
-            "end_line": 37,
-            "line": 33,
-            "name": "Function",
-            "projection_sha256": "f3972821ebd13eaa63d6ec014e969d537de0312d7a7ba2688cad17edc2f2e0ee"
+            "name": "Async function 'copyTextToClipboard'",
+            "projection_sha256": "c439e7169e35172bdf530bbd003870d901bbb6d95e3540fba822597e8889b403"
           },
           {
             "body_sha256": "b40fa6a9c594fafa33f31e4342cab0a20919b54fe66715b3305f611eae2fe0b1",
@@ -42586,7 +42576,7 @@
         ],
         "language": "javascript",
         "path": "articulous/theme_assets/assets/js/prism-copy-to-clipboard.js",
-        "sha256": "6c3ce95f03496d661c205b516d3a217909f3da69bb09b40427e8a37d90145f91"
+        "sha256": "9cc59ab26330c21d95c32955a80f47d284227158ed6552775fd1ac38004530b4"
       },
       {
         "functions": [
@@ -44243,14 +44233,14 @@
       {
         "functions": [
           {
-            "body_sha256": "205a16088418294b8098a243c3427deeb6ec6f0406c9b6cbe97b875edef6c1f1",
+            "body_sha256": "deb9076f92925960e6c6d5efe5d3130fb6069e38a06ed20e90052951e1d566cd",
             "column": 18,
             "complexity": 3,
             "end_column": 1,
-            "end_line": 364,
+            "end_line": 367,
             "line": 1,
             "name": "Arrow function",
-            "projection_sha256": "205a16088418294b8098a243c3427deeb6ec6f0406c9b6cbe97b875edef6c1f1"
+            "projection_sha256": "deb9076f92925960e6c6d5efe5d3130fb6069e38a06ed20e90052951e1d566cd"
           },
           {
             "body_sha256": "fa97a9c87d91a41538f0010b530fdda8266b291900c878a5ea568e907611f4ed",
@@ -44353,22 +44343,22 @@
             "projection_sha256": "1fd7f0a2fadea6ffa2cded2d708fae3317c61339a0d7dd171d76fa01f54370ec"
           },
           {
-            "body_sha256": "9f026471f0dc8e81dfd8823e8f10303dff776fee4b0fb6081d0593501a987986",
+            "body_sha256": "5fbf626d08e73a198622358697664a93e1ae3300824206ee04b6299ea2b7e29f",
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 95,
+            "end_line": 96,
             "line": 78,
             "name": "Async function 'success'",
-            "projection_sha256": "9f026471f0dc8e81dfd8823e8f10303dff776fee4b0fb6081d0593501a987986"
+            "projection_sha256": "5fbf626d08e73a198622358697664a93e1ae3300824206ee04b6299ea2b7e29f"
           },
           {
             "body_sha256": "c663e56d51fd1c583a4eb6d0b83c78e7282970edded86f1144d40c9eac173f22",
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 110,
-            "line": 97,
+            "end_line": 111,
+            "line": 98,
             "name": "Async function 'rejection'",
             "projection_sha256": "c663e56d51fd1c583a4eb6d0b83c78e7282970edded86f1144d40c9eac173f22"
           },
@@ -44377,28 +44367,28 @@
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 119,
-            "line": 112,
+            "end_line": 120,
+            "line": 113,
             "name": "Async function 'defaultLabels'",
             "projection_sha256": "037e7d943fbbec5e18b102abefc2c4a594dd4d748b5225059164bc47b930a0d1"
           },
           {
-            "body_sha256": "50112c4f016a3e66717e2bd79bfe71c750bbf8ba28604e1a04b9d94514bda7b8",
+            "body_sha256": "cfdf6b3b495f5977403fb7c7b1411a153d78cbb44d0fef9368dbf71923a68291",
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 129,
-            "line": 121,
+            "end_line": 132,
+            "line": 122,
             "name": "Async function 'cutoffBeforeWrite'",
-            "projection_sha256": "50112c4f016a3e66717e2bd79bfe71c750bbf8ba28604e1a04b9d94514bda7b8"
+            "projection_sha256": "cfdf6b3b495f5977403fb7c7b1411a153d78cbb44d0fef9368dbf71923a68291"
           },
           {
             "body_sha256": "a72f1cce88e302ad6c469922e8195297d627bcc4a2efd8a1f761b1db4b03cc10",
             "column": 2,
             "complexity": 2,
             "end_column": 3,
-            "end_line": 149,
-            "line": 131,
+            "end_line": 152,
+            "line": 134,
             "name": "Async function 'staleSettlement'",
             "projection_sha256": "a72f1cce88e302ad6c469922e8195297d627bcc4a2efd8a1f761b1db4b03cc10"
           },
@@ -44407,8 +44397,8 @@
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 158,
-            "line": 151,
+            "end_line": 161,
+            "line": 154,
             "name": "Async function 'detachedAdmission'",
             "projection_sha256": "6a0ba6cc5ef769cc2603354e5ae54f4111289da941f7eb0e42624edf4b8d1c16"
           },
@@ -44417,8 +44407,8 @@
             "column": 2,
             "complexity": 2,
             "end_column": 3,
-            "end_line": 176,
-            "line": 160,
+            "end_line": 179,
+            "line": 163,
             "name": "Async function 'detachedSettlement'",
             "projection_sha256": "c97e61422644915e5cb7d3efdf0c0355cb7eafd19b8ce233ad272d8584516d6f"
           },
@@ -44427,8 +44417,8 @@
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 186,
-            "line": 178,
+            "end_line": 189,
+            "line": 181,
             "name": "Async function 'movedWrapper'",
             "projection_sha256": "32c37e19299113d07c9055e3089ed08c61303d3668289ea5c50e2d001bd15f1a"
           },
@@ -44437,8 +44427,8 @@
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 195,
-            "line": 188,
+            "end_line": 198,
+            "line": 191,
             "name": "Async function 'changedWrapperClass'",
             "projection_sha256": "3268a84ccb857201134ab639329963e50e10284dfda37df633582dabc1364345"
           },
@@ -44447,8 +44437,8 @@
             "column": 2,
             "complexity": 1,
             "end_column": 3,
-            "end_line": 206,
-            "line": 197,
+            "end_line": 209,
+            "line": 200,
             "name": "Async function 'staleTimer'",
             "projection_sha256": "d75aa5bf73ac14ff625214e7cd7482564adc072b0a883c2e985518fb4684115e"
           },
@@ -44457,8 +44447,8 @@
             "column": 24,
             "complexity": 1,
             "end_column": 58,
-            "end_line": 203,
-            "line": 203,
+            "end_line": 206,
+            "line": 206,
             "name": "Arrow function",
             "projection_sha256": "52d313307011b1c967621226157cb348abe5bd7815bf76e1dc2dc2a06725d413"
           },
@@ -44467,8 +44457,8 @@
             "column": 2,
             "complexity": 4,
             "end_column": 3,
-            "end_line": 226,
-            "line": 208,
+            "end_line": 229,
+            "line": 211,
             "name": "Function 'wrapperOwnership'",
             "projection_sha256": "f94239b81e98052455336778372f1b840153a551c4de2007d0102fd6f433c625"
           },
@@ -44477,8 +44467,8 @@
             "column": 2,
             "complexity": 4,
             "end_column": 3,
-            "end_line": 245,
-            "line": 228,
+            "end_line": 248,
+            "line": 231,
             "name": "Function 'interruptHighlight'",
             "projection_sha256": "072805ac01d2def31d13af5e07da9a3c49584c7bc501d88e471b5ec9cde93e1c"
           },
@@ -44487,8 +44477,8 @@
             "column": 15,
             "complexity": 2,
             "end_column": 5,
-            "end_line": 236,
-            "line": 232,
+            "end_line": 239,
+            "line": 235,
             "name": "Arrow function",
             "projection_sha256": "66c8410c16bd7bdff4d45b1b1d188c013cccbf761c2dfc70e746e4c2499c4ce0"
           },
@@ -44497,8 +44487,8 @@
             "column": 2,
             "complexity": 2,
             "end_column": 3,
-            "end_line": 261,
-            "line": 247,
+            "end_line": 264,
+            "line": 250,
             "name": "Function 'failedMount'",
             "projection_sha256": "b3fb58abb9bf1de4a0ba4403e3c55e19576752c895f07ec74cc2c21a6039d123"
           },
@@ -44507,8 +44497,8 @@
             "column": 36,
             "complexity": 1,
             "end_column": 63,
-            "end_line": 254,
-            "line": 254,
+            "end_line": 257,
+            "line": 257,
             "name": "Arrow function",
             "projection_sha256": "4c4f6aa1c715cb9d3124cd84f186af51e6e4c58592d2cd690393597a7046f5d2"
           },
@@ -44517,8 +44507,8 @@
             "column": 2,
             "complexity": 3,
             "end_column": 3,
-            "end_line": 280,
-            "line": 263,
+            "end_line": 283,
+            "line": 266,
             "name": "Function 'failedInitialization'",
             "projection_sha256": "59f21df6b2ce7d607eb21a23a0dc62664d8c1f16ef873af9e23c1878787f6238"
           },
@@ -44527,8 +44517,8 @@
             "column": 47,
             "complexity": 1,
             "end_column": 86,
-            "end_line": 270,
-            "line": 270,
+            "end_line": 273,
+            "line": 273,
             "name": "Arrow function",
             "projection_sha256": "903ecdb046ac02c9234eb64777111f45bb0466c3360b615c2ddab87c1366d67a"
           },
@@ -44537,8 +44527,8 @@
             "column": 2,
             "complexity": 3,
             "end_column": 3,
-            "end_line": 297,
-            "line": 282,
+            "end_line": 300,
+            "line": 285,
             "name": "Async function 'initialization'",
             "projection_sha256": "c2a79d3934f8314733ce5c6c95ca62334ecab69560a5945fdedf24364acb4b02"
           },
@@ -44547,8 +44537,8 @@
             "column": 2,
             "complexity": 4,
             "end_column": 3,
-            "end_line": 315,
-            "line": 299,
+            "end_line": 318,
+            "line": 302,
             "name": "Function 'invalidGrammars'",
             "projection_sha256": "9741e370949fc74e97d49e7f9142ce718b7f0ae779dadec19593e8071f2d89a3"
           },
@@ -44557,8 +44547,8 @@
             "column": 2,
             "complexity": 2,
             "end_column": 3,
-            "end_line": 334,
-            "line": 317,
+            "end_line": 337,
+            "line": 320,
             "name": "Function 'grammarAdmission'",
             "projection_sha256": "6548a27ecea5f6430539fed2ca37c8032facbd529c2b0100e0d4af3dd4c8149c"
           },
@@ -44567,8 +44557,8 @@
             "column": 2,
             "complexity": 2,
             "end_column": 3,
-            "end_line": 346,
-            "line": 336,
+            "end_line": 349,
+            "line": 339,
             "name": "Async function 'normal'",
             "projection_sha256": "39ab63caf549656f15c4addf443b1aa488b2d66044798a28bafa5e7ff050555e"
           },
@@ -44577,8 +44567,8 @@
             "column": 25,
             "complexity": 1,
             "end_column": 38,
-            "end_line": 345,
-            "line": 345,
+            "end_line": 348,
+            "line": 348,
             "name": "Arrow function",
             "projection_sha256": "0520f2e4dd44ab64293a3906c85da7297ce07dcefcc741d47113b4d0a3ffe177"
           },
@@ -44587,15 +44577,15 @@
             "column": 2,
             "complexity": 4,
             "end_column": 3,
-            "end_line": 362,
-            "line": 348,
+            "end_line": 365,
+            "line": 351,
             "name": "Async function 'run'",
             "projection_sha256": "7d90d4dfc7c84c4fafca49b20aa51b196f61319b70f9117f05ab5ba0983130ff"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/code-block-page.js",
-        "sha256": "5ce34bc3ccd44e4701e0e0fa4eb9fe0ab8bd1f062e13bd1cbf7538f99fcbc2b1"
+        "sha256": "21d69d989f3152a1a6e51a5b93231e4648d570406a74a719de6b1370cd0cd41f"
       },
       {
         "functions": [

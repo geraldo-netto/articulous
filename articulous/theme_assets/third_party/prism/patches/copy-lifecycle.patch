@@ -8,9 +8,9 @@
 -		});
 +			if (!copyInfo.active() || element.disabled) { return; }
 +			element.disabled = true;
-+			copyTextToClipboard(copyInfo).finally(copyInfo.settled);
++			copyTextToClipboard(copyInfo).then(copyInfo.success, copyInfo.error).finally(copyInfo.settled);
 +		}, { signal: signal });
-@@ -30,34 +31,0 @@
+@@ -30,42 +32,5 @@
 -	// https://stackoverflow.com/a/30810322/7595472
 -
 -	/** @param {CopyInfo} copyInfo */
@@ -45,7 +45,7 @@
 -		document.body.removeChild(textArea);
 -	}
 -	/** @param {CopyInfo} copyInfo */
-@@ -65,8 +33,5 @@
+-	function copyTextToClipboard(copyInfo) {
 -		if (navigator.clipboard) {
 -			navigator.clipboard.writeText(copyInfo.getText()).then(copyInfo.success, function () {
 -				// try the fallback in case `writeText` didn't work
@@ -53,12 +53,11 @@
 -			});
 -		} else {
 -			fallbackCopyTextToClipboard(copyInfo);
--		}
-+		return Promise.resolve().then(function () {
-+			if (copyInfo.active()) {
-+				return navigator.clipboard.writeText(copyInfo.getText());
-+			}
-+		}).then(copyInfo.success, copyInfo.error);
++	async function copyTextToClipboard(copyInfo) {
++		var text = copyInfo.getText();
++		await Promise.resolve();
++		if (copyInfo.active()) {
++			return navigator.clipboard.writeText(text);
 @@ -75,9 +40,7 @@
 -	/**
 -	 * Selects the text content of the given element.

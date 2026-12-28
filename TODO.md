@@ -165,7 +165,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-123 | open | medium | small | Lifecycle — automatic browser launch can prevent preview from serving its first request. | `preview.serve` calls `webbrowser.open` synchronously before `serve_forever`. A blocking browser that waits for the response stalls startup. Arrange launch after serving begins with explicit shutdown ownership and verify a launcher waiting for its first HTTP response cannot deadlock preview. |
 
 
 ## Verification tooling

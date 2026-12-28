@@ -115,6 +115,7 @@ def test_dev001_invalid_port(tmp_path, port):
 
 
 def stop(server):
+    server.service_actions()
     raise KeyboardInterrupt
 
 
@@ -244,3 +245,29 @@ def test_failed_last_worker_start_closes_admitted_socket(monkeypatch):
             with pytest.raises(OSError, match='closing'):
                 server.process_request(client, server.server_address)
     assert server.fileno() == -1
+
+
+def test_preview_launch_waiting_for_homepage_can_finish(tmp_path, monkeypatch):
+    from urllib.request import urlopen
+
+    (tmp_path / 'index.html').write_bytes(b'welcome')
+    responses = []
+    finished = threading.Event()
+    tick = preview.PreviewServer.service_actions
+
+    def open_browser(url):
+        try:
+            with urlopen(url, timeout=3) as page:
+                responses.append(page.read())
+        finally:
+            finished.set()
+
+    def until_finished(server):
+        tick(server)
+        if finished.is_set():
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(preview.webbrowser, 'open', open_browser)
+    monkeypatch.setattr(preview.PreviewServer, 'service_actions', until_finished)
+    assert preview.serve(tmp_path, 0, open_browser=True) == 0
+    assert responses == [b'welcome']

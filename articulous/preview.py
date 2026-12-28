@@ -21,9 +21,15 @@ class PreviewServer(http.server.ThreadingHTTPServer):
     def __init__(self, address, handler):
         self._clients = set()
         self._workers = []
+        self.browser_url: str | None = None
         self._client_lock = threading.Lock()
         self._closing = False
         super().__init__(address, handler)
+
+    def service_actions(self):
+        if self.browser_url is not None:
+            url, self.browser_url = self.browser_url, None
+            self._start_worker(webbrowser.open, (url,))
 
     def get_request(self):
         client, address = super().get_request()
@@ -35,7 +41,10 @@ class PreviewServer(http.server.ThreadingHTTPServer):
         return client, address
 
     def process_request(self, request, client_address):
-        worker = threading.Thread(target=self.process_request_thread, args=(request, client_address), daemon=False)
+        self._start_worker(self.process_request_thread, (request, client_address))
+
+    def _start_worker(self, target, args):
+        worker = threading.Thread(target=target, args=args, daemon=False)
         with self._client_lock:
             if self._closing:
                 raise OSError('Preview is closing')
@@ -184,7 +193,7 @@ def serve(root, port=8000, *, internal=(), not_found=None, open_browser=False):
         url = f'http://127.0.0.1:{server.server_port}/'
         print(f'serving {root} at {url}  (only responses outside 2xx are logged)')
         if open_browser:
-            webbrowser.open(url)
+            server.browser_url = url
         try:
             server.serve_forever()
         except KeyboardInterrupt:

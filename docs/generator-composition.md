@@ -745,7 +745,9 @@ Preview sends `no-store`; it defines no production hosting cache policy.
 
 The server owns each admitted socket by object identity, cuts admission on
 close, shuts down those sockets under the same lock used for worker release,
-and joins non-daemon workers before returning. Read timeouts bound idle request
+and joins non-daemon workers before returning. With `--open`, the serving loop
+starts the browser launcher once as an owned worker so it can receive the first
+response. Shutdown waits for the launcher to return. Read timeouts bound idle request
 protocols; there is no aggregate session runtime cap. The caller must stop any
 separate serving loop before closing the server. Root files are borrowed for the
 server lifetime; preview is for trusted generated trees, not hostile concurrent

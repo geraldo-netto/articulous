@@ -895,7 +895,7 @@ def _projection_sections(cli, collect_cross: bool, collect_articles: bool) -> fr
 def _listing_storage(workspace, sections, sitemap_listings, cli):
     if not (sitemap_listings or sections.intersection({"index", "tags"})):
         return None, None
-    if "articles" in sections and not (cli.only_langs or cli.only_slugs):
+    if "articles" in sections and not cli.only_slugs and not (cli.only_langs and sitemap_listings):
         return None, {}
     return ArticleStore(workspace), None
 
@@ -919,8 +919,8 @@ def _stream_projections(
     Single article pass with complete shared projections.
 
     Sitemap/search use disk-backed sinks and RSS uses a bounded heap.
-    Unfiltered listings borrow the sorted article batch. Filtered builds
-    spool complete listings separately from selected article snapshots.
+    Listings borrow sorted article batches when both select the same languages.
+    Slug filters and broader sitemap listings require separate storage.
     """
     owned_workspace = None
     if workspace is None:

@@ -52,8 +52,13 @@ def test_perf09_sorts_each_listing_language_once(site_root, seo_config, monkeypa
 
 
 @pytest.mark.parametrize('sitemap_listings', [False, True])
-def test_review28_12_spools_and_sorts_article_and_listing_inputs_once(site_root, seo_config, monkeypatch, sitemap_listings):
+@pytest.mark.parametrize("english_only", [False, True])
+def test_review28_12_spools_and_sorts_article_and_listing_inputs_once(
+        site_root, seo_config, monkeypatch, sitemap_listings, english_only):
     cli, config = seo_config
+    if english_only:
+        cli.only_langs = ['en']
+        cli.only_sections = ['articles', 'index', 'tags']
     config['sitemap']['include_listings'] = sitemap_listings
     config['site']['pagination']['per_page'] = 1
     source = site_root / 'content/en/first-post.xml'
@@ -72,8 +77,11 @@ def test_review28_12_spools_and_sorts_article_and_listing_inputs_once(site_root,
     monkeypatch.setattr(article_store.ArticleStore, 'append', count_append)
     monkeypatch.setattr(article_store.ArticleStore, 'sorted', count_sort)
     pipeline.run_build(cli, config, site_root)
-    assert appended == {('en', 'first-post'): 1, ('en', 'second-post'): 1, ('fr', 'premier-article'): 1}
-    assert sorted_languages == {'en': 1, 'fr': 1}
+    expected = {('en', 'first-post'): 1, ('en', 'second-post'): 1}
+    if not english_only:
+        expected['fr', 'premier-article'] = 1
+    assert appended == expected
+    assert sorted_languages == dict.fromkeys((lang for lang, _ in expected), 1)
     output = site_root / 'output/en'
     assert (output / 'articles/first-post/index.html').is_file()
     assert not (output / 'page/2/index.html').exists()

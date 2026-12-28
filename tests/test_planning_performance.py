@@ -20,9 +20,9 @@ def test_perf10_admits_each_planned_output_once(site_root, seo_config, monkeypat
     hits = Counter()
     validate = output_admission.validate_path_length
 
-    def count(path):
+    def count(path, **kwargs):
         hits[path] += 1
-        validate(path)
+        validate(path, **kwargs)
     monkeypatch.setattr(output_admission, 'validate_path_length', count)
     pipeline.run_build(cli, config, site_root)
     assert hits
@@ -833,3 +833,28 @@ def test_task_index_rejects_short_and_inconsistent_frames(tmp_path, seo_config):
             else:
                 with pytest.raises(ValueError, match='frame 1'):
                     next(queue.admitted())
+
+
+def test_path_limit_probes_share_only_known_ancestors(tmp_path, monkeypatch):
+    calls = Counter()
+    limits = {}
+    root = tmp_path / 'root'
+    mounted = tmp_path / 'mounted'
+
+    def probe(parent, key):
+        import errno
+        calls[parent] += 1
+        if parent == mounted:
+            return 5 if key == 'PC_NAME_MAX' else 4096
+        if parent != tmp_path:
+            raise FileNotFoundError(errno.ENOENT, 'absent')
+        return 4096
+
+    monkeypatch.setattr(pipeline.os, 'pathconf', probe)
+    for n in range(50):
+        output_admission.validate_path_length(root / 'deep' / str(n) / 'page', limits=limits)
+    assert calls[root] == calls[root / 'deep'] == 1
+    assert calls[tmp_path] == 2
+    with pytest.raises(ValueError, match='component exceeds'):
+        output_admission.validate_path_length(mounted / 'long-name', limits=limits)
+    assert calls[mounted] == 2

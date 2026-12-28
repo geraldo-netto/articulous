@@ -40,20 +40,24 @@ def sibling_lock_path(path: Path) -> Path:
     return path.parent / f".{path.name}.articulous.lock"
 
 
-def _path_limits(path: Path) -> tuple[int, int]:
-    parent = path.parent
-    while True:
+def _discover_limits(parent, cache):
+    missing = []
+    while parent not in cache:
         try:
-            return os.pathconf(parent, "PC_NAME_MAX"), os.pathconf(parent, "PC_PATH_MAX")
+            cache[parent] = os.pathconf(parent, "PC_NAME_MAX"), os.pathconf(parent, "PC_PATH_MAX")
         except OSError as error:
             if error.errno not in {errno.ENOENT, errno.ENOTDIR, errno.ENAMETOOLONG} or parent == parent.parent:
                 raise
+            missing.append(parent)
             parent = parent.parent
+    limits = cache[parent]
+    cache.update(dict.fromkeys(missing, limits))
+    return limits
 
 
-def validate_path_length(path: Path) -> None:
+def validate_path_length(path: Path, *, limits=None) -> None:
     path = path.absolute()
-    name_max, path_max = _path_limits(path)
+    name_max, path_max = _discover_limits(path.parent, {} if limits is None else limits)
     if path_max >= 0 and len(os.fsencode(path)) >= path_max:
         raise ValueError(f"Generated output path exceeds filesystem limit ({path_max} bytes): {path}")
     for part in path.parts:

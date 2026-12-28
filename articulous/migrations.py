@@ -26,6 +26,7 @@ class OutputMigrations:
         self._previous_paths: list[str] | None = None
         self.selected = previous.keys() - retained.keys() if retained else previous.keys()
         self._parents = set()
+        self.path_limits: dict[Path, tuple[int, int]] = {}
         self._targets: set[Path] = set()
 
     def finish_planning(self):
@@ -34,6 +35,7 @@ class OutputMigrations:
         self._previous_paths = None
         self.selected = self.previous.keys()
         self._parents.clear()
+        self.path_limits.clear()
         self._targets.clear()
 
     def admit_path(self, path):

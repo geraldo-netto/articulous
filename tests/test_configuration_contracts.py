@@ -138,3 +138,19 @@ def test_selection_captured_once_before_validation():
         good.insert(rng.randrange(size + 1), '')
         with pytest.raises(ConfigurationError):
             BuildRequest(only_slugs=Changing(good))
+
+
+@pytest.mark.parametrize('field', ['only_sections', 'only_langs', 'only_slugs'])
+def test_run_build_validates_original_filters_before_io(site_root, seo_config, field):
+    from random import Random
+    from articulous.configuration_contracts import ConfigurationError
+    cli, config = seo_config
+    rng = Random(35009)
+    for value in ('', 'en', False, 0, {}, {'en'}, rng.getrandbits(128), b'cats'):
+        setattr(cli, field, value)
+        with pytest.raises(ConfigurationError, match=field):
+            run_build(cli, config, site_root)
+    assert not (site_root / 'output').exists()
+    setattr(cli, field, [])
+    run_build(cli, config, site_root)
+    assert (site_root / 'output/rss.xml').exists()

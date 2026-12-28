@@ -19,7 +19,7 @@ def test_seo05_robots_contains_absolute_sitemap_and_prunes_when_disabled(site_ro
     before = output.stat().st_mtime_ns
     run_build(cli, config, site_root)
     assert output.stat().st_mtime_ns == before
-    cli.only_sections = {"sitemap"}
+    cli.only_sections = ["sitemap"]
     config["robots"]["enabled"] = False
     run_build(cli, config, site_root)
     assert not output.exists()

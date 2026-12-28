@@ -8,7 +8,7 @@ from articulous.pipeline import run_build
 @pytest.mark.parametrize("base", ["https://example.test/blog", "http://example.test", "", "/blog"])
 def test_seo02_all_pages_have_language_title_and_self_canonical(site_root, seo_config, base):
     cli, config = seo_config
-    cli.only_sections = {"articles", "index", "tags"}
+    cli.only_sections = ["articles", "index", "tags"]
     config["site"]["base_url"] = base
     config["site"]["pagination"]["per_page"] = 1
     config["urls"].update(article="/posts/{lang}/{slug}/", index="/{lang}/archive/{page}/", tag="/{lang}/topics/{tag}/")

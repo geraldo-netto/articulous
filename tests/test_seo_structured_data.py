@@ -55,7 +55,7 @@ def test_seo10_optional_values_and_opt_in(site_root, seo_config):
 
 def test_seo10_reproducible_script_termination_fuzz(site_root, seo_config):
     cli, config = seo_config
-    cli.only_sections = {"articles"}
+    cli.only_sections = ["articles"]
     rng = random.Random(10)
     source = site_root / "content/en/first-post.xml"
     original = source.read_text()
@@ -106,7 +106,7 @@ def test_seo10_duplicate_and_nested_fields_rejected(tmp_path, field, value):
 
 def test_seo10_relative_url_omits_structured_data(site_root, seo_config):
     cli, config = seo_config
-    cli.only_sections = {"articles"}
+    cli.only_sections = ["articles"]
     config["site"]["base_url"] = ""
     source = site_root / "content/en/first-post.xml"
     source.write_text(source.read_text().replace("</article>", "<structured-data>Article</structured-data></article>"))

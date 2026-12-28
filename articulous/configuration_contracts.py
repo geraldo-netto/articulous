@@ -196,3 +196,11 @@ class BuildRequest:
 def _request_sections(values):
     if values is not None and any(name not in SECTION_NAMES for name in values):
         raise ConfigurationError('Unknown build section')
+
+
+def snapshot_request(options: BuildOptions) -> BuildRequest:
+    return BuildRequest(
+        config_path=options.config_path, dry_run=options.dry_run,
+        force_full_build=options.force_full_build, verbose=options.verbose,
+        only_sections=options.only_sections, only_langs=options.only_langs, only_slugs=options.only_slugs,
+    )

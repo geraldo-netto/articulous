@@ -173,7 +173,7 @@ def test_seo06_legacy_or_invalid_fingerprints_have_no_translation_metadata(finge
 
 def test_seo06_relative_urls_omit_annotations(site_root, seo_config):
     cli, config = seo_config
-    cli.only_sections = {"articles"}
+    cli.only_sections = ["articles"]
     config["site"]["base_url"] = ""
     _translation_pair(site_root)
     run_build(cli, config, site_root)

@@ -185,7 +185,7 @@ def test_tag01_filtered_build_prunes_only_selected_language(site_root, seo_confi
     original = french.read_bytes()
     for path in sorted((site_root / "content/en").glob("post-*.xml"))[9:]:
         path.unlink()
-    cli.only_sections = {"tags"}
+    cli.only_sections = ["tags"]
     cli.only_langs = ["en"]
     run_build(cli, config, site_root)
     assert len(_page(site_root).xpath("//li/a")) == 9

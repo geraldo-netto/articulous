@@ -28,7 +28,7 @@ def test_seo07_modification_changes_rebuild_native_and_xslt(site_root, seo_confi
 def test_seo07_listing_scope_remains_global_when_filtered(site_root, seo_config):
     cli, config = seo_config
     config["sitemap"] = {"include_listings": True}
-    cli.only_sections = {"sitemap"}
+    cli.only_sections = ["sitemap"]
     cli.only_langs = ["fr"]
     cli.only_slugs = ["premier"]
     config["site"]["pagination"]["per_page"] = 1

@@ -21,7 +21,7 @@ from typing import Callable, Union
 
 from .backends.cpu_capacity import available_cpus
 from .filesystem import (
-    open_regular_file, validate_output_path, validate_regular_file, write_text_atomic,
+    open_regular_file, validate_regular_file, write_text_atomic,
 )
 
 WorkerCount = Union[int, str]  # int or the sentinel "auto"
@@ -135,19 +135,6 @@ def save_cache(cache_path: Path, cache: dict) -> bool:
     except (OSError, TypeError):
         logging.exception("Failed to save cache")
         return False
-
-
-def should_rebuild(
-    key: str,
-    cache: dict,
-    new_hashes: tuple,
-    force: bool,
-    output_path: Path | None = None,
-) -> bool:
-    """Decide whether a page should be rebuilt."""
-    if output_path is not None:
-        validate_output_path(output_path)
-    return _admitted_rebuild(key, cache, new_hashes, force, output_path)
 
 
 def _admitted_rebuild(key, cache, new_hashes, force, output_path):

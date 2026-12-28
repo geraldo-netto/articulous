@@ -27,7 +27,7 @@ from articulous.runtime import (
     load_cache,
     run_parallel_tasks,
     save_cache,
-    should_rebuild,
+    _admitted_rebuild,
     timed,
     update_cache,
 )
@@ -285,24 +285,24 @@ def test_save_cache_non_serialisable_value_logged(tmp_path, caplog):
     assert not p.exists()
 
 
-# --- should_rebuild + update_cache ---
+# --- Fingerprint decisions + update_cache ---
 
 def test_should_rebuild_force():
-    assert should_rebuild("k", {"k": ["xml", "xsl"]}, ("xml", "xsl"), force=True)
+    assert _admitted_rebuild("k", {"k": ["xml", "xsl"]}, ("xml", "xsl"), force=True, output_path=None)
 
 
 def test_should_rebuild_no_entry():
-    assert should_rebuild("k", {}, ("xml", "xsl"), force=False)
+    assert _admitted_rebuild("k", {}, ("xml", "xsl"), force=False, output_path=None)
 
 
 def test_should_rebuild_matching_hashes():
-    assert not should_rebuild(
-        "k", {"k": ["xml", "xsl"]}, ("xml", "xsl"), force=False,
+    assert not _admitted_rebuild(
+        "k", {"k": ["xml", "xsl"]}, ("xml", "xsl"), force=False, output_path=None,
     )
 
 
 def test_should_rebuild_when_output_missing(tmp_path):
-    assert should_rebuild(
+    assert _admitted_rebuild(
         "k",
         {"k": ["xml", "xsl"]},
         ("xml", "xsl"),
@@ -314,7 +314,7 @@ def test_should_rebuild_when_output_missing(tmp_path):
 def test_should_not_rebuild_when_output_exists(tmp_path):
     output = tmp_path / "out.html"
     output.write_text("cached")
-    assert not should_rebuild(
+    assert not _admitted_rebuild(
         "k",
         {"k": ["xml", "xsl"]},
         ("xml", "xsl"),
@@ -324,8 +324,8 @@ def test_should_not_rebuild_when_output_exists(tmp_path):
 
 
 def test_should_rebuild_changed_hashes():
-    assert should_rebuild(
-        "k", {"k": ["xml", "xsl"]}, ("xml", "new"), force=False,
+    assert _admitted_rebuild(
+        "k", {"k": ["xml", "xsl"]}, ("xml", "new"), force=False, output_path=None,
     )
 
 

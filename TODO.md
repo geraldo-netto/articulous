@@ -34,7 +34,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-148 | open | low | small | Unused functions — a second rebuild entry point is used only by tests. | `runtime.should_rebuild` validates the output then calls `_admitted_rebuild`. Production uses the latter after pipeline admission. Delete the test-only wrapper and cover admission via the planner and fingerprint decisions directly in `test_runtime.py`, `test_output_types.py` and `test_fuzz_edges.py`. |
 | REVIEW31-108 | open | low | medium | Scalability — opt-in cache activation scans the entire project even when there are no journals. | `cache_store.py:_has_pending_journal` exhausts an `os.walk` before reading migration records. It visits generated output, content and unrelated directories for a journal namespace check, and enumeration failure in any of them delays activation. Measure large roots and narrow the search using an authoritative journal inventory or safe traversal bounds. Keep coverage for active and retired journals after interruption. |
 | REL-01 | wont_fix | low | — | Reliability/correctness: `save_cache` swallows `TypeError` | Intentional: a broken cache write must never crash the build. |
 

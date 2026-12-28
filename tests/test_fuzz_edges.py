@@ -49,7 +49,7 @@ from articulous.runtime import (
     file_hash,
     load_cache,
     run_parallel_tasks,
-    should_rebuild,
+    _admitted_rebuild,
 )
 
 
@@ -241,7 +241,7 @@ def test_load_cache_dict_with_wrong_shape_values(tmp_path):
     p.write_text('{"k": "not-a-list"}')
     cache = load_cache(p)
     assert cache == {"k": "not-a-list"}
-    assert should_rebuild("k", cache, ("a", "b"), force=False)
+    assert _admitted_rebuild("k", cache, ("a", "b"), force=False, output_path=None)
 
 
 def test_load_cache_dict_with_scalar_value(tmp_path):
@@ -249,7 +249,7 @@ def test_load_cache_dict_with_scalar_value(tmp_path):
     p.write_text('{"k": 42}')
     cache = load_cache(p)
     assert cache == {"k": 42}
-    assert should_rebuild("k", cache, ("a", "b"), force=False)
+    assert _admitted_rebuild("k", cache, ("a", "b"), force=False, output_path=None)
 
 
 # ============================================================

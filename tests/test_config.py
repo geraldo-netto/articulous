@@ -468,3 +468,15 @@ def test_rejected_overrides_leave_configuration_reusable(tmp_path):
     cfg['logging']['file'] = 'build.log'
     apply_cli_overrides(cfg, FakeCLI(), tmp_path / 'retry')
     assert cfg['paths']['output_dir'] == str(tmp_path / 'retry/output')
+
+
+def test_layout_resolution_is_linear_in_state_paths(tmp_path, monkeypatch):
+    from unittest.mock import create_autospec
+    from articulous.config import validate_state_paths
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    cfg['logging']['file'] = 'logs/build.log'
+    cfg['build']['partition_cache'] = True
+    resolve = create_autospec(Path.resolve, side_effect=Path.resolve)
+    monkeypatch.setattr(Path, 'resolve', resolve)
+    validate_state_paths(cfg, FakeCLI(), tmp_path)
+    assert resolve.call_count < 40

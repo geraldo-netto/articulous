@@ -40,7 +40,9 @@ def validate_publication_paths(destination: Path, paths) -> None:
     retired = retirement_path(transaction)
     validate_path_length(transaction / 'ownership.before')
     validate_path_length(retired / 'journal.json')
+    reserved = [(path.absolute(), path.resolve()) for path in (transaction, retired)]
     for path in paths:
-        for reserved in (transaction, retired):
-            _require_disjoint(path.absolute(), reserved.absolute())
-            _require_disjoint(path.resolve(), reserved.resolve())
+        absolute, resolved = path.absolute(), path.resolve()
+        for lexical, physical in reserved:
+            _require_disjoint(absolute, lexical)
+            _require_disjoint(resolved, physical)

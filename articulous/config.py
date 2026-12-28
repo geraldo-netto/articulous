@@ -389,27 +389,26 @@ def validate_output_layout(paths: Mapping[str, Any]) -> None:
         assert_disjoint_trees(Path(paths[key]), output)
 
 
-def _paths_alias(left: Path, right: Path) -> bool:
-    return left.resolve() == right.resolve() or (
+def _paths_alias(left: Path, right: Path, resolved) -> bool:
+    return resolved[left] == resolved[right] or (
         left.exists() and right.exists() and left.samefile(right)
     )
 
 
 def _paths_nested(left, right):
-    left, right = left.resolve(), right.resolve()
     return left.is_relative_to(right) or right.is_relative_to(left)
 
 
-def _validate_state_path(path: Path, root: Path, source: Path, trees) -> None:
-    resolved = path.resolve()
+def _validate_state_path(path: Path, root: Path, source: Path, trees, paths) -> None:
+    resolved = paths[path]
     if not resolved.is_relative_to(root):
         raise ValueError(f"Build state path resolves outside project root: {path}")
-    if _paths_alias(path, source):
+    if _paths_alias(path, source, paths):
         raise ValueError(f"Build state path aliases the configuration input: {path}")
     metadata = validate_regular_file(path)
     if metadata is not None and metadata.st_nlink > 1:
         raise ValueError(f"Build state path contains multiple hardlinks: {path}")
-    if _paths_nested(path, source):
+    if _paths_nested(resolved, paths[source]):
         raise ValueError(f"Build state path overlaps the configuration input: {path}")
     if any(_paths_nested(resolved, tree) for tree in trees):
         raise ValueError(f"Build state path overlaps a source or output tree: {path}")
@@ -418,15 +417,15 @@ def _validate_state_path(path: Path, root: Path, source: Path, trees) -> None:
 def _validate_cache_namespace(namespace, destination, paths):
     validate_output_path(namespace)
     validate_path_length(cache_lock_path(namespace / ('0' * 64 + '.json')))
-    for path in paths:
-        if namespace.is_relative_to(path.absolute()) or path.absolute().is_relative_to(namespace):
+    physical = namespace.resolve()
+    for path, resolved in paths.items():
+        if _paths_nested(namespace, path.absolute()) or _paths_nested(physical, resolved):
             raise ValueError(f'Build state path overlaps fingerprint cache directory: {path}')
-        assert_disjoint_trees(namespace, path)
     validate_publication_paths(destination, [namespace])
 
 
 def _validate_partition_paths(build, cache, output, paths):
-    if any(reserved_activity_path(form, cache.parent) for path in paths for form in (path.absolute(), path.resolve())):
+    if any(reserved_activity_path(form, cache.parent) for path, physical in paths.items() for form in (path.absolute(), physical)):
         raise ValueError('Build state path overlaps reserved fingerprint cache activity file')
     namespace = cache_namespace(cache)
     if build["partition_cache"] or namespace.exists() or namespace.is_symlink():
@@ -436,27 +435,31 @@ def _validate_partition_paths(build, cache, output, paths):
 def validate_state_paths(config: Mapping[str, Any], cli: ConfigurationOptions, project_root: Path) -> None:
     root = project_root.resolve()
     source = root / cli.config_path
-    trees = [(root / path).resolve() for path in config["paths"].values()]
-    output = (root / config["paths"]["output_dir"]).resolve()
-    if any(path.is_relative_to(output) for path in (source.parent.resolve() / source.name, source.resolve())):
+    directories = {key: (root / path).resolve() for key, path in config["paths"].items()}
+    trees = directories.values()
+    output = directories["output_dir"]
+    resolved = {source: source.resolve()}
+    if any(path.is_relative_to(output) for path in (source.parent.resolve() / source.name, resolved[source])):
         raise ValueError(f"Configuration input must stay outside the output tree: {source}")
     cache = root / Path(config["build"]["cache_file"]).name
     state = [cache, cache_lock_path(cache),
              sibling_lock_path(output), ownership_path(output)]
     if log_file := config["logging"].get("file"):
         state.append(root / log_file)
-    validate_publication_paths(output, [source, *state, *trees])
-    _validate_partition_paths(config["build"], cache.resolve(), output, [source, *state, *trees])
+    resolved.update({path: path.resolve() for path in state})
+    resolved.update({tree: tree for tree in trees})
+    validate_publication_paths(output, resolved)
+    _validate_partition_paths(config["build"], resolved[cache], output, resolved)
     for index, path in enumerate(state):
-        _validate_state_path(path, root, source, trees)
-        _validate_distinct_state_paths(path, state[:index])
+        _validate_state_path(path, root, source, trees, resolved)
+        _validate_distinct_state_paths(path, state[:index], resolved)
 
 
-def _validate_distinct_state_paths(path, previous_paths):
+def _validate_distinct_state_paths(path, previous_paths, resolved):
     for previous in previous_paths:
-        if _paths_alias(path, previous):
+        if _paths_alias(path, previous, resolved):
             raise ValueError(f"Build state paths must not alias each other: {path}")
-        if _paths_nested(path, previous):
+        if _paths_nested(resolved[path], resolved[previous]):
             raise ValueError(f"Build state paths must not overlap each other: {path}")
 
 

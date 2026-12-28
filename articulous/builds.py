@@ -28,7 +28,7 @@ from .engines import StylesheetCapture
 from .stylesheet_graph import StylesheetOverlay
 from .extensions import BuildComposition, TemplateInput
 from .config import normalize_configuration
-from .configuration_contracts import BuildOptions, ConfigurationInput
+from .configuration_contracts import BuildOptions, ConfigurationInput, snapshot_request
 from .filesystem import (
     TempWorkspace, open_regular_file, private_directory,
     release_all, tree_fingerprint, validate_output_path,
@@ -455,6 +455,7 @@ def _preparation_lock(original, root, backend):
 def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *,
                   extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
                   backend: PublicationBackend | None = None, composer: Composer | None = None) -> Iterator[PreparedBuild]:
+    cli = snapshot_request(cli)
     if cli.only_sections or cli.only_langs or cli.only_slugs:
         raise ValueError('Whole-site preparation requires an unfiltered build')
     pages = page_values(extra_pages)

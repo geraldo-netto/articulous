@@ -89,7 +89,7 @@ def test_arch004_preparation_snapshot_and_cleanup(site_root, seo_config):
 @pytest.mark.parametrize('field', ['only_sections', 'only_langs', 'only_slugs'])
 def test_arch004_rejects_partial_builds_before_staging(site_root, seo_config, field):
     cli, config = seo_config
-    setattr(cli, field, ['en'])
+    setattr(cli, field, ['rss' if field == 'only_sections' else 'en'])
     with pytest.raises(ValueError, match='unfiltered'):
         with prepare_build(cli, config, site_root):
             pytest.fail('partial build accepted')
@@ -393,3 +393,17 @@ def test_review30_056_validation_checks_regular_artifact_membership_in_walk(site
         staged = render_prepared(prepared)
         with pytest.raises(ValueError, match='missing a regular artifact: rss.xml'):
             validate_generated(staged)
+
+
+def test_whole_site_request_precedes_composition(site_root, seo_config):
+    from articulous.extensions import BuildComposition
+    cli, config = seo_config
+
+    def compose(_):
+        cli.only_langs = ['en']
+        return BuildComposition()
+
+    with prepare_build(cli, config, site_root, composer=compose) as prepared:
+        staged = render_prepared(prepared)
+        assert {r.language for r in staged.routes if r.section == 'articles'} == {'en', 'fr'}
+        validate_generated(staged)

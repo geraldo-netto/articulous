@@ -6842,29 +6842,29 @@
             "projection_sha256": "ded475db4d08208f8d2a31d84fbdf6729234d03a00614ec0f0a36f53dedc8907"
           },
           {
-            "body_sha256": "e2af1cb217385d7fbd78689d70b240ff68f98a7e28d70d6b8fca044dc15dedad",
+            "body_sha256": "b1fdf296dfeba238946ddcdb4a6c76b72e16a6bdbbd00713516eec4fead92698",
             "column": 0,
             "complexity": 7,
-            "end_column": 51,
-            "end_line": 495,
+            "end_column": 44,
+            "end_line": 496,
             "line": 463,
             "name": "apply_cli_overrides",
-            "projection_sha256": "5acb517847b27e7e2184fd0a11a6e518aa6029841e8e8db483fab98d6ffae2b2"
+            "projection_sha256": "f4852a3fd387679c072cbc351f84a4d72b3f99a10f4e023134e0ad4c6fbffe3a"
           },
           {
             "body_sha256": "47d5aa8e6c8d7f536e15bc05332da1c5edec17917f85376c8076ec3f82b05c4c",
             "column": 0,
             "complexity": 4,
             "end_column": 55,
-            "end_line": 509,
-            "line": 498,
+            "end_line": 510,
+            "line": 499,
             "name": "normalize_configuration",
             "projection_sha256": "849c069f895dcd9044b4dd58d2984a6c733402d8881e9e64a2fef94f669bc9ae"
           }
         ],
         "language": "python",
         "path": "articulous/config.py",
-        "sha256": "f824615e1a9fb8db9118371ab4d5ef2065d4b9e50df1fce0041284476a5dd124"
+        "sha256": "6d1c01167318480d25a6e094fd42c9d56d5c0aa431def71c9d00b0b29dc59348"
       },
       {
         "functions": [
@@ -24354,11 +24354,21 @@
             "line": 445,
             "name": "test_language_independent_routes_are_not_revalidated",
             "projection_sha256": "1493291279368c54afeab4f3dc56e9dd51d82f202a78e24f1a4cf0d4e66c6a31"
+          },
+          {
+            "body_sha256": "9331c64982148b0e63eb99a57f440ac826f0dc5b2e756518038ae144e30b96c9",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 71,
+            "end_line": 470,
+            "line": 461,
+            "name": "test_rejected_overrides_leave_configuration_reusable",
+            "projection_sha256": "a8732a24abf13ba18e0064a53e7bc674cc72838f4c49c27c6d70855d5115e8ed"
           }
         ],
         "language": "python",
         "path": "tests/test_config.py",
-        "sha256": "6cf8f0e441f788521571fbcc4a5c33bbc08748190dedcd595b5fa847e709ecce"
+        "sha256": "7d4f1ba5d0c0529ba4839544ca3e17222fe24211a6fbc75f9074281c76d49561"
       },
       {
         "functions": [

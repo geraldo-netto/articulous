@@ -456,3 +456,15 @@ def test_language_independent_routes_are_not_revalidated(monkeypatch):
     cfg['urls']['rss'] = '/{lang}/rss.xml'
     validate_config(cfg)
     assert [call.kwargs['lang'] for call in observe.call_args_list if call.args[0] == 'rss'] == ['en', 'fr', 'es']
+
+
+def test_rejected_overrides_leave_configuration_reusable(tmp_path):
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    cfg['logging']['file'] = cfg['build']['cache_file']
+    original = copy.deepcopy(cfg)
+    with pytest.raises(ValueError, match='alias each other'):
+        apply_cli_overrides(cfg, FakeCLI(force=True, verbose=True), tmp_path)
+    assert cfg == original
+    cfg['logging']['file'] = 'build.log'
+    apply_cli_overrides(cfg, FakeCLI(), tmp_path / 'retry')
+    assert cfg['paths']['output_dir'] == str(tmp_path / 'retry/output')

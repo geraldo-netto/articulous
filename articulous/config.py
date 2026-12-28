@@ -476,11 +476,7 @@ def apply_cli_overrides(config: SiteConfiguration | dict, cli: ConfigurationOpti
         if unknown:
             raise ConfigurationError(f'Unknown language(s) in --lang: {unknown}. Configured languages: {languages}')
     validate_output_path(project_root / config['paths']['output_dir'])
-    if cli.force_full_build:
-        config["build"]["force_full_build"] = True
-    if cli.verbose:
-        config["logging"]["level"] = "DEBUG"
-
+    paths = config["paths"].copy()
     root_resolved = project_root.resolve()
     for key in ("content_dir", "output_dir", "xsl_dir", "assets_dir"):
         p = config["paths"][key]
@@ -490,9 +486,14 @@ def apply_cli_overrides(config: SiteConfiguration | dict, cli: ConfigurationOpti
                 f"Config path {key}={p!r} resolves outside project root: "
                 f"{resolved} (project_root={root_resolved})"
             )
-        config["paths"][key] = str(resolved)
-    validate_output_layout(config["paths"])
-    validate_state_paths(config, cli, project_root)
+        paths[key] = str(resolved)
+    validate_output_layout(paths)
+    validate_state_paths({**config, "paths": paths}, cli, project_root)
+    config["paths"].update(paths)
+    if cli.force_full_build:
+        config["build"]["force_full_build"] = True
+    if cli.verbose:
+        config["logging"]["level"] = "DEBUG"
 
 
 def normalize_configuration(config: ConfigurationInput, request: ConfigurationOptions, root: Path) -> SiteConfiguration:

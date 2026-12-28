@@ -29,14 +29,20 @@ class SourceChange:
     moved: bool = False
 
 
-def source_version(path):
+def _source_digest(path, *, versioned):
     try:
         with open_regular_file(path) as source:
-            metadata = os.fstat(source.fileno())
-            digest = hashlib.file_digest(source, 'sha256').digest()
-            return SourceVersion(metadata.st_dev, metadata.st_ino, metadata.st_mode, digest)
+            metadata = os.fstat(source.fileno()) if versioned else None
+            return metadata, hashlib.file_digest(source, 'sha256').digest()
     except FileNotFoundError:
+        return None, None
+
+
+def source_version(path):
+    metadata, digest = _source_digest(path, versioned=True)
+    if metadata is None or digest is None:
         return None
+    return SourceVersion(metadata.st_dev, metadata.st_ino, metadata.st_mode, digest)
 
 
 def restore_source(change):
@@ -54,11 +60,7 @@ def restore_source(change):
 
 
 def fingerprint(path):
-    try:
-        with open_regular_file(path) as source:
-            return hashlib.file_digest(source, 'sha256').digest()
-    except FileNotFoundError:
-        return None
+    return _source_digest(path, versioned=False)[1]
 
 
 def _check_overwrites(target, previous, staged, content):

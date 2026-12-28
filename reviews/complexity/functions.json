@@ -43085,11 +43085,21 @@
             "line": 722,
             "name": "test_fuzz_redirect_paths",
             "projection_sha256": "21b9942fe08b0e639a8d7f5daa7972068a59936f6dabede085cf8e35c48b4c44"
+          },
+          {
+            "body_sha256": "5a6ba8f598c556a86f8224372250caf5a290fce3e3bf367c30064ef0e9edc5a0",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 87,
+            "end_line": 747,
+            "line": 739,
+            "name": "test_root_redirect_handles_both_deployment_spellings",
+            "projection_sha256": "1d018090bd35f387f5a300d03601e2d19c2f0222693d29c16e79ea316d1d68f5"
           }
         ],
         "language": "python",
         "path": "tests/test_site_validation.py",
-        "sha256": "a726e4acd1ae561a8e0fc12f88f96cbb212d006637a58ae33e09364530f564a0"
+        "sha256": "c8552541a8659f969e2265be3e74eb1b71f039f82dcddc0a2d3a470440588cae"
       },
       {
         "functions": [

@@ -785,7 +785,11 @@ Redirect sources and intermediate hops need no generated stub files; only the
 terminal local target must exist. Validation also checks redirect chains that no
 HTML page links to, including their terminal fragments and any cycles.
 Rules match the requested URL path at each hop, so `/from`, `/from/` and
-`/from/index.html` can have distinct destinations.
+`/from/index.html` can have distinct destinations. At the deployment root
+both spellings of the prefix (for example `/blog` and `/blog/`) identify
+the site root. Both use the `/` redirect when present and otherwise resolve
+to the root index. Redirect sources are site-relative paths starting with
+one slash. Destinations follow the same rule and may include a query or fragment.
 HTML references use the first non-template `base` element with an `href`, resolved
 against the document URL. The base itself is not a resource to fetch; later bases
 are ignored. Absent, unparseable, `data:` and `javascript:` bases use the document

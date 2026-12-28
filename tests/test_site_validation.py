@@ -733,3 +733,15 @@ def test_fuzz_redirect_paths(publication):
     with pytest.raises(ValueError, match='invalid redirect source'):
         validate_site(root, base, replace(plan, redirects={'/from?query': '/'}))
     validate_site(root, base, replace(plan, redirects={'/from': '/?q#'}))
+
+
+@pytest.mark.parametrize('redirected', [False, True])
+def test_root_redirect_handles_both_deployment_spellings(publication, redirected):
+    from articulous.link_resolution import RedirectResolver
+
+    root, base, _ = publication
+    redirects = {'/': '/old.html'} if redirected else {}
+    resolver = RedirectResolver(root, base, redirects, None)
+    for spelling in (base, base + '/'):
+        target, _, exists = resolver.link(spelling, [], 'index')
+        assert exists and target == root / ('old.html' if redirected else 'index.html')

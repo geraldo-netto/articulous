@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from lxml.etree import QName
+
 
 class TranslationProvider(Protocol):
     @property
@@ -48,3 +50,27 @@ class XmlTranslationLayout:
     generator_element: str = 'translated-by'
     hash_element: str = 'source-hash'
     body_element: str = 'body'
+
+    def __post_init__(self):
+        if type(self.metadata_attributes) is not bool or type(self.provenance_attributes) is not bool:
+            raise ValueError('Translation storage switches must be boolean')
+        if not isinstance(self.prose_fields, tuple):
+            raise ValueError('Expected a tuple of XML prose fields')
+        for attributes in (False, True):
+            names = self.fields(attributes)
+            if any(not isinstance(name, str) or QName(name).text != name for name in names):
+                raise ValueError('Expected XML field names')
+            if len(names) != len(set(names)):
+                raise ValueError('Overlapping XML translation fields')
+
+    def fields(self, attributes):
+        names = [self.hash_element]
+        if not attributes:
+            names.append(self.body_element)
+            if self.language_element is not None:
+                names.append(self.language_element)
+        if self.metadata_attributes == attributes:
+            names.extend(self.prose_fields)
+        if self.provenance_attributes == attributes:
+            names.extend((self.source_element, self.generator_element))
+        return names

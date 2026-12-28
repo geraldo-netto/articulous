@@ -775,3 +775,21 @@ def test_scalar_metadata_escapes_literal_placeholder_text(tmp_path):
         assert stats == {'units': 1, 'failed': 0}
         assert etree.parse(str(target)).findtext('title') == text
         target.unlink()
+
+
+def test_fuzz_translation_layout_field_roles():
+    from dataclasses import replace
+    import random
+
+    original = XmlTranslationLayout(('title',), False, False, 'lang', digest)
+    invalid = [dict(prose_fields=('title', 'title')), dict(prose_fields='title'),
+               dict(body_element='lang'), dict(metadata_attributes=1),
+               dict(provenance_attributes=None), dict(source_element='translated-by'),
+               dict(hash_element='title', provenance_attributes=True),
+               dict(prose_fields=('source-hash',), metadata_attributes=True)]
+    names = random.Random(54).choices(['', 'a/b', '*', None, 'lang', 'body', 'source-hash'], k=24)
+    invalid.extend(dict(prose_fields=(name,)) for name in names)
+    for change in invalid:
+        with pytest.raises(ValueError):
+            replace(original, **change)
+    assert replace(original, metadata_attributes=True, prose_fields=('lang',)).fields(True) == ['source-hash', 'lang']

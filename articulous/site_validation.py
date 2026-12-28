@@ -279,12 +279,6 @@ _SITEMAP_NAMESPACE = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 _SITEMAP_ENTRIES = {_SITEMAP_NAMESPACE + 'urlset': 'url', _SITEMAP_NAMESPACE + 'sitemapindex': 'sitemap'}
 
 
-def sitemap_document(path):
-    with closing(_sitemap_entries(path)) as values:
-        kind = next(values)
-        return kind, tuple(values)
-
-
 def _sitemap_entries(path):
     with Path(path).open('rb') as source:
         events = iter(etree.iterparse(source, events=('end',), resolve_entities=False, no_network=True))
@@ -326,11 +320,7 @@ def sitemap_index_targets(output, base, values, failures, resolved_paths=None):
             yield target
 
 
-def sitemap_locations(output, base, path, failures, resolved_paths=None):
-    return list(_sitemap_urls(output, base, path, failures, resolved_paths, complete=True))
-
-
-def _sitemap_urls(output, base, path, failures, resolved_paths, *, complete=False):
+def _sitemap_urls(output, base, path, failures, resolved_paths):
     pending, seen = [physical_path(path)], set()
     while pending:
         current = pending.pop()
@@ -344,7 +334,7 @@ def _sitemap_urls(output, base, path, failures, resolved_paths, *, complete=Fals
                 if next(values) == 'sitemapindex':
                     pending.extend(sitemap_index_targets(output, base, values, failures, resolved_paths))
                 else:
-                    yield from tuple(values) if complete else values
+                    yield from values
         except (OSError, ValueError, etree.XMLSyntaxError) as error:
             del pending[initial:]
             failures.append(f'{current}: {error}')

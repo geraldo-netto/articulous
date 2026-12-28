@@ -548,7 +548,7 @@ def test_packaged_search_authority_seeded_boundary_fuzz(publication):
         assert bool(failures) != bool(expected)
 
 
-def test_sitemap_validation_streams_completed_entries_without_a_document_tree(publication, monkeypatch):
+def test_sitemap_validation_streams_completed_entries_without_a_document_tree(publication):
     from articulous import site_validation
 
     root, base, plan = publication
@@ -557,10 +557,6 @@ def test_sitemap_validation_streams_completed_entries_without_a_document_tree(pu
     path = root / plan.sitemap_path
     path.write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>')
 
-    def blocked(*args):
-        pytest.fail('must stream entries directly')
-
-    monkeypatch.setattr(site_validation, 'sitemap_document', blocked)
     failures = []
     assert site_validation.validate_sitemap(root, base, plan, failures, {}) == 4097
     assert failures == ['Duplicate sitemap URLs']
@@ -569,23 +565,23 @@ def test_sitemap_validation_streams_completed_entries_without_a_document_tree(pu
     assert any('Unexpected sitemap entry' in failure for failure in failures)
 
 
-def test_sitemap_document_reader_retains_order_and_supports_string_path(publication):
-    from articulous.site_validation import sitemap_document
+def test_sitemap_stream_retains_order_and_supports_string_path(publication):
+    from articulous.site_validation import _sitemap_entries
 
     root, base, plan = publication
     path = root / plan.sitemap_path
-    assert sitemap_document(str(path)) == ('urlset', (base + '/',))
+    assert list(_sitemap_entries(str(path))) == ['urlset', base + '/']
 
 
-def test_sitemap_locations_discards_entries_from_malformed_document(publication):
-    from articulous.site_validation import sitemap_locations
+def test_sitemap_stream_retains_completed_entries_from_malformed_document(publication):
+    from articulous.site_validation import _sitemap_urls
 
     root, base, plan = publication
     path = root / plan.sitemap_path
     path.write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                     f'<url><loc>{base}/</loc></url><unexpected/></urlset>')
     failures = []
-    assert sitemap_locations(root, base, path, failures) == []
+    assert list(_sitemap_urls(root, base, path, failures, None)) == [base + '/']
     assert 'Unexpected sitemap entry' in failures[0]
 
 

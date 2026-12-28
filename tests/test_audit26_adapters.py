@@ -56,7 +56,7 @@ def test_audit26_10_invalid_sitemap_structure(tmp_path, namespace, entry):
     path = tmp_path / 'map.xml'
     path.write_text(f'<urlset xmlns="{namespace}">{entry}</urlset>')
     with pytest.raises(ValueError, match='[Ss]itemap'):
-        site_validation.sitemap_document(path)
+        list(site_validation._sitemap_entries(path))
 
 
 @pytest.mark.parametrize('method', ['GET', 'HEAD'])

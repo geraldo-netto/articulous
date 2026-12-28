@@ -1628,6 +1628,7 @@ def test_collect_tasks_captures_each_language_stylesheet_once_per_plan(tmp_path,
                for lang in ctx.languages]
     cli = _FakeCLI(sections=["articles", "index", "tags", "rss"])
     capture = LxmlEngine.prepare_stylesheet
+    assert cli.only_sections is not None
     revisions = {ctx.xsl_for(section): [] for section in cli.only_sections}
 
     def record(engine, path):

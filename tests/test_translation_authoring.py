@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 import lxml.etree as etree
 from articulous.backends import translation_http
-from articulous.translation_cache import open_cache
+from articulous.translation_cache import SqliteCache, open_cache
 from articulous.translation_client import Translator
 from articulous.translation_contracts import TranslationJob, XmlTranslationLayout
 from articulous.translation_jobs import (collect_variants, file_budget, pending_jobs, resolve_original,
@@ -58,6 +58,7 @@ def test_i18n002_client_cache_identity_and_borrow():
         key = translator._key('Prose', 'aa', 'bb')
         translator.cache.put(key, ' ')
         assert translator.translate('Prose', 'aa', 'bb') == 'PROSE'
+        assert isinstance(translator.cache, SqliteCache)
         translator.cache.put(key, b'poison')
         assert translator.translate('Prose', 'aa', 'bb') == 'PROSE'
         assert translator._key('Prose', 'aa', 'bb', False) != key

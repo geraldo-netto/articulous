@@ -99,9 +99,12 @@ def new_link(value):
     ('<!-- hidden -->', [], True, False), ('<z1 a="1"/>', ['<z1 a="1"/>'], True, False),
 ])
 def test_i18n001_untrusted_provider_text(text, wanted, xml, valid):
+    from unittest.mock import create_autospec
     from articulous.translation_client import Translator
+    from articulous.translation_contracts import TranslationCache, TranslationProvider
 
-    translator = Translator(None, None, None, None, None)
+    translator = Translator(create_autospec(TranslationProvider, instance=True),
+                            create_autospec(TranslationCache, instance=True), None, None, None)
     assert translator._valid(text, wanted, xml, None, None) is valid
 
 

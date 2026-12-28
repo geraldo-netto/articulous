@@ -3,7 +3,7 @@ import logging
 import os
 import random
 from pathlib import Path
-from types import SimpleNamespace
+from typing import NamedTuple
 
 import pytest
 
@@ -78,8 +78,13 @@ def test_migration_rejects_unsafe_obstructions_fuzz(tmp_path, seed):
         assert entry.lstat()
 
 
+class MigrationContext(NamedTuple):
+    output_dir: Path
+    output_migrations: OutputMigrations
+
+
 def _requires_rebuild(plan, target):
-    ctx = SimpleNamespace(output_dir=plan.root, output_migrations=plan)
+    ctx = MigrationContext(output_dir=plan.root, output_migrations=plan)
     admitted = admit_output(ctx, target)
     return plan.admitted_requires_rebuild(admitted.path)
 

@@ -104,9 +104,11 @@ def test_review011_repeated_reads_reuse_sorted_spools(site_root, seo_config):
 def test_capture_reuses_and_verifies_content_slices(site_root, seo_config, damage):
     cli, config = seo_config
     with capture_site(cli, config, site_root) as snapshot:
+        assert isinstance(snapshot, Snapshot)
         first = snapshot.articles()
         saved = next(first).source_xml
         reader = snapshot._reader
+        assert reader is not None
         assert reader.mode == "rb"
         assert next(snapshot.articles()).source_xml == saved
         assert list(first)

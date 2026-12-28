@@ -43,7 +43,7 @@ def _write_sorted_article_chunk(workspace: TempWorkspace, articles: list) -> tup
         return Path(f.name), len(articles)
 
 
-def merge_sorted_chunks(chunks, *, key=attrgetter("datetime"), reverse=True):
+def merge_sorted_chunks(chunks, *, key: Callable = attrgetter("datetime"), reverse=True):
     with ExitStack() as cleanup:
         streams = []
         for path, count in chunks:

@@ -76,7 +76,8 @@ def test_omission_preserves_surviving_spans_and_noop_identity(as_bytes):
     spans = [(0, 6), (12, 14), (14, 17), (len(source) - 9, len(source))]
     result = omit_spans(source, spans)
     assert type(result) is type(source)
-    assert result == source[6:12] + source[17:-9]
+    assert result[:6] == source[6:12]
+    assert result[6:] == source[17:-9]
 
 
 @pytest.mark.parametrize('body', ['<xsl:text>only text</xsl:text>',

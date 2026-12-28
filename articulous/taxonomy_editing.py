@@ -97,18 +97,23 @@ def _document_paths(root, pattern):
     return sorted(set(_glob_documents(root, path.parts)))
 
 
+def _stage_tags(path, relative, transaction, layout, mapping):
+    content, _ = transaction.capture_bytes(relative)
+    tree = _parse_document(content, path)
+    metadata = _provenance_fields(tree, layout.provenance)
+    changed = replace_tags(tree, mapping, layout.tag_element)
+    if changed:
+        stage_document(transaction, relative, tree)
+    return metadata, changed
+
+
 def _stage_edits(content, transaction, layout, mapping):
     metadata = {}
     rewritten = 0
     for path in _document_paths(content, layout.pattern):
         relative = path.relative_to(content)
-        content_bytes, _ = transaction.capture_bytes(relative)
-        tree = _parse_document(content_bytes, path)
-        metadata[relative] = _provenance_fields(tree, layout.provenance)
-        if replace_tags(tree, mapping, layout.tag_element):
-            stage_document(transaction, relative, tree)
-            rewritten += 1
-        del tree
+        metadata[relative], changed = _stage_tags(path, relative, transaction, layout, mapping)
+        rewritten += changed
     return metadata, rewritten
 
 

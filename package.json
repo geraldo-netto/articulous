@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "devDependencies": {
-    "acorn": "8.17.0"
+    "acorn": "8.17.0",
+    "typescript": "7.1.2"
+  },
+  "scripts": {
+    "check:types": "tsc --strict --noEmit --target es2022 tests/tooling/search-client-types.ts tests/tooling/code-block-types.ts"
   }
 }

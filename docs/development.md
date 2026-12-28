@@ -54,6 +54,7 @@ extra and run:
 ```sh
 python -m pip install -e ".[test]"
 npm ci --ignore-scripts --no-audit --no-fund
+npm run check:types
 export ARTICULOUS_ACORN="$PWD/node_modules/acorn"
 python -m pytest
 python -m articulous.coverage_gate coverage.json --directory articulous
@@ -97,10 +98,10 @@ the maintained file bytes. Clipboard calls use controlled promises; the test
 does not write to the system clipboard. See the [recorded browser evidence](../reviews/browser/README.md).
 The test never downloads a browser; manual CI uses its runner's installed Chrome.
 
-`package-lock.json` pins that verification dependency for manual CI runs.
-The parser and test commands never install it automatically; CI's explicit
+`package-lock.json` pins Acorn and TypeScript for manual CI runs.
+The parser and test commands never install them automatically; CI's explicit
 `npm ci --ignore-scripts --no-audit --no-fund` step requires network access unless
-its dependency is already cached. For an existing installation, point
+the dependencies are already cached. For an existing installation, point
 `ARTICULOUS_ACORN` at its absolute Acorn 8.17.0 package directory.
 
 ## Installed distribution acceptance

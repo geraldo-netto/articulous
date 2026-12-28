@@ -39,8 +39,11 @@ jobs:
       - name: Run Ruff
         run: .venv/bin/ruff check .
 
-      - name: Install locked JavaScript verification parser
+      - name: Install locked JavaScript verification tools
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check packaged TypeScript contracts
+        run: npm run check:types
 
       - name: Run Pyright
         env:

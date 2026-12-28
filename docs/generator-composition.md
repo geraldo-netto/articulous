@@ -1133,9 +1133,8 @@ a scratch array; frozen match arrays with dense, defined data properties are ren
 Array gaps and `undefined` entries are dropped without a warning from the loaded
 index, the selection and the matches. `null` and malformed index rows still fail.
 Slug normalization shares the engine contract. Declarations are packaged under
-`theme_assets/contracts/search-client.d.ts`. Check the declaration fixture with
-`tsc --strict --noEmit --target es2022 tests/tooling/search-client-types.ts`
-using TypeScript 5.4 or newer.
+`theme_assets/contracts/search-client.d.ts`. Run `npm run check:types` after `npm ci` to compile the search and code-block
+consumer fixtures in strict mode with the same TypeScript version as CI.
 
 A nonempty search admits the first load synchronously, preserving Morpha's
 existing request/reset contract. Reset advances a revision and retains reusable

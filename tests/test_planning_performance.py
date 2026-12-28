@@ -555,6 +555,7 @@ def test_native_search_reuses_prepared_rows(tmp_path, monkeypatch, rows):
 
 @pytest.mark.parametrize("count", [0, 1, 3])
 def test_search_model_reuses_serialized_json(count, monkeypatch):
+    from types import SimpleNamespace
     from contextlib import closing
     from unittest.mock import Mock
     from xml.sax.saxutils import escape
@@ -574,6 +575,8 @@ def test_search_model_reuses_serialized_json(count, monkeypatch):
             model = pipeline._write_search_model_file(workspace, "", sink)
         assert loads.call_count == count
         assert model.read_bytes() == f"<search><json>{escape(encoded)}</json>{items}</search>".encode()
+        direct = pipeline._search_doc(SimpleNamespace(items=rows), "site")
+        assert direct == model.read_text().replace("<search>", '<search site="site">')
 
 
 def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_config, monkeypatch, caplog):

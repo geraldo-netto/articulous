@@ -20,6 +20,7 @@ import time
 from dataclasses import dataclass, field, replace
 from contextlib import ExitStack, closing, contextmanager
 from functools import partial
+from io import StringIO
 from itertools import chain, islice
 from pathlib import Path
 
@@ -304,8 +305,9 @@ def _sitemap_doc(sitemap, site_name: str) -> str:
 
 def _search_doc(index, site_name: str) -> str:
     attrs = f" site={_xml_attr(site_name)}"
-    json_text = json.dumps(index.items, indent=2)
-    children = [f"<json>{_xml_escape(json_text)}</json>"]
+    with StringIO() as out:
+        _write_search_json_xml(out, map(_encode_json_line, index.items))
+        children = [f"<json>{out.getvalue()}</json>"]
     children.extend(_search_item_xml(item) for item in index.items)
     return _xml_doc("search", children, attrs)
 
@@ -511,13 +513,12 @@ def _write_sitemap_model_file(
         return Path(out.name)
 
 
-def _write_search_json_xml(out, sink: SearchSink) -> None:
+def _write_search_json_xml(out, lines) -> None:
     out.write("[\n")
-    with closing(sink.encoded_lines()) as lines:
-        for index, line in enumerate(lines):
-            if index:
-                out.write(",\n")
-            out.write(_xml_escape(str(_search_row_view(line), "utf-8")))
+    for index, line in enumerate(lines):
+        if index:
+            out.write(",\n")
+        out.write(_xml_escape(str(_search_row_view(line), "utf-8")))
     out.write("\n]")
 
 
@@ -526,7 +527,8 @@ def _write_search_model_file(
 ) -> Path:
     with workspace.named_file("w", encoding="utf-8") as out:
         out.write(f"<search{attrs}><json>")
-        _write_search_json_xml(out, sink)
+        with closing(sink.encoded_lines()) as lines:
+            _write_search_json_xml(out, lines)
         out.write("</json>")
         with closing(sink.values()) as values:
             for item in values:

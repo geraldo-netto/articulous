@@ -212,7 +212,25 @@ const CodeTest = (() => {
     } finally {await release(f);}
   }
 
+  function detachedWrapper() {
+    const host = document.createElement('section');
+    host.innerHTML = '<pre>code</pre>';
+    document.body.append(host);
+    const pre = host.firstElementChild;
+    try {
+      const first = CodeBlocks.mount(pre), wrapper = pre.parentElement;
+      wrapper.remove();
+      first.dispose();
+      check(!wrapper.classList.contains('code-toolbar'), 'detached toolbar retired');
+      host.append(wrapper);
+      const next = CodeBlocks.mount(pre);
+      check(pre.parentElement.querySelector('button'), 'remount creates a fresh toolbar');
+      next.dispose();
+    } finally {host.remove();}
+  }
+
   function wrapperOwnership() {
+    detachedWrapper();
     const host = document.createElement('section');
     host.innerHTML = '<div class="code-toolbar"><span>keep</span><pre>code</pre></div>';
     document.body.append(host);

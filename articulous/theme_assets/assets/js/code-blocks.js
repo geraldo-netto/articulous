@@ -91,7 +91,10 @@ const CodeBlocks = (() => {
     function unwrap() {
       if (pre.parentElement !== wrapper || !wrapper.classList.contains('code-toolbar')) return;
       if (toolbar?.parentElement === wrapper) toolbar.remove();
-      if (!wrapper.parentNode) return;
+      if (!wrapper.parentNode) {
+        wrapper.classList.remove('code-toolbar');
+        return;
+      }
       const content = pre.ownerDocument.createDocumentFragment();
       while (wrapper.firstChild) content.append(wrapper.firstChild);
       wrapper.replaceWith(content);

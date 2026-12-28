@@ -78,6 +78,8 @@ class _PatternIndex:
                 if text:
                     required.update(name for name, pattern in self.candidates(text)
                                     if name not in required and pattern.search(text))
+                    if len(required) == self.size:
+                        return required
         return required
 
 

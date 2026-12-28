@@ -14352,22 +14352,22 @@
             "projection_sha256": "16505cc45297b1ba63091c3392df57a5e2c286abfd2e74d6b50fb88f65370d32"
           },
           {
-            "body_sha256": "98706464a08306e78f2ada7feaa87fc21db7b4a408f4dcc73c63b6a8734a90b9",
+            "body_sha256": "9975b8a63db5ed390ab83763f748f6489612d8cd6695edadc7a5bc989a37585d",
             "column": 4,
-            "complexity": 8,
+            "complexity": 9,
             "end_column": 23,
-            "end_line": 81,
+            "end_line": 83,
             "line": 72,
             "name": "_PatternIndex.required",
-            "projection_sha256": "f31f8ba837f6e6031857c71985af930a9b817d9793198d7efb9fed149adc0ee7"
+            "projection_sha256": "4981d1881d0e1f2c9e3dfc8d08dfdf609996f35f0262c887a7d35b71d562776f"
           },
           {
             "body_sha256": "80758252fd33bb34d7517fa9263142bd65f614842f5113b94958e2a2ab71cee7",
             "column": 0,
             "complexity": 6,
             "end_column": 17,
-            "end_line": 96,
-            "line": 84,
+            "end_line": 98,
+            "line": 86,
             "name": "summary_groups",
             "projection_sha256": "a4532d254b7fa63f831e2c9a3553b8418308f82304409d4b41ce5d7938cc3354"
           },
@@ -14376,15 +14376,15 @@
             "column": 0,
             "complexity": 7,
             "end_column": 18,
-            "end_line": 110,
-            "line": 99,
+            "end_line": 112,
+            "line": 101,
             "name": "missing_tags",
             "projection_sha256": "dce3caae6f82a678ce534ad69b6d1b73dc6d786083368cd2a8e21e23fb6be0c1"
           }
         ],
         "language": "python",
         "path": "articulous/taxonomy_completeness.py",
-        "sha256": "d7490827283112b2a87e76fa074d8dca08ac794c56e9a67d7bdf47a29ca130e3"
+        "sha256": "05011a7fd9e521c886c274310e7749cae46f593c9f48c03d131b6468ef9d018e"
       },
       {
         "functions": [],
@@ -41802,11 +41802,21 @@
             "line": 224,
             "name": "test_review28_52_unindexed_vocabulary_and_empty_vocabulary",
             "projection_sha256": "69f84fcbd77cfa08a714f0b82b9a3b75b45aecd1a0bf9f969411e8b252cd3895"
+          },
+          {
+            "body_sha256": "2054152bd79e19a8903d999edeadf0c9da3187e4dfb09fb91278b93560697da8",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 48,
+            "end_line": 247,
+            "line": 233,
+            "name": "test_stop_matching_at_vocabulary_saturation",
+            "projection_sha256": "1f548039320cbfaa7452f43adac89be8e462fc252405a83eca254f76d9f66c9a"
           }
         ],
         "language": "python",
         "path": "tests/test_taxonomy_completeness.py",
-        "sha256": "d0d54bcacb801a07d1c4ce0d8729a3ff51db8f4af7199f60dbec7ad7a1bcbf74"
+        "sha256": "f1e842eb26279f44cf2778b211a0c2af0c33a4f24eca3ea63aa62a7fdf393f4c"
       },
       {
         "functions": [

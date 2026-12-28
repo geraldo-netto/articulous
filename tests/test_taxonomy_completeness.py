@@ -228,3 +228,20 @@ def test_review28_52_unindexed_vocabulary_and_empty_vocabulary():
     assert missing_tags([row]) == {}
     vocab = TagSummary('vocab', 'terms', '', '', ('+', '東 京'))
     assert missing_tags([vocab, row]) == {'one': ('+', '東 京')}
+
+
+def test_stop_matching_at_vocabulary_saturation():
+    from unittest.mock import patch
+    from articulous.taxonomy_completeness import _PatternIndex, TagSummary
+
+    index = _PatternIndex(('first', 'second'))
+    for title, description, scanned, expected in (
+        ('second', 'unused', 1, {'first', 'second'}),
+        ('ignored', 'second', 2, {'first', 'second'}),
+        ('ignored', 'missing', 4, {'first'}),
+    ):
+        group = [TagSummary('a', 'en', title, description, ('first',)),
+                 TagSummary('a', 'it', 'later', 'text', ())]
+        with patch.object(index, 'candidates', wraps=index.candidates) as matches:
+            assert index.required(group) == expected
+            assert matches.call_count == scanned

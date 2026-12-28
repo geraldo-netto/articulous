@@ -10,10 +10,13 @@ from ..output_cache import CACHE_ROOTS_KEY, output_cache_roots
 
 
 def _transfer(source, target=None):
+    if target is None:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
     digest = hashlib.sha256()
-    while chunk := source.read(1024 * 1024):
-        digest.update(chunk)
-        if target is not None:
+    with memoryview(bytearray(1024 * 1024)) as buffer:
+        while size := source.readinto(buffer):
+            chunk = buffer[:size]
+            digest.update(chunk)
             target.write(chunk)
     return digest.hexdigest()
 

@@ -94,11 +94,8 @@ def file_hash(path: Path) -> str:
     points at a directory (programmer error — file_hash is only
     meaningful for regular files).
     """
-    h = hashlib.sha256()
-    with open_regular_file(path) as f:
-        while chunk := f.read(65536):
-            h.update(chunk)
-    return h.hexdigest()
+    with open_regular_file(path) as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def load_cache(cache_path: Path) -> dict:

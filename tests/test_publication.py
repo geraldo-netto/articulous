@@ -577,6 +577,20 @@ def test_perf17_reject_invalid_snapshot_claims(claim):
         validate_claim(claim)
 
 
+@pytest.mark.parametrize('length', [0, 1, 2**20 - 1, 2**20, 2**20 + 1, 2**21 + 7])
+def test_snapshot_transfer_preserves_digest_across_block_boundaries(tmp_path, length):
+    from hashlib import sha256
+    from articulous.backends import publication_snapshots as state
+
+    source, backup = tmp_path / 'source', tmp_path / 'backup'
+    data = (bytes(range(256)) * (length // 256 + 1))[:length]
+    source.write_bytes(data)
+    claim = state.snapshot(source, backup)
+    assert claim is not None and claim[2] == sha256(data).hexdigest()
+    assert backup.read_bytes() == data
+    state.verify_snapshot(backup, claim)
+
+
 @pytest.mark.parametrize('during_merge', [False, True])
 def test_perf17_changed_bytes_cannot_overwrite_current_state(tmp_path, during_merge):
     from articulous.backends import publication_snapshots as state

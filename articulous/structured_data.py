@@ -1,5 +1,9 @@
 """Optional article JSON-LD with safe HTML script serialization."""
 import json
+from types import MappingProxyType
+
+
+_SCRIPT_ESCAPES = MappingProxyType({ord(char): f"\\u{ord(char):04x}" for char in "<>&\u2028\u2029"})
 
 
 def article_jsonld(article) -> str:
@@ -19,4 +23,4 @@ def article_jsonld(article) -> str:
     if article.author:
         data["author"] = {"@type": "Person", "name": article.author}
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    return encoded.translate({ord(char): f"\\u{ord(char):04x}" for char in "<>&\u2028\u2029"})
+    return encoded.translate(_SCRIPT_ESCAPES)

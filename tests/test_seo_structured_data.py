@@ -68,6 +68,10 @@ def test_seo10_reproducible_script_termination_fuzz(site_root, seo_config):
         root, scripts = _jsonld(site_root / "output/en/articles/first-post/index.html")
         assert len(root.xpath("//script")) == 1
         assert scripts[0]["author"]["name"] == value
+        expected = json.dumps(value, ensure_ascii=False)
+        for char in "<>&\u2028\u2029":
+            expected = expected.replace(char, f"\\u{ord(char):04x}")
+        assert expected.encode() in (site_root / "output/en/articles/first-post/index.html").read_bytes()
 
 
 @pytest.mark.parametrize("field,value", [

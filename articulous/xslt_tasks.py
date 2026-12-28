@@ -3,7 +3,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from functools import partial
 import hashlib
-import os
+from .filesystem import read_at
 from pathlib import Path
 import pickle
 from struct import Struct
@@ -138,9 +138,9 @@ class TaskQueue:
 
     def _run_at(self, offset, length):
         descriptor = self._file.fileno()
-        payload = os.pread(descriptor, length, offset)
+        payload = read_at(descriptor, length, offset)
         if len(payload) != length:
-            payload = _complete_task_payload(descriptor, payload, offset, length)
+            raise ValueError("Task spool truncated")
         task = self._entry(pickle.loads(payload))
         del payload
         task()
@@ -158,13 +158,3 @@ class TaskQueue:
         with ExitStack() as cleanup:
             cleanup.callback(self._index.close)
             cleanup.callback(self._file.close)
-
-
-def _complete_task_payload(descriptor, initial, offset, length):
-    result = bytearray(initial)
-    while len(result) < length:
-        chunk = os.pread(descriptor, length - len(result), offset + len(result))
-        if not chunk:
-            raise ValueError("Task spool truncated")
-        result.extend(chunk)
-    return result

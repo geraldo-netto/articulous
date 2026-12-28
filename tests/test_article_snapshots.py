@@ -257,3 +257,29 @@ def test_saxon_file_input_rejects_malformed_and_entity_bytes(tmp_path):
     path.write_bytes(doc)
     _write_saxon_input(out, path, None)
     assert etree.fromstring(out.getvalue()).base == path.as_uri()
+
+
+def test_snapshot_short_reads_and_truncation(tmp_path, monkeypatch):
+    from random import Random
+
+    rng = Random(33012)
+    path = tmp_path / 'spool'
+    pread = os.pread
+
+    def short(fd, length, offset):
+        return pread(fd, min(length, rng.randrange(1, 5)), offset)
+
+    monkeypatch.setattr(os, 'pread', short)
+    for size in (0, 1, 2, 32, 513):
+        data = rng.randbytes(size)
+        snapshot = ArticleSnapshot(path, 3, size, hashlib.sha256(data).hexdigest())
+        path.write_bytes(b'abc' + data)
+        with path.open('rb') as reader:
+            reader.seek(1)
+            assert snapshot.read_slice(reader) == data
+            assert reader.tell() == 1
+            if size:
+                for invalid in (data[:-1], bytes([data[0] ^ 1]) + data[1:]):
+                    path.write_bytes(b'abc' + invalid)
+                    with pytest.raises(ValueError, match='changed or truncated'):
+                        snapshot.read_slice(reader)

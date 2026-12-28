@@ -27,7 +27,7 @@ from .slugs import normalize_slug
 from .xml_sources import read_source
 from .xml_fields import scalar_text
 from .xml_contracts import XmlSource
-from .filesystem import open_regular_file
+from .filesystem import open_regular_file, read_at
 from .source_files import SOURCE_STAGE_PREFIX
 from .sections import validate_image_url
 
@@ -57,7 +57,7 @@ class ArticleSnapshot:
         return self._verified(content)
 
     def read_slice(self, reader) -> bytes:
-        return self._verified(os.pread(reader.fileno(), self.size, self.offset))
+        return self._verified(read_at(reader.fileno(), self.size, self.offset))
 
     def _verified(self, content: bytes) -> bytes:
         if hashlib.sha256(content).hexdigest() != self.fingerprint:

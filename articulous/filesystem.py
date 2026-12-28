@@ -511,6 +511,19 @@ def lock_file(path: Path, stale_after: float = 3600):
             os.close(fd)
 
 
+def read_at(descriptor: int, length: int, offset: int) -> bytes:
+    initial = os.pread(descriptor, length, offset)
+    if len(initial) == length:
+        return initial
+    result = bytearray(initial)
+    while len(result) < length:
+        chunk = os.pread(descriptor, length - len(result), offset + len(result))
+        if not chunk:
+            break
+        result.extend(chunk)
+    return bytes(result)
+
+
 def release_all(release, owned) -> None:
     errors = []
     for resource in tuple(owned):

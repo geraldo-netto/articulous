@@ -34,12 +34,12 @@ def cutoff_for(retention_days: int) -> int | None:
 def _expired_roots(roots, active_root, cutoff, activity):
     for root, record in roots.items():
         used = last_used(record)
-        if root != active_root and _is_expired(used, cutoff):
-            if _is_expired(activity.inactive(root, record), cutoff):
+        if root != active_root and is_expired(used, cutoff):
+            if is_expired(activity.inactive(root, record), cutoff):
                 yield root
 
 
-def _is_expired(used, cutoff):
+def is_expired(used, cutoff):
     return used is not None and (cutoff is None or used <= cutoff)
 
 

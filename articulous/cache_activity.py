@@ -13,7 +13,7 @@ from .publication_paths import retirement_path, transaction_path
 
 _PREFIX = '.articulous-activity-'
 _FILE = re.compile(r'\.articulous-activity-(?:retire-s?)?[0-9a-f]{64}')
-_PARTITION = re.compile(r'[0-9a-f]{64}\.json')
+PARTITION_FILE = re.compile(r'[0-9a-f]{64}\.json')
 _PENDING = re.compile(r'\.articulous-activity-retire-([0-9a-f]{64})')
 _MAX_BYTES = 512
 
@@ -24,7 +24,7 @@ def activity_path(cache: Path, root: str) -> Path:
 
 
 def retirement_queue(cache):
-    token = cache.stem if _PARTITION.fullmatch(cache.name) else 's' + sha256(os.fsencode(cache.name)).hexdigest()
+    token = cache.stem if PARTITION_FILE.fullmatch(cache.name) else 's' + sha256(os.fsencode(cache.name)).hexdigest()
     return cache.with_name('.articulous-activity-retire-' + token)
 
 

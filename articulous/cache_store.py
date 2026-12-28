@@ -7,21 +7,19 @@ import json
 import logging
 import os
 from pathlib import Path
-import re
 
-from .cache_activity import CacheActivity, activity_path, partition_with_queue, retirement_queue
+from .cache_activity import PARTITION_FILE, CacheActivity, activity_path, partition_with_queue, retirement_queue
 from .cache_usage_index import read_usage_index, reusable_usage, save_usage_index
 from .filesystem import (
     cache_lock_path, file_generation, lock_file, open_regular_file, partition_directory_lock, private_directory,
     validate_output_path, validate_regular_file, write_text_atomic,
 )
 from .json_objects import unique_object
-from .output_cache import CACHE_ROOTS_KEY, LAST_USED_KEY, cutoff_for, last_used, output_cache_roots
+from .output_cache import CACHE_ROOTS_KEY, LAST_USED_KEY, cutoff_for, is_expired, last_used, output_cache_roots
 from .publication_paths import is_journal_directory, transaction_path
 from .runtime import load_cache
 
 _LAYOUT_MARKER = 'layout-v1'
-_ROOT_FILE = re.compile(r'[0-9a-f]{64}\.json')
 # The serialized root can contain escaped bytes from a filesystem path.
 _ROOT_LINE_LIMIT = 65536
 _COMPLETE_END = b'\n    }\n  }\n}'
@@ -222,10 +220,6 @@ def _dated_usage(path, project):
         return None
 
 
-def _is_expired(used, cutoff):
-    return used is not None and (cutoff is None or used <= cutoff)
-
-
 def _prune_root(path, cutoff, project, base):
     try:
         with partition_directory_lock(path.parent, pruning=True), lock_file(cache_lock_path(path)):
@@ -259,7 +253,7 @@ def _locked_usage(path, project, activity):
 
 def _eligible_for_pruning(usage, cutoff):
     root, used, _, _ = usage
-    return _is_expired(used, cutoff) and not os.path.lexists(transaction_path(Path(root)))
+    return is_expired(used, cutoff) and not os.path.lexists(transaction_path(Path(root)))
 
 
 def _partition_usage(candidate, cutoff, cached, project, base):
@@ -270,7 +264,7 @@ def _partition_usage(candidate, cutoff, cached, project, base):
             return None
         _, used, generation, _ = usage
         hint = [*generation, used]
-    if _is_expired(hint[-1], cutoff) and _prune_root(Path(candidate.path), cutoff, project, base):
+    if is_expired(hint[-1], cutoff) and _prune_root(Path(candidate.path), cutoff, project, base):
         return None
     return hint
 
@@ -290,7 +284,7 @@ def _partition_entries(active, current, cutoff, project, base):
             try:
                 if name == active.name:
                     yield name, current.get(name)
-                elif _ROOT_FILE.fullmatch(name) and candidate.is_file(follow_symlinks=False):
+                elif PARTITION_FILE.fullmatch(name) and candidate.is_file(follow_symlinks=False):
                     yield name, _partition_usage(candidate, cutoff, current.get(name), project, base)
                 elif (path := partition_with_queue(candidate)) is not None and path != active:
                     _recover_partition_queue(path, project, base)

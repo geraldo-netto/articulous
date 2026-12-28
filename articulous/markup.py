@@ -150,7 +150,7 @@ def valid_slots(fragment, slots, policy):
         seen.add(index)
         if not _slot_placement(node, fragment, slots[index], identities, names, policy):
             return False
-    return seen == set(slots)
+    return len(seen) == len(slots)
 
 
 def _element_shell(original):

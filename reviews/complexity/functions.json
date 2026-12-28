@@ -9219,14 +9219,14 @@
             "projection_sha256": "a521f453a19834e54e2b60a226df54a09fc519d2c962ba1cf987c397749de952"
           },
           {
-            "body_sha256": "4ee22585bb85643c32e644664672daf1f446bdec1c8bfe13a91ceebc1553169b",
+            "body_sha256": "170b4323718c8535c2023382a1b741e9eec0103cdf38ee9a62582e8da31ac232",
             "column": 0,
             "complexity": 8,
-            "end_column": 29,
+            "end_column": 34,
             "end_line": 153,
             "line": 140,
             "name": "valid_slots",
-            "projection_sha256": "c2c68da6d5bb7963e756cdd9174dd51542432a7105207257ef1fe517b4b6fe7b"
+            "projection_sha256": "4f1ca215225d3738a9d30f8dd0280709b72fc623638ac1d0be787291901c74cf"
           },
           {
             "body_sha256": "8096dc0a93fc18d16ec17eeeb93aa459a814d19dc498ead91e2cfb98d3567a09",
@@ -9381,7 +9381,7 @@
         ],
         "language": "python",
         "path": "articulous/markup.py",
-        "sha256": "93472e2aef09fba2daca0e82d39142d44675482c56774972c0f7f9e47c33742e"
+        "sha256": "4f52ab8c8a14ffe61a14db794c54640fd3ca3206a270ec0c13b665950e8a0f95"
       },
       {
         "functions": [

@@ -120,3 +120,17 @@ def test_review29_05_identity_failure_closes_untransferred_pidfd(fault):
             with pytest.raises(fault):
                 fence.admit_member(7, (42, 1, 'S'))
         close.assert_called_once_with(8)
+
+
+def test_pidfd_cleanup_attempts_remaining_handles_and_retains_fence_error():
+    def fail(owner, handles, number):
+        handles.update({(i, 1): i for i in range(70, 73)})
+        raise RuntimeError('fence failed')
+
+    with patch.object(fence, 'require_owned_group'), patch.object(fence, 'collect_members', fail):
+        with patch.object(fence.os, 'close', side_effect=[OSError('first'), None, OSError('last')]) as close:
+            with pytest.raises(ExceptionGroup) as caught:
+                fence.fence_group(42, 'terminate', 1)
+    assert [call.args[0] for call in close.call_args_list] == [70, 71, 72]
+    assert [str(error) for error in caught.value.exceptions] == ['first', 'last']
+    assert str(caught.value.__context__) == 'fence failed'

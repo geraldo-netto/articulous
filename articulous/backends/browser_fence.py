@@ -8,6 +8,7 @@ import sys
 import time
 from .process_groups import possible_group_member, process_identity
 from .pidfds import open_pidfd, send_signal
+from ..filesystem import release_all
 
 
 def owned_members(owner):
@@ -122,8 +123,7 @@ def fence_group(owner, phase, timeout):
                 signal_member(descriptor, signal.SIGKILL)
             await_members(handles, deadline)
     finally:
-        for descriptor in handles.values():
-            os.close(descriptor)
+        release_all(os.close, handles.values())
 
 
 def main(argv=None):

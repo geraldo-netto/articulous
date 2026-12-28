@@ -81,3 +81,18 @@ def test_reader_settlement_waits_for_read(site_root, seo_config, monkeypatch):
             cleanup.result(timeout=5)
             with pytest.raises(BuildError, match='reader is closed'):
                 reader.read()
+
+
+def test_foreign_route_reads_reject_before_sqlite(site_root, seo_config):
+    cli, config = seo_config
+    with builds.prepare_build(cli, config, site_root) as prepared:
+        view = prepared.routes
+        started = iter(view)
+        next(started)
+        with ThreadPoolExecutor(1) as pool:
+            for operation, arguments in [(len, (view,)), (next, (iter(view),)),
+                                         (next, (started,)), (prepared.close, ())]:
+                with pytest.raises(BuildError, match='preparation thread'):
+                    pool.submit(operation, *arguments).result(timeout=5)
+        assert len(view) == len(list(view))
+    assert prepared.closed

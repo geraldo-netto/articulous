@@ -345,7 +345,8 @@ No hardlinks or borrowed source files survive capture. Content and stylesheet
 capture still use their existing snapshot boundaries.
 
 `StagedBuild.routes` exposes a read-only `RouteReader` without storage mutation
-or close methods. Each iteration checks lifetime before touching its native
+or close methods. Read routes and close the build on the preparation thread.
+Each iteration checks thread and lifetime before touching its native
 reader. `open_artifact(relative)` admits a scoped `ArtifactReader` with
 `read(size=-1)` and a read-only `closed` cutoff flag, without exporting descriptors.
 Sizes are non-boolean integers: -1 or nonnegative. Reads are clamped to remaining

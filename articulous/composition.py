@@ -3,6 +3,7 @@ from contextlib import closing
 from dataclasses import asdict
 import json
 from pathlib import PurePosixPath
+from threading import current_thread
 import sqlite3
 from urllib.parse import quote
 
@@ -12,6 +13,7 @@ from .filesystem import release_all
 
 class RouteCatalog:
     def __init__(self):
+        self._thread = current_thread()
         self._db = sqlite3.connect('')
         self._readers = set()
         self._closed = False
@@ -58,7 +60,7 @@ class RouteCatalog:
                     return
                 yield row
         finally:
-            if reader in self._readers:
+            if current_thread() is self._thread and reader in self._readers:
                 self._release(reader)
 
     def __iter__(self):

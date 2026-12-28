@@ -108,6 +108,7 @@ class _BuildState:
         with self.lifecycle:
             if self.state in ('publishing', 'rendering'):
                 raise BuildError(f'Invalid prepared build state: {self.state}')
+            self.require_thread()
             self.state = 'closed'
         self.settle_readers()
         self.close_routes()
@@ -152,9 +153,11 @@ class _RouteView:
     _owner: _BuildState
 
     def __iter__(self):
+        self._owner.require_thread()
         self._owner.require_live()
         with closing(iter(self._owner.routes)) as source:
             while True:
+                self._owner.require_thread()
                 self._owner.require_live()
                 try:
                     route = next(source)
@@ -163,6 +166,7 @@ class _RouteView:
                 yield route
 
     def __len__(self):
+        self._owner.require_thread()
         self._owner.require_live()
         return len(self._owner.routes)
 

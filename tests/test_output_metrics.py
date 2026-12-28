@@ -291,3 +291,14 @@ def test_region_percentage_states_raw_denominator(tmp_path, capsys, content):
     report.one_page(path, regions=REGIONS)
     size = report.scan(tmp_path, regions=REGIONS)['regions']['header']
     assert f'{size / len(content):.0%} (UTF-8 reserialization / raw file bytes)' in capsys.readouterr().out
+
+
+def test_decoded_class_values_exclude_entity_spelling_and_delimiters(tmp_path, capsys):
+    raw = '<meta charset="iso-8859-1"><div class="é&amp;é">'.encode('latin-1')
+    (tmp_path / 'x.html').write_bytes(raw)
+    metrics = report.scan(tmp_path)
+    assert metrics['class_bytes'] == len('é&é'.encode())
+    report.class_weight(metrics)
+    text = capsys.readouterr().out
+    assert 'UTF-8 bytes of decoded class values' in text
+    assert f'raw HTML ({5 / len(raw):.0%})' in text

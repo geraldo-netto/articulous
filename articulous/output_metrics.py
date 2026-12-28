@@ -193,7 +193,7 @@ def repeated_markup(metrics: OutputMetrics) -> None:
 def class_weight(metrics: OutputMetrics) -> None:
     """Class attributes are the usual hidden cost: the same recipe, everywhere."""
     total, spent, repeats = metrics['raw'], metrics['class_bytes'], metrics['recipes']
-    print(f'\nclass attributes: {megabytes(spent)} of {megabytes(total)} ({spent/total if total else 0:.0%})')
+    print(f'\nUTF-8 bytes of decoded class values: {megabytes(spent)} against {megabytes(total)} raw HTML ({spent/total if total else 0:.0%})')
     if repeats:
         print('  longest recipes still spelled out in the markup:')
         def recipe_weight(item):

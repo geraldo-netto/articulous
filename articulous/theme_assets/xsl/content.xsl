@@ -3,7 +3,9 @@
     <xsl:param name="paragraph-class" select="''"/><xsl:variable name="blocks" select="descendant::*[contains('|address|article|aside|blockquote|details|dialog|div|dl|fieldset|figcaption|figure|footer|form|h1|h2|h3|h4|h5|h6|header|hgroup|hr|iframe|main|menu|nav|ol|p|pre|section|table|ul|',concat('|',translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'|'))][1]"/>
     <xsl:choose><xsl:when test="$blocks">
       <xsl:variable name="classes" select="@*[namespace-uri()='' and translate(local-name(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='class']"/>
-      <div><xsl:attribute name="class"><xsl:value-of select="$paragraph-class"/><xsl:text> </xsl:text><xsl:for-each select="$classes"><xsl:if test="position() &gt; 1"><xsl:text> </xsl:text></xsl:if><xsl:value-of select="."/></xsl:for-each></xsl:attribute>
+      <xsl:variable name="tokens"><xsl:value-of select="$paragraph-class"/><xsl:for-each select="$classes"><xsl:text> </xsl:text><xsl:value-of select="."/></xsl:for-each></xsl:variable>
+      <div>
+        <xsl:if test="normalize-space($tokens)"><xsl:attribute name="class"><xsl:value-of select="normalize-space($tokens)"/></xsl:attribute></xsl:if>
         <xsl:apply-templates select="@*[count(.|$classes) != count($classes)]|node()" mode="content"/>
       </div>
     </xsl:when><xsl:otherwise><xsl:copy><xsl:apply-templates select="@*|node()" mode="content"/></xsl:copy></xsl:otherwise></xsl:choose>

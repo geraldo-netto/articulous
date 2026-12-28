@@ -47,7 +47,7 @@ def test_theme001_neutral_sanitized_rendering(tmp_path):
     assert not document.xpath('//script | //@onclick | //a/@href')
     assert document.xpath('string(//pre)') == '  exact & text\nnext\n'
     assert document.xpath('//pre/@data-prismjs-copy') == ['Copiar']
-    assert document.xpath('//div/@class') == ['paragraph ']
+    assert document.xpath('//div/@class') == ['paragraph']
 
 
 @pytest.mark.parametrize('text', ['', ' \t', '\n', ' \n\t\n  exact\n',
@@ -202,3 +202,18 @@ def test_block_paragraph_merges_ascii_case_variants_into_wrapper_class(tmp_path)
 
 def _class_attribute_case(rng):
     return "".join(rng.choice((letter, letter.upper())) for letter in "class")
+
+
+@pytest.mark.parametrize("theme", ["", "  ", "paragraph", " base  paragraph "])
+def test_wrapper_omits_empty_classes_and_separates_tokens_once(tmp_path, theme):
+    stylesheet = neutral_stylesheet(tmp_path)
+    stylesheet.write_text(stylesheet.read_text().replace("'paragraph'", repr(theme)))
+    transform = etree.XSLT(etree.parse(str(stylesheet)))
+    root = etree.Element("root")
+    expected = []
+    rng = random.Random(30137)
+    for value in [None, "", " ", "red", "red blue", *rng.choices([" ", " red ", "\tred\nblue "], k=14)]:
+        attrs = {} if value is None else {"class": value}
+        etree.SubElement(etree.SubElement(root, "p", attrs), "div")
+        expected.append(" ".join((theme + " " + (value or "")).split()) or None)
+    assert [node.get("class") for node in transform(root).xpath("//body/div")] == expected

@@ -5,18 +5,31 @@ from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from .articles import ArticleStats, iter_articles
 from .filesystem import cache_lock_path, lock_file, open_regular_file
-from .models import build_url_from_pattern, section_pattern
+from .models import SiteModelCtx, build_url_from_pattern, section_pattern
 from .sections import SECTION_NAMES
 
-if TYPE_CHECKING:
-    from .pipeline import BuildCtx
+
+class ArticleContext(SiteModelCtx, Protocol):
+    @property
+    def content_dir(self) -> Path:
+        ...
 
 
-def article_url_builder(ctx: BuildCtx):
+class LockContext(Protocol):
+    @property
+    def cache_file(self) -> str:
+        ...
+
+    @property
+    def output_dir(self) -> Path:
+        ...
+
+
+def article_url_builder(ctx: SiteModelCtx):
     """
     Return a ``(lang, slug) -> url`` callable bound to ``ctx``. Used by
     :func:`iter_articles` so each :class:`Article` is constructed with
@@ -40,7 +53,7 @@ def article_input(art) -> bytes:
     return art.source_xml.read_bytes()
 
 
-def article_stream_factory(ctx: BuildCtx, stats: ArticleStats, evaluated_at=None):
+def article_stream_factory(ctx: ArticleContext, stats: ArticleStats, evaluated_at=None):
     url_builder = article_url_builder(ctx)
     allowed_langs = frozenset(ctx.languages)
     evaluated_at = evaluated_at or datetime.now(timezone.utc)
@@ -60,13 +73,13 @@ def article_stream_factory(ctx: BuildCtx, stats: ArticleStats, evaluated_at=None
     return stream_factory
 
 
-def cache_path_for(ctx: BuildCtx, project_root: Path) -> Path:
+def cache_path_for(ctx: LockContext, project_root: Path) -> Path:
     """Resolve the cache file path. ``ctx.cache_file`` is already a bare
     filename (see :func:`build_ctx_from_config`)."""
     return (project_root / ctx.cache_file).resolve()
 
 
-def lock_path_for(ctx: BuildCtx, project_root: Path) -> Path:
+def lock_path_for(ctx: LockContext, project_root: Path) -> Path:
     output = ctx.output_dir.resolve()
     lock = output.parent / f".{output.name}.articulous.lock"
     if cache_path_for(ctx, project_root).resolve() == lock:

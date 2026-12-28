@@ -6,18 +6,21 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Protocol
 from uuid import uuid4
 
-from .asset_mirror import plan_asset_mirror
+from .asset_mirror import AssetContext, plan_asset_mirror
 from .build_inputs import selected_output_key
 from .composition_contracts import Route
 from .filesystem import remove_empty_parents
+from .output_admission import OutputContext
 from .ownership import Ownership, journal_ownership, ownership_path
 from .sections import SECTION_NAMES
 
-if TYPE_CHECKING:
-    from .pipeline import BuildCtx, OutputManifest
+
+class _PathIndex(Protocol):
+    def overlaps_path(self, relpath: str) -> bool:
+        ...
 
 
 def can_prune_outputs(cli) -> bool:
@@ -37,7 +40,7 @@ def retained_outputs(cli, old_manifest: dict, extra_keys=()) -> dict:
     }
 
 
-def validate_retained_outputs(ctx: BuildCtx, retained, current_manifest) -> set[Path] | None:
+def validate_retained_outputs(ctx: OutputContext, retained, current_manifest) -> set[Path] | None:
     if not retained:
         return None
     root = ctx.output_dir.resolve()
@@ -93,7 +96,7 @@ def _delete_output_file(path: Path, root: Path) -> None:
 
 
 class OutputPaths:
-    def __init__(self, previous: dict, current: dict, manifest: OutputManifest):
+    def __init__(self, previous: dict, current: dict, manifest: _PathIndex):
         self.current = current
         self.stale: list[str] = []
         self.retired_keys: set[str] = set()
@@ -101,7 +104,7 @@ class OutputPaths:
             self.stale = sorted(path for path in previous.keys() - current.keys() if not manifest.overlaps_path(path))
             self.retired_keys = set(previous.values()) - set(current.values())
 
-    def prune(self, ctx: BuildCtx, cache: dict, checked_parents: set[Path] | None = None) -> None:
+    def prune(self, ctx: OutputContext, cache: dict, checked_parents: set[Path] | None = None) -> None:
         root = ctx.output_dir.resolve()
         _validate_current_parents(root, self.current, checked_parents)
         if self.stale:
@@ -131,7 +134,7 @@ def _remove_stale_paths(root: Path, stale_paths: list[str]) -> None:
                 _delete_output_file(target, root)
 
 
-def _remove_output_obstructions(ctx: BuildCtx, before_mutation) -> None:
+def _remove_output_obstructions(ctx: AssetContext, before_mutation) -> None:
     assert ctx.output_migrations is not None
     for path in ctx.output_migrations.removals():
         logging.info(f"{'Would remove' if ctx.dry_run else 'Removing'} obsolete route obstruction: {path}")

@@ -3227,8 +3227,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 67,
-            "line": 66,
+            "end_line": 68,
+            "line": 67,
             "name": "_BuildState.cache_path",
             "projection_sha256": "e4851c86a8869e23145303885faa0a801c540faa9a7eb3ffbdd43bdfa7a4e8d0"
           },
@@ -3237,8 +3237,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 73,
-            "end_line": 71,
-            "line": 69,
+            "end_line": 72,
+            "line": 70,
             "name": "_BuildState.require_thread",
             "projection_sha256": "7cc606e0723cb0bb86e1b68ff1ba9aa813c9e9bc81bb050a6645d132146b4745"
           },
@@ -3247,8 +3247,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 56,
-            "end_line": 75,
-            "line": 73,
+            "end_line": 76,
+            "line": 74,
             "name": "_BuildState.require_live",
             "projection_sha256": "1292bafc569b870f0b22a075a7ef14bb83b8f6889d5cddb4de2fa11cc24b8552"
           },
@@ -3257,8 +3257,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 75,
-            "end_line": 80,
-            "line": 77,
+            "end_line": 81,
+            "line": 78,
             "name": "_BuildState.require_state",
             "projection_sha256": "50cfd6ba8a5803115b8317e6fcff1b43f6caf751665d5fd35a0f57bd84bdcb98"
           },
@@ -3267,8 +3267,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 21,
-            "end_line": 93,
-            "line": 82,
+            "end_line": 94,
+            "line": 83,
             "name": "_BuildState.open_reader",
             "projection_sha256": "c508c937e695c8b833533521f7994c06156c8a56b69dd5687953b9bafec29677"
           },
@@ -3277,8 +3277,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 47,
-            "end_line": 102,
-            "line": 95,
+            "end_line": 103,
+            "line": 96,
             "name": "_BuildState.release_reader",
             "projection_sha256": "bc0e6ab82f9024135852da7a99a36e1e4191d2a0da15be3840f65e18821187fc"
           },
@@ -3287,20 +3287,20 @@
             "column": 4,
             "complexity": 1,
             "end_column": 49,
-            "end_line": 107,
-            "line": 104,
+            "end_line": 108,
+            "line": 105,
             "name": "_BuildState.settle_readers",
             "projection_sha256": "17421f0ff8cb373d2da71b5ec272ff701ff18bc0eebe64d357ccd11e5660b7f1"
           },
           {
-            "body_sha256": "ecbd91617849e5b80a26a835e55786b3c83f8f7c06c0c703d18bc22f6b5a95e7",
+            "body_sha256": "e859f7e68dc20d44a97d6a566fa01c8bce77b27abe315b131c9fd9235fc22afa",
             "column": 4,
             "complexity": 4,
-            "end_column": 27,
+            "end_column": 67,
             "end_line": 120,
-            "line": 109,
+            "line": 110,
             "name": "_BuildState.close",
-            "projection_sha256": "5ab8980a7acb9dc05550a48a192e28740204e5a4410eb90ef2a0392891e13382"
+            "projection_sha256": "751c43d321ebd05f14c43ff0679a9858f923e0f76789971b72580dd68e86dae6"
           },
           {
             "body_sha256": "2604aabf2fac20b7e148656edc0e942f1f79550b6fee55c00678d5875c6d8bb9",
@@ -3785,7 +3785,7 @@
         ],
         "language": "python",
         "path": "articulous/builds.py",
-        "sha256": "a27ecf2912dafee74d69b835e1eea5fd9b642b0316651229a6b62a3c3d0dd6bd"
+        "sha256": "d3b03d2dd83349644b5dca6dff807e47f6ba9f87842c613bc0995d516cd1b871"
       },
       {
         "functions": [
@@ -25099,11 +25099,21 @@
             "line": 213,
             "name": "test_owner_waits_for_validator_on_exit.observe_wait",
             "projection_sha256": "f9495646f1a0f82658c68f3c4eeed1ebb2f42245988d53b177f60447aec43f49"
+          },
+          {
+            "body_sha256": "a5f8a6a8979f5043b94d64a6a494c867eec5ac32f1bcba951ce9a16a94289f89",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 55,
+            "end_line": 239,
+            "line": 228,
+            "name": "test_explicit_close_attempts_readers_and_routes",
+            "projection_sha256": "020096e29daf37bb4b109f8bddd8db75fea15b7eefade8837788d361db29f864"
           }
         ],
         "language": "python",
         "path": "tests/test_core_lifecycle.py",
-        "sha256": "08a77599fe397c39dc50bdb1d71b5e33732da2cd77e0601302162554c1bdfc74"
+        "sha256": "996e186a77553b2fbe1a9347ffe9ca0586d5fb9c30d1fc0f5681bae0474ba5b4"
       },
       {
         "functions": [

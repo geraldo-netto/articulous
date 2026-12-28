@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field, replace
 from functools import partial
+from operator import call
 from pathlib import Path
 from threading import Condition, Lock, Thread, current_thread
 from typing import BinaryIO
@@ -116,8 +117,7 @@ class _BuildState:
             while self.validator_thread is not None:
                 self.lifecycle.wait()
             self.state = 'closed'
-        self.settle_readers()
-        self.close_routes()
+        release_all(call, (self.settle_readers, self.close_routes))
 
     def expire_publication_verification(self):
         with self.lifecycle:

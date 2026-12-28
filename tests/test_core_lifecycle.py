@@ -223,3 +223,17 @@ def test_owner_waits_for_validator_on_exit(site_root, seo_config, monkeypatch, f
                 work.result(timeout=5)
         else:
             assert work.result(timeout=5).staged is staged
+
+
+def test_explicit_close_attempts_readers_and_routes(site_root, seo_config, monkeypatch):
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root) as prepared:
+        owner = builds._owned_prepared(prepared)
+        readers = Mock(side_effect=[OSError('readers'), None])
+        routes = Mock(side_effect=[OSError('routes'), None])
+        monkeypatch.setattr(owner, 'settle_readers', readers)
+        monkeypatch.setattr(owner, 'close_routes', routes)
+        with pytest.raises(ExceptionGroup) as errors:
+            prepared.close()
+        assert [str(error) for error in errors.value.exceptions] == ['readers', 'routes']
+        assert prepared.closed
+    assert readers.call_count == routes.call_count == 2

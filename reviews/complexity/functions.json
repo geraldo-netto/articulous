@@ -15802,79 +15802,79 @@
             "projection_sha256": "8df350121f1884bc3d74aeb4a539e4ca1d4f59811dc44e71ae6ebc01a5a95fb2"
           },
           {
-            "body_sha256": "77d6eb7da744e314a974e26795a4651b59c3892efe27b607eb737e8d273517dd",
+            "body_sha256": "d3a22aa99a904e5b5a7a207306f530b423091112fc8b8f4f03c2975934e0af8a",
             "column": 4,
-            "complexity": 5,
-            "end_column": 46,
-            "end_line": 50,
+            "complexity": 6,
+            "end_column": 19,
+            "end_line": 55,
             "line": 45,
-            "name": "Translator._valid",
-            "projection_sha256": "892844e886d998829ba3be589b8c50ec7e062976c369d6eacbe7e5dd545673c8"
+            "name": "Translator._rejection",
+            "projection_sha256": "9e9db3f6d7bcca8fffafa47395a19f6f3fa33a6182e16cb073e4cfd79114076a"
           },
           {
-            "body_sha256": "2a8b11ce2652f52853f996844059fae8ddad743d48366533baf2205f700d4a43",
+            "body_sha256": "6f66d800089ca25ca4e38a630cd0d6ed6a48fa1dca3091811ad0eea5cd6d1956",
             "column": 4,
-            "complexity": 5,
-            "end_column": 67,
-            "end_line": 56,
-            "line": 52,
-            "name": "Translator._valid_markup",
-            "projection_sha256": "93093b13d7c5bab0d46cfcb9c15fb4411ea042f2a87f91827b294c2c79d40c76"
+            "complexity": 6,
+            "end_column": 19,
+            "end_line": 65,
+            "line": 57,
+            "name": "Translator._markup_rejection",
+            "projection_sha256": "ec9539e97cf989053da3516596007d3b326fee63d5727858f587713deab49719"
           },
           {
-            "body_sha256": "f4837f8a30a5d7decfa4712868fafaebc6e8fd9118d9f16a3df335cf494ee09b",
+            "body_sha256": "207d2bd3808ff2cf47f02248906de1a1442c2a053a30b84f734d572a06bdc535",
             "column": 4,
-            "complexity": 3,
-            "end_column": 93,
-            "end_line": 62,
-            "line": 58,
-            "name": "Translator._normalize_valid",
-            "projection_sha256": "55894b32ed759c934c27eac404af68f62ec63cd7a7cc2e5d68c12f632e819260"
+            "complexity": 2,
+            "end_column": 85,
+            "end_line": 69,
+            "line": 67,
+            "name": "Translator._evaluate",
+            "projection_sha256": "19c4cba4df9aa2a4b8195c7363f73a886829877dda214ad7529c2950403e5deb"
           },
           {
-            "body_sha256": "7b48716eb8dba251bb1bbc960b2af4db9c71e48d2480f5038130b699fcd17684",
+            "body_sha256": "1e61fcf431646b4b2621f721286e198c36de3c9ca434dcd0e702939f73402b2e",
             "column": 4,
             "complexity": 3,
             "end_column": 19,
-            "end_line": 73,
-            "line": 64,
+            "end_line": 80,
+            "line": 71,
             "name": "Translator._cache_hit",
-            "projection_sha256": "7b96ac74e21bf76f3c926839685f3bb51c777dc8dec54612ab7e3271263a0230"
+            "projection_sha256": "ad29f9e48804a490c257c3122ced477d93492f2ca315a7adae92cebb85e2674b"
           },
           {
             "body_sha256": "5015c29bebf7f442f29260a1e328d2b49f4b963987c4d8177f07108bb93f49c9",
             "column": 4,
             "complexity": 4,
             "end_column": 25,
-            "end_line": 80,
-            "line": 75,
+            "end_line": 87,
+            "line": 82,
             "name": "Translator._report_failure",
             "projection_sha256": "6c410dc6ac812c9ec4c956074f39222c8775cff1e0c67884add9b6a40a5205d9"
           },
           {
-            "body_sha256": "aeae5b64263885fdfcd34bb15afc90426ecaac02324d8187905ce293cdbea761",
+            "body_sha256": "1b40430e8e752f11902d53e92647cbb5a3541e4e982a0322281db4c5e542aa77",
             "column": 4,
             "complexity": 3,
             "end_column": 19,
-            "end_line": 93,
-            "line": 82,
+            "end_line": 100,
+            "line": 89,
             "name": "Translator._attempt",
-            "projection_sha256": "bd3e382e83d37fa86d40cf40a9a86c2b6ca4d5993bf20f8971c02d57766d9421"
+            "projection_sha256": "f9d7274c8b4d08c387034e4a7ff947e0f530b4ea04141e4925f954e1b83c4119"
           },
           {
             "body_sha256": "643b96ea8242160c2363709bb286c1d5d05d296232fbb2f26926c15d7448cce7",
             "column": 4,
             "complexity": 6,
             "end_column": 19,
-            "end_line": 110,
-            "line": 95,
+            "end_line": 117,
+            "line": 102,
             "name": "Translator.translate",
             "projection_sha256": "c6effb3c582fb1c885716e3c0e41aeca5d1cff497d3a4603147d212c2e2813c7"
           }
         ],
         "language": "python",
         "path": "articulous/translation_client.py",
-        "sha256": "9fb17c8b321f89da4dea4aaeeb70c4865c7cdf29fc7de581b13601c0c89dde47"
+        "sha256": "f08599b08b8e3baa86a65b32b860fddd9b0f33869c40c92f44e5f81eb194476c"
       },
       {
         "functions": [
@@ -29172,14 +29172,14 @@
             "projection_sha256": "fbf3efbde83f944a67a1de8b3897f5e14ec0ea30c17b3912255e2e90aef2cc8d"
           },
           {
-            "body_sha256": "744571c1a1e429092c399afcf93d84618723c185492b08d26e6d22b01525e26e",
+            "body_sha256": "bf11026df303c56069e3e46953141cfbc924ffc522ed5ce9f9e2629170940ce3",
             "column": 0,
             "complexity": 1,
-            "end_column": 68,
+            "end_column": 82,
             "end_line": 108,
             "line": 101,
             "name": "test_i18n001_untrusted_provider_text",
-            "projection_sha256": "4d1c01cc34fffa59d8681c765a68506b32a777ccf6e0604af416947f46925617"
+            "projection_sha256": "e259b5aa714c74f263dd018cdf2efbc9330df76579d0f5e5d6d61c89631eadca"
           },
           {
             "body_sha256": "76ef9a8929a2f5df6e196eb3ecb20ad027f9d5b479d8ca277c36c1dcf34a1774",
@@ -29364,7 +29364,7 @@
         ],
         "language": "python",
         "path": "tests/test_markup.py",
-        "sha256": "90a462b91a80796c0722c18d59ccb441fe84f133d66fe2b51bb75507a7184b15"
+        "sha256": "71f89ebd9a3648d3509613d530e30ab8edca24485afb0179e5d9febdcf4975f3"
       },
       {
         "functions": [
@@ -46002,14 +46002,14 @@
             "projection_sha256": "bb3389498c8fd5e924fc202f997ade4058237207c9e2a7ef2e25004bc03b7ccc"
           },
           {
-            "body_sha256": "10cced4c51d66a74a2ab7fc55212051bf4a5bc31faf1be368b6e7d4fc6831b50",
+            "body_sha256": "82591e521b22e786cbff0f6f4a5c754cc7ec68e6dd46121d22ba2a82bd8edbd7",
             "column": 0,
             "complexity": 6,
             "end_column": 119,
             "end_line": 372,
             "line": 359,
             "name": "test_review28_61_only_real_retries_are_announced_or_delayed",
-            "projection_sha256": "a96bd060fa33aa41000845b86bfb7222e8ddb0dade619e86a1ecd9b98dc6e318"
+            "projection_sha256": "a32947a9e1f4cf16d58980a6fa672910ccb89fdccb0c11a7c8927cc63727d499"
           },
           {
             "body_sha256": "2cd481a11125887e106118c27e8f765039fed0701a2dad98fe43b02e21aa2f58",
@@ -46410,11 +46410,51 @@
             "line": 815,
             "name": "test_fuzz_custom_scalar_results_preserve_source_on_failure",
             "projection_sha256": "b9e1c9ae2adf2d267d7e1e57bd0954696b9570003d7534b7d1a738a4b57c37d5"
+          },
+          {
+            "body_sha256": "4c4e518362a7e00265ad9ad255757820b7ea18fad1a7e310e6d479b1e68740df",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 75,
+            "end_line": 851,
+            "line": 845,
+            "name": "test_translation_rejection_logs_category_only",
+            "projection_sha256": "b54cd5aeea2c66f59733dfd798739615742dc83e1186ef490f9f4f81fc670d98"
+          },
+          {
+            "body_sha256": "a9269e85faad5b036f272dcf3329929f25ad185732c6bfb303c2060190c73035",
+            "column": 73,
+            "complexity": 1,
+            "end_column": 95,
+            "end_line": 849,
+            "line": 849,
+            "name": "test_translation_rejection_logs_category_only.<lambda>@849:73",
+            "projection_sha256": "0a5a1e508350a3ad69a960f9f718ce9e0a908ad8ed140bb6672fdde19ad97f3e"
+          },
+          {
+            "body_sha256": "c2bed6ff3f1c16766f7c7f4ce970dccac512bb1dfcc380d55124285f505b41de",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 55,
+            "end_line": 860,
+            "line": 855,
+            "name": "test_text_policy_diagnostics",
+            "projection_sha256": "ba3c59f7a46c58177f50c6f2a35f5cac53d0f61d71722a87bcae9fc99530d7e5"
+          },
+          {
+            "body_sha256": "277d5b78e1209ebc363652f81ee01cab493aadea79e0144a4b17caa19d1b94e3",
+            "column": 72,
+            "complexity": 1,
+            "end_column": 90,
+            "end_line": 859,
+            "line": 859,
+            "name": "test_text_policy_diagnostics.<lambda>@859:72",
+            "projection_sha256": "0a5a1e508350a3ad69a960f9f718ce9e0a908ad8ed140bb6672fdde19ad97f3e"
           }
         ],
         "language": "python",
         "path": "tests/test_translation_authoring.py",
-        "sha256": "7bb17556c68cd8ec0fc7dce4f5b8adaff91d2c1f3e7b202ea7c0926beda00013"
+        "sha256": "4f45bc6637d3876cd633d335e5f2124efeda7fb1c5cc868b87d1d30ad8677f67"
       },
       {
         "functions": [

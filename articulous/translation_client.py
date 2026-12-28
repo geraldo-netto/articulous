@@ -42,31 +42,38 @@ class Translator:
         value = [3, self.provider.identity, self.model, system, source, target, text, keep_placeholders]
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
-    def _valid(self, value, wanted, markup, accept, accept_fragment):
-        if scalar_error(value):
-            return False
+    def _rejection(self, value, wanted, markup, accept, accept_fragment):
+        invalid = scalar_error(value)
+        if invalid:
+            return invalid
         if markup:
-            return placeholder_signature(value) == wanted and self._valid_markup(value, accept, accept_fragment)
-        return accept is None or accept(value)
+            if placeholder_signature(value) != wanted:
+                return 'placeholder mismatch'
+            return self._markup_rejection(value, accept, accept_fragment)
+        if accept is not None and not accept(value):
+            return 'translation rejected by policy'
+        return None
 
-    def _valid_markup(self, value, accept, accept_fragment):
+    def _markup_rejection(self, value, accept, accept_fragment):
         fragment = validated_fragment(value)
-        if fragment is None or accept is not None and not accept(value):
-            return False
-        return accept_fragment is None or accept_fragment(fragment)
+        if fragment is None:
+            return 'invalid translation markup'
+        if accept is not None and not accept(value):
+            return 'translation rejected by policy'
+        if accept_fragment is not None and not accept_fragment(fragment):
+            return 'markup rejected by policy'
+        return None
 
-    def _normalize_valid(self, candidate, wanted, markup, accept, accept_fragment):
-        if not isinstance(candidate, str):
-            return None
-        value = self.normalize(candidate)
-        return value if self._valid(value, wanted, markup, accept, accept_fragment) else None
+    def _evaluate(self, candidate, wanted, markup, accept, accept_fragment):
+        value = self.normalize(candidate) if isinstance(candidate, str) else candidate
+        return value, self._rejection(value, wanted, markup, accept, accept_fragment)
 
     def _cache_hit(self, key, wanted, markup, accept, accept_fragment):
         candidate = self.cache.get(key)
         if candidate is None:
             return None
-        value = self._normalize_valid(candidate, wanted, markup, accept, accept_fragment)
-        if value is not None:
+        value, reason = self._evaluate(candidate, wanted, markup, accept, accept_fragment)
+        if reason is None:
             self.cache_hits += 1
             return value
         self.cache.delete(key)
@@ -86,10 +93,10 @@ class Translator:
         except (urllib.error.URLError, KeyError, TimeoutError, ConnectionError, http.client.HTTPException) as error:
             self._report_failure(f'endpoint error ({error})', attempt, backoff=True)
             return None
-        value = self._normalize_valid(candidate, wanted, markup, accept, accept_fragment)
-        if value is not None:
+        value, reason = self._evaluate(candidate, wanted, markup, accept, accept_fragment)
+        if reason is None:
             return candidate, value
-        self._report_failure('empty translation or placeholder mismatch', attempt)
+        self._report_failure(reason, attempt)
         return None
 
     def translate(self, text, source, target, keep_placeholders=True, *, accept=None, accept_fragment=None):

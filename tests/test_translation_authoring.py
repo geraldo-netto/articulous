@@ -368,7 +368,7 @@ def test_review28_61_only_real_retries_are_announced_or_delayed(retries, fault):
     assert [message.split('; retry ')[-1] for message in messages[:-1]] == [
         str(number) for number in range(1, retries + 1)]
     assert 'retry' not in messages[-1]
-    assert ('endpoint error' if isinstance(fault, TimeoutError) else 'placeholder mismatch') in messages[-1]
+    assert ('endpoint error' if isinstance(fault, TimeoutError) else 'empty translation') in messages[-1]
     assert [call.args for call in sleep.call_args_list] == [(2,)] * (retries if isinstance(fault, TimeoutError) else 0)
 
 
@@ -835,3 +835,26 @@ def test_fuzz_custom_scalar_results_preserve_source_on_failure(tmp_path):
             assert root.find('source-hash') is None
         else:
             assert root.findtext('title') == candidate
+
+
+@pytest.mark.parametrize('candidate,expected', [
+    (' ', 'empty translation'), ('private\0', 'invalid XML characters'),
+    ('private<', 'invalid translation markup'), ('private<z1/>', 'placeholder mismatch'),
+    ('private', 'markup rejected by policy'), (None, 'non-text translation'),
+])
+def test_translation_rejection_logs_category_only(candidate, expected):
+    logs = []
+    with client() as translator, patch.object(translator.provider, 'post', return_value=candidate):
+        translator.log = logs.append
+        assert translator.translate('input', 'aa', 'bb', accept_fragment=lambda fragment: False) is None
+    assert len(logs) == 3
+    assert all(expected in line and 'private' not in line for line in logs)
+
+
+@pytest.mark.parametrize('markup', [True, False])
+def test_text_policy_diagnostics(markup):
+    logs = []
+    with client() as translator:
+        translator.log = logs.append
+        assert translator.translate('input', 'aa', 'bb', markup, accept=lambda text: False) is None
+    assert 'translation rejected by policy' in logs[-1]

@@ -105,7 +105,7 @@ def test_i18n001_untrusted_provider_text(text, wanted, xml, valid):
 
     translator = Translator(create_autospec(TranslationProvider, instance=True),
                             create_autospec(TranslationCache, instance=True), None, None, None)
-    assert translator._valid(text, wanted, xml, None, None) is valid
+    assert (translator._rejection(text, wanted, xml, None, None) is None) is valid
 
 
 def test_i18n001_bounded_bad_placeholders_and_inline_properties():

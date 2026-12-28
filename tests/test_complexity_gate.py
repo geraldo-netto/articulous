@@ -908,7 +908,8 @@ def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, fault
     assert calls == [paths[:1], paths[1:]]
     monkeypatch.setattr(native, '_PATH_BUDGET', 6)
     js = list(map(Path, paths))
-    assert list(native.javascript_results(Path('eslint'), js)) == js
+    assert [path for batch in native._batches(js)
+            for path in native._javascript_batch(Path('eslint'), batch)] == js
     assert calls[2:] == [[path] for path in paths]
 
 
@@ -1028,3 +1029,33 @@ def test_javascript_adapter_is_measurable_source():
     fingerprint, tree = dict(native.javascript_inventories([path]))[path]
     assert fingerprint == worker.digest(path.read_bytes())
     assert len(list(native.function_regions(tree))) >= 4
+
+
+@pytest.mark.parametrize('mutated', [None, 0, 2])
+def test_javascript_measurement_reduces_one_batch_at_a_time(tmp_path, monkeypatch, mutated):
+    paths = [tmp_path / f'{index}.js' for index in range(3)]
+    for path in paths:
+        path.write_text('1234')
+    events = []
+
+    def result(_, batch):
+        events.append(('analyze', batch[0]))
+        if mutated is not None and batch[0] == paths[1]:
+            paths[mutated].write_text('xxxx')
+        return {batch[0]: {}}
+
+    def reduce_file(root, name, *_):
+        events.append(('reduce', root / name))
+        return {'path': name}
+
+    monkeypatch.setattr(native, '_SOURCE_BUDGET', 7)
+    monkeypatch.setattr(native, 'installed_javascript', lambda _: {})
+    monkeypatch.setattr(native, '_javascript_batch', result)
+    monkeypatch.setattr(native, 'javascript_file', reduce_file)
+    names = [path.name for path in paths]
+    if mutated is not None:
+        with pytest.raises(ValueError, match='changed'):
+            native.javascript_measurements(tmp_path, names, None)
+    else:
+        assert native.javascript_measurements(tmp_path, names, None)['files'] == [{'path': name} for name in names]
+    assert events == [(action, path) for path in paths for action in ('analyze', 'reduce')]

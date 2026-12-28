@@ -20,18 +20,21 @@ def command(arguments, *, accepted=(0,)):
 
 
 _PATH_BUDGET = 64 * 1024
+_SOURCE_BUDGET = 4 * 1024 * 1024
 
 
-def _batches(paths):
+def _batches(paths, sizes=None):
     batch = []
-    used = 0
+    used = volume = 0
     for path in paths:
         cost = len(os.fsencode(path)) + 1
-        if batch and used + cost > _PATH_BUDGET:
+        size = sizes[path] if sizes else 0
+        if batch and (used + cost > _PATH_BUDGET or volume + size > _SOURCE_BUDGET):
             yield batch
             batch = []
-            used = 0
+            used = volume = 0
         batch.append(path)
+        volume += size
         used += cost
     yield batch
 
@@ -210,18 +213,29 @@ def _javascript_batch(eslint, paths):
     return by_path
 
 
-def javascript_results(eslint, paths):
-    return {path: row for batch in _batches(paths)
-            for path, row in _javascript_batch(eslint, batch).items()}
+def _javascript_records_batch(root, names, batch, eslint):
+    results = _javascript_batch(eslint, batch)
+    return [javascript_file(root, names[path], results[path], eslint) for path in batch]
+
+
+def _snapshot_sources(paths):
+    fingerprints, sizes = {}, {}
+    for path in paths:
+        content = path.read_bytes()
+        fingerprints[path] = digest(content)
+        sizes[path] = len(content)
+    return fingerprints, sizes
 
 
 def javascript_measurements(root, files, eslint):
     identity = installed_javascript(eslint)
     paths = [(root / name).absolute() for name in files]
-    snapshots = {path: path.read_bytes() for path in paths}
-    by_path = javascript_results(eslint, paths)
-    records = [javascript_file(root, name, by_path[path], eslint) for name, path in zip(files, paths)]
-    if any(path.read_bytes() != snapshots[path] for path in paths):
+    names = dict(zip(paths, files))
+    fingerprints, sizes = _snapshot_sources(paths)
+    records = []
+    for batch in _batches(paths, sizes):
+        records.extend(_javascript_records_batch(root, names, batch, eslint))
+    if any(digest(path.read_bytes()) != fingerprints[path] for path in paths):
         raise ValueError('JavaScript source changed during analyzer execution')
     if installed_javascript(eslint) != identity:
         raise ValueError('Installed JavaScript analyzer changed during measurement')

@@ -311,3 +311,12 @@ def test_digest_snapshot_traverses_python_named_directories(tmp_path, monkeypatc
     monkeypatch.setattr(conftest, 'PROJECT_ROOT', tmp_path)
     conftest.pytest_sessionstart(SimpleNamespace(config=config))
     assert config.stash[conftest.SOURCE_DIGESTS] == {source: sha256(source.read_bytes()).hexdigest()}
+
+
+@pytest.mark.parametrize('selection', [['code', 'code'], ['.', 'code'], ['code', '.']])
+def test_overlapping_coverage_selections(evidence, selection):
+    root, report, _ = evidence
+    (root / 'empty').mkdir()
+    assert check_report(root, selection, report) == (1, [])
+    assert check_report(root, [*selection, 'empty', 'absent'], report) == (
+        1, ['Empty coverage source directory: empty', 'Missing coverage source directory: absent'])

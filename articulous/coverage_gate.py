@@ -144,6 +144,7 @@ def check_report(root: Path, directories, report):
     failures = []
     count = 0
     coverage = Coverage()
+    seen = set()
     for directory in directories:
         source = root / directory
         if not source.is_dir():
@@ -154,6 +155,9 @@ def check_report(root: Path, directories, report):
             failures.append(f'Empty coverage source directory: {directory}')
             continue
         for path in paths:
+            if path in seen:
+                continue
+            seen.add(path)
             try:
                 measured, errors = check_file(path, root, report, coverage=coverage)
             except (SyntaxError, ValueError) as error:

@@ -6866,29 +6866,29 @@
             "projection_sha256": "f3c6cb5efbb183979377d6f213ea1a536f59c58caa62a42ef875c26fc86df3ab"
           },
           {
-            "body_sha256": "9b0885a089bde6dbc0eb41f85990af4cbdd0db532941323c781ba7574be4eb20",
+            "body_sha256": "788e8d444634383b2267631d75085ab63a6746c93d7d07c8b2d422c0bba0cc92",
             "column": 0,
-            "complexity": 6,
+            "complexity": 7,
             "end_column": 26,
-            "end_line": 164,
+            "end_line": 168,
             "line": 142,
             "name": "check_report",
-            "projection_sha256": "f7dfc74c0d9eeb211ca0f0097d8fc78c6df9972ddaff5577cec06ff5dea2f592"
+            "projection_sha256": "36feeb7c0fc8993192931f0488d9652513345a7cac9a37a48104c05fbce6136c"
           },
           {
             "body_sha256": "83294bb976d9b9f14c3cff79a0f8448d99f87ae1125e60efca17ec371a47406b",
             "column": 0,
             "complexity": 2,
             "end_column": 12,
-            "end_line": 177,
-            "line": 167,
+            "end_line": 181,
+            "line": 171,
             "name": "main",
             "projection_sha256": "bbc282a9c80bb436fceaf56b1f3732862bf3f1ffc175cc4f1bb801c81239b223"
           }
         ],
         "language": "python",
         "path": "articulous/coverage_gate.py",
-        "sha256": "363601351cfae50aba5b89984d83cec9e77ebcfb3e0be1b2810cdd272b78e354"
+        "sha256": "be63b49f1e2a1c0f597a07f0391025ce474507167fec3570eff67a9034653f0a"
       },
       {
         "functions": [
@@ -23745,11 +23745,21 @@
             "line": 310,
             "name": "test_digest_snapshot_traverses_python_named_directories.<lambda>@310:66",
             "projection_sha256": "da31c05b95974da23102fa1d47325e9d1b51bc7146bc383514c2d07c01df3e56"
+          },
+          {
+            "body_sha256": "7ee699f9b899cb1c951c935c43d156b7a5faec5a01197724d0f3acd2d7005fb0",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 99,
+            "end_line": 322,
+            "line": 317,
+            "name": "test_overlapping_coverage_selections",
+            "projection_sha256": "ae958cc49ef4af61e8ce3a40db515a05974964602e0349b08dc5ec784d6618d8"
           }
         ],
         "language": "python",
         "path": "tests/test_coverage_gate.py",
-        "sha256": "26e01073262b6089b971628fdc821bd8668096d2b2a3e2d37629f1ba3f8bc87a"
+        "sha256": "e6501733d4979e491588642a3f143eaf11a5cd778a430bb313c190f9755b0d97"
       },
       {
         "functions": [

@@ -1,22 +1,35 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {parseJavaScript} from './javascript-syntax.mjs';
+const [mode, input, parser, ...paths] = process.argv.slice(2);
+if (parser) process.env.ARTICULOUS_ACORN = parser;
+const {parseJavaScript} = await import('./javascript-syntax.mjs');
+const properties = new Set(['Property', 'MethodDefinition', 'PropertyDefinition']);
 
-const [mode, input, ...paths] = process.argv.slice(2);
+function span({type, start, end, loc}) {
+  return {type, start, end, loc};
+}
+
+function collectScope(node, kinds, body) {
+  const {type, value} = node;
+  if (kinds.has(type) || type === 'StaticBlock') body.push(span(node));
+  if (!properties.has(type) || !value) return;
+  if (kinds.has(value.type)) {
+    body.push({...span(node), value:span(value)});
+    return value;
+  }
+  if (type === 'PropertyDefinition') body.push({...span(node), value:span(value)});
+}
 
 function compact(tree, kinds) {
   const body = [];
   const stack = [tree];
   while (stack.length) {
     const current = stack.pop();
-    const {type, start, end, loc, value} = current;
-    if (kinds.has(type) || type === 'StaticBlock') body.push({type, start, end, loc});
-    if (type === 'PropertyDefinition' && value) {
-      body.push({type, start, end, loc, value:{start:value.start,end:value.end,loc:value.loc}});
-    }
+    const captured = collectScope(current, kinds, body);
     for (const child of Object.values(current)) {
-      if (child && typeof child === 'object') stack.push(child);
+      if (!child || typeof child !== 'object') continue;
+      stack.push(child === captured ? Object.values(child) : child);
     }
   }
   return {type:'Program', body};

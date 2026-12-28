@@ -84,8 +84,8 @@ def javascript_tree(path):
     return json.loads(command(['node', _INVENTORY, 'tree', path]))
 
 
-def javascript_inventories(paths):
-    arguments = ['node', _INVENTORY, 'inventory', json.dumps(sorted(FUNCTION_TYPES))]
+def javascript_inventories(paths, *, parser=None):
+    arguments = ['node', _INVENTORY, 'inventory', json.dumps(sorted(FUNCTION_TYPES)), parser or '']
     for batch in _batches(paths):
         rows = json.loads(command([*arguments, *batch]))
         if [Path(path) for path, _, _ in rows] != batch:
@@ -213,9 +213,12 @@ def _javascript_batch(eslint, paths):
     return by_path
 
 
-def _javascript_records_batch(root, names, batch, eslint):
+def _javascript_records_batch(root, names, batch, eslint, fingerprints):
     results = _javascript_batch(eslint, batch)
-    return [javascript_file(root, names[path], results[path], eslint) for path in batch]
+    parser = (eslint.parent / 'acorn/dist/acorn.js').absolute()
+    inventories = javascript_inventories(batch, parser=parser)
+    return [javascript_file(root, names[path], results[path], inventory, fingerprints[path])
+            for path, inventory in inventories]
 
 
 def _snapshot_sources(paths):
@@ -234,7 +237,7 @@ def javascript_measurements(root, files, eslint):
     fingerprints, sizes = _snapshot_sources(paths)
     records = []
     for batch in _batches(paths, sizes):
-        records.extend(_javascript_records_batch(root, names, batch, eslint))
+        records.extend(_javascript_records_batch(root, names, batch, eslint, fingerprints))
     if any(digest(path.read_bytes()) != fingerprints[path] for path in paths):
         raise ValueError('JavaScript source changed during analyzer execution')
     if installed_javascript(eslint) != identity:
@@ -242,13 +245,12 @@ def javascript_measurements(root, files, eslint):
     return dict(identity, files=records)
 
 
-def javascript_file(root, name, result, eslint):
+def javascript_file(root, name, result, inventory, expected):
+    measured, tree = inventory
     content = (root / name).read_bytes()
-    tree = json.loads(command(['node', eslint.parent / 'acorn/bin/acorn', '--module',
-                               '--ecma2022', '--locations', root / name]))
+    if measured != expected or digest(content) != expected:
+        raise ValueError('JavaScript source changed during measurement')
     if result.get('fatalErrorCount') or result.get('suppressedMessages'):
         raise ValueError('Invalid or suppressed JavaScript measurements')
     records = javascript_records(result['messages'], tree, content.decode())
-    if (root / name).read_bytes() != content:
-        raise ValueError('JavaScript source changed during measurement')
-    return {'path': name, 'sha256': digest(content), 'functions': records}
+    return {'path': name, 'sha256': expected, 'functions': records}

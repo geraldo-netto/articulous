@@ -5146,14 +5146,14 @@
             "projection_sha256": "db366b621e0fc8deba91be378668924a532fa825efc85df62b70c0fa0d2d103c"
           },
           {
-            "body_sha256": "5f43b757e389a374c659ab8c8b8a6cc211406ffd0f6cbc16cbc740b5650a6b86",
+            "body_sha256": "61628edca3368e90bcde2007a660e209c64555d3bdc7c61486de14084b6278d1",
             "column": 0,
-            "complexity": 5,
+            "complexity": 6,
             "end_column": 49,
             "end_line": 94,
             "line": 87,
             "name": "javascript_inventories",
-            "projection_sha256": "37fc85027b054f37ed6751966bf651a6b4d87f7d6a5f7257ce444c70eb89cb3f"
+            "projection_sha256": "2d939b74014b8ebfe55cb2b31e5a5c774070652220b195ce77a7ffa79113092c"
           },
           {
             "body_sha256": "129ea2a6233746fe8a86ca51e7390de6ea2d0bfa2316fc3caf85893c52a724c4",
@@ -5276,49 +5276,49 @@
             "projection_sha256": "92b5cf63c9f4d1bdc33ba9b5992bc239f20920b09b286e38a2e8c29407ec9df1"
           },
           {
-            "body_sha256": "6650a50993f3e1c8f3e110ac86fac2403fcb0c2709a95139b7e7e85799d53a1e",
+            "body_sha256": "2483f2d24b2c92f4184bbc557a0c103e19f0fa545374df57dd15ab369da83083",
             "column": 0,
             "complexity": 2,
-            "end_column": 88,
-            "end_line": 218,
+            "end_column": 47,
+            "end_line": 221,
             "line": 216,
             "name": "_javascript_records_batch",
-            "projection_sha256": "cf134330d2fad3bbea467f4182739aa93cf9c5a2463c84e0beee6933d0b7ca99"
+            "projection_sha256": "7b07aced66f7f87c69e6f811cba814b2b6f3729e31498872abe1ad75e0463236"
           },
           {
             "body_sha256": "eb9cf732a35ef3d1d8eab137c2b0776c537a57fb7ee266961e73df331f11407b",
             "column": 0,
             "complexity": 2,
             "end_column": 30,
-            "end_line": 227,
-            "line": 221,
+            "end_line": 230,
+            "line": 224,
             "name": "_snapshot_sources",
             "projection_sha256": "a400843d9dd4d93d89b0bf474f0a78a3ae05abd8715c0aeb4c91b22597692673"
           },
           {
-            "body_sha256": "8c4d99f46bb04d93a0872c2a3a6019495c94e510da3cfea925f7f7806f9411d6",
+            "body_sha256": "7e424021262a7629c2452553588266129ccc05e05055ce24c8533f3e7bd411be",
             "column": 0,
             "complexity": 6,
             "end_column": 40,
-            "end_line": 242,
-            "line": 230,
+            "end_line": 245,
+            "line": 233,
             "name": "javascript_measurements",
-            "projection_sha256": "3616c892259584da9a098e409e9d541058d6f5220b4636d99d5d2c60c9f4d5e9"
+            "projection_sha256": "a15fb2a7278c4ae93a44e8099ddef967dd8f3bc91a6e9164845e6174b185d9c1"
           },
           {
-            "body_sha256": "0385afe8e57612472c62acba411a3341b8a376aea2f3d5ba0f490eb1a9e78404",
+            "body_sha256": "5fe6b0c4b52e88a3dde7ed9b80a4a6dc0794eb267740a23889407ed15b1cd40b",
             "column": 0,
-            "complexity": 4,
-            "end_column": 74,
-            "end_line": 254,
-            "line": 245,
+            "complexity": 5,
+            "end_column": 67,
+            "end_line": 256,
+            "line": 248,
             "name": "javascript_file",
-            "projection_sha256": "7385ae1a2d396c476dbd626fc4d1ef2e71af41e241f5212737202651824adf9b"
+            "projection_sha256": "5f1a0cc52648109347a8236760f7deef00e8367d29cb0d096654ccd579bbd9be"
           }
         ],
         "language": "python",
         "path": "articulous/complexity_native.py",
-        "sha256": "6a969d89203c27753b7f674dd14a0bd374117a55aa7aa5d3f965afc6654bf984"
+        "sha256": "21777ade4c0a4332a61d1b4c8f95f31bddd8355d29524cc627df687cb7d76552"
       },
       {
         "functions": [
@@ -20437,22 +20437,32 @@
       {
         "functions": [
           {
-            "body_sha256": "9b210da54036254dd3f545bd8b85ed0da107a3e79c217e9c7946e55fc5d58587",
+            "body_sha256": "7bbb8a793f32f881ed38a60211aabe12e7210c337f479c3d4dda5f58b904386d",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 58,
+            "end_line": 22,
+            "line": 20,
+            "name": "fake_inventories",
+            "projection_sha256": "2fe07b7958f59faa1dba0635ad25fcbbebd731f2b3ec5602817a6965bfeea118"
+          },
+          {
+            "body_sha256": "3232d30505ae617eab0de595ed62a1626acf18e3b09b8efd6ae8dbacab37fca4",
             "column": 0,
             "complexity": 3,
             "end_column": 60,
-            "end_line": 39,
-            "line": 20,
+            "end_line": 45,
+            "line": 25,
             "name": "test_cc003_javascript_results_are_matched_by_file_identity",
-            "projection_sha256": "5fa0e238bfc4de67b5e002732dcb81cc359e5c9628f74c04ca8552cbce052056"
+            "projection_sha256": "f2c232d302ee3392d5d4f494bea075a16d17dc2a060042f0263df11f18e68f60"
           },
           {
             "body_sha256": "8bd29045761b0c371c1b0c14d8572069db2c80db5ae7ae68720404c1387b47b8",
             "column": 4,
             "complexity": 1,
             "end_column": 58,
-            "end_line": 26,
-            "line": 25,
+            "end_line": 31,
+            "line": 30,
             "name": "test_cc003_javascript_results_are_matched_by_file_identity.metadata",
             "projection_sha256": "16814085a1116a2652e46d3bc078cf772860954b01cfffc67e8742c9989175d1"
           },
@@ -20461,18 +20471,18 @@
             "column": 4,
             "complexity": 2,
             "end_column": 89,
-            "end_line": 29,
-            "line": 28,
+            "end_line": 34,
+            "line": 33,
             "name": "test_cc003_javascript_results_are_matched_by_file_identity.output",
             "projection_sha256": "c54f562c67f1eff5800c4e1e9a201d0a7953221243ca4e1d60b4ddd30e209bd2"
           },
           {
-            "body_sha256": "0b87e3aafc8d66bbc576d58b97d9ac1b02ca74b00d8c1a839215011c6c57dd68",
+            "body_sha256": "681f3b44b01726897ea85c6938d41aaf8fe1a65e7106f314aa5705236a231e6c",
             "column": 4,
             "complexity": 1,
             "end_column": 29,
-            "end_line": 33,
-            "line": 31,
+            "end_line": 38,
+            "line": 36,
             "name": "test_cc003_javascript_results_are_matched_by_file_identity.file_result",
             "projection_sha256": "3e7c3a0d7c591344bb5f6b27287ff7f46ca83c38fcc871faf263460de5a39cbf"
           },
@@ -20481,8 +20491,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 34,
-            "end_line": 46,
-            "line": 43,
+            "end_line": 52,
+            "line": 49,
             "name": "record",
             "projection_sha256": "925018da44698b55617bcdb45d1698c178cddc36582571daa0a42e72131c3b7c"
           },
@@ -20491,8 +20501,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 41,
-            "end_line": 58,
-            "line": 55,
+            "end_line": 64,
+            "line": 61,
             "name": "test_cc003_invalid_function_records",
             "projection_sha256": "b9cfeea0be7f97ff2c1727cd4e094d068105b63f19d349b35b26830670717c51"
           },
@@ -20501,8 +20511,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 64,
-            "line": 62,
+            "end_line": 70,
+            "line": 68,
             "name": "test_cc003_invalid_record_shapes",
             "projection_sha256": "ab512833983416619a2a95a12f0651ad323da69875efaebd75a475463fbb8c4e"
           },
@@ -20511,8 +20521,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 41,
-            "end_line": 70,
-            "line": 68,
+            "end_line": 76,
+            "line": 74,
             "name": "test_cc003_invalid_paths",
             "projection_sha256": "1aee2af3ad42994e69eb1bb400b09b079a855bee6bb18f417f68e5a831d8bd1c"
           },
@@ -20521,8 +20531,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 44,
-            "end_line": 79,
-            "line": 73,
+            "end_line": 85,
+            "line": 79,
             "name": "test_cc003_bounded_property_records",
             "projection_sha256": "c6565dff23d22a707b2596a9e8eb164cc434a83926fd6ce5f06c31d6683b7831"
           },
@@ -20531,8 +20541,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 51,
-            "end_line": 93,
-            "line": 82,
+            "end_line": 99,
+            "line": 88,
             "name": "test_cc003_encoding_and_nested_scope_projection",
             "projection_sha256": "327dbd1923360b53bbea45b22e15c0416a3c8bc188d9d5c8fdcc2aa9e21b5c92"
           },
@@ -20541,8 +20551,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 78,
-            "end_line": 107,
-            "line": 96,
+            "end_line": 113,
+            "line": 102,
             "name": "test_cc003_class_and_async_projection_boundaries",
             "projection_sha256": "47ceb1f3e332e04a14be6e2c0d7c89317d10a147af5597201487f655020e410e"
           },
@@ -20551,8 +20561,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 80,
-            "end_line": 114,
-            "line": 110,
+            "end_line": 120,
+            "line": 116,
             "name": "test_cc003_callable_header_decisions_are_preserved",
             "projection_sha256": "a34232704518120ab0f6f17dde7b0189abe80853d362ebfa438ef6f8c1d0f1e1"
           },
@@ -20561,8 +20571,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 80,
-            "end_line": 121,
-            "line": 117,
+            "end_line": 127,
+            "line": 123,
             "name": "test_cc003_formatted_string_decisions_are_visible_to_native_analyzer",
             "projection_sha256": "d5dea6c82ebcd2ebe508e0c250ac73618893af8897fa04296c090f8d4d918031"
           },
@@ -20571,8 +20581,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 108,
-            "end_line": 132,
-            "line": 129,
+            "end_line": 138,
+            "line": 135,
             "name": "test_template_string_projects_the_same_decisions_as_an_f_string",
             "projection_sha256": "52c2969c691313916e4a038da9343254707ed99d562c40114ef2c9d0f28b1ff4"
           },
@@ -20581,8 +20591,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 38,
-            "end_line": 145,
-            "line": 135,
+            "end_line": 151,
+            "line": 141,
             "name": "test_cc003_annotations_and_unsupported_syntax",
             "projection_sha256": "c7299e2ac781c4295689bf98947ee798d2629463eae91ef2c4dd957fd7798712"
           },
@@ -20591,8 +20601,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 78,
-            "end_line": 154,
-            "line": 148,
+            "end_line": 160,
+            "line": 154,
             "name": "analyzer_for",
             "projection_sha256": "c0956e98c54c2bcbed3377efb50b57bf0810ee586ef971a6dc080f8e9ba638d8"
           },
@@ -20601,9 +20611,9 @@
             "column": 28,
             "complexity": 1,
             "end_column": 76,
-            "end_line": 154,
-            "line": 154,
-            "name": "analyzer_for.<lambda>@154:28",
+            "end_line": 160,
+            "line": 160,
+            "name": "analyzer_for.<lambda>@160:28",
             "projection_sha256": "a9d1346b18356a9c85412bad5b97670744231f18db5738414c034e6b2825f18f"
           },
           {
@@ -20611,8 +20621,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 71,
-            "end_line": 163,
-            "line": 157,
+            "end_line": 169,
+            "line": 163,
             "name": "test_cc003_worker_measurement_and_missing_boundary",
             "projection_sha256": "0dafb2f1d450fbbdf4213badb6fc0ffe3b38c1c6477cbe95569f5ada26415772"
           },
@@ -20621,8 +20631,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 68,
-            "end_line": 173,
-            "line": 166,
+            "end_line": 179,
+            "line": 172,
             "name": "test_cc003_projection_identity_survives_unparse_quote_changes",
             "projection_sha256": "0bb14187fdb670bf5acb317227ec8eebe6088926d832835e34fc2dd488840ae7"
           },
@@ -20631,9 +20641,9 @@
             "column": 46,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 169,
-            "line": 169,
-            "name": "test_cc003_projection_identity_survives_unparse_quote_changes.<lambda>@169:46",
+            "end_line": 175,
+            "line": 175,
+            "name": "test_cc003_projection_identity_survives_unparse_quote_changes.<lambda>@175:46",
             "projection_sha256": "c3b7086ef81101463c76f66452708d843f2ad6bf9082b9890b69884f0cbcfe87"
           },
           {
@@ -20641,8 +20651,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 85,
-            "end_line": 192,
-            "line": 176,
+            "end_line": 198,
+            "line": 182,
             "name": "test_cc003_calibration_controls",
             "projection_sha256": "2a210c649db666b5507c7c29ef15971fbb6b8f752d58f123b2b9627a870c6fc8"
           },
@@ -20651,8 +20661,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 68,
-            "end_line": 180,
-            "line": 179,
+            "end_line": 186,
+            "line": 185,
             "name": "test_cc003_calibration_controls.measured",
             "projection_sha256": "cc97c2c72151cd0011a81184df33c9a41e8e28589cb76e695e94630d43a2451a"
           },
@@ -20661,8 +20671,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 47,
-            "end_line": 203,
-            "line": 201,
+            "end_line": 209,
+            "line": 207,
             "name": "test_cc003_invalid_python_provenance",
             "projection_sha256": "82dbd0cf176cce567c1e4f677458f86384b18722b140935f5e4581d2968c3198"
           },
@@ -20671,8 +20681,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 77,
-            "end_line": 214,
-            "line": 206,
+            "end_line": 220,
+            "line": 212,
             "name": "test_cc003_worker_entry_points",
             "projection_sha256": "abef5aa4a208d86fe76a500f5ea62315f4da9c57ccc08433a4df85a9be094aaa"
           },
@@ -20681,9 +20691,9 @@
             "column": 54,
             "complexity": 1,
             "end_column": 106,
-            "end_line": 208,
-            "line": 208,
-            "name": "test_cc003_worker_entry_points.<lambda>@208:54",
+            "end_line": 214,
+            "line": 214,
+            "name": "test_cc003_worker_entry_points.<lambda>@214:54",
             "projection_sha256": "d38666a40be66bc38f0f9b0c4f866aebdea3e1d46cec4ec5a31157378ea7ac34"
           },
           {
@@ -20691,9 +20701,9 @@
             "column": 45,
             "complexity": 1,
             "end_column": 69,
-            "end_line": 209,
-            "line": 209,
-            "name": "test_cc003_worker_entry_points.<lambda>@209:45",
+            "end_line": 215,
+            "line": 215,
+            "name": "test_cc003_worker_entry_points.<lambda>@215:45",
             "projection_sha256": "dc23627a6505207f698380a11c5579af79826002f602ed8b676e4b9fb2f24ef2"
           },
           {
@@ -20701,9 +20711,9 @@
             "column": 54,
             "complexity": 1,
             "end_column": 94,
-            "end_line": 212,
-            "line": 212,
-            "name": "test_cc003_worker_entry_points.<lambda>@212:54",
+            "end_line": 218,
+            "line": 218,
+            "name": "test_cc003_worker_entry_points.<lambda>@218:54",
             "projection_sha256": "e6413da468eb00c72d6d33b1ae6771598fa1d5c9bbeda35fd331018e8a111259"
           },
           {
@@ -20711,8 +20721,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 50,
-            "end_line": 229,
-            "line": 217,
+            "end_line": 235,
+            "line": 223,
             "name": "test_cc003_installed_analyzer_and_baseline",
             "projection_sha256": "9d87a6945ddb3753dfde767105798970cac95032ae12466ca0e3c6bf73b4784b"
           },
@@ -20721,9 +20731,9 @@
             "column": 59,
             "complexity": 1,
             "end_column": 79,
-            "end_line": 218,
-            "line": 218,
-            "name": "test_cc003_installed_analyzer_and_baseline.<lambda>@218:59",
+            "end_line": 224,
+            "line": 224,
+            "name": "test_cc003_installed_analyzer_and_baseline.<lambda>@224:59",
             "projection_sha256": "c732df79a074759e4b36a475d0fca0329408feb92da27ee476b0681f5a8e9978"
           },
           {
@@ -20731,9 +20741,9 @@
             "column": 62,
             "complexity": 1,
             "end_column": 80,
-            "end_line": 219,
-            "line": 219,
-            "name": "test_cc003_installed_analyzer_and_baseline.<lambda>@219:62",
+            "end_line": 225,
+            "line": 225,
+            "name": "test_cc003_installed_analyzer_and_baseline.<lambda>@225:62",
             "projection_sha256": "6cd1e64a28b4e063225afa362eaea744b441e3dc3279a0136b2245cd44cf77b2"
           },
           {
@@ -20741,8 +20751,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 45,
-            "end_line": 225,
-            "line": 222,
+            "end_line": 231,
+            "line": 228,
             "name": "test_cc003_installed_analyzer_and_baseline.run",
             "projection_sha256": "9e40448afde4ab1bf28fecee4e44484968364da3db76b3296ec5f4f05483aa2c"
           },
@@ -20751,8 +20761,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 86,
-            "end_line": 241,
-            "line": 232,
+            "end_line": 247,
+            "line": 238,
             "name": "test_cc003_native_command_and_python_adapter",
             "projection_sha256": "71543c589445459b6e0300016be0aaff475c5c5787f34c973307a048e35f83a3"
           },
@@ -20761,9 +20771,9 @@
             "column": 77,
             "complexity": 1,
             "end_column": 110,
-            "end_line": 233,
-            "line": 233,
-            "name": "test_cc003_native_command_and_python_adapter.<lambda>@233:77",
+            "end_line": 239,
+            "line": 239,
+            "name": "test_cc003_native_command_and_python_adapter.<lambda>@239:77",
             "projection_sha256": "17c184ef1daa96cefa417e7d593f00918d42b08bedb727a0ff837109ab57e2b7"
           },
           {
@@ -20771,9 +20781,9 @@
             "column": 53,
             "complexity": 1,
             "end_column": 76,
-            "end_line": 234,
-            "line": 234,
-            "name": "test_cc003_native_command_and_python_adapter.<lambda>@234:53",
+            "end_line": 240,
+            "line": 240,
+            "name": "test_cc003_native_command_and_python_adapter.<lambda>@240:53",
             "projection_sha256": "a6067db1a4fe498755ae97a923a4e33334a10e8b1ea9c970c4ea7dadb9dc8031"
           },
           {
@@ -20781,9 +20791,9 @@
             "column": 30,
             "complexity": 2,
             "end_column": 79,
-            "end_line": 237,
-            "line": 237,
-            "name": "test_cc003_native_command_and_python_adapter.<lambda>@237:30",
+            "end_line": 243,
+            "line": 243,
+            "name": "test_cc003_native_command_and_python_adapter.<lambda>@243:30",
             "projection_sha256": "370e50c8e108b608a877d7440ea955359b48230c0e871e5281e74437e41a1471"
           },
           {
@@ -20791,9 +20801,9 @@
             "column": 43,
             "complexity": 1,
             "end_column": 136,
-            "end_line": 240,
-            "line": 240,
-            "name": "test_cc003_native_command_and_python_adapter.<lambda>@240:43",
+            "end_line": 246,
+            "line": 246,
+            "name": "test_cc003_native_command_and_python_adapter.<lambda>@246:43",
             "projection_sha256": "92957831a3b7868a99fd88dd42bdd2dbce749f2de6e766165df488f6423222d1"
           },
           {
@@ -20801,8 +20811,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 59,
-            "end_line": 248,
-            "line": 245,
+            "end_line": 254,
+            "line": 251,
             "name": "test_cc003_native_python_missing_results",
             "projection_sha256": "1b3ace343d066a0bd3ad7e4d65f92de373f9488e88dcb80a1bb40d65071b4b4f"
           },
@@ -20811,9 +20821,9 @@
             "column": 43,
             "complexity": 1,
             "end_column": 70,
-            "end_line": 246,
-            "line": 246,
-            "name": "test_cc003_native_python_missing_results.<lambda>@246:43",
+            "end_line": 252,
+            "line": 252,
+            "name": "test_cc003_native_python_missing_results.<lambda>@252:43",
             "projection_sha256": "53a708d989b0f3ad90f5d0e882ecc4d42d566ea922bff4fa281048ed62101726"
           },
           {
@@ -20821,8 +20831,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 94,
-            "end_line": 253,
-            "line": 251,
+            "end_line": 259,
+            "line": 257,
             "name": "region_node",
             "projection_sha256": "7455c76116cb562e7c256b5e62876420fdcf04e2ce92000726960ce6d303e7e5"
           },
@@ -20831,8 +20841,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 258,
-            "line": 256,
+            "end_line": 264,
+            "line": 262,
             "name": "diagnostic",
             "projection_sha256": "c527d57ec3c3e51b04fca7b4d9168e4eee0ad27ada2daf8d38173c163a4a7f17"
           },
@@ -20841,8 +20851,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 90,
-            "end_line": 272,
-            "line": 261,
+            "end_line": 278,
+            "line": 267,
             "name": "test_cc003_javascript_boundaries_and_implicit_scopes",
             "projection_sha256": "29c062a8df8c561c3e096c19f83577b1333e1c4ab76a9a717392cad176c32ced"
           },
@@ -20851,8 +20861,8 @@
             "column": 0,
             "complexity": 7,
             "end_column": 59,
-            "end_line": 293,
-            "line": 276,
+            "end_line": 299,
+            "line": 282,
             "name": "test_cc003_javascript_fault_controls",
             "projection_sha256": "c33a483f1b22261df3196d5cfd4a4e13cca583913f3420992f14640dbe4c0695"
           },
@@ -20861,8 +20871,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 38,
-            "end_line": 306,
-            "line": 296,
+            "end_line": 312,
+            "line": 302,
             "name": "test_javascript_digests_use_utf16_offsets_once_per_region",
             "projection_sha256": "7cbb3187d1ef6f6d8be80ad3eb656b94f3654052ffbdcf8173f661c362d8ee18"
           },
@@ -20871,49 +20881,39 @@
             "column": 0,
             "complexity": 1,
             "end_column": 71,
-            "end_line": 318,
-            "line": 309,
+            "end_line": 324,
+            "line": 315,
             "name": "test_cc003_installed_javascript_metadata",
             "projection_sha256": "1e85a4d615e5b88061d4d6e5ca7a44a01b776ed1cb619b57fb65b447ff555722"
           },
           {
-            "body_sha256": "84a8a95fe1d131cce64d88241a01dddf3645a757f365b9b59ec7dc228b5d5c18",
+            "body_sha256": "3a98db09c3b0bb72da6597a2352716e378e061c63c479e8a975d5f9ebdb55e04",
             "column": 0,
-            "complexity": 3,
+            "complexity": 5,
             "end_column": 81,
-            "end_line": 338,
-            "line": 322,
+            "end_line": 341,
+            "line": 328,
             "name": "test_cc003_javascript_file_lifetime",
-            "projection_sha256": "361e88dc3e23cb396b23d17dbf98ff5485aaa724f2e75a89d00c5c111ad0c229"
+            "projection_sha256": "dad357c37f4a9eb64ff9fa7aa2e3666ef83ea3a4184a48b0f2eae97bd78662c7"
           },
           {
-            "body_sha256": "6421fb114b39b9904e65510e524fccdfe16e0fad4ea6b89c91ff9685893a70d5",
-            "column": 4,
-            "complexity": 2,
-            "end_column": 40,
-            "end_line": 329,
-            "line": 326,
-            "name": "test_cc003_javascript_file_lifetime.command",
-            "projection_sha256": "3bb90d5c3bb8ef4266db6a988b007cad55c62ae0663136e08d3c8f22edd5326e"
-          },
-          {
-            "body_sha256": "4cb23b9423a9c14ca8ceae83e528434c56fd21011573cbc2d27b6b17b6346ee9",
+            "body_sha256": "3a33ebe76b6981ceb92efc01f7ed92fff8a581e9acb1c4bc82c62fbaa36f5e32",
             "column": 0,
             "complexity": 4,
             "end_column": 79,
-            "end_line": 361,
-            "line": 342,
+            "end_line": 365,
+            "line": 345,
             "name": "test_cc003_javascript_inventory_lifetime",
-            "projection_sha256": "f6477bdea7a4e43ce70f809fd9ec70801aa97b894a0d24ff7d09a0cbd24bfcf1"
+            "projection_sha256": "39144edac0077b9454cec3817b6a4d4b1463bced93c498db012cb28f79483427"
           },
           {
             "body_sha256": "bbb0ff7bded0981a3f464d01f4011461bba84a110ae9793537d1154010643e4b",
             "column": 56,
             "complexity": 1,
             "end_column": 80,
-            "end_line": 351,
-            "line": 351,
-            "name": "test_cc003_javascript_inventory_lifetime.<lambda>@351:56",
+            "end_line": 354,
+            "line": 354,
+            "name": "test_cc003_javascript_inventory_lifetime.<lambda>@354:56",
             "projection_sha256": "07e1178ea7afde6cd34eaa862b4e33258b4c03514f5ce6f3ea2825a443ff22aa"
           },
           {
@@ -20921,8 +20921,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 34,
-            "end_line": 356,
-            "line": 353,
+            "end_line": 359,
+            "line": 356,
             "name": "test_cc003_javascript_inventory_lifetime.command",
             "projection_sha256": "bff5a27c163cdbe916a3022d17727169c132cfedf3bcf2dd871a5b471e6d0902"
           },
@@ -20931,9 +20931,9 @@
             "column": 51,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 359,
-            "line": 359,
-            "name": "test_cc003_javascript_inventory_lifetime.<lambda>@359:51",
+            "end_line": 363,
+            "line": 363,
+            "name": "test_cc003_javascript_inventory_lifetime.<lambda>@363:51",
             "projection_sha256": "933561fdfdc68a773fe6e41ed6701bbd1bfcf186b11c8722f14e033700bee68e"
           },
           {
@@ -20941,8 +20941,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 27,
-            "end_line": 391,
-            "line": 365,
+            "end_line": 395,
+            "line": 369,
             "name": "evidence",
             "projection_sha256": "ce843f8f958268e0e4e4edaf312594d4b94543b79517effea84c276dd4dd13ba"
           },
@@ -20951,8 +20951,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 402,
-            "line": 394,
+            "end_line": 406,
+            "line": 398,
             "name": "test_cc003_report_and_prepolicy_identity",
             "projection_sha256": "64be512ad8408f41075299852d2b2048b3227481132252f955af8c738bcbe25b"
           },
@@ -20961,8 +20961,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 22,
-            "end_line": 421,
-            "line": 405,
+            "end_line": 425,
+            "line": 409,
             "name": "corrupt_report",
             "projection_sha256": "ccb21154067e9a66f26da2a19805346affb603c13480f999bbe33cf6add6380a"
           },
@@ -20971,9 +20971,9 @@
             "column": 18,
             "complexity": 1,
             "end_column": 49,
-            "end_line": 408,
-            "line": 408,
-            "name": "corrupt_report.<lambda>@408:18",
+            "end_line": 412,
+            "line": 412,
+            "name": "corrupt_report.<lambda>@412:18",
             "projection_sha256": "964490b875c820bb2b688eb87ea6caa67cffea62cfa0757074ff1854087da2af"
           },
           {
@@ -20981,9 +20981,9 @@
             "column": 20,
             "complexity": 1,
             "end_column": 59,
-            "end_line": 409,
-            "line": 409,
-            "name": "corrupt_report.<lambda>@409:20",
+            "end_line": 413,
+            "line": 413,
+            "name": "corrupt_report.<lambda>@413:20",
             "projection_sha256": "a9c3ff94d4a7285d69eab02ef7bed283830ac81d61a6813ddd1ac1d25d20c640"
           },
           {
@@ -20991,9 +20991,9 @@
             "column": 20,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 410,
-            "line": 410,
-            "name": "corrupt_report.<lambda>@410:20",
+            "end_line": 414,
+            "line": 414,
+            "name": "corrupt_report.<lambda>@414:20",
             "projection_sha256": "d6460429c145118a6796d9ba4363b4909c9fdb9778299dd13501bf65edd1c591"
           },
           {
@@ -21001,9 +21001,9 @@
             "column": 26,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 411,
-            "line": 411,
-            "name": "corrupt_report.<lambda>@411:26",
+            "end_line": 415,
+            "line": 415,
+            "name": "corrupt_report.<lambda>@415:26",
             "projection_sha256": "ea22ffab9de67c4a5fd8cb93ea5c8ccd6fe1c2d4712dbc57b3679d6837ebc9c3"
           },
           {
@@ -21011,9 +21011,9 @@
             "column": 20,
             "complexity": 1,
             "end_column": 63,
-            "end_line": 412,
-            "line": 412,
-            "name": "corrupt_report.<lambda>@412:20",
+            "end_line": 416,
+            "line": 416,
+            "name": "corrupt_report.<lambda>@416:20",
             "projection_sha256": "bff320e832f68d9da9910ff47bf69e78cc4d5dacc4e465d501db8c38afbc61ef"
           },
           {
@@ -21021,9 +21021,9 @@
             "column": 16,
             "complexity": 1,
             "end_column": 53,
-            "end_line": 413,
-            "line": 413,
-            "name": "corrupt_report.<lambda>@413:16",
+            "end_line": 417,
+            "line": 417,
+            "name": "corrupt_report.<lambda>@417:16",
             "projection_sha256": "d5272b86dfc86cc6d191c314b68a4bc03bf438aa5a25d02144a7f56f85ae226c"
           },
           {
@@ -21031,9 +21031,9 @@
             "column": 28,
             "complexity": 1,
             "end_column": 62,
-            "end_line": 414,
-            "line": 414,
-            "name": "corrupt_report.<lambda>@414:28",
+            "end_line": 418,
+            "line": 418,
+            "name": "corrupt_report.<lambda>@418:28",
             "projection_sha256": "202d1a1af4aa06510af52e4bbcaf19680cb4b6ef7f71a1c538e31fc36e73e58e"
           },
           {
@@ -21041,9 +21041,9 @@
             "column": 30,
             "complexity": 1,
             "end_column": 96,
-            "end_line": 415,
-            "line": 415,
-            "name": "corrupt_report.<lambda>@415:30",
+            "end_line": 419,
+            "line": 419,
+            "name": "corrupt_report.<lambda>@419:30",
             "projection_sha256": "4b049caf136728052d33723b49900f5b5ec722f4c04c8e82feafa6438c1f875f"
           },
           {
@@ -21051,9 +21051,9 @@
             "column": 20,
             "complexity": 1,
             "end_column": 78,
-            "end_line": 416,
-            "line": 416,
-            "name": "corrupt_report.<lambda>@416:20",
+            "end_line": 420,
+            "line": 420,
+            "name": "corrupt_report.<lambda>@420:20",
             "projection_sha256": "da5ac6d6820398c6d5807fff1240c7a1ff8542db8e5b8d832fb17a14e8af0a10"
           },
           {
@@ -21061,9 +21061,9 @@
             "column": 22,
             "complexity": 1,
             "end_column": 86,
-            "end_line": 417,
-            "line": 417,
-            "name": "corrupt_report.<lambda>@417:22",
+            "end_line": 421,
+            "line": 421,
+            "name": "corrupt_report.<lambda>@421:22",
             "projection_sha256": "333b853f08a36141196a554a52a2ab67d67eebb2cd6e160f5a10a6a68525357d"
           },
           {
@@ -21071,9 +21071,9 @@
             "column": 28,
             "complexity": 1,
             "end_column": 79,
-            "end_line": 418,
-            "line": 418,
-            "name": "corrupt_report.<lambda>@418:28",
+            "end_line": 422,
+            "line": 422,
+            "name": "corrupt_report.<lambda>@422:28",
             "projection_sha256": "457e591839b9d462f37528d1848c704ced855e585ad35cae33c846adf5769292"
           },
           {
@@ -21081,9 +21081,9 @@
             "column": 26,
             "complexity": 1,
             "end_column": 71,
-            "end_line": 419,
-            "line": 419,
-            "name": "corrupt_report.<lambda>@419:26",
+            "end_line": 423,
+            "line": 423,
+            "name": "corrupt_report.<lambda>@423:26",
             "projection_sha256": "52ed2da40858a5c63f2a3c850314056164a2567222f9da754dd1e030d6054a82"
           },
           {
@@ -21091,8 +21091,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 431,
-            "line": 427,
+            "end_line": 435,
+            "line": 431,
             "name": "test_cc003_report_fault_controls",
             "projection_sha256": "646c90cb5183ed7a6b9789be7ec857a7e4c77a048767280453d9db24fb1cec66"
           },
@@ -21101,8 +21101,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 439,
-            "line": 435,
+            "end_line": 443,
+            "line": 439,
             "name": "test_cc003_invalid_js_provenance",
             "projection_sha256": "ac28e59262d3edbdb3af1edc3544068cb2e8258fc53f287b29bd2b64054a0079"
           },
@@ -21111,8 +21111,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 33,
-            "end_line": 455,
-            "line": 442,
+            "end_line": 459,
+            "line": 446,
             "name": "test_cc003_upstream_integrity",
             "projection_sha256": "2e95f26b179dd734cc843e463f1fd6e286e9b5891735599fb4a06c30067eaf7f"
           },
@@ -21121,8 +21121,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 28,
-            "end_line": 471,
-            "line": 458,
+            "end_line": 475,
+            "line": 462,
             "name": "test_cc003_baseline_validation_and_capacity",
             "projection_sha256": "44f78d1d235d81ad7db4cb1c863c580933f7e455e05d79fa79b0f9adbb857259"
           },
@@ -21131,8 +21131,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 30,
-            "end_line": 496,
-            "line": 474,
+            "end_line": 500,
+            "line": 478,
             "name": "test_cc003_measurement_and_cli",
             "projection_sha256": "0e59a2ae9c2247d5db2f02da2f61d4e0c06022264f88e0da3381e559e002fc8e"
           },
@@ -21141,9 +21141,9 @@
             "column": 55,
             "complexity": 1,
             "end_column": 82,
-            "end_line": 478,
-            "line": 478,
-            "name": "test_cc003_measurement_and_cli.<lambda>@478:55",
+            "end_line": 482,
+            "line": 482,
+            "name": "test_cc003_measurement_and_cli.<lambda>@482:55",
             "projection_sha256": "75610d8cd5967065f12294636430b162263c87a21757a348f1a96836cb827c44"
           },
           {
@@ -21151,9 +21151,9 @@
             "column": 59,
             "complexity": 1,
             "end_column": 82,
-            "end_line": 479,
-            "line": 479,
-            "name": "test_cc003_measurement_and_cli.<lambda>@479:59",
+            "end_line": 483,
+            "line": 483,
+            "name": "test_cc003_measurement_and_cli.<lambda>@483:59",
             "projection_sha256": "71be82e900a8a794c317828c941eeb344412cd6c2088edd6295a6a7575dec0b5"
           },
           {
@@ -21161,8 +21161,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 37,
-            "end_line": 486,
-            "line": 484,
+            "end_line": 490,
+            "line": 488,
             "name": "test_cc003_measurement_and_cli.counted",
             "projection_sha256": "bbef2f8606308fc4431a0b8e569467c981d9521ea11363d40e6837a460dd3a9e"
           },
@@ -21171,8 +21171,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 42,
-            "end_line": 510,
-            "line": 508,
+            "end_line": 514,
+            "line": 512,
             "name": "test_cc002_aggregate_input_boundaries",
             "projection_sha256": "0375bfb5f0cb2a8e9865f53f6b790c0bbf5542562d3894750ae3965a88981677"
           },
@@ -21181,8 +21181,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 522,
-            "line": 513,
+            "end_line": 526,
+            "line": 517,
             "name": "test_cc002_complete_aggregate_acceptance",
             "projection_sha256": "1224076ef639d880f34aa27b4c8a003a29f1c07a0f36230c054ae21ea5de3f08"
           },
@@ -21191,8 +21191,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 41,
-            "end_line": 533,
-            "line": 525,
+            "end_line": 537,
+            "line": 529,
             "name": "test_cc002_xslt_failure_preserves_published_aggregate",
             "projection_sha256": "c8512c78f610830c311d56e9d94318ae3e6fb827af92ad9ea5889e8107bdb1ae"
           },
@@ -21201,9 +21201,9 @@
             "column": 50,
             "complexity": 1,
             "end_column": 67,
-            "end_line": 527,
-            "line": 527,
-            "name": "test_cc002_xslt_failure_preserves_published_aggregate.<lambda>@527:50",
+            "end_line": 531,
+            "line": 531,
+            "name": "test_cc002_xslt_failure_preserves_published_aggregate.<lambda>@531:50",
             "projection_sha256": "81a62afa6644544b494169d0ed9330f2273b82a43e6261d7a5158b3d926b5cee"
           },
           {
@@ -21211,9 +21211,9 @@
             "column": 54,
             "complexity": 1,
             "end_column": 79,
-            "end_line": 528,
-            "line": 528,
-            "name": "test_cc002_xslt_failure_preserves_published_aggregate.<lambda>@528:54",
+            "end_line": 532,
+            "line": 532,
+            "name": "test_cc002_xslt_failure_preserves_published_aggregate.<lambda>@532:54",
             "projection_sha256": "b7e8aff9884584bccb43654083f4560671f10f96ce6997826abf603a21e24e7c"
           },
           {
@@ -21221,8 +21221,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 546,
-            "line": 536,
+            "end_line": 550,
+            "line": 540,
             "name": "test_cc002_stale_xslt_fails_with_unchanged_python_and_javascript",
             "projection_sha256": "b083ece22f2560557088d37d3b54f995ce7d64dae075d33f7fe770e4a94a35ec"
           },
@@ -21231,8 +21231,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 40,
-            "end_line": 555,
-            "line": 549,
+            "end_line": 559,
+            "line": 553,
             "name": "test_review008_missing_javascript_inventory_is_rejected",
             "projection_sha256": "569add77555d7f07937ad3f815bdd5596626e183338463cee8a9972453836f19"
           },
@@ -21241,8 +21241,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 83,
-            "end_line": 571,
-            "line": 559,
+            "end_line": 575,
+            "line": 563,
             "name": "javascript_entry",
             "projection_sha256": "386f4b7ce10dbd9620eee2ee872d77d29d65b7062f43c4bfa973cb62c8d2f9e2"
           },
@@ -21251,8 +21251,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 49,
-            "end_line": 580,
-            "line": 574,
+            "end_line": 584,
+            "line": 578,
             "name": "test_review008_utf16_boundaries_and_order_independent_inventory",
             "projection_sha256": "c3aa653c2eeb1e8f675854acc8975f4aeed3a513f0aa6a1260d63d222bdb1833"
           },
@@ -21261,8 +21261,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 591,
-            "line": 587,
+            "end_line": 595,
+            "line": 591,
             "name": "test_review008_javascript_identity_fault_controls",
             "projection_sha256": "54dbc10ff1d85613bdb7aab878f27bcfa3aafdda253c0619bee93ba10ea86e95"
           },
@@ -21271,8 +21271,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 598,
-            "line": 594,
+            "end_line": 602,
+            "line": 598,
             "name": "test_review008_extra_alias_counter_cannot_replace_completeness",
             "projection_sha256": "deda37460bcaca69a6ead40dbfd11ca9c61130b14ec6e3c3df59455e77a68b64"
           },
@@ -21281,8 +21281,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 62,
-            "end_line": 612,
-            "line": 601,
+            "end_line": 616,
+            "line": 605,
             "name": "test_review008_seeded_boundary_mutations",
             "projection_sha256": "cd9c9561102e383701dafcf74bf0bec7db264c2744368411ae0a656a6d6eddc5"
           },
@@ -21291,8 +21291,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 53,
-            "end_line": 618,
-            "line": 616,
+            "end_line": 622,
+            "line": 620,
             "name": "test_review008_missing_parser_inventory_is_not_acceptance",
             "projection_sha256": "18ac945db3f621c6ddee15836d023f992ee3ba0f45ce438739b97ce2526395a3"
           },
@@ -21301,8 +21301,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 631,
-            "line": 621,
+            "end_line": 635,
+            "line": 625,
             "name": "test_review008_source_changes_during_parse_are_rejected",
             "projection_sha256": "0cc012112ffa9ce8f2159e2befc93f5106e337470b874017b97a5c2e7d5f5348"
           },
@@ -21311,8 +21311,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 19,
-            "end_line": 627,
-            "line": 625,
+            "end_line": 631,
+            "line": 629,
             "name": "test_review008_source_changes_during_parse_are_rejected.changed",
             "projection_sha256": "5663bf1e847245dc4fb3a6ebff92fbf604509f752a436ca53535b58961c30127"
           },
@@ -21321,8 +21321,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 44,
-            "end_line": 640,
-            "line": 634,
+            "end_line": 644,
+            "line": 638,
             "name": "test_review008_invalid_syntax_fails_even_with_empty_report",
             "projection_sha256": "3457b5c169ee9d3c2156dd470a9a28a88446e5afe01922a1f3db787c8a719094"
           },
@@ -21331,8 +21331,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 79,
-            "end_line": 657,
-            "line": 645,
+            "end_line": 661,
+            "line": 649,
             "name": "test_review28_67_byte_columns_preserve_python_segments",
             "projection_sha256": "6cf2b9bf12f0620ee85b232bc80677ed2dbb55a8624e7e8e7adbb90c6d9d8796"
           },
@@ -21341,8 +21341,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 31,
-            "end_line": 678,
-            "line": 661,
+            "end_line": 682,
+            "line": 665,
             "name": "test_review28_67_one_source_index_for_each_inventory",
             "projection_sha256": "0bed43e815527d9fe5224e971d130ba0322a549488c057611921d0049830907a"
           },
@@ -21351,8 +21351,8 @@
             "column": 0,
             "complexity": 8,
             "end_column": 5,
-            "end_line": 695,
-            "line": 681,
+            "end_line": 699,
+            "line": 685,
             "name": "test_review28_65_nested_class_bindings_belong_to_enclosing_callable",
             "projection_sha256": "5ece290537ea9c646b14466edf3557e7d97f0afea4bc70688205c321aa656d2d"
           },
@@ -21361,8 +21361,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 80,
-            "end_line": 722,
-            "line": 700,
+            "end_line": 726,
+            "line": 704,
             "name": "test_review28_66_report_paths_follow_root_for_measure_and_check",
             "projection_sha256": "b118b456718cbbc513787f479ed44f65c1119483f9e8d251c7b908df34d9b705"
           },
@@ -21371,9 +21371,9 @@
             "column": 52,
             "complexity": 1,
             "end_column": 70,
-            "end_line": 708,
-            "line": 708,
-            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@708:52",
+            "end_line": 712,
+            "line": 712,
+            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@712:52",
             "projection_sha256": "9d2aa90929ecfe6137dd892b5aa35e89d3ec45ba5ca20602bb077359108a2712"
           },
           {
@@ -21381,9 +21381,9 @@
             "column": 49,
             "complexity": 1,
             "end_column": 83,
-            "end_line": 709,
-            "line": 709,
-            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@709:49",
+            "end_line": 713,
+            "line": 713,
+            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@713:49",
             "projection_sha256": "633d5a61ab9df83823e914c2ec69ccd91b7bdbdd18dc433c2d98034358c90b1e"
           },
           {
@@ -21391,9 +21391,9 @@
             "column": 55,
             "complexity": 1,
             "end_column": 73,
-            "end_line": 713,
-            "line": 713,
-            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@713:55",
+            "end_line": 717,
+            "line": 717,
+            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@717:55",
             "projection_sha256": "9d2aa90929ecfe6137dd892b5aa35e89d3ec45ba5ca20602bb077359108a2712"
           },
           {
@@ -21401,9 +21401,9 @@
             "column": 52,
             "complexity": 1,
             "end_column": 81,
-            "end_line": 714,
-            "line": 714,
-            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@714:52",
+            "end_line": 718,
+            "line": 718,
+            "name": "test_review28_66_report_paths_follow_root_for_measure_and_check.<lambda>@718:52",
             "projection_sha256": "b58c61d2f651497ad998367d9935385badc005b3978228a37c0b01a893cbfbc0"
           },
           {
@@ -21411,8 +21411,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 37,
-            "end_line": 733,
-            "line": 725,
+            "end_line": 737,
+            "line": 729,
             "name": "_assert_report_capacity",
             "projection_sha256": "aa9cbba720741455b28ac6d3651b1088a498ba95eb142eafc79c5c978a6014c0"
           },
@@ -21421,8 +21421,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 39,
-            "end_line": 749,
-            "line": 741,
+            "end_line": 753,
+            "line": 745,
             "name": "test_review30_120_required_provenance_metadata",
             "projection_sha256": "a9be7d2ddc644b4956d5337d22fa1c0ed7496e3ff03abfa756b87562b79224f8"
           },
@@ -21431,8 +21431,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 48,
-            "end_line": 761,
-            "line": 752,
+            "end_line": 765,
+            "line": 756,
             "name": "test_review30_120_installed_eslint_rule_identity",
             "projection_sha256": "f650d6969118c79dc2f79e3abff0277aa5f8482ca3bfb5158e2969d803c9d654"
           },
@@ -21441,8 +21441,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 768,
-            "line": 764,
+            "end_line": 772,
+            "line": 768,
             "name": "test_review30_120_matching_digest_shape_does_not_replace_adapter_identity",
             "projection_sha256": "5ddc9181a82de416eb9ab47d10704f16eafec833d15d2a8784a3696b9664336c"
           },
@@ -21451,8 +21451,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 777,
-            "line": 773,
+            "end_line": 781,
+            "line": 777,
             "name": "test_review30_120_bad_provenance_record_type_is_rejected",
             "projection_sha256": "f4e2fe9bd732dc65099e0421215fd19093fbde8fe144edfefeb444058e22e743"
           },
@@ -21461,8 +21461,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 68,
-            "end_line": 784,
-            "line": 780,
+            "end_line": 788,
+            "line": 784,
             "name": "python_entry",
             "projection_sha256": "27252f0e1b165e4b1ad720f6296313a156ef8498be741d1207798f0c5c709653"
           },
@@ -21471,8 +21471,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 47,
-            "end_line": 797,
-            "line": 793,
+            "end_line": 801,
+            "line": 797,
             "name": "test_review31_003_duplicate_python_names_are_rejected",
             "projection_sha256": "b09aa0c3571a2c2c05557580d9c2266597af70823fd145625741766c66a304f2"
           },
@@ -21481,8 +21481,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 70,
-            "end_line": 809,
-            "line": 800,
+            "end_line": 813,
+            "line": 804,
             "name": "test_review31_003_seeded_names_require_one_definition_each",
             "projection_sha256": "ebde41b056ca02e9d0846e9acc9bfaa0d5c2e9efae0a50ae34c4f827c60836d6"
           },
@@ -21491,28 +21491,28 @@
             "column": 0,
             "complexity": 1,
             "end_column": 70,
-            "end_line": 814,
-            "line": 812,
+            "end_line": 818,
+            "line": 816,
             "name": "test_review31_003_equal_names_in_distinct_scopes_are_accepted",
             "projection_sha256": "40cbc3ffc5a98b40127ce84c870d547518ee3b8bfbdba5ff1f64a356fe9656f3"
           },
           {
-            "body_sha256": "311cc31d89da372bcdd37f4577e1bf8969751a653a75db5050fdd19357923789",
+            "body_sha256": "6ac5da539375aa82048f4db0892984b1406b71a1a69374e5f676c593dc995c78",
             "column": 0,
             "complexity": 2,
             "end_column": 46,
-            "end_line": 824,
-            "line": 817,
+            "end_line": 830,
+            "line": 821,
             "name": "measured_javascript",
-            "projection_sha256": "90ebf3988f06d9761f8ab4f043d74c8b3a2faf507ee8f8f5702b01f355d03266"
+            "projection_sha256": "bd15cd53bd11b49e1693b45245d9c4021a95d91e81d44cd2150442ab0224d4cf"
           },
           {
             "body_sha256": "68f458d849797dc03023a3de7c3af754ee970fa595c3320663dc3e940bacc457",
             "column": 0,
             "complexity": 1,
             "end_column": 92,
-            "end_line": 829,
-            "line": 827,
+            "end_line": 835,
+            "line": 833,
             "name": "bigint_literal",
             "projection_sha256": "3642da23068c0307b1d969bdcebbc32026e193f2955c038772978cfdb8b21671"
           },
@@ -21521,8 +21521,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 49,
-            "end_line": 840,
-            "line": 832,
+            "end_line": 846,
+            "line": 838,
             "name": "test_review31_004_bigint_literals_measure_and_check",
             "projection_sha256": "bae11efec494d1e3ee839beceb3221a7163f415d6e4bda09efbdfeb9960b645d"
           },
@@ -21531,8 +21531,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 36,
-            "end_line": 848,
-            "line": 844,
+            "end_line": 854,
+            "line": 850,
             "name": "test_review31_004_invalid_bigint_literals_fail_parsing",
             "projection_sha256": "8d334b44441502015f22a5ba14c0e00815dab329a17907ae39b28d395750fcbd"
           },
@@ -21541,8 +21541,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 40,
-            "end_line": 860,
-            "line": 851,
+            "end_line": 866,
+            "line": 857,
             "name": "test_ascii_evidence_matches_exact_byte_limit",
             "projection_sha256": "8995e6360241dc4163c4f3fb2c99d362037d82b783fe19bdafd470f35368eff4"
           },
@@ -21551,8 +21551,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 73,
-            "end_line": 868,
-            "line": 863,
+            "end_line": 874,
+            "line": 869,
             "name": "test_javascript_scope_sweep_handles_unordered_nested_diagnostics",
             "projection_sha256": "d464145ddff9031a9e78e6986c9579e556270d4851c72d07880afed026dad668"
           },
@@ -21561,8 +21561,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 883,
-            "line": 871,
+            "end_line": 889,
+            "line": 877,
             "name": "test_python_adapter_replacement_rejects_measurements",
             "projection_sha256": "522803783a7634b7cb8e688612fc8faf611aed0d2802429076d1d3d5addd6984"
           },
@@ -21571,8 +21571,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 98,
-            "end_line": 879,
-            "line": 877,
+            "end_line": 885,
+            "line": 883,
             "name": "test_python_adapter_replacement_rejects_measurements.replace_adapter",
             "projection_sha256": "2a6ab7839c0afb30a6c2779d1e855c2bc9b22b978e5bf5d8446a340f44e0600b"
           },
@@ -21581,8 +21581,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 50,
-            "end_line": 913,
-            "line": 887,
+            "end_line": 919,
+            "line": 893,
             "name": "test_encoded_path_batches_preserve_inventory_and_identity",
             "projection_sha256": "0e2e80cef09aa6b6bb848dc165c2c2148e6e0cec39cec9788459af049e4205db"
           },
@@ -21591,8 +21591,8 @@
             "column": 4,
             "complexity": 7,
             "end_column": 102,
-            "end_line": 898,
-            "line": 891,
+            "end_line": 904,
+            "line": 897,
             "name": "test_encoded_path_batches_preserve_inventory_and_identity.analyze",
             "projection_sha256": "d5bb0cacd8230303c68822b6595ef3fc4980b69a3ed19fe5fc8fac47370e17ca"
           },
@@ -21601,8 +21601,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 50,
-            "end_line": 940,
-            "line": 916,
+            "end_line": 946,
+            "line": 922,
             "name": "test_batch_javascript_inventory_matches_independent_trees",
             "projection_sha256": "a6f004bf7984f31adbe3fa6f90c210c7389ab3d6913a7d122c81a19220fa26d8"
           },
@@ -21611,8 +21611,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 29,
-            "end_line": 925,
-            "line": 923,
+            "end_line": 931,
+            "line": 929,
             "name": "test_batch_javascript_inventory_matches_independent_trees.counted",
             "projection_sha256": "511e32f138364f1d0a3f36232829c61481edbffdca3e757b189c7bfe1d178e59"
           },
@@ -21621,9 +21621,9 @@
             "column": 43,
             "complexity": 1,
             "end_column": 57,
-            "end_line": 938,
-            "line": 938,
-            "name": "test_batch_javascript_inventory_matches_independent_trees.<lambda>@938:43",
+            "end_line": 944,
+            "line": 944,
+            "name": "test_batch_javascript_inventory_matches_independent_trees.<lambda>@944:43",
             "projection_sha256": "2d07c3e10ba09d2693a3a3e36d5b89f17283516aec46fec783f6868db3e227e2"
           },
           {
@@ -21631,8 +21631,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 39,
-            "end_line": 947,
-            "line": 943,
+            "end_line": 953,
+            "line": 949,
             "name": "test_javascript_batch_rejects_stale_input_before_parsing",
             "projection_sha256": "f16b6215ac6f852f5a8a0b6f9a3b179d6971f83d95f312d382b797366d1dedee"
           },
@@ -21641,8 +21641,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 44,
-            "end_line": 968,
-            "line": 950,
+            "end_line": 974,
+            "line": 956,
             "name": "test_incremental_capacity_rejection_precedes_remaining_values",
             "projection_sha256": "d2334d8906de78a89d05fe3f734db029635e3df20a1757e0a58ec9fc2e64f2b4"
           },
@@ -21651,8 +21651,8 @@
             "column": 0,
             "complexity": 7,
             "end_column": 76,
-            "end_line": 989,
-            "line": 972,
+            "end_line": 995,
+            "line": 978,
             "name": "test_scope_sweep_bounds_candidates_and_keeps_message_order",
             "projection_sha256": "f6cd8c42fd7e351dc99eaebc97d9534d79758c1841226d00645bed194c5d6eed"
           },
@@ -21661,8 +21661,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 42,
-            "end_line": 983,
-            "line": 981,
+            "end_line": 989,
+            "line": 987,
             "name": "test_scope_sweep_bounds_candidates_and_keeps_message_order.counted",
             "projection_sha256": "f6ec2bbe09e5af40110883225e3768b14ee57c1490ce6646eddfc68b67fd63d7"
           },
@@ -21671,8 +21671,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 26,
-            "end_line": 1009,
-            "line": 993,
+            "end_line": 1015,
+            "line": 999,
             "name": "test_javascript_inventory_source_reads",
             "projection_sha256": "3215c7e41d0d55520601bc9dddece5bb99ab2649b09cf81f630d0bc6efb7a581"
           },
@@ -21681,8 +21681,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 25,
-            "end_line": 1002,
-            "line": 999,
+            "end_line": 1008,
+            "line": 1005,
             "name": "test_javascript_inventory_source_reads.counted",
             "projection_sha256": "d7aab097f62de6bab4270a187c6be3b25c88c9a15a99a8ec92f1c22491d93bda"
           },
@@ -21691,8 +21691,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 44,
-            "end_line": 1022,
-            "line": 1012,
+            "end_line": 1028,
+            "line": 1018,
             "name": "test_batched_inventory_source_change",
             "projection_sha256": "69f66cba0ab98d5e892695bb9edf8440c4cd2194a9636c60fc2436aaedc9f56c"
           },
@@ -21701,8 +21701,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 38,
-            "end_line": 1018,
-            "line": 1016,
+            "end_line": 1024,
+            "line": 1022,
             "name": "test_batched_inventory_source_change.change",
             "projection_sha256": "aac0d883c982e750dc17383d80b273e7da00b7da61216ba098a8b7e107ebe0c8"
           },
@@ -21711,28 +21711,28 @@
             "column": 0,
             "complexity": 1,
             "end_column": 56,
-            "end_line": 1031,
-            "line": 1025,
+            "end_line": 1037,
+            "line": 1031,
             "name": "test_javascript_adapter_is_measurable_source",
             "projection_sha256": "130856dd7ec77dec9317de7e1e8f43f8dfa30d1ca7f678d3481cb927534218ef"
           },
           {
-            "body_sha256": "4dc65cfb60bea1a2b1b62c090692017728c31b0574e383541d50eb1aa6ed96f0",
+            "body_sha256": "f31229a31c44282c4866c49a437769c11e6562529e0d82c5b9afe0c14dcd2d47",
             "column": 0,
             "complexity": 8,
             "end_column": 91,
-            "end_line": 1061,
-            "line": 1035,
+            "end_line": 1068,
+            "line": 1041,
             "name": "test_javascript_measurement_reduces_one_batch_at_a_time",
-            "projection_sha256": "f05f95685cce4b1feca15c285b1e38b9ea069c71b1885f30cdf03bdabd052d69"
+            "projection_sha256": "85fb3b3daed63eaa5a01c81619c4b3779fc9f8de476b1e68131da8188a4c989b"
           },
           {
             "body_sha256": "85cff7ea68488eadbb74b8b7b20245ce95c0c6f47339d7a9208ead9d9bf3bb1c",
             "column": 4,
             "complexity": 3,
             "end_column": 29,
-            "end_line": 1045,
-            "line": 1041,
+            "end_line": 1051,
+            "line": 1047,
             "name": "test_javascript_measurement_reduces_one_batch_at_a_time.result",
             "projection_sha256": "ddcc312a6ce2d092d102db110a42c2f81f2f0c94c7cb32c476e0608e83c0c1c2"
           },
@@ -21741,8 +21741,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 29,
-            "end_line": 1049,
-            "line": 1047,
+            "end_line": 1055,
+            "line": 1053,
             "name": "test_javascript_measurement_reduces_one_batch_at_a_time.reduce_file",
             "projection_sha256": "6dd0695c9fbe7d2da7b22b91051203c6c2dcbee59c7841f03dabde169f4ecec3"
           },
@@ -21751,15 +21751,45 @@
             "column": 56,
             "complexity": 1,
             "end_column": 68,
-            "end_line": 1052,
-            "line": 1052,
-            "name": "test_javascript_measurement_reduces_one_batch_at_a_time.<lambda>@1052:56",
+            "end_line": 1058,
+            "line": 1058,
+            "name": "test_javascript_measurement_reduces_one_batch_at_a_time.<lambda>@1058:56",
             "projection_sha256": "933561fdfdc68a773fe6e41ed6701bbd1bfcf186b11c8722f14e033700bee68e"
+          },
+          {
+            "body_sha256": "355bf48a8d852520d7666861d75549281eeab5623c5ae6cc54ee744dd77eebb5",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 47,
+            "end_line": 1094,
+            "line": 1071,
+            "name": "test_measurement_batches_use_pinned_parser_and_preserve_scope_boundaries",
+            "projection_sha256": "a188e651abe940e10694fe182eeaf6c93764cc810eb3cecee0d9abb770957c8b"
+          },
+          {
+            "body_sha256": "e270c29e04400ad27c75dae5bdbd9388dd2901031886d5bb79cd4b661595c31c",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 29,
+            "end_line": 1082,
+            "line": 1080,
+            "name": "test_measurement_batches_use_pinned_parser_and_preserve_scope_boundaries.counted",
+            "projection_sha256": "511e32f138364f1d0a3f36232829c61481edbffdca3e757b189c7bfe1d178e59"
+          },
+          {
+            "body_sha256": "75636040a07f7845663d4f3adf8f3bf832d3c1530a129735bd2f005059903e4f",
+            "column": 4,
+            "complexity": 2,
+            "end_column": 61,
+            "end_line": 1086,
+            "line": 1084,
+            "name": "test_measurement_batches_use_pinned_parser_and_preserve_scope_boundaries.spans",
+            "projection_sha256": "d3bd27ac6c3d2971a0de58615bd51098df8d54d8357d3f0a2e426039bcc5b9ec"
           }
         ],
         "language": "python",
         "path": "tests/test_complexity_gate.py",
-        "sha256": "12e6e3c3f02cee0eee2ec99cecae82636c14083a6c521093fd4d7ea61600d891"
+        "sha256": "35f12a6d3a5122fe2ffdf7aa9d0a31b16322120d5a7ac60c0b01f7f6dd4eac86"
       },
       {
         "functions": [
@@ -46952,22 +46982,42 @@
       {
         "functions": [
           {
-            "body_sha256": "7271430f9021f2e9d93ff64e8a537e5e529b3575276dd9addaf51912ce7bea01",
+            "body_sha256": "728871f418b94bb454d5633198056d04ecc76bba7e778444fe38d00ceb2e8e1a",
             "column": 0,
-            "complexity": 9,
+            "complexity": 1,
             "end_column": 1,
-            "end_line": 23,
-            "line": 8,
+            "end_line": 11,
+            "line": 9,
+            "name": "Function 'span'",
+            "projection_sha256": "728871f418b94bb454d5633198056d04ecc76bba7e778444fe38d00ceb2e8e1a"
+          },
+          {
+            "body_sha256": "755efffcaae3cbe2abf7650c9d934fe3d74d3b99d643c52c8db1f94696b52118",
+            "column": 0,
+            "complexity": 7,
+            "end_column": 1,
+            "end_line": 22,
+            "line": 13,
+            "name": "Function 'collectScope'",
+            "projection_sha256": "755efffcaae3cbe2abf7650c9d934fe3d74d3b99d643c52c8db1f94696b52118"
+          },
+          {
+            "body_sha256": "846fee0aced55fd4b6745abb5707b85df19e7fa5fd12e9e20b401e1a99398511",
+            "column": 0,
+            "complexity": 6,
+            "end_column": 1,
+            "end_line": 36,
+            "line": 24,
             "name": "Function 'compact'",
-            "projection_sha256": "7271430f9021f2e9d93ff64e8a537e5e529b3575276dd9addaf51912ce7bea01"
+            "projection_sha256": "846fee0aced55fd4b6745abb5707b85df19e7fa5fd12e9e20b401e1a99398511"
           },
           {
             "body_sha256": "ea6da5fdf2ecfc20ad714bd3708e2f1d4586dd0af41b08ee457b082ce55dc84c",
             "column": 0,
             "complexity": 2,
             "end_column": 1,
-            "end_line": 33,
-            "line": 25,
+            "end_line": 46,
+            "line": 38,
             "name": "Function 'inventory'",
             "projection_sha256": "ea6da5fdf2ecfc20ad714bd3708e2f1d4586dd0af41b08ee457b082ce55dc84c"
           },
@@ -46976,8 +47026,8 @@
             "column": 44,
             "complexity": 2,
             "end_column": 97,
-            "end_line": 41,
-            "line": 41,
+            "end_line": 54,
+            "line": 54,
             "name": "Arrow function",
             "projection_sha256": "e63cbe24a9878ff4d93bca801fab080cb78b37395ba05431d9b39e409ed50458"
           },
@@ -46986,15 +47036,15 @@
             "column": 48,
             "complexity": 1,
             "end_column": 78,
-            "end_line": 44,
-            "line": 44,
+            "end_line": 57,
+            "line": 57,
             "name": "Arrow function",
             "projection_sha256": "48c2b5aa202ba30ae181940276bdec75280f6cad923afc9626f758dde152dcc1"
           }
         ],
         "language": "javascript",
         "path": "articulous/tooling_assets/javascript-inventory.mjs",
-        "sha256": "5680db2c33562857dc303c4840fb6a414c0ef7c39449ab31bb8772c96797ba10"
+        "sha256": "579cf450c58c41ad57e2c77de0c89a53c7e0670216d0aedd213a817fb85e2fce"
       },
       {
         "functions": [

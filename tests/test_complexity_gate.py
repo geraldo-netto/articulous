@@ -17,6 +17,11 @@ from articulous import complexity_contracts as contracts
 from articulous.complexity_xpath import compile_xpath
 
 
+def fake_inventories(paths, *, parser):
+    for path in paths:
+        yield path, (worker.digest(path.read_bytes()), {})
+
+
 def test_cc003_javascript_results_are_matched_by_file_identity(tmp_path, monkeypatch):
     files = ['second.js', 'first.js']
     for name in files:
@@ -28,12 +33,13 @@ def test_cc003_javascript_results_are_matched_by_file_identity(tmp_path, monkeyp
     def output(*_, **kwargs):
         return json.dumps([{'filePath': str(tmp_path / name)} for name in sorted(files)])
 
-    def file_result(root, name, result, eslint):
+    def file_result(root, name, result, *_):
         assert root / name == Path(result['filePath'])
         return {'path': name}
 
     monkeypatch.setattr(native, 'installed_javascript', metadata)
     monkeypatch.setattr(native, 'command', output)
+    monkeypatch.setattr(native, 'javascript_inventories', fake_inventories)
     monkeypatch.setattr(native, 'javascript_file', file_result)
     result = native.javascript_measurements(tmp_path, files, tmp_path / 'eslint')
     assert [row['path'] for row in result['files']] == files
@@ -318,24 +324,21 @@ def test_cc003_installed_javascript_metadata(tmp_path):
     assert native.installed_javascript(eslint)['parser_version'] == '8'
 
 
-@pytest.mark.parametrize('fault', ['none', 'fatal', 'suppressed', 'source-edit'])
-def test_cc003_javascript_file_lifetime(tmp_path, monkeypatch, fault):
+@pytest.mark.parametrize('fault', ['none', 'fatal', 'suppressed', 'source-edit', 'parser-edit'])
+def test_cc003_javascript_file_lifetime(tmp_path, fault):
     path = tmp_path / 'a.js'
     path.write_text('x' * 30)
-
-    def command(_):
-        if fault == 'source-edit':
-            path.write_text('changed')
-        return json.dumps(region_node())
-
-    monkeypatch.setattr(native, 'command', command)
+    expected = worker.digest(path.read_bytes())
+    inventory = ('changed' if fault == 'parser-edit' else expected, region_node())
+    if fault == 'source-edit':
+        path.write_text('changed')
     result = {'messages': [diagnostic()], 'fatalErrorCount': fault == 'fatal',
               'suppressedMessages': ['hidden'] if fault == 'suppressed' else []}
     if fault == 'none':
-        assert native.javascript_file(tmp_path, 'a.js', result, tmp_path / 'eslint')['path'] == 'a.js'
+        assert native.javascript_file(tmp_path, 'a.js', result, inventory, expected)['path'] == 'a.js'
     else:
         with pytest.raises(ValueError):
-            native.javascript_file(tmp_path, 'a.js', result, tmp_path / 'eslint')
+            native.javascript_file(tmp_path, 'a.js', result, inventory, expected)
 
 
 @pytest.mark.parametrize('fault', ['missing', 'duplicate', 'analyzer-edit', 'source-edit'])
@@ -356,6 +359,7 @@ def test_cc003_javascript_inventory_lifetime(tmp_path, monkeypatch, fault):
         return json.dumps(results)
 
     monkeypatch.setattr(native, 'command', command)
+    monkeypatch.setattr(native, 'javascript_inventories', fake_inventories)
     monkeypatch.setattr(native, 'javascript_file', lambda *_: {})
     with pytest.raises(ValueError):
         native.javascript_measurements(tmp_path, ['a.js'], tmp_path / 'eslint')
@@ -820,7 +824,9 @@ def measured_javascript(root, functions):
     messages = [{'ruleId': 'complexity', 'message': 'Arrow function has a complexity of 1. Maximum allowed is 0.',
                  'line': line, 'column': text.index('()') + 1} for line, text in enumerate(functions, 1)]
     acorn = Path(os.environ.get('ARTICULOUS_ACORN', 'node_modules/acorn')).absolute()
-    result = native.javascript_file(root, 'a.js', {'messages': messages}, acorn.with_name('eslint'))
+    path = root / 'a.js'
+    inventory = dict(native.javascript_inventories([path], parser=acorn / 'dist/acorn.js'))[path]
+    result = native.javascript_file(root, 'a.js', {'messages': messages}, inventory, worker.digest(path.read_bytes()))
     return dict(result, language='javascript')
 
 
@@ -1051,11 +1057,38 @@ def test_javascript_measurement_reduces_one_batch_at_a_time(tmp_path, monkeypatc
     monkeypatch.setattr(native, '_SOURCE_BUDGET', 7)
     monkeypatch.setattr(native, 'installed_javascript', lambda _: {})
     monkeypatch.setattr(native, '_javascript_batch', result)
+    monkeypatch.setattr(native, 'javascript_inventories', fake_inventories)
     monkeypatch.setattr(native, 'javascript_file', reduce_file)
     names = [path.name for path in paths]
     if mutated is not None:
         with pytest.raises(ValueError, match='changed'):
-            native.javascript_measurements(tmp_path, names, None)
+            native.javascript_measurements(tmp_path, names, tmp_path / "eslint")
     else:
-        assert native.javascript_measurements(tmp_path, names, None)['files'] == [{'path': name} for name in names]
+        assert native.javascript_measurements(tmp_path, names, tmp_path / "eslint")['files'] == [{'path': name} for name in names]
     assert events == [(action, path) for path in paths for action in ('analyze', 'reduce')]
+
+
+def test_measurement_batches_use_pinned_parser_and_preserve_scope_boundaries(tmp_path, monkeypatch):
+    paths = [tmp_path / 'one.js', tmp_path / 'two.js']
+    paths[0].write_text('class X { run() { return () => 1n } field = () => () => 0; static { call() } }')
+    paths[1].write_text("const x={get value(){return '🌐'}, fn:()=>true, method(){}};")
+    acorn = Path(os.environ.get('ARTICULOUS_ACORN', 'node_modules/acorn')).absolute()
+    full = {path: native.javascript_tree(path) for path in paths}
+    run = native.command
+    calls = []
+
+    def counted(arguments):
+        calls.append(arguments)
+        return run(arguments)
+
+    def spans(tree):
+        return sorted((r['kind'], r['start'], r['end'], r['node']['start'], r['node']['end'])
+                      for r in native.function_regions(tree))
+
+    monkeypatch.setenv('ARTICULOUS_ACORN', 'missing-default-parser')
+    monkeypatch.setattr(native, 'command', counted)
+    compact = dict(native.javascript_inventories(paths, parser=acorn / 'dist/acorn.js'))
+    assert len(calls) == 1
+    for path, (fingerprint, tree) in compact.items():
+        assert fingerprint == worker.digest(path.read_bytes())
+        assert spans(full[path]) == spans(tree)

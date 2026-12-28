@@ -40,7 +40,7 @@ from .xslt_tasks import TaskQueue, TransformSpec, XsltTask, input_bytes
 from .cache_activity import CacheActivity
 from .cache_store import cache_payload, finish_cache_update, lock_selected_cache, selected_roots
 from .config import admit_configuration, normalize_configuration, validate_output_layout
-from .configuration_contracts import BuildOptions, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration
+from .configuration_contracts import BuildOptions, BuildRequest, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration
 from .composition import route_from_output, validate_page_url
 from .composition_contracts import ExtraArtifact, ExtraPage, Route, RouteWriter, artifact_values, page_values
 from .engines import (
@@ -1746,8 +1746,14 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
     """Orchestrate the entire build process."""
     logging.info("Starting build...")
 
-    config = normalize_configuration(config, cli, project_root)
-    _run_normalized_build(cli, config, project_root, extra_pages=extra_pages,
+    request = BuildRequest(
+        config_path=cli.config_path, dry_run=cli.dry_run,
+        force_full_build=cli.force_full_build, verbose=cli.verbose,
+        only_sections=tuple(cli.only_sections or ()), only_langs=tuple(cli.only_langs or ()),
+        only_slugs=tuple(cli.only_slugs or ()),
+    )
+    config = normalize_configuration(config, request, project_root)
+    _run_normalized_build(request, config, project_root, extra_pages=extra_pages,
                           extra_artifacts=extra_artifacts, route_catalog=route_catalog)
 
 

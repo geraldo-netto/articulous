@@ -11789,29 +11789,29 @@
             "projection_sha256": "0b435853c861bc20ce5caeef80d7da424f2ca5c115dd43108e7bc6530242dd96"
           },
           {
-            "body_sha256": "64291626e8041223de829427428788bb8f8e6248a87a21401fdd5cc2d21fb8ff",
+            "body_sha256": "072860550432e77b5e785a1485e119eb721f36137d62f525e25bf21dc59cc703",
             "column": 0,
-            "complexity": 1,
+            "complexity": 4,
             "end_column": 87,
-            "end_line": 1751,
+            "end_line": 1757,
             "line": 1745,
             "name": "run_build",
-            "projection_sha256": "5956d9046d431649e816329926b7cd55d889e75f416dafd7d19c789cc8d479d9"
+            "projection_sha256": "92dac00f98d5abe15e77281651b3d9485386ff272d287a6089e025dd31da84ba"
           },
           {
             "body_sha256": "96b2ab709924df557a8e913640caa3dc43f35b2890d07a043efcd7614b30c932",
             "column": 0,
             "complexity": 6,
             "end_column": 35,
-            "end_line": 1797,
-            "line": 1754,
+            "end_line": 1803,
+            "line": 1760,
             "name": "_run_normalized_build",
             "projection_sha256": "d9c6c31b5c31f2781dada383c616b3643e1f7dfb3b0322aa3aeb3822f5f54c32"
           }
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "252560b673536011a12819e64fe1f71d38e5445f3053c1cc15cabd562f3e0ee5"
+        "sha256": "91ba785de2c2d63b7b67804ae6f68d4186fcea0ad5807cd943b172ac35f6df86"
       },
       {
         "functions": [
@@ -32015,11 +32015,31 @@
             "line": 2769,
             "name": "test_incremental_mode_is_stable_through_callbacks.Pages.__iter__",
             "projection_sha256": "2d3b834c33c79991da208591daa7445136b44463909d62f35e7841db0027896c"
+          },
+          {
+            "body_sha256": "a45ea2182876c563e084b5b981f95ab8636582f3bfdff0a7a3aaa420c13201b6",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 44,
+            "end_line": 2789,
+            "line": 2777,
+            "name": "test_incremental_request_preserves_admitted_filters",
+            "projection_sha256": "4106fe286924d2ea256449654f9fee7512be916a84cc2720c4ba1d9a4f5c358a"
+          },
+          {
+            "body_sha256": "608ca72da3499c475cf056984e71bdc08de9097ff7c67b3f21270a689373e132",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 21,
+            "end_line": 2784,
+            "line": 2780,
+            "name": "test_incremental_request_preserves_admitted_filters.pages",
+            "projection_sha256": "cfd1c8b5514cc24cce1af5a570151f23d970bec1ae15a8e216d1bf303215968a"
           }
         ],
         "language": "python",
         "path": "tests/test_pipeline.py",
-        "sha256": "9ce2675b0753fe67236eff58cff5a3f9485a7073aa2fe2c6e57ab1f4f9ba0ebd"
+        "sha256": "60d26c039bb885e2b5a01db9c48db81368c0ab36f6c328cc659c6689c30c4a24"
       },
       {
         "functions": [

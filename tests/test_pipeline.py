@@ -2772,3 +2772,18 @@ def test_incremental_mode_is_stable_through_callbacks(site_root, dry):
     run_build(cli, _site_config(site_root), site_root, extra_pages=Pages())
     for name in ('output', '.build-cache.json', '.output.articulous-ownership.json'):
         assert (site_root / name).exists() is not dry
+
+
+def test_incremental_request_preserves_admitted_filters(site_root):
+    cli = _CLI(only_sections=['articles'], only_langs=['en'], only_slugs=['first-post'])
+
+    def pages():
+        cli.only_sections.clear()
+        cli.only_langs[0] = 'unknown'
+        cli.only_slugs.clear()
+        yield from ()
+
+    run_build(cli, _site_config(site_root), site_root, extra_pages=pages())
+    output = site_root / 'output'
+    assert list(output.rglob('*.html')) == [output / 'en/articles/first-post/index.html']
+    assert not (output / 'rss.xml').exists()

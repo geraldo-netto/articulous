@@ -30,13 +30,13 @@ class ProcessSession(Protocol):
 
 def deadline_seconds(value: object) -> float:
     if not isinstance(value, (int, float)) or type(value) not in (int, float):
-        raise ValueError('Browser deadline must be a positive finite number')
+        raise ValueError('Process deadline must be a positive finite number')
     try:
         seconds = float(value)
     except OverflowError as error:
-        raise ValueError('Browser deadline is not representable') from error
+        raise ValueError('Process deadline is not representable') from error
     if not math.isfinite(seconds) or seconds <= 0:
-        raise ValueError('Browser deadline must be a positive finite number')
+        raise ValueError('Process deadline must be a positive finite number')
     return seconds
 
 

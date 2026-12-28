@@ -1783,14 +1783,14 @@
             "projection_sha256": "4a4ad277f4d80e63bc19ee45a279686ff884ad2435223ce01db26f8d1c8b7306"
           },
           {
-            "body_sha256": "51da24577cefd0b1954992334c99da08942ec2401435c99daf26d982076f62f8",
+            "body_sha256": "b1da75baf351c67a82c3561eeb5698f917c5316d915f3e4da18ea26dc21b4cac",
             "column": 0,
             "complexity": 3,
             "end_column": 23,
             "end_line": 56,
             "line": 51,
             "name": "await_group_exit",
-            "projection_sha256": "d4bceb10b9462e203c300b10ee360c749f289c542a362496720dd305d91185c2"
+            "projection_sha256": "014ebeeca208f42f140c59db31ba8416c2356540244db4047124c79d882f02b6"
           },
           {
             "body_sha256": "e4291751ba7272c03994e7f6a1ff33ce02959dd518c94e47cbca8220f32fa05b",
@@ -2103,14 +2103,14 @@
             "projection_sha256": "f9987fe9086b1155327951dc16ff9370d1a6da45993936fcde1a413bc7f696b1"
           },
           {
-            "body_sha256": "24c0a7b1a2082c23052b52ccfddc460588caba7e567191ef6a78c8df8ec9a8da",
+            "body_sha256": "c8e74962516cc7ee80d0a01bec9785f3882f34c76c838364023ed765c9c2126f",
             "column": 0,
             "complexity": 4,
             "end_column": 59,
             "end_line": 397,
             "line": 381,
             "name": "open_session",
-            "projection_sha256": "09ae0563aaa9998b674addb2eed7ae796e67aa9566e0aa9ea2cab1e447dddcfb"
+            "projection_sha256": "f553adbf532c0e75030144b454552ebcab230ea0f8c68d5412a70d58654c26c9"
           },
           {
             "body_sha256": "3a01e48142a924c7ebac34bbe200ad4f4fd5f92b28e7dd5a4bd01f28aac470de",
@@ -2125,7 +2125,7 @@
         ],
         "language": "python",
         "path": "articulous/backends/processes.py",
-        "sha256": "7963193c586e231e5bdab170625caa90eb5ce236e166109a9e784cd23e087e63"
+        "sha256": "36876259cd4a561a9bbc15d36ea9555be7dd948787321739654edf7798f26534"
       },
       {
         "functions": [
@@ -12243,14 +12243,14 @@
             "projection_sha256": "fc3a42af251cd027224f5259ac96e5b08dcdfd6df43f7ff3de7453897f4e4db3"
           },
           {
-            "body_sha256": "5ed3d018f7d4854e0b285e474e8dad1f2611257c1d1d495ffbbe0a57d47beca9",
+            "body_sha256": "ed6935dc985c2b53b6f4fd415725d970740869df50daa1e2871dbc38f03f9572",
             "column": 0,
             "complexity": 6,
             "end_column": 18,
             "end_line": 40,
             "line": 31,
             "name": "deadline_seconds",
-            "projection_sha256": "dc942d6dd1f46ae5458e448b889e8f083c24ac0fd5d8d9b2d80df26aebbe588a"
+            "projection_sha256": "f489ff6c21082282712cb83c27c9366de417cb32175877561c3df750f0d99c99"
           },
           {
             "body_sha256": "edfa318e1ba640ce6ea59edf352d1cba473cd800cd61642197d0d76474dc7328",
@@ -12265,7 +12265,7 @@
         ],
         "language": "python",
         "path": "articulous/process_contracts.py",
-        "sha256": "ac6d72982ce596e945a88f564f78fa79ee63015092a899488225556da31bacaa"
+        "sha256": "062469b16f8aec4efb6222edd05a503a327b33072d478486bca8ed17959add58"
       },
       {
         "functions": [

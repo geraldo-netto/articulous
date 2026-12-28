@@ -52,7 +52,7 @@ def await_group_exit(group: int) -> None:
     deadline = time.monotonic() + 1
     while group_running(group):
         if time.monotonic() >= deadline:
-            raise TimeoutError('Owned browser group did not stop after SIGKILL')
+            raise TimeoutError('Owned process group did not stop after SIGKILL')
         time.sleep(.01)
 
 
@@ -383,7 +383,7 @@ def open_session(command: Sequence[str], *, options: SessionOptions = SessionOpt
         raise ValueError('Native session requires SessionOptions')
     _require_descriptors(pass_fds)
     if sys.platform != 'linux':
-        raise NotImplementedError('Native browser supervision is validated only on Linux')
+        raise NotImplementedError('Native process supervision is validated only on Linux')
     scratch, identity = _allocate_workspace()
     process, session = None, None
     try:

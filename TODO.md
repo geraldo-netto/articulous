@@ -7,7 +7,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-030 | open | low | medium | Modularity — section rendering and build transaction orchestration share one large module. | `pipeline.py` owns section task construction, stream projections, incremental ownership and cache finalization. Extract the cohesive incremental state and finalization functions next to `incremental_outputs`, leaving dispatch and lock order explicit. Verify dry-run, partial and interrupted builds keep the same call order. |
 | PERF-01 | wont_fix | low | — | Performance: XSL hashed per-section, not per-item | Intentional amortisation; per-item hash would re-read XSL N times. |
 | PERF-02 | wont_fix | low | — | Performance: In-memory XML model hashed directly, not via temp file | Intentional optimisation; documented at use site. |
 | DUP-01 | wont_fix | low | — | Code duplication: Section builders share a planning structure | Model construction differs by section; task creation already uses common XSLT/native helpers. |

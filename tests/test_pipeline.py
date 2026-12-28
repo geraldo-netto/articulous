@@ -27,6 +27,7 @@ from articulous.engines import LxmlEngine, SaxonCEngine
 from articulous.transform_contracts import TransformFailure
 from articulous.filesystem import TempWorkspace, cache_lock_path, lock_file
 from articulous.build_inputs import article_url_builder, cache_path_for, lock_path_for
+from articulous.incremental_cache import _load_build_cache
 from articulous.incremental_outputs import OutputPaths
 from articulous.projection_writers import (
     _article_xml,
@@ -50,7 +51,6 @@ from articulous.pipeline import (
     _close_task_queues,
     collect_tasks,
     _encode_xml,
-    _load_build_cache,
     _log_article_stats,
     _make_xslt_task,
     _passes_cli_filters,
@@ -2328,7 +2328,7 @@ def test_final_ownership_failure_keeps_recovery_journal(site_root, monkeypatch):
         raise OSError("final ownership unavailable")
 
     with monkeypatch.context() as patch:
-        patch.setattr("articulous.pipeline.save_ownership", fail_finalize)
+        patch.setattr("articulous.incremental_cache.save_ownership", fail_finalize)
         with pytest.raises(OSError, match="final ownership unavailable"):
             run_build(_CLI(), config, site_root)
     assert load_ownership(site_root / "output").pending

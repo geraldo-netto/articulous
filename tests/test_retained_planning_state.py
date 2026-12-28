@@ -3,7 +3,7 @@ from weakref import ref
 
 import pytest
 
-from articulous import incremental_outputs, pipeline
+from articulous import incremental_cache, incremental_outputs, pipeline
 from articulous.ownership import ownership_path
 from articulous.configuration_contracts import BuildRequest
 
@@ -60,13 +60,13 @@ def test_review28_14_noop_skips_ownership_encoding(site_root, seo_config, monkey
     path = ownership_path(site_root / "output")
     initial = path.read_bytes()
     calls = []
-    save = pipeline.save_ownership
+    save = incremental_cache.save_ownership
 
     def observe(*args, **kwargs):
         calls.append(True)
         return save(*args, **kwargs)
 
-    monkeypatch.setattr(pipeline, "save_ownership", observe)
+    monkeypatch.setattr(incremental_cache, "save_ownership", observe)
     pipeline.run_build(cli, config, site_root)
     assert not calls and path.read_bytes() == initial
 
@@ -110,14 +110,14 @@ def test_review28_14_empty_selection_reconciles_replaced_cache_generation(site_r
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
     output = site_root / "output"
-    previous = pipeline.load_ownership(output)
+    previous = incremental_cache.load_ownership(output)
     (site_root / ".build-cache.json").unlink()
     selection = BuildRequest(only_sections=["articles"], only_slugs=["absent"])
     pipeline.run_build(selection, config, site_root)
-    restored = pipeline.load_ownership(output)
+    restored = incremental_cache.load_ownership(output)
     assert restored.paths == previous.paths and restored.routes == previous.routes
     assert restored.generation != previous.generation
-    cache, _ = pipeline._load_build_cache(site_root / ".build-cache.json", output)
+    cache, _ = incremental_cache._load_build_cache(site_root / ".build-cache.json", output)
     assert restored.generation == cache["__generation__"]
 
 
@@ -128,7 +128,7 @@ def test_review28_14_asset_only_journal_is_committed(site_root, seo_config):
     pipeline.run_build(cli, config, site_root)
     output = site_root / "output"
     assert (output / "assets/added.txt").read_text() == "new asset"
-    assert not pipeline.load_ownership(output).pending
+    assert not incremental_cache.load_ownership(output).pending
 
 
 def test_review28_14_route_rename_retains_only_pending_deletions(site_root, seo_config, monkeypatch):
@@ -140,7 +140,7 @@ def test_review28_14_route_rename_retains_only_pending_deletions(site_root, seo_
     cli, config = seo_config
     pipeline.run_build(cli, config, site_root)
     config["urls"]["rss"] = "/new.xml"
-    original = pipeline._incremental_state
+    original = incremental_cache.load_state
     run_plan = pipeline._run_plan
     previous = []
 
@@ -154,7 +154,7 @@ def test_review28_14_route_rename_retains_only_pending_deletions(site_root, seo_
         assert previous[0]() is None
         run_plan(plan, ctx)
 
-    monkeypatch.setattr(pipeline, "_incremental_state", load)
+    monkeypatch.setattr(incremental_cache, "load_state", load)
     monkeypatch.setattr(pipeline, "_run_plan", at_render)
     pipeline.run_build(cli, config, site_root)
     assert (site_root / "output/new.xml").is_file()

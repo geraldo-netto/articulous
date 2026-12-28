@@ -27,19 +27,17 @@ from pathlib import Path
 
 from typing import Callable, NamedTuple, Optional
 from urllib.parse import quote, urlsplit
-from uuid import uuid4
 from xml.sax.saxutils import quoteattr as _xml_attr
 
 from .articles import ArticleSnapshot, ArticleStats, owned_iterator
 from .article_store import ArticleStore, SortedArticleBatch
-from . import incremental_outputs, projection_writers as writers
+from . import incremental_cache, incremental_outputs, projection_writers as writers
 from .build_inputs import (
     article_input, article_stream_factory, cache_build_lock, cache_path_for, lock_path_for, selected_output_key,
 )
 from .output_admission import AdmittedOutput, admit_output
 from .xslt_tasks import TaskQueue, TransformSpec, XsltTask, input_bytes
-from .cache_activity import CacheActivity
-from .cache_store import cache_payload, finish_cache_update, lock_selected_cache, selected_roots
+from .cache_store import lock_selected_cache
 from .config import admit_configuration, normalize_configuration, validate_output_layout
 from .configuration_contracts import BuildOptions, ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration, snapshot_request
 from .composition import validate_page_url
@@ -69,23 +67,18 @@ from .models import (
 from .output_manifest import OutputManifest, OutputRecorder
 from .projection_writers import SearchSink, SitemapSink
 from .migrations import OutputMigrations
-from .output_cache import LAST_USED_KEY, last_used, refresh_output_cache
 from .runtime import (
-    TrackedCache,
     WeightedTask,
     WorkerCount,
     file_hash,
-    load_cache,
     run_parallel_tasks,
     run_timed,
-    save_cache,
     _admitted_rebuild,
     _worker_count,
     timed,
     update_cache,
 )
 from .publication_paths import transaction_path
-from .ownership import load_ownership, ownership_file_matches, save_ownership
 from .sections import (
     CROSS_LANG_SECTIONS,
     PER_LANG_SECTIONS,
@@ -103,7 +96,7 @@ from .sitemaps import (
 )
 from .projection_routes import projection_route_check
 from .slugs import normalize_slug
-from .translations import TranslationStore, alternate_fingerprint, translation_history
+from .translations import TranslationStore, alternate_fingerprint
 from .structured_data import article_jsonld
 
 
@@ -1413,51 +1406,6 @@ def _log_article_stats(stats: ArticleStats, projection: StreamProjection) -> Non
         logging.info(f"Article scan: {count} {state} article(s) skipped")
 
 
-def _load_build_cache(cache_path: Path, output_dir: Path, partitioned=False) -> tuple[TrackedCache, dict]:
-    stored = load_cache(cache_path)
-    root = str(output_dir.resolve())
-    roots = selected_roots(stored, root, partitioned)
-    data = roots.get(root)
-    cache = TrackedCache(data if last_used(data) is not None else {})
-    if "__routes__" in cache or "__outputs__" in cache:
-        cache.clear()
-    return cache, roots
-
-
-def _published_translations(outputs, cache):
-    if cache['__generation__'] == outputs.previous_generation:
-        return outputs.previous_translations
-    history = {key: pair for key, pair in outputs.previous_translations.items()
-               if key not in outputs.planned and key in outputs.routes}
-    history.update(translation_history(cache, outputs.planned))
-    return history
-
-
-def _save_fingerprints(ctx, cache, roots, selected):
-    activity = CacheActivity(selected.path, selected.base)
-    try:
-        if not refresh_output_cache(roots, str(ctx.output_dir.resolve()), cache, ctx.cache_retention_days,
-                                    activity, transfer=True):
-            logging.debug("Cache unchanged — skipping save")
-            return True
-        activity.prepare_retirement()
-    except OSError as error:
-        logging.warning("Cache activity update failed: %s", error)
-        return False
-    return save_cache(selected.path, cache_payload(selected, roots))
-
-
-def _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents) -> None:
-    outputs.paths.prune(ctx, cache, checked_parents)
-    if not _save_fingerprints(ctx, cache, roots, selected):
-        logging.warning("Cache save failed; retry without --only, --lang or --slug for recovery")
-        return
-    if not ownership_file_matches(ctx.output_dir, outputs.unchanged_file):
-        save_ownership(ctx.output_dir, outputs.paths.current, routes=outputs.routes, generation=cache['__generation__'],
-                       translations=_published_translations(outputs, cache))
-    finish_cache_update(selected, ctx.cache_retention_days, ctx.partition_cache, roots=roots)
-
-
 def _resolve_parallelism(ctx: BuildCtx) -> WorkerCount:
     return _worker_count(ctx.parallelism)
 
@@ -1476,17 +1424,6 @@ def _cleanup_stream_projection(projection: Optional[StreamProjection]) -> None:
 # ================================================================
 # Top-level build pipeline
 # ================================================================
-
-def _incremental_state(cli, ctx, selected):
-    cache, roots = _load_build_cache(selected.path, ctx.output_dir, selected.partitioned)
-    ownership = load_ownership(ctx.output_dir, allow_pending=incremental_outputs.can_prune_outputs(cli))
-    if not ownership.generation or cache.get('__generation__') != ownership.generation:
-        cache = TrackedCache((key, value) for key, value in cache.items() if key.startswith("__"))
-        if selected.partitioned:
-            cache.setdefault(LAST_USED_KEY, 0)
-        cache['__generation__'] = uuid4().hex
-    return cache, roots, ownership
-
 
 def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *, extra_pages=(), extra_artifacts=(), route_catalog=None) -> None:
     """Orchestrate the entire build process."""
@@ -1511,7 +1448,7 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
         with TempWorkspace() as workspace:
             plan = None
             try:
-                cache, roots, ownership = _incremental_state(selection, ctx, selected)
+                cache, roots, ownership = incremental_cache.load_state(selection, ctx, selected)
                 old_manifest = ownership.paths
                 ctx = replace(ctx, force=ctx.force or ownership.pending, previous_translations=ownership.translations)
                 retained = incremental_outputs.retained_outputs(
@@ -1537,7 +1474,7 @@ def _run_normalized_build(cli: BuildOptions, config: SiteConfiguration, project_
                 _log_article_stats(stats, projection)
                 del projection
                 if not ctx.dry_run:
-                    _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents)
+                    incremental_cache.finalize(ctx, cache, roots, outputs, selected, checked_parents)
             finally:
                 if plan is not None:
                     plan.close()

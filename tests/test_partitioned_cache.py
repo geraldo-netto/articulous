@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from articulous import cache_store, cache_usage_index, pipeline, publication_adapter
+from articulous import cache_store, cache_usage_index, incremental_cache, pipeline, publication_adapter
 from articulous.backends.posix import PosixPublicationBackend
 from articulous.builds import check_build
 from articulous.cache_activity import CacheActivity, activity_path, retirement_queue
@@ -73,13 +73,13 @@ def test_perf31_migrates_shared_roots_and_admits_only_active_records(site_root, 
     assert _record(site_root, 'second') == second
     old = _base(site_root).read_bytes()
     reads = []
-    load = pipeline.load_cache
+    load = incremental_cache.load_cache
 
     def observe(path):
         reads.append(path)
         return load(path)
 
-    monkeypatch.setattr(pipeline, 'load_cache', observe)
+    monkeypatch.setattr(incremental_cache, 'load_cache', observe)
     cache_clock[0] += 1
     pipeline.run_build(REQUEST, _config(enable=False), site_root)
     assert reads == [_selected(site_root, 'output').path]

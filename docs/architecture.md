@@ -80,6 +80,7 @@ recovery, with a brief visibility gap during directory replacement.
 |------|-----------------------------------|
 | Admission | [`config.py`](../articulous/config.py) loads/defaults/validates configuration and checks paths. [`sections.py`](../articulous/sections.py) defines shared section and URL-pattern policy. |
 | Shared build inputs | [`build_inputs.py`](../articulous/build_inputs.py) supplies article streams, source bytes, selection rules and lock paths to capture and build callers. |
+| Incremental state | [`incremental_cache.py`](../articulous/incremental_cache.py) checks ownership generations, loads fingerprints and finalizes cache and ownership records under the build locks. |
 | Incremental output changes | [`incremental_outputs.py`](../articulous/incremental_outputs.py) retains unselected routes, journals planned changes, applies migrations and asset updates, and prunes stale paths. |
 | Articles and publication policy | [`articles.py`](../articulous/articles.py) discovers and parses XML, captures source bytes and reports invalid records. [`article_contracts.py`](../articulous/article_contracts.py) defines publication state and eligibility. Scheduling uses one evaluation time for a build or capture. |
 | Article storage | [`article_store.py`](../articulous/article_store.py) stores source snapshots and language spools and sorts articles in bounded chunks. |

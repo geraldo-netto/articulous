@@ -230,7 +230,7 @@
   "files": [
     {
       "path": "articulous/theme_assets/xsl/content.xsl",
-      "sha256": "b0b8c40cb7a7e32cccdfa08f97a0453e2dc621728cbec64459fcd1aa510ff603",
+      "sha256": "a1ed5f4a9b8e9e357c860d014960f9db540952cb4308821258e0e4fc6c7bc08f",
       "templates": [
         {
           "complexity": 1,
@@ -1042,8 +1042,13 @@
           "sha256": "6fc226728308af9546b8be49aafb74bb4aab3173e3d63538bc1e090495f27365"
         },
         {
-          "complexity": 3,
-          "controls": [],
+          "complexity": 6,
+          "controls": [
+            {
+              "instruction": "for-each",
+              "line": 107
+            }
+          ],
           "expressions": [
             {
               "attribute": "select",
@@ -1065,18 +1070,36 @@
             },
             {
               "attribute": "select",
-              "booleans": 0,
+              "booleans": 1,
               "compiler_version": "21502",
-              "line": 108,
-              "predicates": 0,
-              "source": "exsl:node-set($left)/node()",
-              "trace_sha256": "c2c55c0dff5b5ac109520f47eaf4d0c0b63885e1a61aceb62e79a548ee9e538e"
+              "line": 107,
+              "predicates": 1,
+              "source": "$left[self::text() or self::*]",
+              "trace_sha256": "d1f39631938ed7eb114992fa65aca738bbd212b7e15fe19ada639b3a2d689d80"
             },
             {
               "attribute": "select",
               "booleans": 0,
               "compiler_version": "21502",
-              "line": 108,
+              "line": 107,
+              "predicates": 0,
+              "source": ".",
+              "trace_sha256": "094ee5ebf5b1ddf72314d08e2716034b4f1b51f0f0b82a2404acb678a17da7d8"
+            },
+            {
+              "attribute": "select",
+              "booleans": 0,
+              "compiler_version": "21502",
+              "line": 109,
+              "predicates": 0,
+              "source": "$left",
+              "trace_sha256": "d12646af553e308378d53bf8f7367fad3577882530c24704613e757f4f650bf9"
+            },
+            {
+              "attribute": "select",
+              "booleans": 0,
+              "compiler_version": "21502",
+              "line": 109,
               "predicates": 0,
               "source": "$skip",
               "trace_sha256": "02f6d0c60c6018a0145c58ed0be8aa486fba0e0074c175ec0c28ba2cb9de789d"
@@ -1085,7 +1108,7 @@
               "attribute": "select",
               "booleans": 0,
               "compiler_version": "21502",
-              "line": 111,
+              "line": 112,
               "predicates": 1,
               "source": "$nodes[position() > $half]",
               "trace_sha256": "32084da38a3c0dbff7198d64e54f1838acdae3abe754eefe4672a04d8fb9e63d"
@@ -1094,15 +1117,15 @@
               "attribute": "select",
               "booleans": 0,
               "compiler_version": "21502",
-              "line": 111,
+              "line": 112,
               "predicates": 0,
-              "source": "$skip - string-length($left)",
-              "trace_sha256": "2a1d04eeeda418fc9d28eb8a38e1c0c5a96ac8b566f760017cb1b89dfa513abd"
+              "source": "$skip - string-length($left-text)",
+              "trace_sha256": "7a743f26c9e573e0325ef1f85c8fbfb20fbabebdd772f4b19e8190510b5f4c44"
             }
           ],
           "line": 103,
           "name": "code-trim-parts",
-          "sha256": "b18301a511bb49df0c04638f4831adcc52e3789de7274a80f38883d635dfe9bd"
+          "sha256": "030f1896f28b6c75969fdb56084947fa7fcc18dc4168070983ad5f71b21764bd"
         }
       ]
     }

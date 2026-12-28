@@ -77,6 +77,29 @@ def test_review006_wide_markup_preserves_nodes_without_linear_recursion(tmp_path
     assert document.xpath('string(//pre/b)') == '  code & text\n'
 
 
+def test_code_trim_counts_nested_siblings_and_preserves_markers(tmp_path):
+    root = etree.XML(b'<root><pre>\n<a id="first"><b> </b>\n</a>\n<i>  </i>\n'
+                     b'<em>  text</em> end\n</pre></root>')
+    transform = etree.XSLT(etree.parse(str(neutral_stylesheet(tmp_path))))
+    pre = transform(root).xpath("//pre")[0]
+    assert "".join(pre.itertext()) == "  text end\n"
+    assert [child.tag for child in pre] == ["a", "i", "em"]
+    assert pre.xpath("a[@id='first']/b")
+    assert pre[-1].tail == " end\n"
+
+
+def test_code_trim_ignores_comments_and_processing_instructions_kept_by_theme(tmp_path):
+    wrapper = neutral_stylesheet(tmp_path)
+    preserve = ('<xsl:template match="comment()|processing-instruction()" mode="content" priority="2">'
+                '<xsl:copy/></xsl:template>')
+    wrapper.write_text(wrapper.read_text().replace('</xsl:stylesheet>', preserve + '</xsl:stylesheet>'))
+    transform = etree.XSLT(etree.parse(str(wrapper)))
+    root = etree.XML(b'<root><pre><!--comment--><?formatter on?>\n<b>  code</b></pre></root>')
+    result = transform(root)
+    assert result.xpath("string(//pre)") == "  code"
+    assert result.xpath("count(//pre/comment() | //pre/processing-instruction())") == 2
+
+
 def test_review006_seeded_text_and_markup_boundaries(tmp_path):
     rng = random.Random(6006)
     stylesheet = neutral_stylesheet(tmp_path)

@@ -103,12 +103,13 @@
   <xsl:template name="code-trim-parts">
     <xsl:param name="nodes"/><xsl:param name="skip"/>
     <xsl:variable name="half" select="floor(count($nodes) div 2)"/>
-    <xsl:variable name="left"><xsl:copy-of select="$nodes[position() &lt;= $half]"/></xsl:variable>
+    <xsl:variable name="left" select="$nodes[position() &lt;= $half]"/>
+    <xsl:variable name="left-text"><xsl:for-each select="$left[self::text() or self::*]"><xsl:value-of select="."/></xsl:for-each></xsl:variable>
     <xsl:call-template name="code-trim-start">
-      <xsl:with-param name="nodes" select="exsl:node-set($left)/node()"/><xsl:with-param name="skip" select="$skip"/>
+      <xsl:with-param name="nodes" select="$left"/><xsl:with-param name="skip" select="$skip"/>
     </xsl:call-template>
     <xsl:call-template name="code-trim-start">
-      <xsl:with-param name="nodes" select="$nodes[position() &gt; $half]"/><xsl:with-param name="skip" select="$skip - string-length($left)"/>
+      <xsl:with-param name="nodes" select="$nodes[position() &gt; $half]"/><xsl:with-param name="skip" select="$skip - string-length($left-text)"/>
     </xsl:call-template>
   </xsl:template>
   </xsl:stylesheet>

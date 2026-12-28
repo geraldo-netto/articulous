@@ -40,7 +40,9 @@ selected-language cleanup and the sitemap when `include_listings` is enabled.
 
 Python consumers can call `build_tags_models(articles, lang, ctx, paginate=True)`
 from `articulous.models`. Supply articles already sorted and filtered for
-publication, with a validated positive `ctx.per_page`. For a global archive,
+publication. Indexes and paginated tags require a positive integer
+`ctx.per_page` and reject booleans. Unpaginated tags ignore the page size.
+For a global archive,
 pass `lang=""` and an API context whose `url_patterns["tag"]` is `/tags/{tag}/`.
 The CLI still uses its configured language-specific tag pattern.
 

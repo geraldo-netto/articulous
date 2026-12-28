@@ -20,7 +20,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-019 | open | low | small | API consistency — tag pagination delegates the index builder’s page-size check to callers. | `models.py:_tag_pages` divides by zero for `per_page=0` and accepts `True`. The public API currently delegates validation to callers in `models.SiteModelCtx.per_page` and `docs/configuration.md`. Share a positive non-boolean validator for paginated APIs and keep unpaginated and global tag calls valid. |
 | REVIEW30-025 | open | low | small | Decoupling, contradictions — the XML view protocol omits operations used by article admission. | `docs/xml-source-views.md` describes independent views. `xml_contracts.XmlElement` has no `itertext`, while `xml_fields.scalar_text` calls it after comparing tags with lxml’s comment object. An independent view satisfying the declared interface cannot reliably supply commented scalar fields. Expose a scalar operation or complete the adapter contract and test an independent view. |
 | SCAL-01 | wont_fix | low | — | Scalability: Tag grouping retains per-language article references | One traversal groups tag memberships; the memory cost is scoped to one language's tag pages. |
 | CC-01 | wont_fix | low | — | Code complexity: `_stream_projections` collects multiple projections in one pass | The shared scan is intentional; helpers separate projection logic without additional article-discovery passes. |

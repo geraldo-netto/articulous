@@ -55,8 +55,7 @@ class SiteModelCtx(Protocol):
     def per_page(self) -> int:
         """Positive, non-boolean page size for indexes and paginated tags.
 
-        API callers must validate this before invoking tag pagination;
-        index construction also rejects invalid values at its boundary.
+        Index and paginated tag builders validate this before pagination.
         """
         ...
     @property
@@ -223,12 +222,16 @@ def _index_url(page: int, total: int, lang: str, ctx: SiteModelCtx, options: Ind
     return build_url_from_pattern(ctx.base_url, _index_pattern(page, lang, ctx, options), lang=lang, page=page)
 
 
+def _validate_page_size(size) -> None:
+    if type(size) is not int or size < 1:
+        raise ValueError('per_page must be a positive integer')
+
+
 def _index_options(ctx, lang, options):
     options = getattr(ctx, 'index_options', IndexOptions()) if options is None else options
     if not isinstance(options, IndexOptions):
         raise ValueError('options must be IndexOptions')
-    if type(ctx.per_page) is not int or ctx.per_page < 1:
-        raise ValueError('per_page must be a positive integer')
+    _validate_page_size(ctx.per_page)
     if lang not in ctx.languages:
         raise ValueError('index language must be enabled')
     return options
@@ -309,6 +312,8 @@ def _tag_pages(tag, items, lang, ctx, paginate):
 def _iter_tag_pages(lang_articles, lang: str, ctx: SiteModelCtx, *, paginate: bool = False) -> Iterator[TagPage]:
     if not isinstance(paginate, bool):
         raise ValueError("paginate must be a boolean")
+    if paginate:
+        _validate_page_size(ctx.per_page)
     tag_map: dict = {}
     for art in lang_articles:
         for tag in dict.fromkeys(art.tags):

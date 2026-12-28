@@ -239,3 +239,20 @@ def test_build_search_model_shape():
     assert idx.items[0]["title"] == "A"
     assert idx.items[0]["tags"] == ["news"]
     assert idx.output_path == Path("search.json")
+
+
+def test_tag_page_size_boundaries_and_invalid_types():
+    from random import Random
+
+    rng = Random(30019)
+    rows = [_art('a', tags=('news',)), _art('b', tags=('news',))]
+    for size in [None, False, True, 0, '1', 1.0, *[rng.randint(-10**9, -1) for _ in range(32)]]:
+        ctx = _ctx(per_page=size)
+        with pytest.raises(ValueError, match='per_page'):
+            build_tags_models(rows, 'en', ctx, paginate=True)
+        with pytest.raises(ValueError, match='per_page'):
+            build_tags_models([], 'en', ctx, paginate=True)
+        assert len(build_tags_models(rows, 'en', ctx)) == 1
+    for size, count in ((1, 2), (2, 1), (10**100, 1)):
+        ctx = _ctx(per_page=size, url_patterns={'tag': '/tags/{tag}/'})
+        assert len(build_tags_models(rows, '', ctx, paginate=True)) == count

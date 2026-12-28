@@ -693,7 +693,7 @@ def test_empty_placeholder_whitespace_skips_provider_retries():
 
 def test_translator_subclass_must_apply_fragment_before_stamping(tmp_path):
     class IgnoresCallback(Translator):
-        def translate(self, text, source, target, **kwargs):
+        def translate(self, text, source, target, keep_placeholders=True, *, accept=None, accept_fragment=None):
             return 'Unused'
 
     source, target = tmp_path / 'original.xml', tmp_path / 'generated.xml'

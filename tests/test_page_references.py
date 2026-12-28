@@ -54,7 +54,7 @@ def test_build037_reference_projection_does_not_require_concrete_parser_types():
 
 
 def test_social_images_inside_templates_are_inert():
-    from lxml import etree
+    import lxml.etree as etree
 
     rng = random.Random(33050)
     for count in (0, 1, 2, 16, *[rng.randrange(32) for _ in range(24)]):

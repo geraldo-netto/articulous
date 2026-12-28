@@ -102,6 +102,7 @@ def test_rollback_retains_workspace_when_moved_original_is_missing(tmp_path, mon
 
 
 def test_rollback_reports_all_conflicts_and_publication_error(tmp_path, monkeypatch):
+    transaction = None
     root = tmp_path / 'root'
     replace = Path.replace
 
@@ -117,6 +118,7 @@ def test_rollback_reports_all_conflicts_and_publication_error(tmp_path, monkeypa
         with source_transaction(root) as transaction:
             for name in ('a', 'b', 'z'):
                 transaction.write(name, b'new')
+    assert transaction is not None
     assert transaction.workspace.is_dir()
     assert str(caught.value.__context__) == 'last install failed'
     group = caught.value.__cause__

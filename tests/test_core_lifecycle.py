@@ -64,6 +64,7 @@ def test_reader_settlement_waits_for_read(site_root, seo_config, monkeypatch):
     with builds.prepare_build(cli, config, site_root) as prepared:
         staged = builds.render_prepared(prepared)
         with staged.open_artifact('rss.xml') as reader, ThreadPoolExecutor(2) as pool:
+            assert isinstance(reader, builds._ArtifactReader)
             read = reader._source.read
 
             def pause(size):
@@ -108,7 +109,7 @@ def test_count_failure_prevents_handoff(site_root, seo_config, monkeypatch):
 
     monkeypatch.setattr(builds.RouteCatalog, '__len__', failed_count)
     with pytest.raises(RuntimeError, match='catalog count'):
-        publication.build_site(*seo_config, site_root, backend=backend)
+        publication.build_site(seo_config[0], seo_config[1], site_root, backend=backend)
     assert backend.received == []
 
 
@@ -129,13 +130,13 @@ def test_preparation_close_failures_observe_commit(site_root, seo_config, monkey
     monkeypatch.setattr(builds.BuildPlan, 'close', spool)
     if publish:
         backend = IndependentBackend()
-        publication.build_site(*seo_config, site_root, backend=backend)
+        publication.build_site(seo_config[0], seo_config[1], site_root, backend=backend)
         assert backend.received
         assert 'route failure' in caplog.text and 'spool failure' in caplog.text
         assert 'Publication committed; cleanup pending' in caplog.text
     else:
         with pytest.raises(ExceptionGroup) as failures:
-            builds.check_build(*seo_config, site_root)
+            builds.check_build(seo_config[0], seo_config[1], site_root)
         assert {str(exc) for exc in failures.value.exceptions} == {'route failure', 'spool failure'}
 
 
@@ -159,7 +160,7 @@ def test_publication_cache_released_before_ownership(site_root, seo_config, monk
 
     monkeypatch.setattr(publication_adapter, '_cache_payload', observe)
     monkeypatch.setattr(publication_adapter, 'stage_json', check)
-    publication.build_site(*seo_config, site_root)
+    publication.build_site(seo_config[0], seo_config[1], site_root)
     assert len(refs) == 1
 
 
@@ -168,7 +169,7 @@ def test_publication_cache_released_before_ownership(site_root, seo_config, monk
 def test_one_fingerprint_at_publication(site_root, seo_config, monkeypatch, explicit, changed):
     backend = IndependentBackend()
     selected = backend if explicit else None
-    with builds.prepare_build(*seo_config, site_root, backend=backend) as prepared:
+    with builds.prepare_build(seo_config[0], seo_config[1], site_root, backend=backend) as prepared:
         checked = builds.validate_generated(builds.render_prepared(prepared))
         fingerprint = Mock(wraps=builds.tree_fingerprint)
         monkeypatch.setattr(builds, 'tree_fingerprint', fingerprint)

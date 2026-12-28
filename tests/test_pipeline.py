@@ -2778,6 +2778,7 @@ def test_incremental_request_preserves_admitted_filters(site_root):
     cli = _CLI(only_sections=['articles'], only_langs=['en'], only_slugs=['first-post'])
 
     def pages():
+        assert cli.only_sections and cli.only_langs and cli.only_slugs
         cli.only_sections.clear()
         cli.only_langs[0] = 'unknown'
         cli.only_slugs.clear()

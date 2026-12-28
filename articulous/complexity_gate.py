@@ -60,12 +60,12 @@ def _check_evidence_capacity(size):
 def write_report(path, report):
     encoder = json.JSONEncoder(indent=2, sort_keys=True, ensure_ascii=True)
     size = 1
-    with atomic_output(path) as staged, staged.open('w', encoding='ascii', newline='') as stream:
+    with atomic_output(path) as staged, staged.open('wb') as stream:
         for chunk in encoder.iterencode(report):
             size += len(chunk)
             _check_evidence_capacity(size)
-            stream.write(chunk)
-        stream.write('\n')
+            stream.write(chunk.encode('ascii'))
+        stream.write(b'\n')
 
 
 def baseline_data(root):

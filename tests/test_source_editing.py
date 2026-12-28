@@ -387,9 +387,11 @@ def test_explicit_publication_closes_source_transaction(tmp_path):
 
 
 def test_abandoned_source_transaction_cannot_resume(tmp_path):
+    transaction = None
     with pytest.raises(ValueError, match='abort'):
         with source_transaction(tmp_path) as transaction:
             raise ValueError('abort')
+    assert transaction is not None
     with pytest.raises(RuntimeError, match='closed'):
         transaction.write('file', b'late')
     assert not transaction.workspace.exists()

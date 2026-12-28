@@ -34,7 +34,8 @@ def test_display_date_comment_boundaries_and_invalid_markup(site_root):
         split = value[:i] + '<!-- note -->' + value[i:]
         field = f'<display-date>{split}</display-date><display-date>later</display-date>'
         path.write_text(source.replace('</article>', field + '</article>'))
-        assert parse_article_xml(path).display_date == value
+        article = parse_article_xml(path)
+        assert article is not None and article.display_date == value
     for invalid in ('<i/>', '<b>date</b>', '<x><y/></x>'):
         field = f'<display-date>{invalid}</display-date>'
         path.write_text(source.replace('</article>', field + '</article>'))

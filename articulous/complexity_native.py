@@ -184,6 +184,7 @@ def javascript_records(messages, tree, source):
     regions = list(function_regions(tree))
     records, seen = [], set()
     for message, region in _matching_regions(messages, regions):
+        assert region is not None
         identity = region['kind'], region['node']['start'], region['node']['end']
         if identity in seen:
             raise ValueError('Duplicate JavaScript function measurement')

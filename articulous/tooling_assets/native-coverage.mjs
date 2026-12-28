@@ -155,9 +155,19 @@ export function coverageRows(files) {
   return coverage;
 }
 
+function lowerBound(entries,key,offset) {
+  let low=0, high=entries.length;
+  while (low<high) {
+    const middle=Math.floor((low+high)/2);
+    if (entries[middle][key]<offset) low=middle+1;
+    else high=middle;
+  }
+  return low;
+}
+
 function methodStart(node,parent,tokens) {
   if (parent?.type==='MethodDefinition') {
-    return parent.static ? tokens.find(token=>token.start>parent.start).start : parent.start;
+    return parent.static ? tokens[lowerBound(tokens,'start',parent.start+1)].start : parent.start;
   }
   if (parent?.type==='Property' && (parent.method || parent.kind!=='init')) return parent.start;
   return node.start;

@@ -207,3 +207,10 @@ function checked(body,functions) {
  const empty='function f(){}\nf();';
  assert.ok(checked(empty,[counter(empty,''),counter(empty,'f','function f(){}')]).every(row=>row.percent===100));
 }
+
+{
+ const methods=Array.from({length:256},(_,i)=>'get ["key'+i+'"](){return '+i+';}');
+ const body='class A{'+methods.map(method=>'static /* gap */ '+method).join('')+'}';
+ const rows=checked(body,[counter(body,''),...methods.map(text=>counter(body,'getter',text))]);
+ assert.equal(rows.length,methods.length+1);
+}

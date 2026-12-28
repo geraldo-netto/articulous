@@ -32,7 +32,7 @@ def test_audit26_06_even_page_median(tmp_path, capsys):
     for name, size in [('a', 1024), ('b', 9216)]:
         (tmp_path / (name + '.html')).write_bytes(b' ' * size)
     output_metrics.overall(output_metrics.scan(tmp_path))
-    assert 'median 5 KB' in capsys.readouterr().out
+    assert 'median 5 KiB' in capsys.readouterr().out
 
 
 @pytest.mark.parametrize('regular_file', [True, False])

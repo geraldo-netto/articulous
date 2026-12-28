@@ -18505,14 +18505,14 @@
             "projection_sha256": "22766ef78011ec6a645dc4de8471195be6616ca06f42f95e237690df9c573d18"
           },
           {
-            "body_sha256": "9b4a20bd7c5e6fdbdcb45b80fae5586187f1be51128c6153e6308a69498029e7",
+            "body_sha256": "252d539465496d0277b53c1e687ec729d01f709a73fa23dafc5dc9b8d52e53b4",
             "column": 0,
             "complexity": 2,
-            "end_column": 51,
+            "end_column": 52,
             "end_line": 35,
             "line": 31,
             "name": "test_audit26_06_even_page_median",
-            "projection_sha256": "507962d2a55438dd319b8a25f4af8c762fda229de75f2b0cbb438acab49b085c"
+            "projection_sha256": "00735248e226b7013842f29cdbc1dcfedfce20f1751e2dbfd24343da2f5781c1"
           },
           {
             "body_sha256": "ec23262bdf099fc03ebe12844220db154079aed76c4c7f958f673db883cdbcf6",
@@ -18647,7 +18647,7 @@
         ],
         "language": "python",
         "path": "tests/test_audit26_adapters.py",
-        "sha256": "2931525eef62e2f94290d691f4df68aeeb55e6ae891d5161138173cb0725d1eb"
+        "sha256": "65527758a6bf9fa41731c93d4916ca89697df6c94f74a322438e69553a01b9e1"
       },
       {
         "functions": [

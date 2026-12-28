@@ -255,3 +255,24 @@ function checked(body,functions) {
  assert.equal(rows.length,callbacks.length+1);
  assert.ok(rows.every(row=>row.line===1 && row.percent===100));
 }
+
+for (const stage of ['Profiler.takePreciseCoverage','Debugger.getScriptSource']) {
+  const waiting=Promise.withResolvers(), resume=Promise.withResolvers();
+  let requests=0;
+  async function command(method) {
+    requests++;
+    if (stage===method) {waiting.resolve(); await resume.promise;}
+    if (method==='Debugger.getScriptSource') return {scriptSource:source};
+    return {result:[{scriptId:'test',url:'http://localhost'+file,functions:[]}]};
+  }
+  const native=collector(command,expected,new EventTarget());
+  const pending=native.capture();
+  await waiting.promise;
+  native.dispose();
+  native.dispose();
+  resume.resolve();
+  await pending;
+  await native.capture();
+  assert.equal(requests,stage==='Profiler.takePreciseCoverage'?1:2);
+  assert.throws(()=>native.report(),/missing native counters/);
+}

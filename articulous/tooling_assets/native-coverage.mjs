@@ -44,21 +44,33 @@ export function collector(command, expectedFiles, socket) {
   const expected = new Map([...expectedFiles].map(([file, bytes]) => [file, decoder.decode(bytes)]));
   const files = new Map();
   const sourceFor = scriptSources(command, expected, socket);
+  let closed = false;
+  function dispose() {
+    if (closed) return;
+    closed = true;
+    sourceFor.dispose();
+  }
   async function capture() {
+    if (closed) return;
     const precise = await command('Profiler.takePreciseCoverage');
+    if (closed) return;
     for (const script of precise.result) {
       if (!script.url.startsWith('http')) continue;
       const file = new URL(script.url).pathname;
       if (!expected.has(file)) continue;
       const source = await sourceFor(script.scriptId);
+      if (closed) return;
       assert.equal(source, expected.get(file), `REV-064 measured source differs from its expected file: ${file}`);
-      if (files.get(file)?.error) continue;
-      try {
-        if (!files.has(file)) files.set(file, sourceCounters(file, source));
-        files.get(file).add(script.functions);
-      } catch (error) {
-        files.set(file, {error});
-      }
+      record(file, source, script.functions);
+    }
+  }
+  function record(file, source, functions) {
+    if (files.get(file)?.error) return;
+    try {
+      if (!files.has(file)) files.set(file, sourceCounters(file, source));
+      files.get(file).add(functions);
+    } catch (error) {
+      files.set(file, {error});
     }
   }
   function report() {
@@ -66,7 +78,7 @@ export function collector(command, expectedFiles, socket) {
     return reportCoverage(files);
   }
 
-  return {capture, report, dispose:sourceFor.dispose};
+  return {capture, report, dispose};
 }
 
 function sourceLines(source) {

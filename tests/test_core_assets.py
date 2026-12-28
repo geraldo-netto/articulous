@@ -27,3 +27,14 @@ def test_missing_source_stage_diagnostics(site_root, seo_config, caplog):
     builds.check_build(*seo_config, site_root)
     assert 'planning to prune' in caplog.text
     assert 'Assets output already absent' in caplog.text
+
+
+def test_preflight_validates_shared_paths_once_as_wanted(tmp_path, monkeypatch):
+    visits = []
+
+    def observed(dest, rel, *, wanted=False, probe):
+        visits.append((rel, wanted))
+
+    monkeypatch.setattr(asset_mirror, '_asset_target', observed)
+    asset_mirror._preflight_assets(tmp_path, {'same': [], 'added': []}, {'same': [], 'old': []}, None)
+    assert visits == [('same', True), ('added', True), ('old', False)]

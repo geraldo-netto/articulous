@@ -235,14 +235,22 @@ def plan_asset_mirror(ctx, cache):
     return _plan_existing_assets(ctx, cache, dest, destination_paths, probe)
 
 
+def _preflight_assets(dest, manifest, previous, probe):
+    for rel in manifest:
+        _asset_target(dest, rel, wanted=True, probe=probe)
+    for rel in previous:
+        if rel not in manifest:
+            _asset_target(dest, rel, probe=probe)
+
+
 def _plan_existing_assets(ctx, cache, dest, destination_paths, probe):
     assert_disjoint_trees(ctx.assets_dir, dest)
     manifest = _asset_manifest(ctx.assets_dir)
     entry = _validated_asset_cache_entry(cache)
     old_manifest = (entry or {}).get("manifest", {})
-    for rel in old_manifest.keys() | manifest.keys():
-        _asset_target(dest, rel, wanted=rel in manifest, probe=probe)
-    stale = destination_paths - manifest.keys()
+    _preflight_assets(dest, manifest, old_manifest, probe)
+    destination_paths.difference_update(manifest)
+    stale = destination_paths
 
     if ctx.dry_run:
         logging.debug(f"[DRY RUN] Would copy assets: {ctx.assets_dir} -> {dest}")

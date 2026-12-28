@@ -240,18 +240,29 @@ def _prune_root(path, cutoff, project, base, hint=None):
     return False
 
 
+def _confirmed_record(path, root, used, generation):
+    stored = load_cache(path)
+    roots = output_cache_roots(stored)
+    if stored.keys() != {CACHE_ROOTS_KEY} or roots.keys() != {root}:
+        return None
+    record = roots[root]
+    if used is None or last_used(record) != used or file_generation(path.lstat()) != generation:
+        return None
+    return record
+
+
 def _locked_usage(path, project, activity, hint):
     usage = _dated_usage(path, project)
     if usage is None:
         return None
     root, used, generation, token = usage
+    record = _confirmed_record(path, root, used, generation)
+    if record is None:
+        return None
     try:
         stamp = activity_path(activity.base, root).lstat()
     except FileNotFoundError:
         return usage
-    record = {LAST_USED_KEY: used, '__generation__': token}
-    if token is None:
-        record = output_cache_roots(load_cache(path)).get(root)
     effective = activity.inactive(root, record)
     if hint is not None and effective is not None and effective != used:
         hint[:] = [*generation, root, file_generation(stamp), effective]

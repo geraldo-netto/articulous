@@ -917,3 +917,17 @@ def test_review31_107_truncated_partitions_survive_expiry(tmp_path, seed):
     path.write_bytes(complete)
     assert cache_store._prune_root(path, None, tmp_path, _base(tmp_path))
     assert not path.exists()
+
+
+def test_pruning_requires_an_unambiguous_complete_record(tmp_path):
+    active, _ = _expiry_fixture(tmp_path)
+    path = _seed_partition(active, 'old', 0)
+    original = path.read_text()
+    rng = random.Random(35015)
+    for extra in ['?', '"__last_used__": 5', '"x":0,"x":1', *['!' * rng.randrange(1, 50) for _ in range(10)]]:
+        malformed = original.replace(': 0', ': 0,\n      ' + extra)
+        path.write_text(malformed)
+        assert not cache_store._prune_root(path, None, tmp_path, _base(tmp_path))
+        assert path.read_text() == malformed
+    path.write_text(original)
+    assert cache_store._prune_root(path, None, tmp_path, _base(tmp_path))

@@ -1,5 +1,6 @@
 """Resolve local publication URLs, fragments and redirects for a single validation pass."""
 from dataclasses import dataclass, replace
+from functools import cached_property
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 import os
@@ -7,10 +8,27 @@ import os
 from .sections import decode_url_component, decode_web_url_path, url_origin
 
 
-def _same_publication_origin(parsed, origin):
-    if not origin.scheme and not origin.netloc:
-        return not parsed.scheme and not parsed.netloc
-    return parsed.scheme in ('http', 'https') and url_origin(parsed) == url_origin(origin)
+class ValidationPaths:
+    def __init__(self, base, cache=None):
+        self.base = base
+        self.cache = {} if cache is None else cache
+
+    @cached_property
+    def parsed(self):
+        return urlsplit(self.base)
+
+    @cached_property
+    def origin(self):
+        return url_origin(self.parsed)
+
+    @cached_property
+    def prefix(self):
+        return decode_web_url_path(self.parsed.path).rstrip('/') + '/'
+
+    def same_origin(self, parsed):
+        if not self.parsed.scheme and not self.parsed.netloc:
+            return not parsed.scheme and not parsed.netloc
+        return parsed.scheme in ('http', 'https') and url_origin(parsed) == self.origin
 
 
 def physical_path(path):
@@ -26,10 +44,13 @@ def _contained_target(root, path, value):
 
 def local_path(output, value, base):
     parsed = urlsplit(urljoin(base.rstrip('/') + '/', value))
-    origin = urlsplit(base)
-    if not _same_publication_origin(parsed, origin):
+    return _local_target(output, value, parsed, ValidationPaths(base))
+
+
+def _local_target(output, value, parsed, paths):
+    if not paths.same_origin(parsed):
         return None
-    prefix = decode_web_url_path(origin.path).rstrip('/') + '/'
+    prefix = paths.prefix
     decoded = decode_web_url_path(parsed.path)
     if decoded == prefix.rstrip('/'):
         decoded += '/'
@@ -58,9 +79,10 @@ def resolved_path(output, value, base, resolved_paths):
         return local_path(output, value, base)
     parsed = urlsplit(urljoin(base.rstrip('/') + '/', value))
     key = output, base, parsed.scheme, parsed.netloc, parsed.path
-    if key not in resolved_paths:
-        _remember_link_resolution(resolved_paths, key, local_path(output, value, base))
-    return resolved_paths[key]
+    paths = resolved_paths if isinstance(resolved_paths, ValidationPaths) else ValidationPaths(base, resolved_paths)
+    if key not in paths.cache:
+        _remember_link_resolution(paths.cache, key, _local_target(output, value, parsed, paths))
+    return paths.cache[key]
 
 
 def _redirect_url(previous, destination):
@@ -86,8 +108,9 @@ class RedirectResolver:
         self.output = output
         self.base = base
         self.redirects = redirects
-        self.prefix = urlsplit(base).path.rstrip('/')
         self.paths = paths
+        publication = paths if isinstance(paths, ValidationPaths) else ValidationPaths(base)
+        self.prefix = publication.parsed.path.rstrip('/')
         self.suffixes = {}
         self.links = {}
 

@@ -32,7 +32,7 @@ class ResolutionScope(unittest.TestCase):
             + body + '</body></html>')
 
     def test_perf017_each_resolved_url_is_computed_once(self):
-        with patch.object(link_resolution, 'local_path', wraps=link_resolution.local_path) as resolve:
+        with patch.object(link_resolution, '_local_target', wraps=link_resolution._local_target) as resolve:
             result = validation.validate_site(self.output, self.base, self.plan)
         self.assertEqual(2, result.html_pages)
         self.assertEqual(2, resolve.call_count, 'PERF-017 repeated target resolution')
@@ -61,7 +61,7 @@ class ResolutionScope(unittest.TestCase):
 
         def failed(*args):
             original(*args)
-            retained.append(args[-1])
+            retained.append(args[-1].cache)
             raise KeyboardInterrupt
 
         with patch.object(validation, 'validate_pages', failed), self.assertRaises(KeyboardInterrupt):
@@ -71,7 +71,7 @@ class ResolutionScope(unittest.TestCase):
     def test_perf18_fragment_and_query_variants_share_the_path(self):
         source = ''.join(f'<a href="target.html?view={index}#anchor">target</a>' for index in range(100))
         self.page(source)
-        with patch.object(link_resolution, 'local_path', wraps=link_resolution.local_path) as resolve:
+        with patch.object(link_resolution, '_local_target', wraps=link_resolution._local_target) as resolve:
             validation.validate_site(self.output, self.base, self.plan)
         self.assertEqual(2, resolve.call_count)
 
@@ -375,6 +375,22 @@ def test_encoding_probe_preserves_context_at_feed_boundaries():
             assert not _declares_encoding(padding + b'<!--' + meta + b'-->')
             assert not _declares_encoding(padding + b'<script>' + meta + b'</script>')
             assert not _declares_encoding(padding + meta[:-1])
+
+
+def test_parsed_targets_and_publication_prefix_are_reused(tmp_path):
+    base = 'https://example.test:8443/caf%C3%A9'
+    paths = link_resolution.ValidationPaths(base)
+    with (
+        patch.object(link_resolution, 'urljoin', wraps=link_resolution.urljoin) as join,
+        patch.object(link_resolution, 'urlsplit', wraps=link_resolution.urlsplit) as split,
+        patch.object(link_resolution, 'decode_web_url_path', wraps=link_resolution.decode_web_url_path) as decode,
+    ):
+        for name in ('one.html', 'two.html', 'one.html#fragment'):
+            assert validation.resolved_path(tmp_path, name, base, paths) == tmp_path / name.partition('#')[0]
+    assert join.call_count == 3
+    assert split.call_count == 4
+    assert decode.call_args_list.count(call('/caf%C3%A9')) == 1
+    assert len(paths.cache) == 2
 
 
 def test_page_groups_keep_sorted_aliases_and_share_references(tmp_path):

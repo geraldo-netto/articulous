@@ -15,7 +15,7 @@ from .backends.cpu_capacity import available_cpus
 from .html_documents import HTMLParsers, parse_html
 from .json_array import search_rows
 from .link_resolution import (
-    RedirectResolver, check_link, document_base, local_path as local_path, physical_path, resolved_path,
+    RedirectResolver, ValidationPaths, check_link, document_base, local_path as local_path, physical_path, resolved_path,
 )
 from .output_paths import validate_relative_output
 from .search_destination import check_search_destination, has_search_href
@@ -387,7 +387,7 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     base = base.rstrip('/')
     failures = []
     pages = read_pages(output, failures, html_errors, planned_paths=plan.page_urls)
-    resolved_paths = {}
+    resolved_paths = ValidationPaths(base)
     try:
         validate_pages(output, base, plan, pages, failures, resolved_paths)
         search = validate_search(output, plan, failures, base)
@@ -396,4 +396,4 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
             raise ValueError('\n'.join(failures))
         return ValidationResult(len(pages), search, sitemap)
     finally:
-        resolved_paths.clear()
+        resolved_paths.cache.clear()

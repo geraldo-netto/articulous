@@ -171,13 +171,14 @@ class ResolutionScope(unittest.TestCase):
 
     def test_audit1121_23_parallel_extraction_keeps_callbacks_on_caller(self):
         import threading
+        from articulous import html_documents
         pages = 80
         for index in range(pages):
             (self.output / f'p{index:02}.html').write_text(f'<p>{index}</p>')
         caller = threading.get_ident()
         parsing_threads = set()
         observed = []
-        parser = validation.html.fromstring
+        parser = html_documents.html.fromstring
 
         def parse(*args, **kwargs):
             parsing_threads.add(threading.get_ident())
@@ -188,7 +189,7 @@ class ResolutionScope(unittest.TestCase):
             observed.append(source)
             return []
 
-        with patch.object(validation, 'available_cpus', return_value=2), patch.object(validation.html, 'fromstring', parse):
+        with patch.object(validation, 'available_cpus', return_value=2), patch.object(html_documents.html, 'fromstring', parse):
             refs = validation.read_pages(self.output, [], inspect_source)
         self.assertEqual(observed, [p.read_bytes() for p in sorted(self.output.glob('*.html'))])
         self.assertEqual(len(refs), pages + 2)
@@ -253,6 +254,39 @@ def test_generated_html_encoding_for_declared_and_undeclared_anchors(tmp_path, c
     for name in cases:
         expected = 'cafÃ©' if name in ('charset', 'http-equiv') else 'café'
         assert pages[tmp_path / f'{name}-0.html'].anchors == {expected}
+
+
+@pytest.mark.parametrize('remove_comments', [False, True])
+def test_review31_134_parser_options_survive_encoding_selection(remove_comments):
+    from articulous.html_documents import HTMLParsers, parse_html
+    from lxml import html
+
+    parsers = HTMLParsers(remove_comments=remove_comments)
+    rng = random.Random(31134)
+    cases = [(b'ascii', 'ascii'), (b'caf\xe9', 'café'), ('café'.encode(), 'café')]
+    for size in (1, 2, 1023, 1024, 1025):
+        text = ''.join(rng.choices('éλ🌲', k=size))
+        cases.append((text.encode(), text))
+        truncated = text.encode()[:-1]
+        cases.append((truncated, html.fromstring(b'<p>' + truncated + b'</p>').text))
+    for raw, expected in cases:
+        page = parse_html(b'<p>' + raw + b'<!--marker--></p>', parsers)
+        assert page.text == expected
+        assert bool(page.xpath('//comment()')) is not remove_comments
+
+
+def test_review31_134_each_batch_reuses_its_own_parser_pair(tmp_path):
+    from articulous import html_documents
+
+    sources = (b'<p>ASCII</p>', '<p>café</p>'.encode()) * 2
+    batch = [validation._PageRead(tmp_path, source=source) for source in sources]
+    with patch.object(html_documents.html, 'fromstring', wraps=html_documents.html.fromstring) as parse:
+        validation._parse_batch(batch, False)
+        validation._parse_batch(batch, False)
+    parsers = [entry.kwargs['parser'] for entry in parse.call_args_list]
+    assert len(set(parsers)) == 4
+    assert parsers[:2] == parsers[2:4]
+    assert parsers[4:6] == parsers[6:]
 
 
 def test_html_encoding_declaration_probe_handles_processing_instructions_and_malformed_markup():

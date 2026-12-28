@@ -12,9 +12,8 @@ import stat
 import re
 
 import lxml.etree as etree
-import lxml.html as html
 from .backends.cpu_capacity import available_cpus
-from .html_documents import parse_html
+from .html_documents import HTMLParsers, parse_html
 from .json_array import search_rows
 from .output_paths import validate_relative_output
 from .search_destination import check_search_destination, has_search_href
@@ -116,12 +115,12 @@ def _page_source(root, path):
     return _PageRead(resolved, source=source)
 
 
-def _parse_page(page, parser, keep_source):
+def _parse_page(page, parsers, keep_source):
     if page.source is None:
         return page
     retained = page.source if keep_source else None
     try:
-        document = parse_html(page.source, parser)
+        document = parse_html(page.source, parsers)
     except etree.ParserError as error:
         return _PageRead(page.path, source=retained, problem=f'HTML parse errors: {error}')
     return _PageRead(page.path, page_references(document), retained)
@@ -143,16 +142,16 @@ def _page_batches(sources):
 
 
 def _parse_batch(batch, keep_source):
-    parser = html.HTMLParser()
-    return [_parse_page(page, parser, keep_source) for page in batch]
+    parsers = HTMLParsers()
+    return [_parse_page(page, parsers, keep_source) for page in batch]
 
 
 def _page_reads(root, paths, keep_source):
     sources = (_page_source(root, path) for path in paths)
     if len(paths) < 64 or available_cpus() < 2:
-        parser = html.HTMLParser()
+        parsers = HTMLParsers()
         for page in sources:
-            yield _parse_page(page, parser, keep_source)
+            yield _parse_page(page, parsers, keep_source)
         return
     pending = deque()
     with ThreadPoolExecutor(max_workers=2) as pool:

@@ -72,7 +72,17 @@ def _use_utf8_fallback(raw):
     return True
 
 
-def parse_html(raw, parser=None):
+class HTMLParsers:
+    """Reusable native and UTF-8 parsers with the same non-encoding options."""
+
+    def __init__(self, **options):
+        self.native = html.HTMLParser(**options)
+        self.utf8 = html.HTMLParser(encoding='UTF-8', **options)
+
+
+def parse_html(raw, parsers: HTMLParsers | None = None):
     if _use_utf8_fallback(raw):
-        parser = html.HTMLParser(encoding='UTF-8')
+        parser = parsers.utf8 if parsers is not None else html.HTMLParser(encoding='UTF-8')
+    else:
+        parser = parsers.native if parsers is not None else None
     return html.fromstring(raw, parser=parser)

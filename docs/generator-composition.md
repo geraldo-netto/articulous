@@ -767,6 +767,9 @@ target, including percent-decoded fragments and text-fragment handling.
 HTML reference extraction uses UTF-8 for valid UTF-8 bytes without a usable encoding declaration.
 A declared charset the native parser does not support counts as no declaration.
 Byte-order marks and supported legacy encodings retain the native parser's interpretation.
+For direct parsing, pass `html_documents.HTMLParsers(remove_comments=True)`
+as the second argument to `parse_html` to apply the same options to native
+and UTF-8 parsing. The pair owns the encoding choice. Reuse it within one thread.
 Supply an optional HTML error callback for a stricter parser. Morpha supplies
 its HTML5 parser and retains its interface and mirror audits. Its standalone
 link auditor uses Articulous to read page references, resolve document bases

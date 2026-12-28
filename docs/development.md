@@ -21,8 +21,7 @@ unit tests, and section‑order fuzz tests. Rendered fixture feeds are checked
 for required RSS channel metadata, namespaced sitemap structure with both
 native and lxml backends, and links to generated HTML pages. The RSS fixture
 uses the test site's English first index page as its channel website.
-Coverage is enforced at
-**100 % line + branch** via `pytest-cov` (`--cov-fail-under=100`).
+Pytest reports overall line and branch coverage without a minimum percentage.
 The subsequent native per-function gate independently inventories source, rejects
 stale or inconsistent counters, and requires at least 80% executable lines for
 each function. Each file's executed and missing lines must partition its executable

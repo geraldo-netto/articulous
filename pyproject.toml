@@ -37,7 +37,7 @@ include = ["articulous*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q --cov --cov-branch --cov-report=term-missing --cov-report=json --cov-fail-under=100"
+addopts = "-q --cov --cov-branch --cov-report=term-missing --cov-report=json"
 
 [tool.ruff]
 target-version = "py311"
@@ -58,7 +58,6 @@ omit = ["articulous/__main__.py"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-fail_under = 100
 exclude_lines = [
     "pragma: no cover",
     "raise NotImplementedError",

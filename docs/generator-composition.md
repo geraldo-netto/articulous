@@ -717,7 +717,7 @@ output/cache contention, unsafe replacements, rollback failure and real process
 termination at the prepared, old-moved, installed and committed journal phases.
 
 Follow the [local and CI verification commands](development.md#run-the-checks)
-for default Ruff, Pyright, 100% line and branch coverage, the 80% per-function
+for default Ruff, Pyright, line and branch coverage reports, the 80% per-function
 line threshold, and the aggregate and standalone XSLT complexity checks.
 Every new or changed function must score at most 9. Ruff C901 provides
 supplementary Python feedback. Real SaxonC tests require `ARTICULOUS_SAXONC_HOME`.

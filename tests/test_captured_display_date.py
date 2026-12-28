@@ -24,3 +24,18 @@ def test_build039_native_and_captured_display_date(site_root, seo_config, field,
         captured = next(item for item in snapshot.articles('en') if item.slug == 'first-post')
         assert captured.display_date == expected
         assert captured.source_xml == source
+
+
+def test_display_date_comment_boundaries_and_invalid_markup(site_root):
+    path = site_root / 'content/en/first-post.xml'
+    source = path.read_text()
+    value = ' 30 March '
+    for i in range(len(value) + 1):
+        split = value[:i] + '<!-- note -->' + value[i:]
+        field = f'<display-date>{split}</display-date><display-date>later</display-date>'
+        path.write_text(source.replace('</article>', field + '</article>'))
+        assert parse_article_xml(path).display_date == value
+    for invalid in ('<i/>', '<b>date</b>', '<x><y/></x>'):
+        field = f'<display-date>{invalid}</display-date>'
+        path.write_text(source.replace('</article>', field + '</article>'))
+        assert parse_article_xml(path) is None

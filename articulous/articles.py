@@ -219,6 +219,11 @@ def _validated_structured_data(raw: str | None) -> str:
     return raw
 
 
+def _capture_display_date(child, fields) -> None:
+    if 'display-date' not in fields:
+        fields['display-date'] = scalar_text(child)
+
+
 def _read_article_fields(root) -> dict:
     """
     Single pass over the article's child elements. Replaces four
@@ -234,6 +239,9 @@ def _read_article_fields(root) -> dict:
     for child in root:
         tag = child.tag
         _track_singleton_field(tag, seen)
+        if tag == 'display-date':
+            _capture_display_date(child, fields)
+            continue
         text = _field_text(child)
         if tag in fields:
             fields[tag] = text
@@ -241,7 +249,7 @@ def _read_article_fields(root) -> dict:
             tags.append(text)
         elif tag == "status" and text:
             publication = text
-        elif tag == "publish-at" and text:
+        elif tag == "publish-at":
             publish_at = text
     return {
         **fields,
@@ -427,7 +435,7 @@ def parse_article_source(path: Path, source: XmlSource, *, default_lang: str = "
         author=fields["author"],
         image=fields["image"],
         structured_data=fields["structured-data"],
-        display_date=root.findtext('display-date', default=''),
+        display_date=fields.get('display-date', ''),
     )
 
 

@@ -140,7 +140,19 @@ def check_functions(entry, baseline, content, *, tree=None):
     return len(rows)
 
 
-def check_file(root, entry, baseline):
+def _inventory_tree(path, content, inventories):
+    if inventories is None:
+        tree = native.javascript_tree(path)
+    else:
+        fingerprint, tree = inventories[path]
+        if fingerprint != digest(content):
+            raise ValueError('JavaScript source changed during inventory check')
+    if path.read_bytes() != content:
+        raise ValueError('JavaScript source changed during inventory check')
+    return tree
+
+
+def check_file(root, entry, baseline, *, inventories=None):
     name = entry['path']
     require_relative(name)
     require_digest(entry['sha256'])
@@ -152,9 +164,7 @@ def check_file(root, entry, baseline):
         raise ValueError('Stale complexity source: ' + name)
     tree = None
     if expected_language == 'javascript':
-        tree = native.javascript_tree(root / name)
-        if (root / name).read_bytes() != content:
-            raise ValueError('JavaScript source changed during inventory check')
+        tree = _inventory_tree(root / name, content, inventories)
     return check_functions(entry, baseline.get(name, {}), content, tree=tree)
 
 
@@ -229,7 +239,20 @@ def check_report(root, report):
         raise ValueError('Complexity source inventory changed')
     if set(paths) & set(upstream):
         raise ValueError('Upstream functions cannot replace maintained measurements')
-    return sum(check_file(root, entry, baseline) for entry in report['files'])
+    return _check_files(root, report['files'], baseline)
+
+
+def _check_files(root, entries, baseline):
+    paths = []
+    for entry in entries:
+        name = entry['path']
+        if not name.endswith('.py'):
+            require_relative(name)
+            if digest((root / name).read_bytes()) != entry['sha256']:
+                raise ValueError('Stale complexity source: ' + name)
+            paths.append(root / name)
+    inventories = dict(native.javascript_inventories(paths)) if paths else {}
+    return sum(check_file(root, entry, baseline, inventories=inventories) for entry in entries)
 
 
 def _measure_sources(root, python, eslint):

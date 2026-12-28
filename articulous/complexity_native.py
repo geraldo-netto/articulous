@@ -82,6 +82,50 @@ def javascript_tree(path):
     return json.loads(command(['node', '--input-type=module', '-e', script, parser.as_uri(), path]))
 
 
+_SCOPE_SCRIPT = """
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const {parseJavaScript} = await import(process.argv[1]);
+const kinds = new Set(JSON.parse(process.argv[2]));
+const results = [];
+for (const path of process.argv.slice(3)) {
+  const bytes = readFileSync(path);
+  const body = [];
+  try {
+    const {tree} = parseJavaScript(bytes.toString('utf8'), false);
+    const stack = [tree];
+    while (stack.length) {
+      const current = stack.pop();
+      const {type, start, end, loc, value} = current;
+      if (kinds.has(type) || type === 'StaticBlock') body.push({type, start, end, loc});
+      if (type === 'PropertyDefinition' && value) {
+        body.push({type, start, end, loc, value:{start:value.start,end:value.end,loc:value.loc}});
+      }
+      for (const child of Object.values(current)) {
+        if (child && typeof child === 'object') stack.push(child);
+      }
+    }
+  } catch (error) {
+    throw new Error(path + ': ' + error.message, {cause:error});
+  }
+  results.push([path, createHash('sha256').update(bytes).digest('hex'), {type:'Program', body}]);
+}
+process.stdout.write(JSON.stringify(results));
+"""
+
+
+def javascript_inventories(paths):
+    parser = Path(__file__).with_name('tooling_assets') / 'javascript-syntax.mjs'
+    arguments = ['node', '--input-type=module', '-e', _SCOPE_SCRIPT, parser.as_uri(),
+                 json.dumps(sorted(FUNCTION_TYPES))]
+    for batch in _batches(paths):
+        rows = json.loads(command([*arguments, *batch]))
+        if [Path(path) for path, _, _ in rows] != batch:
+            raise ValueError('JavaScript inventory path mismatch')
+        for path, fingerprint, tree in rows:
+            yield Path(path), (fingerprint, tree)
+
+
 def function_regions(node, parent=None):
     if isinstance(node, dict):
         yield from own_regions(node, parent)

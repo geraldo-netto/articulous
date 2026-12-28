@@ -909,3 +909,30 @@ def test_encoded_path_batches_preserve_inventory_and_identity(monkeypatch, fault
     js = list(map(Path, paths))
     assert list(native.javascript_results(Path('eslint'), js)) == js
     assert calls[2:] == [[path] for path in paths]
+
+
+def test_batch_javascript_inventory_matches_independent_trees(tmp_path, monkeypatch):
+    paths = [tmp_path / 'first.js', tmp_path / 'second.mjs']
+    paths[0].write_text("class A { field = () => '🌐'; static { (() => 1n)() } method(){} }")
+    paths[1].write_text("const obj={run(){return () => 1}}; function f(){return obj.run()}")
+    run = native.command
+    calls = []
+
+    def counted(arguments):
+        calls.append(arguments)
+        return run(arguments)
+
+    monkeypatch.setattr(native, 'command', counted)
+    inventories = dict(native.javascript_inventories(paths))
+    assert len(calls) == 1
+    for path in paths:
+        content = path.read_bytes()
+        encoded = content.decode().encode('utf-16-le')
+        compact = gate._inventory_tree(path, content, inventories)
+        assert sorted(gate.javascript_region_identity(item, encoded) for item in native.function_regions(compact)) == sorted(
+            gate.javascript_region_identity(item, encoded) for item in native.function_regions(native.javascript_tree(path)))
+        with pytest.raises(ValueError, match='changed'):
+            gate._inventory_tree(path, content + b' ', inventories)
+    monkeypatch.setattr(native, 'command', lambda _: '[]')
+    with pytest.raises(ValueError, match='path mismatch'):
+        dict(native.javascript_inventories(paths))

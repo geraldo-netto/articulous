@@ -234,3 +234,22 @@ def test_review28_30_identity_ignores_arbitrary_comm_bytes(observer):
             assert identity[:2] == (group, generation)
             state = identity[2]
         assert state in ('R', 'S')
+
+
+def test_fuzz_command_admission_uses_one_snapshot():
+    import random
+    from articulous.browser_process import command_arguments
+
+    class Changing(list):
+        def __iter__(self):
+            result = tuple(self[:])
+            self.clear()
+            return iter(result)
+
+    rng = random.Random(65)
+    for count in (0, 1, *rng.choices(range(2, 50), k=20)):
+        command = ['program'] + [''] * count
+        assert command_arguments(Changing(command)) == command
+        command[rng.randrange(count + 1)] = 'invalid\0text'
+        with pytest.raises(ValueError, match='NUL'):
+            command_arguments(Changing(command))

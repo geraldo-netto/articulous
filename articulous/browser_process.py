@@ -10,6 +10,7 @@ from .process_contracts import ProcessSession, SessionOptions, deadline_seconds
 def command_arguments(command: object) -> list[str]:
     if isinstance(command, (str, bytes)) or not isinstance(command, Sequence):
         raise ValueError('Browser command must be a sequence of string arguments')
+    command = list(command)
     if not command:
         raise ValueError('Browser command is empty')
     for argument in command:
@@ -17,8 +18,7 @@ def command_arguments(command: object) -> list[str]:
             raise ValueError('Browser arguments must be strings without NUL')
     if not command[0]:
         raise ValueError('Browser executable is empty')
-    return list(command)
-
+    return command
 
 
 def run_browser(command: object, *, timeout: object) -> subprocess.CompletedProcess[str]:

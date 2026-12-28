@@ -2762,14 +2762,14 @@
       {
         "functions": [
           {
-            "body_sha256": "603dd996b4dc8aeed0bee7365bcbf8d7050c9dbc2d52f25e4793f4c28a7e45dc",
+            "body_sha256": "ce35dc4c958484daad1708c1a84976e47688e0ae37682122ab0674e18ed3bb04",
             "column": 0,
             "complexity": 8,
-            "end_column": 24,
-            "end_line": 20,
+            "end_column": 18,
+            "end_line": 21,
             "line": 10,
             "name": "command_arguments",
-            "projection_sha256": "a64531e457959fa706fafdba2c1b04f8264301dbd6a31ed76d8f0bd8b8367abb"
+            "projection_sha256": "0d9fd2c1a8be1eeb06b7f3c7726201120ab376f0934c41d4673235abb88a5f15"
           },
           {
             "body_sha256": "579b043f4848bc760030b24e0def7ecd4794583b88991c2ca200ca46092b9eaa",
@@ -2864,7 +2864,7 @@
         ],
         "language": "python",
         "path": "articulous/browser_process.py",
-        "sha256": "cc11fa23b1769d0c8ece691ef8eb505ef73a57afac1009124dec7c058a249e13"
+        "sha256": "0511695caf373282f0fd3f9772737509ee13533459fa5cdb1b68090124e51e85"
       },
       {
         "functions": [
@@ -19211,11 +19211,31 @@
             "line": 211,
             "name": "test_review28_30_identity_ignores_arbitrary_comm_bytes",
             "projection_sha256": "e4ef690f9474b1b61fcedad81fe0f08cca9550716b2eeffdf87002b45b57a472"
+          },
+          {
+            "body_sha256": "99eff8f7c8c35ae0b33c7a50bc2aae4e57210cf528a38ae746138f1fe22998ae",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 48,
+            "end_line": 255,
+            "line": 239,
+            "name": "test_fuzz_command_admission_uses_one_snapshot",
+            "projection_sha256": "337338667d47d596458df168a9c9220ac9d5ba94e7a6993c541a44ec4c384786"
+          },
+          {
+            "body_sha256": "017f1a9576a5ee0c3443d1d659be025841b770ed7267e7bcd338bd02c89c8bec",
+            "column": 8,
+            "complexity": 1,
+            "end_column": 31,
+            "end_line": 247,
+            "line": 244,
+            "name": "test_fuzz_command_admission_uses_one_snapshot.Changing.__iter__",
+            "projection_sha256": "8c391c6073e245191c5879f80f861d0eec81b712e742cc38da8f8daae80d3de2"
           }
         ],
         "language": "python",
         "path": "tests/test_browser_process.py",
-        "sha256": "dbc97fb98215f58a072e6e7bd4c9ae4399fb06ed4393daacb6c279e38dff831e"
+        "sha256": "1b5216e59bb3cd90cdf7647fc96c75e43aa39b683a8a46209fc9bb022290f442"
       },
       {
         "functions": [

@@ -15,11 +15,12 @@ from .sections import decode_web_url_path
 
 class PreviewServer(http.server.ThreadingHTTPServer):
     daemon_threads = False
-    block_on_close = True
+    block_on_close = False
     allow_reuse_address = True
 
     def __init__(self, address, handler):
         self._clients = set()
+        self._workers = []
         self._client_lock = threading.Lock()
         self._closing = False
         super().__init__(address, handler)
@@ -32,6 +33,15 @@ class PreviewServer(http.server.ThreadingHTTPServer):
                 raise OSError('Preview is closing')
             self._clients.add(client)
         return client, address
+
+    def process_request(self, request, client_address):
+        worker = threading.Thread(target=self.process_request_thread, args=(request, client_address), daemon=False)
+        with self._client_lock:
+            if self._closing:
+                raise OSError('Preview is closing')
+            self._workers = [thread for thread in self._workers if thread.is_alive()]
+            worker.start()
+            self._workers.append(worker)
 
     def close_request(self, request):
         with self._client_lock:
@@ -47,6 +57,8 @@ class PreviewServer(http.server.ThreadingHTTPServer):
                 except OSError:
                     pass
         super().server_close()
+        for worker in self._workers:
+            worker.join()
 
 
 def _protected_parts(parts, internal):

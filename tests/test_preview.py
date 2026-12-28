@@ -22,7 +22,7 @@ def running(root, **kwargs):
         server.shutdown()
         server.server_close()
         thread.join()
-        assert not any(worker.is_alive() for worker in getattr(server, '_threads'))
+        assert not any(worker.is_alive() for worker in server._workers)
         assert not server._clients
 
 
@@ -71,7 +71,7 @@ def test_dev001_idle_client_is_fenced_before_root_release(tmp_path):
             thread.join()
             assert client.recv(1) == b''
             assert not server._clients
-            assert not any(worker.is_alive() for worker in getattr(server, '_threads'))
+            assert not any(worker.is_alive() for worker in server._workers)
 
 
 @pytest.mark.parametrize('value', ['/../secret', '/%2e%2e/secret', '/.secret', '/rules', 'http://['])
@@ -224,3 +224,20 @@ def test_preview_startup_describes_success_statuses(tmp_path, capsys):
     with patch.object(preview, 'PreviewServer'):
         assert preview.serve(tmp_path, 0) == 0
     assert 'outside 2xx' in capsys.readouterr().out
+
+
+def test_failed_last_worker_start_closes_admitted_socket(monkeypatch):
+    def fail_start(thread):
+        raise RuntimeError('start failed')
+
+    with preview.PreviewServer(('127.0.0.1', 0), preview.Handler) as server:
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=2) as client:
+            monkeypatch.setattr(threading.Thread, 'start', fail_start)
+            monkeypatch.setattr(server, 'handle_error', lambda *args: None)
+            server.handle_request()
+            assert client.recv(1) == b''
+            assert not server._clients and not server._workers
+            server.server_close()
+            with pytest.raises(OSError, match='closing'):
+                server.process_request(client, server.server_address)
+    assert server.fileno() == -1

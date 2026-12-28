@@ -307,3 +307,15 @@ def test_seeded_empty_placeholder_xml_whitespace():
         assert markup.placeholder_signature(invalid) != expected
         assert markup.validated_fragment(invalid) is None
     assert markup.placeholder_signature('<z1>text</z1>') != expected
+
+
+@pytest.mark.parametrize('missing', [True, False])
+def test_borrow_rejects_mismatched_slot_count(missing):
+    block = etree.fromstring('<p>Before<br/></p>')
+    encoded = markup.encode_block(block)
+    if missing:
+        encoded.slots.pop(1)
+    else:
+        encoded.slots[2] = etree.Element('br')
+    assert not markup._same_borrow(block, encoded, MarkupPolicy())
+    encoded.close()

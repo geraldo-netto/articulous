@@ -1,5 +1,6 @@
 """Lxml protected-markup codec; provider and language routing stay caller-owned."""
 from copy import deepcopy
+from itertools import zip_longest
 import re
 import lxml.etree as etree
 from .markup_contracts import Encoded, MarkupPolicy
@@ -191,7 +192,8 @@ def _borrowed_children(block, policy):
 
 def _same_borrow(block, encoded, policy):
     return (encoded.root is block and etree.tostring(block) == encoded.snapshot
-            and tuple(_borrowed_children(block, policy)) == tuple(encoded.slots.values()))
+            and all(child is original for child, original in zip_longest(
+                _borrowed_children(block, policy), encoded.slots.values(), fillvalue=object())))
 
 
 def _apply_valid_slots(block, fragment, encoded, policy):

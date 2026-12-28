@@ -80,9 +80,9 @@ def build_site(cli: BuildOptions, config: ConfigurationInput, project_root: Path
 @contextmanager
 def lock_site(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *, backend=None):
     from .build_inputs import cache_path_for
-    from .pipeline import build_ctx_from_config
+    from .pipeline import _normalized_build_ctx
     selected = _backend(backend, False, False)
-    context = build_ctx_from_config(normalize_configuration(config, cli, project_root), dry_run=False)
+    context = _normalized_build_ctx(normalize_configuration(config, cli, project_root), dry_run=False)
     lock = partial(selected.locked, context.output_dir)
     with lock_selected_cache(cache_path_for(context, project_root), context.output_dir, lock):
         yield

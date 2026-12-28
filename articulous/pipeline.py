@@ -116,7 +116,7 @@ class BuildCtx:
     Typed projection of the inputs each build step needs.
 
     Section / model builders consume ``BuildCtx`` fields and never read
-    the raw config dict. :func:`build_ctx_from_config` is the only
+    the raw config dict. :func:`_normalized_build_ctx` is the only
     place that knows the config dict's deep shape.
     """
     # paths

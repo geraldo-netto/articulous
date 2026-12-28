@@ -734,3 +734,22 @@ def test_dry_run_admission_charges_only_retained_input(site_root, seo_config):
         with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
             queue.append(task)
             assert next(queue.admitted()).charge == queue._file.tell() + charge
+
+
+def test_whole_site_entry_points_admit_layout_once(site_root, seo_config, monkeypatch):
+    from articulous import config, publication
+
+    visits = []
+    check = config.assert_disjoint_trees
+
+    def counted(left, right):
+        visits.append((left, right))
+        return check(left, right)
+
+    monkeypatch.setattr(config, 'assert_disjoint_trees', counted)
+    cli, settings = seo_config
+    for factory in (builds.capture_site, builds.prepare_build, publication.lock_site):
+        visits.clear()
+        with factory(cli, settings, site_root):
+            pass
+        assert len(visits) == len(set(visits)) == 3

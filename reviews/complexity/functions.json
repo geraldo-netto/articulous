@@ -3503,14 +3503,14 @@
             "projection_sha256": "8df83ba8c049340f56f7999102a4469cb91a2e471bc34a193f49d4f54fedac0f"
           },
           {
-            "body_sha256": "fb6a6712d81b5f317b9ee398e312feb07aeca389d25c640f0f1047aca30a2769",
+            "body_sha256": "d55facd47b642d57d8ff10e253ec63fcd7868a94f764e72a539b1e221f5dde11",
             "column": 0,
             "complexity": 2,
             "end_column": 28,
             "end_line": 300,
             "line": 293,
             "name": "capture_site",
-            "projection_sha256": "90b8154bbcf515cc722d1d782696ad323515c8a2d86aaeb1715b455946cef28d"
+            "projection_sha256": "00824743981579c3fa3028b6b440ed815443ee8232774eac147e0d499e5539c7"
           },
           {
             "body_sha256": "ec5928ad165d33a6ab8267218e2faee7f77f721c2755ee9d61af13a14ea70c69",
@@ -3643,14 +3643,14 @@
             "projection_sha256": "9a94a8c178994cb868874272faa68562b05876552f1b490c9822544ee7857a06"
           },
           {
-            "body_sha256": "0433d7bccff0482343ea74d37f83ba5b18ffa40a1cbb60609aa475abc552909c",
+            "body_sha256": "c42a608859b314d5d80082b64013eb76242ac406b67516ee3ecf7390543be339",
             "column": 0,
             "complexity": 4,
             "end_column": 106,
             "end_line": 464,
             "line": 453,
             "name": "prepare_build",
-            "projection_sha256": "27910f6a49ce5f8c1732e2e9948b7e752f19d17fa3e8c508cd57e16671b05824"
+            "projection_sha256": "fdfd24492a5bfa25c2c98dcf3c4a252b3fd39fe31a278f3ab319111a9bd5e53e"
           },
           {
             "body_sha256": "272c94a1b7ad04dee56e20c307f92c9525ae7750d4cdafa3a81635a5d31d8d88",
@@ -3745,7 +3745,7 @@
         ],
         "language": "python",
         "path": "articulous/builds.py",
-        "sha256": "3b1b331a9c050e0f5fff6c795174006baada4e20972ecc3a8f792b7c777f9ed4"
+        "sha256": "4ebe0c33538448ceec8a197610ef6373722fd0447c2d5c4c9b01710e6be0e007"
       },
       {
         "functions": [
@@ -12001,7 +12001,7 @@
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "1496d5d578a3496c5df6efc983010f0f3156f6ec1cbdb7a46aa6d7f0b6d428a8"
+        "sha256": "00ff5654313153d83be7a6fcfb269f1fa61bb882a5ce2e19d66505b29e7e8074"
       },
       {
         "functions": [
@@ -12347,19 +12347,19 @@
             "projection_sha256": "bf5cac253bce65172b68feb31176f41c3af56e8ab4fb8457867592c403b7e51b"
           },
           {
-            "body_sha256": "5dc76977ddde74a509c9baeb02d6f1aa37bd5ad84fc7758f108821ab539b6b03",
+            "body_sha256": "c1edccc6b6a6d9016a16c506bd8052894b82f0ab43e3853a31d1deacb137825c",
             "column": 0,
             "complexity": 1,
             "end_column": 13,
             "end_line": 88,
             "line": 81,
             "name": "lock_site",
-            "projection_sha256": "fc3a58bf38d4027bf4e028317ce4431dea8b6f92d8c0896b7b248f95a81efab3"
+            "projection_sha256": "db7456bde1a06b0c31169b8e7f9b2be2fe7ee1d9f0bd8265cc5f62b93183aa16"
           }
         ],
         "language": "python",
         "path": "articulous/publication.py",
-        "sha256": "ed607b7bbce93522bb2d659c65e5ba35e74e5ad33de52f0f2f2c28e75fa54a84"
+        "sha256": "bf72ec3de4d51ed158fc1636556c7127c3aa0b4affc91f924fcae8a6c75760ce"
       },
       {
         "functions": [
@@ -34064,11 +34064,31 @@
             "line": 725,
             "name": "test_dry_run_admission_charges_only_retained_input",
             "projection_sha256": "c82a6a356855fb774974c9b9b3aaa7010b891d3da22000715400cf75af865f29"
+          },
+          {
+            "body_sha256": "ec3f5dd8b92ad55018e1daeeb48fe370b1778b0816a43cd89966277da52bc43e",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 51,
+            "end_line": 755,
+            "line": 739,
+            "name": "test_whole_site_entry_points_admit_layout_once",
+            "projection_sha256": "cdc106e45d427930304ff656105df35b96796a12887bfb49e1af3e750d465936"
+          },
+          {
+            "body_sha256": "19552ba9d13b777a6622737d907ec4d045e3ab607cfa50262667767e137afab4",
+            "column": 4,
+            "complexity": 1,
+            "end_column": 33,
+            "end_line": 747,
+            "line": 745,
+            "name": "test_whole_site_entry_points_admit_layout_once.counted",
+            "projection_sha256": "e9434e6cf02650bcf0f79771c5ccf9cbe1e4dd2aa1fa83e1338e0f448abe7ab6"
           }
         ],
         "language": "python",
         "path": "tests/test_planning_performance.py",
-        "sha256": "99e892fda9252303a77cd553107ffb8388b6dbc81d5f87fd5a6f6754f409939a"
+        "sha256": "5434d5eacdf037bf4fa09900eab50449c13c4ab7403d46dd22707d137a527a09"
       },
       {
         "functions": [

@@ -35,7 +35,7 @@ from .filesystem import (
 from .asset_mirror import copy_assets
 from .output_paths import validate_artifact_path
 from .build_inputs import article_stream_factory, cache_build_lock, cache_path_for, lock_path_for
-from .pipeline import BuildCtx, BuildPlan, OutputManifest, build_artifacts_section, build_ctx_from_config, collect_tasks
+from .pipeline import BuildCtx, BuildPlan, OutputManifest, build_artifacts_section, _normalized_build_ctx, collect_tasks
 from .capture_adapter import Snapshot
 
 
@@ -291,7 +291,7 @@ def _owned_validated(value: ValidatedBuild) -> _ValidatedBuild:
 
 @contextmanager
 def capture_site(cli: BuildOptions, config: ConfigurationInput, project_root: Path) -> Iterator[CapturedSite]:
-    context = build_ctx_from_config(normalize_configuration(config, cli, project_root), dry_run=True)
+    context = _normalized_build_ctx(normalize_configuration(config, cli, project_root), dry_run=True)
     with TempWorkspace() as workspace:
         snapshot = Snapshot(context, workspace)
         try:
@@ -457,7 +457,7 @@ def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: P
         raise ValueError('Whole-site preparation requires an unfiltered build')
     pages = page_values(extra_pages)
     artifacts = artifact_values(extra_artifacts)
-    original = build_ctx_from_config(normalize_configuration(config, cli, project_root), dry_run=False)
+    original = _normalized_build_ctx(normalize_configuration(config, cli, project_root), dry_run=False)
     validate_output_path(original.output_dir)
     with ExitStack() as stack:
         selected = stack.enter_context(_preparation_lock(original, project_root, backend))

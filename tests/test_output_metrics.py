@@ -40,7 +40,7 @@ class SizeReport(unittest.TestCase):
                 report.repeated_markup(report.scan(root, regions=REGIONS))
                 report.one_page(root / "real.html")
             self.assertIn("2 pages", output.getvalue())
-            self.assertIn("longest recipes", output.getvalue())
+            self.assertIn("recipes ranked by total UTF-8 bytes", output.getvalue())
 
     def test_rev089_utf8_regions_and_classes_count_bytes(self):
         from unittest.mock import patch
@@ -320,3 +320,11 @@ def test_report_ties_keep_same_cutoff_across_opposite_creation_orders(tmp_path, 
         results.append(capsys.readouterr().out)
     assert results[0] == results[1]
     assert 'e' * 40 in results[0] and 'f' * 40 not in results[0]
+
+
+def test_rank_class_recipes_by_weight_not_length(tmp_path, capsys):
+    short, long = 'a' * 40, 'b' * 75
+    (tmp_path / 'page.html').write_text(''.join(f'<p class="{name}"></p>' for name in (long, short, short)))
+    report.class_weight(report.scan(tmp_path))
+    result = capsys.readouterr().out
+    assert result.index(short) < result.index(long[:52])

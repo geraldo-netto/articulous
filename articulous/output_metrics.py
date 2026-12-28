@@ -195,7 +195,7 @@ def class_weight(metrics: OutputMetrics) -> None:
     total, spent, repeats = metrics['raw'], metrics['class_bytes'], metrics['recipes']
     print(f'\nUTF-8 bytes of decoded class values: {megabytes(spent)} against {megabytes(total)} raw HTML ({spent/total if total else 0:.0%})')
     if repeats:
-        print('  longest recipes still spelled out in the markup:')
+        print('  recipes ranked by total UTF-8 bytes:')
         def recipe_weight(item):
             return len(item[0].encode('utf-8')) * item[1]
         for value, count in nlargest(5, repeats.items(), key=recipe_weight):

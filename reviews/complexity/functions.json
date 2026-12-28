@@ -10205,14 +10205,14 @@
             "projection_sha256": "82cf223d56e6b04d45cd0ad58740816120930ab8ed30acab3fac1b4713c00db3"
           },
           {
-            "body_sha256": "ef1dde66edcbd68c84769d4da0ba42e0a5928046ff7f11a18802bb01a951e417",
+            "body_sha256": "fc707afd06667ecc715df463137d2e8016ecd453fbd4ed1cc79e2b80175027fa",
             "column": 0,
             "complexity": 4,
             "end_column": 93,
             "end_line": 203,
             "line": 193,
             "name": "class_weight",
-            "projection_sha256": "dcf48900b6627cc985c49925ff409a5927c7350180cf9cba1c4bbc388a327d2e"
+            "projection_sha256": "eb08a6350239667a8973982b202e85713ec4095826b88eb546e22ce6b619828a"
           },
           {
             "body_sha256": "39846699adb41c18cdd0b9a93ad63a91744f6ded18f7faabd8bcae19a5f4145d",
@@ -10237,7 +10237,7 @@
         ],
         "language": "python",
         "path": "articulous/output_metrics.py",
-        "sha256": "6fc78803bb635d8b4f7d3b717776426851c0dd4d544d80fb2c86fcad7fde8375"
+        "sha256": "a8c2cc84477db740960c8a5286a7914e339e4953fbbc4b20d5ffe68576fe2b7a"
       },
       {
         "functions": [
@@ -29183,14 +29183,14 @@
       {
         "functions": [
           {
-            "body_sha256": "dbe1217987438342797f5e8412c5bb6770db621ebd2450dc1287ddf31d41b4c8",
+            "body_sha256": "df1d46dc0da1529e325d9ce19d00fafc10416f7d1c4b94a498a712a5ac01d76c",
             "column": 4,
             "complexity": 2,
-            "end_column": 63,
+            "end_column": 83,
             "end_line": 43,
             "line": 17,
             "name": "SizeReport.test_rev087_empty_missing_and_zero_byte_output",
-            "projection_sha256": "9bde97cd227a5008d3cf025d6c4ed6e26a91aa8937aeeab37c5e8fd28d251e8f"
+            "projection_sha256": "c1c12cc4b98eb8f076030a469304a97e1a8feafb1bdbc2a5560db50297af0145"
           },
           {
             "body_sha256": "bdc68fad2ef5e5830189399f7088b1136d6c378501894de6134498cbf7ab2b39",
@@ -29421,11 +29421,21 @@
             "line": 307,
             "name": "test_report_ties_keep_same_cutoff_across_opposite_creation_orders",
             "projection_sha256": "5590b6b70e8f49e5d622d667d32a31d25a82b21425292273bf3fc74ac4e75c69"
+          },
+          {
+            "body_sha256": "e1953a1430b7dee3c8178c19cefd7e1b3634abd6cb5f9cd20b8c1b551ae7b31e",
+            "column": 0,
+            "complexity": 2,
+            "end_column": 56,
+            "end_line": 330,
+            "line": 325,
+            "name": "test_rank_class_recipes_by_weight_not_length",
+            "projection_sha256": "418dd0155db2c9a14f1782d0a85fe8eeea5b8a4bdd7e3334cda0f159220a19ac"
           }
         ],
         "language": "python",
         "path": "tests/test_output_metrics.py",
-        "sha256": "4ee83851f80b6d5568d60afd2b3c493a6d12264c9b8f6e272ba5b06a5e93485a"
+        "sha256": "cb1c0f20a0ec2084369dddd040e8d22c5be613a6cd32646306fff8e41c190ca2"
       },
       {
         "functions": [

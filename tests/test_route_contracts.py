@@ -123,3 +123,23 @@ def test_article_keys_preserve_case_and_exact_prefix():
             catalog.record(Route(key, 'articles', '/x/', 'x/index.html'))
         assert list(catalog.article_keys()) == ['article:a', 'article:z']
         assert not catalog._readers
+
+
+@pytest.mark.parametrize('serialized', [False, True])
+@pytest.mark.parametrize('invalid', [False, True])
+def test_route_wrapper_releases_retained_iterator(monkeypatch, serialized, invalid):
+    from articulous.composition_contracts import Route
+    with composition.RouteCatalog() as catalog:
+        catalog.record(Route('page:x', 'pages', '/x/', 'x/index.html'))
+        if invalid:
+            catalog._db.execute("UPDATE routes SET data = 'invalid'").close()
+        rows = catalog._rows('SELECT key, data FROM routes') if serialized else catalog._rows()
+        monkeypatch.setattr(catalog, '_rows', Mock(return_value=rows))
+        wrapper = catalog.serialized_routes() if serialized else iter(catalog)
+        if invalid:
+            with pytest.raises(ValueError):
+                next(wrapper)
+        else:
+            next(wrapper)
+            wrapper.close()
+        assert not catalog._readers

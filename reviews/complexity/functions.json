@@ -6228,32 +6228,32 @@
             "projection_sha256": "43caffb97ed16e75462b02c122adf0de3ed86ef442fe08155891ac7c6577f909"
           },
           {
-            "body_sha256": "18debc0d922bcd24595d57ae6409c63dd30b5d279d3b8f804b1c76f1246582da",
+            "body_sha256": "d031df005d774817d8f21bc9e375173ba5b89fac0373a7d40e587e0d6f217dea",
             "column": 4,
             "complexity": 2,
-            "end_column": 78,
-            "end_line": 68,
+            "end_column": 57,
+            "end_line": 70,
             "line": 67,
             "name": "RouteCatalog.__iter__",
-            "projection_sha256": "bac27a7102a5441340394c020315b4cb1a7723e9dc9d3bc846d5651ae40573cd"
+            "projection_sha256": "b5da9d10d114ca60bbbad6ac9729c79b7f4576539332bc83d89f2e94bf79fb23"
           },
           {
-            "body_sha256": "76074a9ec877a0c6f5338ecac571dde942d7a55e9ab7bd360b6a9baeeeb13526",
+            "body_sha256": "60acbaea8f60e2f57e3d1b8ab6c22670258ead13bfaaeae6ba91dc730ad7a13a",
             "column": 4,
             "complexity": 2,
-            "end_column": 39,
-            "end_line": 72,
-            "line": 70,
+            "end_column": 43,
+            "end_line": 75,
+            "line": 72,
             "name": "RouteCatalog.serialized_routes",
-            "projection_sha256": "ddba959f02cdbb7037f4f5d79019a32178fcffd676f3b021629d2096a7aa7eb0"
+            "projection_sha256": "7e20c1e19893db6f1718ac5d0029dab4f517a590f10a998f4a7dbe7566f50a61"
           },
           {
             "body_sha256": "790bb83d2774799cb98ca443cd03110edef61970b048f27fe02130268a69751f",
             "column": 4,
             "complexity": 2,
             "end_column": 25,
-            "end_line": 77,
-            "line": 74,
+            "end_line": 80,
+            "line": 77,
             "name": "RouteCatalog.article_keys",
             "projection_sha256": "e6b6c5965c5a5db49d9c369ad196e1c0b7b8d70ffcbcef432f38f7ea98146bd7"
           },
@@ -6262,8 +6262,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 32,
-            "end_line": 81,
-            "line": 79,
+            "end_line": 84,
+            "line": 82,
             "name": "RouteCatalog.output_paths",
             "projection_sha256": "e1eaa41d6742f60fd83f550d8a35afeb5493977ff3125c253d6251286c812550"
           },
@@ -6272,8 +6272,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 26,
-            "end_line": 87,
-            "line": 83,
+            "end_line": 90,
+            "line": 86,
             "name": "RouteCatalog.__len__",
             "projection_sha256": "5678562efcd0d3e9c354762f625ace5bec11886eee4eba473f5c1cb75f56e9ae"
           },
@@ -6282,8 +6282,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 62,
-            "end_line": 91,
-            "line": 89,
+            "end_line": 94,
+            "line": 92,
             "name": "RouteCatalog.close",
             "projection_sha256": "2dc17e145e56fae5f6e63bfb95e943d41c5d7b40d8f9c49f9cd45e82f44c1077"
           },
@@ -6292,8 +6292,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 19,
-            "end_line": 94,
-            "line": 93,
+            "end_line": 97,
+            "line": 96,
             "name": "RouteCatalog.__enter__",
             "projection_sha256": "55dd338420b48fdcea10cd65be0331bbbff351597f94a7d1f80a1aa9d2bfd03b"
           },
@@ -6302,8 +6302,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 20,
-            "end_line": 97,
-            "line": 96,
+            "end_line": 100,
+            "line": 99,
             "name": "RouteCatalog.__exit__",
             "projection_sha256": "dd0d0c9a9fc0e7d21231eb7a0383b4ae654d46f234a8ebb8ce825ca57d08da5b"
           },
@@ -6312,8 +6312,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 49,
-            "end_line": 111,
-            "line": 100,
+            "end_line": 114,
+            "line": 103,
             "name": "route_from_output",
             "projection_sha256": "801c5df20a3f50ac2b4cacfa5e26d9128b0ce076a8789155420991f1e20bbcf8"
           },
@@ -6322,15 +6322,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 83,
-            "end_line": 119,
-            "line": 114,
+            "end_line": 122,
+            "line": 117,
             "name": "validate_page_url",
             "projection_sha256": "613f97afd24c4770a84823659fc421e08a11dad7bad141b9a7b91c0b0aa0a3ca"
           }
         ],
         "language": "python",
         "path": "articulous/composition.py",
-        "sha256": "aacb2efde29243119f75dc5375c779e030524c86e00bcfaddb1013938f047982"
+        "sha256": "ad3ce5bd97dc54fb57559fd6369e9999079493c3dc162b8c818448d89c456305"
       },
       {
         "functions": [
@@ -39965,11 +39965,21 @@
             "line": 116,
             "name": "test_article_keys_preserve_case_and_exact_prefix",
             "projection_sha256": "c7e0c39c157db1b4930065a7b82cfaca824929eded785d18e607810f46d72afd"
+          },
+          {
+            "body_sha256": "d994ed59f06a7aef400699f27203ed6f75de8df76024a24846dced25f335eb74",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 35,
+            "end_line": 145,
+            "line": 130,
+            "name": "test_route_wrapper_releases_retained_iterator",
+            "projection_sha256": "5dca51c66798b2a00d39b7f49520e6084481d37c2cb921be3181917d15599a8a"
           }
         ],
         "language": "python",
         "path": "tests/test_route_contracts.py",
-        "sha256": "334937eb5a9b509391a50ac0aaf4bee0b2441d7d145bccb1959f8bcf7ac942c3"
+        "sha256": "180cabac28c3c59902b7724bbc383d83af9594ffa069ea49f957ec86ff42182e"
       },
       {
         "functions": [

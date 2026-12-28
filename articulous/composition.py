@@ -65,11 +65,14 @@ class RouteCatalog:
                 self._release(reader)
 
     def __iter__(self):
-        return (contracts.Route(**json.loads(data)) for data, in self._rows())
+        with closing(self._rows()) as rows:
+            for data, in rows:
+                yield contracts.Route(**json.loads(data))
 
     def serialized_routes(self):
-        for key, data in self._rows('SELECT key, data FROM routes ORDER BY key'):
-            yield key, json.loads(data)
+        with closing(self._rows('SELECT key, data FROM routes ORDER BY key')) as rows:
+            for key, data in rows:
+                yield key, json.loads(data)
 
     def article_keys(self):
         with closing(self._rows("SELECT key FROM routes WHERE key GLOB 'article:*' ORDER BY key")) as rows:

@@ -174,6 +174,10 @@ const CodeTest = (() => {
         check(requests.length === 1, 'reattached button copies again');
         requests[0].resolve();await tick();
         check(f.button.dataset.copyState === 'copy-success', 'reattached copy updates its label');
+        f.wrapper.remove();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        document.body.append(f.wrapper);
+        check(f.button.dataset.copyState === 'copy', 'still-owned detached timer resets label');
       } finally {await release(f);}
     }
   }

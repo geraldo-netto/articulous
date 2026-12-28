@@ -114,7 +114,11 @@
 		return linkCopy;
 
 		function active() {
-			return owners.get(element) === owner && element.isConnected && linkCopy.isConnected
+			return element.isConnected && linkCopy.isConnected && ownsControl();
+		}
+
+		function ownsControl() {
+			return owners.get(element) === owner
 				&& element.parentElement === pre && pre.parentElement === wrapper && wrapper.contains(linkCopy);
 		}
 
@@ -128,7 +132,7 @@
 		function resetText() {
 			clearTimeout(timer);
 			timer = setTimeout(function () {
-				if (active()) { setState('copy'); }
+				if (ownsControl()) { setState('copy'); }
 			}, settings['copy-timeout']);
 		}
 

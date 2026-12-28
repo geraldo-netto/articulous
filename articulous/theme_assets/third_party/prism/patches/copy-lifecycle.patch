@@ -118,14 +118,16 @@
 -		});
 -
 +		}, listener.signal);
-@@ -150,2 +116,3 @@
--		function resetText() {
--			setTimeout(function () { setState('copy'); }, settings['copy-timeout']);
+@@ -149,0 +116,16 @@
 +		function active() {
-+			return owners.get(element) === owner && element.isConnected && linkCopy.isConnected
++			return element.isConnected && linkCopy.isConnected && ownsControl();
++		}
++
++		function ownsControl() {
++			return owners.get(element) === owner
 +				&& element.parentElement === pre && pre.parentElement === wrapper && wrapper.contains(linkCopy);
-@@ -154 +121,14 @@
--		/** @param {"copy" | "copy-error" | "copy-success"} state */
++		}
++
 +		function dispose() {
 +			listener.abort();
 +			clearTimeout(timer);
@@ -133,10 +135,11 @@
 +			if (owners.get(element) === owner) { owners.delete(element); }
 +		}
 +
-+		function resetText() {
+@@ -151 +133,4 @@
+-			setTimeout(function () { setState('copy'); }, settings['copy-timeout']);
 +			clearTimeout(timer);
 +			timer = setTimeout(function () {
-+				if (active()) { setState('copy'); }
++				if (ownsControl()) { setState('copy'); }
 +			}, settings['copy-timeout']);
-+		}
-+
+@@ -154 +138,0 @@
+-		/** @param {"copy" | "copy-error" | "copy-success"} state */

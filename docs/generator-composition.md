@@ -957,7 +957,9 @@ or alias. Unknown names and registry helpers render as plain text. The plugin
 captures the text on click and checks that the controller is still active
 before writing it. The controller fences late results, timers and listeners.
 A write that settles while its block is detached re-enables the button without
-changing its label, so a reinserted block can copy again. Prism remains optional theme
+changing its label, so a reinserted block can copy again. A pending reset still
+clears the success or failure label while the entire wrapper is detached if
+the same controller owns the control. Prism remains optional theme
 tooling; generator core adds no default JS dependency.
 
 Repository acceptance runs `tests/test_code_browser.py` with

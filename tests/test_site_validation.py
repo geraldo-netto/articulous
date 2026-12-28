@@ -699,3 +699,21 @@ def test_search_host_joiners_bidi_and_encoded_labels():
         for host in (label, quote(label), 'xn--' + label.encode('punycode').decode('ascii')):
             with pytest.raises(ValueError):
                 check_search_destination(f'https://{host}.test/', 'https')
+
+
+@pytest.mark.parametrize('field', ['search_path', 'sitemap_path'])
+def test_fuzz_planned_artifact_paths(publication, field):
+    from dataclasses import replace
+    import random
+
+    root, base, plan = publication
+    name = getattr(plan, field)
+    nested = root / 'nested'
+    nested.mkdir()
+    (nested / name).symlink_to(root / name)
+    validate_site(root, base, replace(plan, **{field: 'nested/' + name}))
+    (root / 'outside').symlink_to(root.parent)
+    rng = random.Random(35033)
+    for prefix in [str(root) + '/', 'outside/', '../', 'nested//', *['./' * rng.randrange(1, 16) for _ in range(8)]]:
+        with pytest.raises(ValueError, match='output'):
+            validate_site(root, base, replace(plan, **{field: prefix + name}))

@@ -302,11 +302,20 @@ def _validate_search_client_row(row, base_scheme='https'):
         raise ValueError(f'SearchClient row URL is not a valid HTTP(S) destination: {error}') from error
 
 
+def _artifact_path(output, name):
+    validate_relative_output(name, reserved=())
+    path = physical_path(output / name)
+    if not path.is_relative_to(output.resolve()):
+        raise ValueError(f'Artifact escapes output: {name}')
+    return path
+
+
 def validate_search(output, plan, failures, base=''):
     count = 0
     urls = set()
     try:
-        for url in _search_urls(output / plan.search_path, plan.require_search_client_rows, base):
+        path = _artifact_path(output, plan.search_path)
+        for url in _search_urls(path, plan.require_search_client_rows, base):
             urls.add(url)
             count += 1
     except (OSError, ValueError, RecursionError) as error:
@@ -384,7 +393,12 @@ def _sitemap_urls(output, base, path, failures, resolved_paths):
 
 
 def validate_sitemap(output, base, plan, failures, resolved_paths=None):
-    urls = _sitemap_urls(output, base, output / plan.sitemap_path, failures, resolved_paths)
+    try:
+        path = _artifact_path(output, plan.sitemap_path)
+    except (OSError, ValueError) as error:
+        failures.append(f'{plan.sitemap_path}: {error}')
+        return 0
+    urls = _sitemap_urls(output, base, path, failures, resolved_paths)
     canonicals = {(physical_path(output / name, resolved_paths), url) for name, url in plan.page_urls.items()}
     seen = set()
     invalid_targets = []

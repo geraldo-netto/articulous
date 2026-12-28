@@ -169,9 +169,9 @@ def _prepare_asset_type(path: Path, directory: bool, root: Path) -> None:
         _delete_asset_entry(path, root)
 
 
-def _remove_asset_type_conflicts(dest: Path, new: dict) -> None:
-    for rel, metadata in sorted(new.items()):
-        _prepare_asset_type(_asset_target(dest, rel), metadata[0] == "d", dest)
+def _remove_asset_type_conflicts(dest: Path, new: dict, ordered: list[str]) -> None:
+    for rel in ordered:
+        _prepare_asset_type(_asset_target(dest, rel), new[rel][0] == "d", dest)
 
 
 def _copy_asset_delta(
@@ -183,8 +183,10 @@ def _copy_asset_delta(
     for rel in sorted(stale, reverse=True):
         target = _asset_target(dest, rel)
         _delete_asset_entry(target, dest)
-    _remove_asset_type_conflicts(dest, new)
-    for rel, meta in sorted(new.items()):
+    ordered = sorted(new)
+    _remove_asset_type_conflicts(dest, new, ordered)
+    for rel in ordered:
+        meta = new[rel]
         target = _asset_target(dest, rel)
         if meta[0] == "d":
             target.mkdir(parents=True, exist_ok=True)

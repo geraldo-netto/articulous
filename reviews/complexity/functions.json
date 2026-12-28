@@ -7977,14 +7977,14 @@
             "projection_sha256": "43b0481a6ab70ea19688ab9642277a9145f24eba93753274f6b6978397fe2981"
           },
           {
-            "body_sha256": "8729ffb1b3c013dc1e68c982c20fde4b8b05a6e2b7f65a24b9a9aa087f3307ca",
+            "body_sha256": "1abca22c9192b45786fa824cbf03496e6a56171d804a1cafbc7612eb613f15bd",
             "column": 4,
             "complexity": 2,
-            "end_column": 20,
+            "end_column": 26,
             "end_line": 381,
             "line": 373,
             "name": "_FingerprintWalk._switch_directory",
-            "projection_sha256": "7b8ce091d38cf9a1a664a7be758b2a2043251e3d33459cc22f934f7105525fde"
+            "projection_sha256": "eae419ab65e0bd4a88630cc71fbd4a7b05070dd1fe2e36dae36166e1b12ea58c"
           },
           {
             "body_sha256": "2a339bbd5b9cc25196a0cbcec824fca837b1598256c5e4f4de894bd225ee8568",
@@ -8189,7 +8189,7 @@
         ],
         "language": "python",
         "path": "articulous/filesystem.py",
-        "sha256": "6738f77c181426588e61ea8fe82978d1c7d48d299cdd821a3c8738d4ead42bc1"
+        "sha256": "a87a3bd03015ed0477bfc1c12ffad1b80fb8d58fb1cc7c10d4944611d7bcb183"
       },
       {
         "functions": [
@@ -34781,11 +34781,41 @@
             "line": 748,
             "name": "test_whole_site_entry_points_admit_layout_once.counted",
             "projection_sha256": "e9434e6cf02650bcf0f79771c5ccf9cbe1e4dd2aa1fa83e1338e0f448abe7ab6"
+          },
+          {
+            "body_sha256": "d4f62ef041afe653de7962fd9bbfbcf79fb45c2795682453d6b453605c42e7aa",
+            "column": 0,
+            "complexity": 1,
+            "end_column": 46,
+            "end_line": 787,
+            "line": 762,
+            "name": "test_fingerprint_closes_replacement_if_old_descriptor_close_fails",
+            "projection_sha256": "b0bfb5e60e4f6a2617f5180996a5036eb26315568406179a3aa30b491dcd8c5c"
+          },
+          {
+            "body_sha256": "79885b84a9bb93e602feff3ad1205e51516f404b5d6b7b95eea17eee721a6afc",
+            "column": 4,
+            "complexity": 2,
+            "end_column": 21,
+            "end_line": 774,
+            "line": 770,
+            "name": "test_fingerprint_closes_replacement_if_old_descriptor_close_fails.observe",
+            "projection_sha256": "2dd24fde45b2f7a5600d355f2a9bae905c3401f511369e28f56285cefd121d03"
+          },
+          {
+            "body_sha256": "cd22fbd2116379b5e1e005cea8500bbf9869b0c654a05011c57047f8e4bbe84c",
+            "column": 4,
+            "complexity": 3,
+            "end_column": 48,
+            "end_line": 779,
+            "line": 776,
+            "name": "test_fingerprint_closes_replacement_if_old_descriptor_close_fails.close_then_fail",
+            "projection_sha256": "792624a67c7daee03190810930be793478e58c7334d955dfa14f06ee98e79eb2"
           }
         ],
         "language": "python",
         "path": "tests/test_planning_performance.py",
-        "sha256": "9d0bb1a295e3cbedbc023990ca4efe4609285b20139a9d20de91c8eb87ee15a9"
+        "sha256": "566eb6e15ed559cad8ca56889848b0e56d3aa9e01056d25d832b55fe124f3525"
       },
       {
         "functions": [

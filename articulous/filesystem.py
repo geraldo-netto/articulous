@@ -377,8 +377,8 @@ class _FingerprintWalk:
         except BaseException:
             os.close(fd)
             raise
-        os.close(self.fd)
-        self.fd = fd
+        previous, self.fd = self.fd, fd
+        os.close(previous)
 
     def _children(self):
         with os.scandir(self.fd) as entries:

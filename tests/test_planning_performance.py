@@ -756,3 +756,32 @@ def test_whole_site_entry_points_admit_layout_once(site_root, seo_config, monkey
         with factory(cli, settings, site_root):
             pass
         assert len(visits) == len(set(visits)) == 3
+
+
+@pytest.mark.parametrize('direction', ['nested', '..'])
+def test_fingerprint_closes_replacement_if_old_descriptor_close_fails(tmp_path, monkeypatch, direction):
+    from articulous import filesystem
+
+    (tmp_path / 'nested').mkdir()
+    open_directory = filesystem._open_directory_at
+    close = filesystem.os.close
+    replacement = []
+
+    def observe(fd, name, create):
+        opened = open_directory(fd, name, create)
+        if name == direction:
+            replacement.append((fd, opened))
+        return opened
+
+    def close_then_fail(fd):
+        close(fd)
+        if replacement and fd == replacement[0][0]:
+            raise OSError('old directory close')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(filesystem, '_open_directory_at', observe)
+        patch.setattr(filesystem.os, 'close', close_then_fail)
+        with pytest.raises(OSError, match='old directory close'):
+            filesystem.tree_fingerprint(tmp_path)
+    with pytest.raises(OSError):
+        filesystem.os.fstat(replacement[0][1])

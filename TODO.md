@@ -46,7 +46,6 @@ Existing estimates describe the declined work.
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
 | REVIEW33-018 | open | low | medium | Lifecycle — long-lived engines retain every stylesheet revision. | `engines.XsltEngine._snapshots` retains each prepared graph and `LxmlEngine._compiled_stylesheet` keeps every compiled revision per thread. Repeated edits with a reused engine accumulate old trees. Measure retained state across revisions, define a release boundary for outstanding tokens and bound compiled reuse without invalidating planned transforms. |
-| REVIEW33-096 | open | low | small | Lifecycle — fingerprint traversal can lose the newly opened directory descriptor. | `filesystem._FingerprintWalk._switch_directory` closes the old descriptor before assigning the checked replacement to `self.fd`. If the old close raises, outer cleanup sees the old number and the new descriptor has no owner. Transfer ownership before closing the old descriptor and verify cleanup on failure while descending and ascending. |
 
 
 ## Prepared builds and publication

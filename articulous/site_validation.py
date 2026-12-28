@@ -47,8 +47,7 @@ class _PageRead(NamedTuple):
     problem: str = ''
 
 
-def _page_source(root, path):
-    resolved = physical_path(path)
+def _page_source(root, path, resolved):
     if not resolved.is_relative_to(root):
         return _PageRead(resolved, problem='HTML page escapes output')
     try:
@@ -91,9 +90,9 @@ def _parse_batch(batch, keep_source):
     return [_parse_page(page, parsers, keep_source) for page in batch]
 
 
-def _page_reads(root, paths, keep_source):
-    sources = (_page_source(root, path) for path in paths)
-    if len(paths) < 64 or available_cpus() < 2:
+def _page_reads(root, groups, keep_source):
+    sources = (_page_source(root, group.source, physical) for physical, group in groups.items())
+    if len(groups) < 64 or available_cpus() < 2:
         parsers = HTMLParsers()
         for page in sources:
             yield _parse_page(page, parsers, keep_source)
@@ -140,17 +139,19 @@ class _PageGroup:
                 pages[path] = references
 
 
-def _group_page_paths(root, planned_paths):
+def _group_page_paths(root, planned_paths, identities):
     paths, planned = _output_pages(root, planned_paths)
     groups = {}
     for path in paths:
         physical = physical_path(path)
         logical = path if path in planned else physical
+        if identities is not None:
+            identities[logical] = physical
         if physical in groups:
             groups[physical].add(logical)
         else:
             groups[physical] = _PageGroup(path, logical)
-    return groups.values()
+    return groups
 
 
 def _record_page(page, path, root, failures, html_errors):
@@ -163,12 +164,14 @@ def _record_page(page, path, root, failures, html_errors):
 
 
 def read_pages(output, failures, html_errors=None, *, planned_paths=()):
+    return _read_pages(output.resolve(), failures, html_errors, planned_paths, None)
+
+
+def _read_pages(root, failures, html_errors, planned_paths, identities):
     pages = {}
-    root = output.resolve()
-    groups = _group_page_paths(root, planned_paths)
-    sources = [group.source for group in groups]
-    with closing(_page_reads(root, sources, html_errors is not None)) as results:
-        for group, page in zip(groups, results, strict=True):
+    groups = _group_page_paths(root, planned_paths, identities)
+    with closing(_page_reads(root, groups, html_errors is not None)) as results:
+        for group, page in zip(groups.values(), results, strict=True):
             _record_page(page, group.source, root, failures, html_errors)
             if page.references is not None:
                 group.store(pages, page.references)
@@ -222,7 +225,7 @@ def _check_page_links(redirects, targets, path, references, failures, label, ver
 def validate_pages(output, base, plan, pages, failures, resolved_paths=None):
     redirects = RedirectResolver(output, base, plan.redirects, resolved_paths)
     verified = set()
-    targets = {physical_path(path): references for path, references in pages.items()}
+    targets = {physical_path(path, resolved_paths): references for path, references in pages.items()}
     for filename in plan.page_urls:
         if output / filename not in pages:
             failures.append(f'{filename}: expected HTML page missing')
@@ -363,7 +366,7 @@ def _sitemap_urls(output, base, path, failures, resolved_paths, *, complete=Fals
 
 def validate_sitemap(output, base, plan, failures, resolved_paths=None):
     urls = _sitemap_urls(output, base, output / plan.sitemap_path, failures, resolved_paths)
-    canonicals = {(physical_path(output / name), url) for name, url in plan.page_urls.items()}
+    canonicals = {(physical_path(output / name, resolved_paths), url) for name, url in plan.page_urls.items()}
     seen = set()
     invalid_targets = []
     count = 0
@@ -386,9 +389,9 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
     output = output.resolve()
     base = base.rstrip('/')
     failures = []
-    pages = read_pages(output, failures, html_errors, planned_paths=plan.page_urls)
     resolved_paths = ValidationPaths(base)
     try:
+        pages = _read_pages(output, failures, html_errors, plan.page_urls, resolved_paths.pages)
         validate_pages(output, base, plan, pages, failures, resolved_paths)
         search = validate_search(output, plan, failures, base)
         sitemap = validate_sitemap(output, base, plan, failures, resolved_paths)
@@ -396,4 +399,4 @@ def validate_site(output, base: str, plan: ValidationPlan, *, html_errors=None):
             raise ValueError('\n'.join(failures))
         return ValidationResult(len(pages), search, sitemap)
     finally:
-        resolved_paths.cache.clear()
+        resolved_paths.clear()

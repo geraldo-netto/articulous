@@ -37,6 +37,12 @@ class ResolutionScope(unittest.TestCase):
         self.assertEqual(2, result.html_pages)
         self.assertEqual(2, resolve.call_count, 'PERF-017 repeated target resolution')
 
+    def test_page_physical_identities_are_resolved_once_per_pass(self):
+        with patch.object(link_resolution.os.path, 'realpath', wraps=link_resolution.os.path.realpath) as realpath:
+            validation.validate_site(self.output, self.base, self.plan)
+        for filename in self.plan.page_urls:
+            self.assertEqual(realpath.call_args_list.count(call(self.output / filename)), 1)
+
     def test_perf017_diagnostics_remain_per_reference(self):
         self.page('<base href="https://example.test/"><a href="target.html?x=1#missing">bad</a>' * 2)
         with self.assertRaises(ValueError) as failure:
@@ -61,12 +67,12 @@ class ResolutionScope(unittest.TestCase):
 
         def failed(*args):
             original(*args)
-            retained.append(args[-1].cache)
+            retained.append((args[-1].cache, args[-1].pages))
             raise KeyboardInterrupt
 
         with patch.object(validation, 'validate_pages', failed), self.assertRaises(KeyboardInterrupt):
             validation.validate_site(self.output, self.base, self.plan)
-        self.assertEqual([{}], retained)
+        self.assertEqual([({}, {})], retained)
 
     def test_perf18_fragment_and_query_variants_share_the_path(self):
         source = ''.join(f'<a href="target.html?view={index}#anchor">target</a>' for index in range(100))

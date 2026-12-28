@@ -12,6 +12,11 @@ class ValidationPaths:
     def __init__(self, base, cache=None):
         self.base = base
         self.cache = {} if cache is None else cache
+        self.pages = {}
+
+    def clear(self):
+        self.cache.clear()
+        self.pages.clear()
 
     @cached_property
     def parsed(self):
@@ -31,12 +36,14 @@ class ValidationPaths:
         return parsed.scheme in ('http', 'https') and url_origin(parsed) == self.origin
 
 
-def physical_path(path):
+def physical_path(path, paths=None):
+    if isinstance(paths, ValidationPaths) and path in paths.pages:
+        return paths.pages[path]
     return Path(os.path.realpath(path))
 
 
-def _contained_target(root, path, value):
-    target = physical_path(path)
+def _contained_target(root, path, value, paths):
+    target = physical_path(path, paths)
     if not target.is_relative_to(root):
         raise ValueError(f'Local URL escapes output: {value}')
     return target
@@ -57,11 +64,11 @@ def _local_target(output, value, parsed, paths):
     if not decoded.startswith(prefix):
         return None
     root = output.resolve()
-    target = _contained_target(root, root / decoded[len(prefix):], value)
+    target = _contained_target(root, root / decoded[len(prefix):], value, paths)
     if parsed.path.endswith('/') or target.is_dir():
         target /= 'index.html'
         if target.is_symlink():
-            target = _contained_target(root, target, value)
+            target = _contained_target(root, target, value, paths)
     return target
 
 

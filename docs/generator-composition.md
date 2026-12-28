@@ -892,6 +892,10 @@ The [HTTP acceptance record](../reviews/http/README.md) states the regression,
 fault-control and lifetime scope; no remote provider is needed.
 
 `translation_cache.open_cache` owns the SQLite connection through all exits.
+It buffers at most 64 distinct keys, with immediate visibility to the borrower.
+Each full batch commits atomically. Exit flushes the remaining writes and
+evictions even on caller failure or cancellation. A failed flush raises and
+rolls back its batch. No SQLite write transaction spans provider calls.
 It returns provider text exactly as stored, including unpaired surrogates that
 the caller's normalization removes.
 `translation_jobs` shares bounded file-budget selection, provenance-chain

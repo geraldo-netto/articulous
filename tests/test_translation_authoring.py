@@ -707,3 +707,37 @@ def test_translator_subclass_must_apply_fragment_before_stamping(tmp_path):
     assert root.findtext('body/p') == 'Keep this'
     assert root.find('source-hash') is None
     assert stats == {'units': 1, 'failed': 1}
+
+
+@pytest.mark.parametrize('error', [RuntimeError, KeyboardInterrupt])
+def test_cache_batches_flush_and_evict_on_interrupted_exit(tmp_path, error):
+    path = tmp_path / 'cache.sqlite'
+    statements = []
+    with pytest.raises(error):
+        with open_cache(path) as cache:
+            cache.connection.set_trace_callback(statements.append)
+            for index in range(129):
+                cache.put(str(index), 'translated')
+            assert statements.count('COMMIT') == 2
+            assert not cache.connection.in_transaction
+            assert cache.get('128') == 'translated'
+            cache.delete('0')
+            assert cache.get('0') is None
+            raise error
+    assert statements.count('COMMIT') == 3
+    with open_cache(path) as cache:
+        assert cache.get('0') is None
+        assert cache.get('128') == 'translated'
+
+
+def test_cache_failed_batch_is_atomic(tmp_path):
+    path = tmp_path / 'cache.sqlite'
+    with pytest.raises(sqlite3.IntegrityError):
+        with open_cache(path) as cache:
+            cache.connection.execute("""CREATE TRIGGER reject BEFORE INSERT ON tr WHEN NEW.k = 'bad'
+                                      BEGIN SELECT RAISE(ABORT, 'rejected'); END""")
+            cache.put('ok', 'translated')
+            cache.put('bad', 'translated')
+    with open_cache(path) as cache:
+        assert cache.get('ok') is None
+        assert cache.get('bad') is None

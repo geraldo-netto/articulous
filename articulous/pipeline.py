@@ -1165,14 +1165,30 @@ class BuildPlan(dict):
     def __init__(self, plan: dict, projection: StreamProjection):
         super().__init__(plan)
         self.projection = projection
+        self._queues_closed = False
+        self._projection_closed = False
+
+    def close_queues(self):
+        if not self._queues_closed:
+            _close_task_queues(self)
+            self._queues_closed = True
+
+    def _close_projection(self):
+        if not self._projection_closed:
+            _cleanup_stream_projection(self.projection)
+            self._projection_closed = True
 
     def close(self):
-        _cleanup_plan(self, self.projection)
+        try:
+            self.close_queues()
+        finally:
+            self._close_projection()
 
     def render(self, ctx):
-        with ExitStack() as cleanup:
-            cleanup.callback(_cleanup_stream_projection, self.projection)
+        try:
             _run_plan(self, ctx)
+        finally:
+            self._close_projection()
 
 
 class _BuildSelection(NamedTuple):
@@ -1628,7 +1644,7 @@ def _plan_sections(stream_factory, cli, ctx, cache, workspace, manifest, section
             )
         _collect_explicit_outputs(plan, ctx, cache, manifest)
     except BaseException:
-        _cleanup_plan(plan, projection)
+        BuildPlan(plan, projection).close()
         raise
     sections = (*CROSS_LANG_SECTIONS, *PER_LANG_SECTIONS, "pages", "artifacts")
     return BuildPlan({section: plan[section] for section in sections if section in plan}, projection)
@@ -1654,11 +1670,11 @@ def _article_stream_factory(ctx: BuildCtx, stats: ArticleStats, evaluated_at=Non
     return stream_factory
 
 
-def _run_plan(plan: dict, ctx: BuildCtx) -> None:
+def _run_plan(plan: BuildPlan, ctx: BuildCtx) -> None:
     try:
         _execute_plan(plan, ctx)
     finally:
-        _close_task_queues(plan)
+        plan.close_queues()
 
 
 def _close_task_queues(plan: dict) -> None:
@@ -1666,12 +1682,6 @@ def _close_task_queues(plan: dict) -> None:
         for tasks in reversed(plan.values()):
             if isinstance(tasks, TaskQueue):
                 cleanup.callback(tasks.close)
-
-
-def _cleanup_plan(plan, projection):
-    with ExitStack() as cleanup:
-        cleanup.callback(_cleanup_stream_projection, projection)
-        cleanup.callback(_close_task_queues, plan)
 
 
 def _execute_plan(plan: dict, ctx: BuildCtx) -> None:
@@ -1991,8 +2001,7 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
         if os.path.lexists(transaction_path(ctx.output_dir)):
             raise ValueError("Whole-site publication requires recovery before an incremental build")
         with TempWorkspace() as workspace:
-            projection = None
-            plan: dict = {}
+            plan = None
             try:
                 cache, roots, ownership = _incremental_state(selection, ctx, selected)
                 old_manifest = ownership.paths
@@ -2019,6 +2028,7 @@ def run_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                 if not cli.dry_run:
                     _finalize_cache(ctx, cache, roots, outputs, selected, checked_parents)
             finally:
-                _cleanup_plan(plan, projection)
+                if plan is not None:
+                    plan.close()
 
     logging.info("Build complete.")

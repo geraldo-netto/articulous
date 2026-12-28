@@ -27,6 +27,7 @@ from articulous.transform_contracts import TransformFailure
 from articulous.filesystem import TempWorkspace, cache_lock_path, lock_file
 from articulous.pipeline import (
     BuildCtx,
+    BuildPlan,
     OutputManifest,
     SearchSink,
     SitemapSink,
@@ -1006,8 +1007,9 @@ def test_run_plan_closes_queues_after_failure(tmp_path, monkeypatch):
             raise ValueError("transform failed")
 
     monkeypatch.setattr(LxmlEngine, "run", fail)
+    from unittest.mock import Mock
     with pytest.raises(ValueError, match="transform failed"):
-        _run_plan({"index": tasks}, ctx)
+        _run_plan(BuildPlan({"index": tasks}, Mock()), ctx)
     assert tasks._file.closed
     assert len(calls) <= 2
 
@@ -2743,7 +2745,13 @@ def test_plan_cleanup_continues_after_a_close_failure():
     first.close.side_effect = OSError("first close failed")
     projection = pipeline.StreamProjection(resources[0], resources[1], [], 0, articles_by_lang=resources[2],
                                            listings_by_lang=resources[3], translations=resources[4])
+    plan = BuildPlan({"first": first, "second": second}, projection)
     with pytest.raises(OSError, match="first close failed"):
-        pipeline._cleanup_plan({"first": first, "second": second}, projection)
+        plan.close()
     for resource in [first, second, *resources]:
+        resource.close.assert_called_once_with()
+    first.close.side_effect = None
+    plan.close()
+    assert first.close.call_count == 2
+    for resource in resources:
         resource.close.assert_called_once_with()

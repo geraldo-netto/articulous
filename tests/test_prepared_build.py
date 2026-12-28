@@ -19,6 +19,51 @@ def snapshot(root):
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
 
 
+@pytest.mark.parametrize('render', [False, True])
+def test_prepared_resources_released_once(site_root, seo_config, monkeypatch, render):
+    from articulous import builds, pipeline
+
+    workspace, routes = builds.TempWorkspace(), builds.RouteCatalog()
+    monkeypatch.setattr(builds, 'TempWorkspace', lambda: workspace)
+    monkeypatch.setattr(builds, 'RouteCatalog', lambda: routes)
+    releases = []
+    for owner, name in ((workspace, 'cleanup'), (routes, 'close'),
+                        (pipeline, '_close_task_queues'), (pipeline, '_cleanup_stream_projection')):
+        release = Mock(wraps=getattr(owner, name))
+        monkeypatch.setattr(owner, name, release)
+        releases.append(release)
+
+    cli, config = seo_config
+    with prepare_build(cli, config, site_root) as prepared:
+        if render:
+            render_prepared(prepared)
+        prepared.close()
+        prepared.close()
+    for release in releases:
+        release.assert_called_once()
+
+
+def test_prepared_resources_retry_workspace_cleanup(site_root, seo_config, monkeypatch):
+    from articulous import builds
+
+    workspace = builds.TempWorkspace()
+    monkeypatch.setattr(builds, 'TempWorkspace', lambda: workspace)
+    cleanup = workspace.cleanup
+
+    def retry():
+        if attempts.call_count == 1:
+            raise OSError('retry cleanup')
+        cleanup()
+
+    attempts = Mock(side_effect=retry)
+    monkeypatch.setattr(workspace, 'cleanup', attempts)
+    cli, config = seo_config
+    with prepare_build(cli, config, site_root) as prepared:
+        with pytest.raises(OSError, match='retry cleanup'):
+            render_prepared(prepared)
+    assert attempts.call_count == 2
+
+
 def test_arch004_preparation_snapshot_and_cleanup(site_root, seo_config):
     cli, config = seo_config
     run_build(cli, config, site_root)

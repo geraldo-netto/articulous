@@ -48,7 +48,8 @@ class _BuildState:
     manifest: OutputManifest
     plan: BuildPlan
     cache: dict
-    workspace: TempWorkspace
+    release_workspace: Callable[[], None]
+    close_routes: Callable[[], None]
     backend: PublicationBackend | None = None
     state: str = 'prepared'
     validation_revision: int = 0
@@ -103,7 +104,7 @@ class _BuildState:
                 raise BuildError('Invalid prepared build state: publishing')
             self.state = 'closed'
         self.settle_readers()
-        self.routes.close()
+        self.close_routes()
 
     def expire_publication_verification(self):
         with self.lifecycle:
@@ -361,6 +362,18 @@ def _finish_artifacts(context, snapshot, composition, routes, manifest, plan, ca
     plan.setdefault('artifacts', []).extend(tasks)
 
 
+def _registered_cleanup(stack, release):
+    pending = True
+
+    def close():
+        nonlocal pending
+        if pending:
+            release()
+            pending = False
+
+    return stack.callback(close)
+
+
 def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
     cache = {}
     owner: _BuildState | None = None
@@ -373,15 +386,17 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     private = stack.enter_context(_publication_workspace(parent, committed))
     context = _capture_context(private, original, pages, cache, artifacts)
     context, snapshot, composition = _composition_context(stack, context, composer, original)
-    workspace = stack.enter_context(TempWorkspace())
-    routes = stack.enter_context(RouteCatalog())
+    workspace = TempWorkspace()
+    release_workspace = _registered_cleanup(stack, workspace.cleanup)
+    routes = RouteCatalog()
+    close_routes = _registered_cleanup(stack, routes.close)
     manifest = OutputManifest(context, route_store=routes)
     stream = snapshot.discovery_articles if snapshot is not None else _article_stream_factory(context, ArticleStats())
     plan = _collect_tasks(stream, cli, context,
                           cache, workspace, manifest)
     stack.callback(plan.close)
     owner = _BuildState(context, original.output_dir, selected,
-                        routes, manifest, plan, cache, workspace, backend)
+                        routes, manifest, plan, cache, release_workspace, close_routes, backend)
     stack.callback(owner.close)
     view = _RouteView(owner)
     _finish_artifacts(context, snapshot, composition, view, manifest, plan, cache)
@@ -428,7 +443,7 @@ def render_prepared(prepared: PreparedBuild) -> StagedBuild:
     if owner.context.assets_dir.exists():
         owner.context.assets_dir.rename(owner.context.output_dir / 'assets')
     owner.plan.render(owner.context)
-    owner.workspace.cleanup()
+    owner.release_workspace()
     missing = set(owner.manifest.values())
     fingerprint = tree_fingerprint(owner.context.output_dir, expected_files=missing)
     staged = _StagedBuild(owner, fingerprint, min(missing, default=None))

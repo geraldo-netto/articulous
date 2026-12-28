@@ -209,3 +209,11 @@ for (const mode of ['callback','throw','timeout']) {
     await access(profile.path);
   } finally {await rm(profile.path,{recursive:true,force:true});}
 }
+
+{
+ const profile=await createProfile('articulous-drain-admission-');
+ let finish;
+ const server={close(done){finish=done;},closeAllConnections(){finish();}};
+ await stopBrowser({exitCode:0,signalCode:null},server,profile,20,async()=>{});
+ await assert.rejects(access(profile.path));
+}

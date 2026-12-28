@@ -49183,19 +49183,19 @@
             "projection_sha256": "dae2320e52ed62e75c809c36be667bb81c0d623007a8d5099089e4646f9a0f50"
           },
           {
-            "body_sha256": "e926ebd9c577d1104aaed45e38eb3e2753f97aff69cd453d0136eb429e41510d",
+            "body_sha256": "df4daf5895f4d6bb8c793e973da53d4b74a730ea0ba9d49edf435cab3711a448",
             "column": 7,
             "complexity": 8,
             "end_column": 1,
-            "end_line": 168,
+            "end_line": 169,
             "line": 157,
             "name": "Async function 'stopBrowser'",
-            "projection_sha256": "e926ebd9c577d1104aaed45e38eb3e2753f97aff69cd453d0136eb429e41510d"
+            "projection_sha256": "df4daf5895f4d6bb8c793e973da53d4b74a730ea0ba9d49edf435cab3711a448"
           }
         ],
         "language": "javascript",
         "path": "articulous/tooling_assets/browser-session.mjs",
-        "sha256": "5988d8230253b7cc5a0f537bfa882896d8ca382c74792f2ab77c65b5750f3c8c"
+        "sha256": "ab1d336a4f648903a90530ba136147fc52d0e29a89720bc52f3f7970646e0bf1"
       },
       {
         "functions": [
@@ -50336,11 +50336,41 @@
             "line": 201,
             "name": "Arrow function",
             "projection_sha256": "a944892e2273d20e164ad25e17ab2e21c893e2fb1a8f3d980c559ba05b45e712"
+          },
+          {
+            "body_sha256": "18e7614558e8a4f95f16f8b32c3479b57e42aaa2e23c1fa68ac2fe75b637a514",
+            "column": 20,
+            "complexity": 1,
+            "end_column": 40,
+            "end_line": 216,
+            "line": 216,
+            "name": "Method 'close'",
+            "projection_sha256": "18e7614558e8a4f95f16f8b32c3479b57e42aaa2e23c1fa68ac2fe75b637a514"
+          },
+          {
+            "body_sha256": "e6b9f07a93fd2596afca25566e8ac01a35a8e947a397ac637d7be173c93878b1",
+            "column": 60,
+            "complexity": 1,
+            "end_column": 73,
+            "end_line": 216,
+            "line": 216,
+            "name": "Method 'closeAllConnections'",
+            "projection_sha256": "e6b9f07a93fd2596afca25566e8ac01a35a8e947a397ac637d7be173c93878b1"
+          },
+          {
+            "body_sha256": "42b9ed8cab5e6a61f0e822e5a17da21cb540b19cd6aee65b77cf0b51e3ac7566",
+            "column": 66,
+            "complexity": 1,
+            "end_column": 77,
+            "end_line": 217,
+            "line": 217,
+            "name": "Async arrow function",
+            "projection_sha256": "42b9ed8cab5e6a61f0e822e5a17da21cb540b19cd6aee65b77cf0b51e3ac7566"
           }
         ],
         "language": "javascript",
         "path": "tests/tooling/browser-session-regressions.mjs",
-        "sha256": "a68f1d0281b9ec1033e6f2bb854a449b9f0a48d9a3ea99cc6754a5168475c4af"
+        "sha256": "465e4122b4354589b92806842e4216032885e5f6438604555b2225b430e19d8d"
       },
       {
         "functions": [

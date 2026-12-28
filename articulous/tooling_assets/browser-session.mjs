@@ -158,9 +158,10 @@ export async function stopBrowser(chrome,server,profile,timeout=2000,control=nat
   const failures=[];
   try {await fenceBrowser(chrome,timeout,control);}
   catch(error) {failures.push(error);}
+  const closing=closeServer(server,timeout);
   try {server.closeAllConnections();}
   catch(error) {failures.push(error);}
-  try {await closeServer(server,timeout);}
+  try {await closing;}
   catch(error) {failures.push(error);}
   if(failures.length===1) throw failures[0];
   if(failures.length) throw new AggregateError(failures,'Browser teardown failed',{cause:failures[0]});

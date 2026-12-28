@@ -95,6 +95,23 @@ def _function_names(source, filename):
     return names
 
 
+def _check_functions(filename, names, functions, regions, lines):
+    covered = {}
+    failures = []
+    for name in names:
+        if name not in functions:
+            failures.append(f'{filename}:{name}: missing native counters')
+            continue
+        try:
+            covered[name] = check_function(functions[name], regions[name], lines[name])
+        except ValueError as error:
+            failures.append(f'{filename}:{name}: {error}')
+    unexpected = set(functions) - set(names) - {''}
+    if unexpected:
+        failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
+    return covered, failures
+
+
 def check_file(path, root, report, *, coverage=None):
     filename = path.relative_to(root).as_posix()
     source = path.read_bytes()
@@ -172,20 +189,3 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
-
-
-def _check_functions(filename, names, functions, regions, lines):
-    covered = {}
-    failures = []
-    for name in names:
-        if name not in functions:
-            failures.append(f'{filename}:{name}: missing native counters')
-            continue
-        try:
-            covered[name] = check_function(functions[name], regions[name], lines[name])
-        except ValueError as error:
-            failures.append(f'{filename}:{name}: {error}')
-    unexpected = set(functions) - set(names) - {''}
-    if unexpected:
-        failures.append(f'{filename}: stale function counters: {sorted(unexpected)}')
-    return covered, failures

@@ -4,6 +4,8 @@ from hashlib import sha256
 from copy import deepcopy
 import json
 import random
+import subprocess
+import sys
 
 import pytest
 from coverage import Coverage
@@ -145,6 +147,7 @@ def test_test001_cli(evidence, capsys):
     path = root / 'coverage.json'
     path.write_text(json.dumps(report))
     args = [str(path), '--root', str(root), '--directory', 'code']
+    subprocess.run([sys.executable, "-m", "articulous.coverage_gate", *args], check=True)
     assert main(args) == 0
     assert '1 maintained' in capsys.readouterr().out
     path.write_text('{}')

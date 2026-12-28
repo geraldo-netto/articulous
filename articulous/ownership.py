@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from .json_objects import unique_object
+from .output_paths import validate_relative_output
 from .tree_entries import tree_entries
 from .filesystem import (
     ensure_parent_dir, file_generation, open_regular_file, private_directory,
@@ -33,8 +34,11 @@ def ownership_path(output_dir: Path) -> Path:
 
 
 def _valid_output_path(value: str) -> bool:
-    path = Path(value)
-    return bool(path.parts) and not path.is_absolute() and ".." not in path.parts and path.parts[0] != "assets"
+    try:
+        validate_relative_output(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _validate_outputs(outputs) -> dict:

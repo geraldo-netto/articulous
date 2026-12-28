@@ -241,3 +241,23 @@ def test_ambiguous_cache_never_replaces_concurrent_roots(tmp_path, bad_backup):
             state.restore_cache(path, backup, claim, 'installed', 'active')
         assert path.read_text() == current
         assert backup.read_text() == (bad if bad_backup else good)
+
+
+def test_pending_ownership_requires_canonical_output_names(tmp_path):
+    from articulous.ownership import load_ownership, ownership_path
+
+    target = tmp_path / 'a' / 'b'
+    target.parent.mkdir()
+    target.write_text('keep')
+    data = dict(output_dir=str(tmp_path), version=2, pending=True, routes={}, existing={},
+                generation=None, translations=None)
+    rng = random.Random(35074)
+    paths = ['a//b', 'a/./b', './a/b', 'a/b/', 'a\\b', 'assets/b', 'a/../b', 'a:b', 'a/\ud800']
+    paths.extend('a/' + chr(rng.randrange(32)) + 'b' for _ in range(16))
+    for name in paths:
+        ownership_path(tmp_path).write_text(json.dumps(dict(data, paths={name: 'k'})))
+        with pytest.raises(ValueError, match='ownership'):
+            load_ownership(tmp_path)
+    ownership_path(tmp_path).write_text(json.dumps(dict(data, paths={'a/b': 'k'})))
+    assert load_ownership(tmp_path).paths == {'a/b': 'k'}
+    assert target.read_text() == 'keep'

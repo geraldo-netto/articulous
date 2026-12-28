@@ -27,6 +27,10 @@ def opaque(element, policy=DEFAULT_POLICY):
             or element.get('translate') == 'no')
 
 
+def rewritable_link(element, href):
+    return bool(href) and policy_tag(element) == 'a'
+
+
 def attribute_signature(element, policy, rewrite_link, links):
     attributes = []
     for name, value in sorted(element.attrib.items()):
@@ -34,7 +38,7 @@ def attribute_signature(element, policy, rewrite_link, links):
             value = ''
         elif name in ('href', 'src') and not links:
             value = ''
-        elif name == 'href' and rewrite_link is not None:
+        elif name == 'href' and rewrite_link is not None and rewritable_link(element, value):
             value = rewrite_link(value)
         attributes.append((name, value))
     return tuple(attributes)

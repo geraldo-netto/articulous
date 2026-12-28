@@ -644,3 +644,23 @@ def test_seeded_translation_job_dependencies_fail_before_execution(tmp_path):
     shared = TranslationJob(alias / 'a', c, 'aa', 'cc', 'shared')
     run_jobs([first, shared], calls.append)
     assert calls == [first, shared]
+
+
+def test_projected_link_signature_matches_xml_rewrites():
+    from articulous.markup import markup_signature
+    from articulous.translation_xml import translate_links
+
+    body = etree.fromstring('''<body xmlns:h="urn:html"><h:a href="/yes"/><a href=""/>
+        <img href="/other"/><a h:href="/qualified"/><code><a href="/opaque"/></code>
+        <a translate="no" href="/protected"/></body>''')
+    calls = []
+
+    def rewrite(href):
+        calls.append(href)
+        return '/localized' + href
+
+    expected = markup_signature(body, rewrite_link=rewrite)
+    assert calls == ['/yes']
+    translate_links(body, MarkupPolicy(), rewrite)
+    assert calls == ['/yes', '/yes']
+    assert expected == markup_signature(body)

@@ -3,7 +3,7 @@ import hashlib
 import io
 import lxml.etree as etree
 from .translation_client import Translator
-from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, translatable_elements, policy_tag
+from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, translatable_elements, rewritable_link
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
@@ -110,10 +110,8 @@ def translate_links(body, policy, rewrite):
     if rewrite is None:
         return
     for link in translatable_elements(body, policy):
-        if policy_tag(link) != 'a':
-            continue
         href = link.get('href')
-        if href:
+        if rewritable_link(link, href):
             link.set('href', rewrite(href))
 
 

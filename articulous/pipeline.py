@@ -30,7 +30,7 @@ from urllib.parse import quote, urlsplit
 from uuid import uuid4
 from xml.sax.saxutils import escape, quoteattr as _xml_attr
 
-from .articles import ArticleSnapshot, ArticleStats
+from .articles import ArticleSnapshot, ArticleStats, owned_iterator
 from .article_store import ArticleStore, SortedArticleBatch
 from . import incremental_outputs
 from .build_inputs import (
@@ -1402,20 +1402,21 @@ def _prepare_shared_listings(plan, projection, cli, ctx, cache, want, check_rout
 
 
 def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, check_route) -> None:
-    for seq, art in enumerate(stream_factory()):
-        policy = art.policy
-        selected = _passes_cli_filters(art, cli)
-        if not policy.page:
-            if selected:
-                _record_skipped_publication(projection, art)
-            continue
-        if projection.translations is not None:
-            projection.translations.add_page(art, selected)
-        if check_route is not None and _article_route_used(projection, art, cli, policy, selected):
-            check_route(art.url)
-        _record_projection_article(projection, art, selected)
-        _add_cross_projection(projection, art, policy)
-        _record_metadata(projection, cli, ctx, seq, art, policy)
+    with owned_iterator(stream_factory()) as articles:
+        for seq, art in enumerate(articles):
+            policy = art.policy
+            selected = _passes_cli_filters(art, cli)
+            if not policy.page:
+                if selected:
+                    _record_skipped_publication(projection, art)
+                continue
+            if projection.translations is not None:
+                projection.translations.add_page(art, selected)
+            if check_route is not None and _article_route_used(projection, art, cli, policy, selected):
+                check_route(art.url)
+            _record_projection_article(projection, art, selected)
+            _add_cross_projection(projection, art, policy)
+            _record_metadata(projection, cli, ctx, seq, art, policy)
     if check_route is not None:
         _check_rss_routes(projection, cli, check_route)
 

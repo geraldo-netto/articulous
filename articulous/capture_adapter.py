@@ -3,7 +3,7 @@ from contextlib import ExitStack, closing
 from datetime import datetime, timezone
 from os import fsencode
 
-from .articles import ArticleSnapshot, ArticleStats
+from .articles import ArticleSnapshot, ArticleStats, owned_iterator
 from .extensions import CapturedArticle
 from .article_store import ArticleStore
 from .filesystem import regular_file_opener
@@ -49,8 +49,10 @@ class Snapshot:
     def _capture(self, context):
         stats = ArticleStats()
         try:
-            for article in article_stream_factory(context, stats, self.captured_at)():
-                self._store.append(article.lang, article)
+            stream = article_stream_factory(context, stats, self.captured_at)
+            with owned_iterator(stream()) as articles:
+                for article in articles:
+                    self._store.append(article.lang, article)
             self._invalid_articles = stats.skipped
         except BaseException:
             self.close()

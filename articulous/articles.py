@@ -13,7 +13,7 @@ import hashlib
 import os
 import re
 import sqlite3
-from contextlib import closing
+from contextlib import closing, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -470,6 +470,11 @@ def _discover_article_files(content_dir: Path):
             yield Path(os.fsdecode(path))
 
 
+def owned_iterator(source):
+    iterator = iter(source)
+    return closing(iterator) if hasattr(iterator, "close") else nullcontext(iterator)
+
+
 def iter_articles(
     content_dir: Path,
     *,
@@ -491,18 +496,19 @@ def iter_articles(
     allowed = frozenset(allowed_langs) if allowed_langs is not None else None
     stats = stats or ArticleStats()
     progress = _ScanProgress(stats)
-    for path in _discover_article_files(content_dir):
-        stats.scanned += 1
-        art = parse_article_xml(
-            path,
-            default_lang=default_lang,
-            url_builder=url_builder,
-            allowed_langs=allowed, require_source=True,
-        )
-        if art is None:
-            stats.skipped += 1
-        else:
-            stats.parsed += 1
-        progress.report()
-        if art is not None:
-            yield art
+    with owned_iterator(_discover_article_files(content_dir)) as paths:
+        for path in paths:
+            stats.scanned += 1
+            art = parse_article_xml(
+                path,
+                default_lang=default_lang,
+                url_builder=url_builder,
+                allowed_langs=allowed, require_source=True,
+            )
+            if art is None:
+                stats.skipped += 1
+            else:
+                stats.parsed += 1
+            progress.report()
+            if art is not None:
+                yield art

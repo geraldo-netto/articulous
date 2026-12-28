@@ -45,3 +45,36 @@ def test_interrupted_model_write_closes_retained_iterator(monkeypatch, kind):
         with pytest.raises(OSError, match='write failed'):
             generate(workspace, '', sink)
         assert entries.gi_frame is None
+
+
+@pytest.mark.parametrize('consumer', ['snapshot', 'projection'])
+def test_ingestion_failure_closes_retained_source(tmp_path, monkeypatch, consumer):
+    from articulous import articles, capture_adapter, pipeline
+    from test_pipeline import _art, _ctx_for, _FakeCLI
+
+    def inputs():
+        yield _art('first')
+
+    source = inputs()
+    ctx = _ctx_for(tmp_path)
+    monkeypatch.setattr(pipeline.ArticleStore, 'append', Mock(side_effect=OSError('store failed')))
+    with TempWorkspace() as workspace, pytest.raises(OSError, match='store failed'):
+        if consumer == 'snapshot':
+            monkeypatch.setattr(capture_adapter, 'article_stream_factory', lambda *_: lambda: source)
+            capture_adapter.Snapshot(ctx, workspace)
+        else:
+            pipeline._stream_projections(lambda: source, _FakeCLI(), ctx, workspace, collect_articles=True)
+    assert source.gi_frame is None
+    with articles.owned_iterator([1]) as plain:
+        assert list(plain) == [1]
+
+
+def test_parse_failure_closes_retained_discovery(tmp_path, monkeypatch):
+    from articulous import articles
+
+    paths = (path for path in [tmp_path / 'first.xml'])
+    monkeypatch.setattr(articles, '_discover_article_files', lambda _: paths)
+    monkeypatch.setattr(articles, 'parse_article_xml', Mock(side_effect=OSError('read failed')))
+    with pytest.raises(OSError, match='read failed'):
+        next(articles.iter_articles(tmp_path))
+    assert paths.gi_frame is None

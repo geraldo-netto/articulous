@@ -146,3 +146,12 @@ client.create({
   // @ts-expect-error Null matches are not gaps.
   match: () => [null],
 });
+
+interface NestedData { route: { segments: string[] }; label: string }
+const details: NestedData = { route: { segments: [] }, label: 'title' };
+const nested = client.prepareIndex([], origin, () => ({ details, instance: new ClassMetadata() }));
+// @ts-expect-error Data-only interfaces are frozen like plain record aliases.
+nested[0].details.label = 'replacement';
+// @ts-expect-error Nested arrays are frozen too.
+nested[0].details.route.segments.push('replacement');
+nested[0].instance.route = '/caller-owned/';

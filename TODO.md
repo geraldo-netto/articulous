@@ -92,7 +92,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW35-090 | open | low | small | Contradictions — the static search metadata type can leave nested plain records mutable. | `theme_assets/contracts/search-client.d.ts:Snapshot` only recursively maps values assignable to `SearchMetadata` or arrays. A nested interface without a string index signature retains writable fields while `search-client.js:admitValue` freezes its plain runtime object. Align or explicitly constrain the declaration and document the limitation. Check nested interfaces and caller-owned class objects. |
 | REVIEW30-090 | open | low | small | Performance — matching is synchronous over the entire selected index. | `search-client.js:matching` invokes one caller callback before batched rendering begins. Measure query latency on large indexes and offer cancellable asynchronous matching if needed, retaining full-set ranking and latest-query publication. |
 
 

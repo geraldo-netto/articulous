@@ -11,9 +11,15 @@ export interface SearchRecord {
  * Class instances, arrays and interface-typed values are rejected: describe the shape with a type alias.
  */
 export type SearchMetadata = Readonly<Record<string, unknown>>;
+type Callable = (...args: never[]) => unknown;
+type SnapshotFields<Value> = { readonly [Key in keyof Value]: Snapshot<Value[Key]> };
+/** Data-only interfaces are readonly. Use type aliases for plain records with methods. */
 type Snapshot<Value> = Value extends SearchMetadata | readonly unknown[]
-  ? { readonly [Key in keyof Value]: Snapshot<Value[Key]> }
-  : Value;
+  ? SnapshotFields<Value>
+  : Value extends Callable ? Value
+  : Value extends object
+    ? Extract<Value[keyof Value], Callable> extends never ? SnapshotFields<Value> : Value
+    : Value;
 export type PreparedSearchEntry<Metadata extends SearchMetadata> =
   SearchRecord & Snapshot<Omit<Metadata, keyof SearchRecord>>;
 

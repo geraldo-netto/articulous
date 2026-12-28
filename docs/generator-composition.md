@@ -1146,8 +1146,12 @@ a type alias, because TypeScript does not match interfaces to the record boundar
 The controller snapshots and freezes plain metadata records and ordinary arrays
 from any realm, including nested records and arrays of any depth. It preserves
 shared and cyclic references. TypeScript exposes these snapshots as recursively
-readonly for record aliases and arrays. Other metadata values, such as URLs, dates,
-functions and class instances, retain their caller-owned identity. The controller
+readonly for record aliases, arrays and nested data-only interfaces. TypeScript
+cannot distinguish all classes from structurally identical plain records. Describe
+plain objects with methods using record aliases. Interfaces with methods preserve
+their original type, and class fields without methods can appear readonly through
+the snapshot. URLs, dates, functions and class instances retain their caller-owned
+identity at runtime. The controller
 snapshots the selection array's membership and order before caching it.
 `select` may return that array or a promise for it; `match` is synchronous.
 It also snapshots each match array before rendering starts, so a matcher may reuse

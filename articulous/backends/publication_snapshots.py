@@ -138,7 +138,10 @@ def _restore_active_cache(path, saved, claim, active):
 def restore_cache(path, backup, claim, installed_digest, active):
     prior = claim[2] if claim is not None else None
     current = _current_digest(path)
-    if current is None or current in (prior, installed_digest):
+    if current is not None and current == prior:
+        validate_output_path(path)
+        verify_snapshot(backup, claim)
+    elif current is None or current == installed_digest:
         restore_snapshot(path, backup, claim)
     else:
         _restore_active_cache(path, backup, claim, active)

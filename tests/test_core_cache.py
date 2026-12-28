@@ -66,3 +66,19 @@ def test_cache_encoding_failures_preserve_bytes_and_dirty_state(tmp_path, monkey
     monkeypatch.setattr(runtime, 'write_text_atomic', rejected)
     with pytest.raises(ValueError, match='unsafe path'):
         runtime.save_cache(path, cache)
+
+
+def test_rollback_verifies_backup_without_rewriting_identical_cache(tmp_path):
+    from articulous.backends import publication_snapshots as snapshots
+    path = tmp_path / 'cache'
+    path.write_bytes(b'prior' * 250000)
+    backup = tmp_path / 'saved'
+    claim = snapshots.snapshot(path, backup)
+    before = path.stat()
+    snapshots.restore_cache(path, backup, claim, 'installed', 'root')
+    assert path.stat().st_ino == before.st_ino
+    assert path.stat().st_mtime_ns == before.st_mtime_ns
+    backup.write_bytes(b'invalid')
+    with pytest.raises(ValueError, match='snapshot bytes changed'):
+        snapshots.restore_cache(path, backup, claim, 'installed', 'root')
+    assert path.stat().st_ino == before.st_ino

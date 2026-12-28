@@ -12785,52 +12785,52 @@
             "projection_sha256": "20c202ceb683f96c3b660d456a81406886e4b935908da58baabcb7a518216a01"
           },
           {
-            "body_sha256": "10f0b9b59489769c10432d93c8e2ac612aa7303c0fb3ada9eb92ed85608f5384",
+            "body_sha256": "ea8742491e4342858e520d9fd843e3f4fe4f514dca10a3776bed8be4a74bc3c2",
             "column": 0,
             "complexity": 4,
-            "end_column": 24,
-            "end_line": 174,
+            "end_column": 33,
+            "end_line": 176,
             "line": 167,
             "name": "_output_pages",
-            "projection_sha256": "0930a25654bedc78ba4241726a12d2611a2f97c8951b8283e31266360affac04"
+            "projection_sha256": "329b3de7efd10f34e75f33b1e5e5f2505cfa20444d2700cf533621c854c2ad4c"
           },
           {
-            "body_sha256": "09a7920fa864d7f0a1048b25012116d0dbef0977c59cc947b08b0b42cff54940",
+            "body_sha256": "2f7550b4d6b42cb5457276e5b756d90aae9bcc1458373b6f97b6e7ad4ed39863",
             "column": 0,
-            "complexity": 4,
+            "complexity": 3,
             "end_column": 26,
-            "end_line": 184,
-            "line": 177,
+            "end_line": 186,
+            "line": 179,
             "name": "_group_page_paths",
-            "projection_sha256": "56149fa9e04e5b328518d175d82f210db4ce142091375be3b186b5e6c21c9457"
+            "projection_sha256": "592afb9e63b0686c6f2766199adf4342ab142f635d944d85764eb0eeef290518"
           },
           {
             "body_sha256": "d29532d36857380271d2dbcb437e21c9e048832afee7ddce33d93f916d598b61",
             "column": 0,
             "complexity": 5,
             "end_column": 68,
-            "end_line": 193,
-            "line": 187,
+            "end_line": 195,
+            "line": 189,
             "name": "_record_page",
             "projection_sha256": "009b7478eedec7d5b99df3b3154022076308eacfb40b5c38113044c1b0b46c1f"
           },
           {
-            "body_sha256": "fe6a75327eb82a777e912786b652c09c558468a91e6105ded473086abd145f54",
+            "body_sha256": "ea8c5cb1831d777368fcaf8e865cb9bbb80e0054b2bd29f89c568985d2af5e7f",
             "column": 0,
             "complexity": 4,
             "end_column": 16,
-            "end_line": 206,
-            "line": 196,
+            "end_line": 208,
+            "line": 198,
             "name": "read_pages",
-            "projection_sha256": "9d2c60f85e274270d3609547a1d737581e61615dfd6d76661763d2e9fa9d64f6"
+            "projection_sha256": "365c6c8d644d4aaebca00b4336f13cbbbe68448a9406e8d9d3e2da4ab7bcdf82"
           },
           {
             "body_sha256": "7e4a276ddc80d42b11135c8e4a043c6faeb1dc24176c9f96febe5cf2ceb08021",
             "column": 0,
             "complexity": 3,
             "end_column": 79,
-            "end_line": 213,
-            "line": 209,
+            "end_line": 215,
+            "line": 211,
             "name": "_canonical_links",
             "projection_sha256": "175f4173185feafb29f5050d940cb465e1a94a499bdd13728973ac4207ec63e6"
           },
@@ -12839,8 +12839,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 5,
-            "end_line": 224,
-            "line": 216,
+            "end_line": 226,
+            "line": 218,
             "name": "page_references",
             "projection_sha256": "897691b3f8b586ab2c7078ab0a21fbda7da7f72d676be4ff9d432014fceb3e76"
           },
@@ -12849,8 +12849,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 91,
-            "end_line": 230,
-            "line": 227,
+            "end_line": 232,
+            "line": 229,
             "name": "_redirect_url",
             "projection_sha256": "202e2f9c0b2c1748de42b8e87d6bd89546d7805f97e7d47626fd59e082ff6436"
           },
@@ -12859,8 +12859,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 19,
-            "end_line": 242,
-            "line": 239,
+            "end_line": 244,
+            "line": 241,
             "name": "_RedirectSuffix.after",
             "projection_sha256": "ccabf46bd16c4e07e61cddd391f141ac04a58856c1983577708d6a8f3dee54f3"
           },
@@ -12869,8 +12869,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 23,
-            "end_line": 253,
-            "line": 246,
+            "end_line": 255,
+            "line": 248,
             "name": "_RedirectResolver.__init__",
             "projection_sha256": "36ebb86876c745b80cf228e2f7d04785ee12d331582ed8b7c5b1dc98ecf15557"
           },
@@ -12879,8 +12879,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 40,
-            "end_line": 261,
-            "line": 255,
+            "end_line": 263,
+            "line": 257,
             "name": "_RedirectResolver._route",
             "projection_sha256": "13d05d593c2b7b3c43b84b40a1425ba5a858b79b0181d19b075aa57c6ac7f939"
           },
@@ -12889,8 +12889,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 29,
-            "end_line": 274,
-            "line": 263,
+            "end_line": 276,
+            "line": 265,
             "name": "_RedirectResolver._step",
             "projection_sha256": "cd504f0bf33218c4b488a480884faad00a2335ace0ec8e7c66b8646caa3f41db"
           },
@@ -12899,8 +12899,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 86,
-            "end_line": 279,
-            "line": 276,
+            "end_line": 281,
+            "line": 278,
             "name": "_RedirectResolver._record_loop",
             "projection_sha256": "98b02ebeaafea70da3bfb4ed9e6373fe022d2cd27dd2cff97ac9204b6819d539"
           },
@@ -12909,8 +12909,8 @@
             "column": 4,
             "complexity": 6,
             "end_column": 35,
-            "end_line": 295,
-            "line": 281,
+            "end_line": 297,
+            "line": 283,
             "name": "_RedirectResolver._resolve",
             "projection_sha256": "d1061326c313b86496d4e380d4e11e3153ef97781e3a6f988b152b5c46731898"
           },
@@ -12919,8 +12919,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 65,
-            "end_line": 305,
-            "line": 297,
+            "end_line": 307,
+            "line": 299,
             "name": "_RedirectResolver.follow",
             "projection_sha256": "07ddc2311601edd8ec5bbf96193750cb5849b34769a6e3191fa2db5b16dcf64b"
           },
@@ -12929,8 +12929,8 @@
             "column": 4,
             "complexity": 6,
             "end_column": 70,
-            "end_line": 320,
-            "line": 307,
+            "end_line": 322,
+            "line": 309,
             "name": "_RedirectResolver.validate_unreferenced",
             "projection_sha256": "cdd4e715838ef7dd4694c2a58811f97fed24e9b9e3509e13fa10098e9d6cc0fa"
           },
@@ -12939,8 +12939,8 @@
             "column": 4,
             "complexity": 3,
             "end_column": 69,
-            "end_line": 327,
-            "line": 322,
+            "end_line": 329,
+            "line": 324,
             "name": "_RedirectResolver._link_target",
             "projection_sha256": "27c1da5e4264d7822727c58de768da0762a279187cec4e62f0867d5f5a60820d"
           },
@@ -12949,8 +12949,8 @@
             "column": 4,
             "complexity": 4,
             "end_column": 66,
-            "end_line": 338,
-            "line": 329,
+            "end_line": 340,
+            "line": 331,
             "name": "_RedirectResolver.link",
             "projection_sha256": "5501aea104e30c292c6b79f38801b2cb6f2f6b7a7706f4d0d0f260a040814872"
           },
@@ -12959,8 +12959,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 66,
-            "end_line": 353,
-            "line": 341,
+            "end_line": 355,
+            "line": 343,
             "name": "check_link",
             "projection_sha256": "6628b37e58c7c3f06e8eb7793efa159638bba50731b7418b8f97fe0abd8edb14"
           },
@@ -12969,8 +12969,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 65,
-            "end_line": 362,
-            "line": 356,
+            "end_line": 364,
+            "line": 358,
             "name": "_check_fragment",
             "projection_sha256": "df5407be6637de479a91b8b6de8c87b17925ae59752d859c8c0771ed9e06c304"
           },
@@ -12979,8 +12979,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 23,
-            "end_line": 377,
-            "line": 365,
+            "end_line": 379,
+            "line": 367,
             "name": "document_base",
             "projection_sha256": "cfd77e097f19d7cf9145e720e52eff6d082dbb93d74f2baf566553a38f9a3a32"
           },
@@ -12989,8 +12989,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 27,
-            "end_line": 390,
-            "line": 383,
+            "end_line": 392,
+            "line": 385,
             "name": "_remember_rooted_link",
             "projection_sha256": "e6d8aa831be6e7d23d82cff9d360a4f282b22c6fad4046d095d9ce05de36c8f8"
           },
@@ -12999,8 +12999,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 50,
-            "end_line": 403,
-            "line": 393,
+            "end_line": 405,
+            "line": 395,
             "name": "_check_page_links",
             "projection_sha256": "d154ca7a8d1e565da7f67b36bd716160e41b40d539c75d462b64a247bc325a8d"
           },
@@ -13009,8 +13009,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 31,
-            "end_line": 421,
-            "line": 406,
+            "end_line": 423,
+            "line": 408,
             "name": "validate_pages",
             "projection_sha256": "742686b7f728127c4c3759266c7c0cdf56c2e7803242e655b20efcabfe5737f0"
           },
@@ -13019,8 +13019,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 49,
-            "end_line": 432,
-            "line": 424,
+            "end_line": 434,
+            "line": 426,
             "name": "_check_page",
             "projection_sha256": "69d7f1993a963557c26f80b1b1e8db7576c2477f5a7a7ae26b759328ef8287f4"
           },
@@ -13029,8 +13029,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 28,
-            "end_line": 443,
-            "line": 435,
+            "end_line": 445,
+            "line": 437,
             "name": "_search_urls",
             "projection_sha256": "02c3c43cd06102bbd0b6f37b5e5c3449b075822719e13215df9d7827a7ab3404"
           },
@@ -13039,8 +13039,8 @@
             "column": 0,
             "complexity": 9,
             "end_column": 104,
-            "end_line": 455,
-            "line": 446,
+            "end_line": 457,
+            "line": 448,
             "name": "_validate_search_client_row",
             "projection_sha256": "8ebc23fb23c7684438b6c6948a60aa38cd78db0fd9c7a5771e2aa7e154805140"
           },
@@ -13049,8 +13049,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 16,
-            "end_line": 470,
-            "line": 458,
+            "end_line": 472,
+            "line": 460,
             "name": "validate_search",
             "projection_sha256": "8d9d85fdf81d72a3b25267aab3bb2d5eefe393769a5b2b49b245efc2db9c72a0"
           },
@@ -13059,8 +13059,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 34,
-            "end_line": 480,
-            "line": 477,
+            "end_line": 482,
+            "line": 479,
             "name": "sitemap_document",
             "projection_sha256": "8d0c96430f897ec9f82eba8cf78880c37e1d8fa6d09dd4e7a1280766c668a6ee"
           },
@@ -13069,8 +13069,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 27,
-            "end_line": 498,
-            "line": 483,
+            "end_line": 500,
+            "line": 485,
             "name": "_sitemap_entries",
             "projection_sha256": "d82e0c8be74aaa32229c79b5a9b40249228e4d77edb4157d05dc6c0ee56a4afb"
           },
@@ -13079,8 +13079,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 32,
-            "end_line": 505,
-            "line": 501,
+            "end_line": 507,
+            "line": 503,
             "name": "_sitemap_location",
             "projection_sha256": "806b59166c860df301cca3e39159ea8f27a621ff7b92a6f671997cd40b866078"
           },
@@ -13089,8 +13089,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 19,
-            "end_line": 512,
-            "line": 508,
+            "end_line": 514,
+            "line": 510,
             "name": "_sitemap_target",
             "projection_sha256": "9e32cfd039145f29b0ebe99d23a212043fc1226ec0aa4c2a5d45dcaea9613d33"
           },
@@ -13099,8 +13099,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 24,
-            "end_line": 521,
-            "line": 515,
+            "end_line": 523,
+            "line": 517,
             "name": "sitemap_index_targets",
             "projection_sha256": "88da4418871915a80708a77b3cb2074b06192fc7e89f3421752e39c83b281c46"
           },
@@ -13109,8 +13109,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 91,
-            "end_line": 525,
-            "line": 524,
+            "end_line": 527,
+            "line": 526,
             "name": "sitemap_locations",
             "projection_sha256": "4677aa58b13e840dba32e2f88267fee873f4c4e7d766455e6e14bd4e6a4dbeb0"
           },
@@ -13119,8 +13119,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 50,
-            "end_line": 545,
-            "line": 528,
+            "end_line": 547,
+            "line": 530,
             "name": "_sitemap_urls",
             "projection_sha256": "c519820039569c3b55b64a208c229440fb14df4fa91f2b6bd34c143f143a645d"
           },
@@ -13129,8 +13129,8 @@
             "column": 0,
             "complexity": 6,
             "end_column": 16,
-            "end_line": 565,
-            "line": 548,
+            "end_line": 567,
+            "line": 550,
             "name": "validate_sitemap",
             "projection_sha256": "0a1b426395f154fe3d402876bf2262f2d7f15cc450d78aa3dc77f530f4d67ff0"
           },
@@ -13139,15 +13139,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 30,
-            "end_line": 583,
-            "line": 568,
+            "end_line": 585,
+            "line": 570,
             "name": "validate_site",
             "projection_sha256": "3c12e2e2993fc2f5a45b4f9d5bacc13ba5023a32d00c97e896933e7698e3440c"
           }
         ],
         "language": "python",
         "path": "articulous/site_validation.py",
-        "sha256": "68f416befc5af648af3ccc312e2f1cc917e613309afd483fa450b6e1e610034b"
+        "sha256": "7e1ffa35cd72f2f5512a0992b64869c6208bf4c394198ea7495ecacdc7153a0c"
       },
       {
         "functions": [
@@ -38022,12 +38022,22 @@
             "projection_sha256": "9008c291f7fa4f1b803d8a5b3be83d48728f2b200f57e8e1915a281451d93967"
           },
           {
+            "body_sha256": "4944d26010cad7ab65f538a64bfab5fef2664014c209aed331dc7d0d0444a3f2",
+            "column": 0,
+            "complexity": 5,
+            "end_column": 65,
+            "end_line": 368,
+            "line": 349,
+            "name": "test_review31_131_planned_aliases_survive_one_shot_paths",
+            "projection_sha256": "192802ec19b8503d7feba3efe3bc075906892d326fd8818fc6d8cc53899656eb"
+          },
+          {
             "body_sha256": "957e224d5e6e49642a325b3f634f4c6956606abea74f2da897a4c63fe8a92d96",
             "column": 0,
             "complexity": 1,
             "end_column": 58,
-            "end_line": 377,
-            "line": 349,
+            "end_line": 399,
+            "line": 371,
             "name": "test_planned_alias_validates_its_own_canonical_and_relative_links",
             "projection_sha256": "baf517378e8c028a940d0f1f49ba4bdcad82cfd7763b5bb9391bc82ce1ec3d61"
           },
@@ -38036,8 +38046,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 25,
-            "end_line": 366,
-            "line": 364,
+            "end_line": 388,
+            "line": 386,
             "name": "test_planned_alias_validates_its_own_canonical_and_relative_links.track",
             "projection_sha256": "6ce8f667855742018575d4a34f21a00508557e0696ada1438287bdc7d5512559"
           },
@@ -38046,8 +38056,8 @@
             "column": 0,
             "complexity": 3,
             "end_column": 59,
-            "end_line": 399,
-            "line": 380,
+            "end_line": 421,
+            "line": 402,
             "name": "test_malformed_url_bytes_cannot_alias_valid_replacement_character",
             "projection_sha256": "64519dfdf3f8c097a1d10176c26223335814436bb0efb0fdb647f0131e5275c7"
           },
@@ -38056,8 +38066,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 58,
-            "end_line": 409,
-            "line": 402,
+            "end_line": 431,
+            "line": 424,
             "name": "test_redirect_target_rejects_invalid_utf8_percent_encoding",
             "projection_sha256": "c286e01bb4f400781b34bfa789221522fd23dab500a303094672434d11b8c7b2"
           },
@@ -38066,8 +38076,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 51,
-            "end_line": 433,
-            "line": 412,
+            "end_line": 455,
+            "line": 434,
             "name": "test_packaged_search_row_contract_is_explicit_and_checks_field_shapes",
             "projection_sha256": "bd1a38d758f5155bba672026342a0baec8ce5e029a74c74a28e00ec3f2ccfef7"
           },
@@ -38076,8 +38086,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 454,
-            "line": 448,
+            "end_line": 476,
+            "line": 470,
             "name": "test_packaged_search_accepts_web_destinations_at_publication_base",
             "projection_sha256": "6501c8dacfd85084583f18bea559aacc28d3294866d298d95d77069208e3a77e"
           },
@@ -38086,8 +38096,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 64,
-            "end_line": 481,
-            "line": 472,
+            "end_line": 503,
+            "line": 494,
             "name": "test_packaged_search_rejects_bad_destinations_but_custom_indexes_admit_them",
             "projection_sha256": "b05471c45a825d7cdf8c39e2f902ab2f4435a710edeb6fc626d62120588e7f12"
           },
@@ -38096,8 +38106,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 104,
-            "end_line": 506,
-            "line": 484,
+            "end_line": 528,
+            "line": 506,
             "name": "test_packaged_search_cases_match_the_native_client",
             "projection_sha256": "adfe93dab32ce249d9dc7573247ed07ea9889b6c689ac8466756dd79118a7e33"
           },
@@ -38106,8 +38116,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 47,
-            "end_line": 526,
-            "line": 509,
+            "end_line": 548,
+            "line": 531,
             "name": "test_packaged_search_authority_seeded_boundary_fuzz",
             "projection_sha256": "cb33622e6b0df78084e6138dacf1f3289e2939d1f66972f86e91d9bd25d61435"
           },
@@ -38116,8 +38126,8 @@
             "column": 0,
             "complexity": 2,
             "end_column": 77,
-            "end_line": 547,
-            "line": 529,
+            "end_line": 569,
+            "line": 551,
             "name": "test_sitemap_validation_streams_completed_entries_without_a_document_tree",
             "projection_sha256": "331c4ea2c8cc2d87451c922595a8fa4fd3e2d290c470e1b00f182d4b8fda39f7"
           },
@@ -38126,8 +38136,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 51,
-            "end_line": 539,
-            "line": 538,
+            "end_line": 561,
+            "line": 560,
             "name": "test_sitemap_validation_streams_completed_entries_without_a_document_tree.blocked",
             "projection_sha256": "201fc5dc4530948a3a53c9a6ba6003fc037ad9e499e3070843d1754aa0fdbd81"
           },
@@ -38136,8 +38146,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 67,
-            "end_line": 555,
-            "line": 550,
+            "end_line": 577,
+            "line": 572,
             "name": "test_sitemap_document_reader_retains_order_and_supports_string_path",
             "projection_sha256": "81cd50230f65b080ea23e850081188485cc7c85f718de55039b5f7f4126510a6"
           },
@@ -38146,8 +38156,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 52,
-            "end_line": 567,
-            "line": 558,
+            "end_line": 589,
+            "line": 580,
             "name": "test_sitemap_locations_discards_entries_from_malformed_document",
             "projection_sha256": "82095e1f71edbb991410569d4f25085a6b01dcb3fb12472cc5121521a29e4d71"
           },
@@ -38156,8 +38166,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 81,
-            "end_line": 583,
-            "line": 570,
+            "end_line": 605,
+            "line": 592,
             "name": "test_search_rows_stream_across_unicode_and_json_syntax_boundaries",
             "projection_sha256": "adc46c4c1d303900fb6ffa2c2f77d25e7e5d4b59da6b96542d1861523ac2c978"
           },
@@ -38166,15 +38176,15 @@
             "column": 0,
             "complexity": 3,
             "end_column": 68,
-            "end_line": 601,
-            "line": 586,
+            "end_line": 623,
+            "line": 608,
             "name": "test_search_stream_rejects_seeded_malformed_array_framing",
             "projection_sha256": "bd74635ee6b7ff3c52d9b2144a705b2f12e75c1c5d1c8a9fd39769c71f9c6077"
           }
         ],
         "language": "python",
         "path": "tests/test_site_validation.py",
-        "sha256": "09a56cd7b6166f1fc9e11d031caafba18209d5571a873f65746aa64177fb4884"
+        "sha256": "281dd6c8acfeafba0bf0febec53eec155d9e36cb7c4d230095a9b4a5390099cc"
       },
       {
         "functions": [

@@ -346,6 +346,28 @@ def test_planned_html_is_discovered_independently_of_file_extension(publication)
         validate_site(root, base, plan)
 
 
+def test_review31_131_planned_aliases_survive_one_shot_paths(tmp_path):
+    import random
+
+    source = tmp_path / 'real.html'
+    source.write_text('<p id="one">page</p>')
+    names = ['alias.html', 'café.htm', 'other']
+    for name in names:
+        (tmp_path / name).symlink_to(source)
+    rng = random.Random(31131)
+    for count in (0, 1, 2, 16, 65):
+        planned = rng.choices(names, k=count)
+        failures = []
+        pages = read_pages(tmp_path, failures, planned_paths=iter(planned))
+        assert failures == []
+        assert set(pages) == {source, *(tmp_path / name for name in planned)}
+        assert all(page is pages[source] for page in pages.values())
+        invalid = rng.choice(['', '../outside', '/absolute', './alias.html', 'a//b'])
+        planned.insert(rng.randrange(count + 1), invalid)
+        with pytest.raises(ValueError, match='Invalid output path'):
+            read_pages(tmp_path, [], planned_paths=iter(planned))
+
+
 def test_planned_alias_validates_its_own_canonical_and_relative_links(publication, monkeypatch):
     from pathlib import Path
 

@@ -773,7 +773,9 @@ link auditor uses Articulous to read page references, resolve document bases
 and check links. Morpha reads its own redirect file and reports protocol-relative
 host typos.
 Validation borrows a stable staged tree and caller-owned expectation mappings
-for one synchronous call. At 64 or more HTML candidates and two or more
+for one synchronous call. `read_pages` consumes `planned_paths` once. Planned
+aliases keep their logical paths and share the parsed references of their target.
+At 64 or more HTML candidates and two or more
 available CPUs, Articulous parses pages on two threads. Each batch contains
 up to 16 pages and 1 MiB of source, with a larger individual page in its own
 batch. At most three batches are submitted at a time. The error callback

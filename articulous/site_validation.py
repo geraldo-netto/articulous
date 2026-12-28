@@ -166,17 +166,19 @@ def _page_reads(root, paths, keep_source):
 
 def _output_pages(root, planned_paths):
     paths = set(tree_entries(root, include=_html_candidate))
+    planned = set()
     for filename in planned_paths:
         validate_relative_output(filename, reserved=())
         path = root / filename
+        planned.add(path)
         if path.is_symlink() or _regular_html_alias(path):
             paths.add(path)
-    return sorted(paths)
+    return sorted(paths), planned
 
 
-def _group_page_paths(paths, planned_paths, root):
+def _group_page_paths(root, planned_paths):
+    paths, planned = _output_pages(root, planned_paths)
     groups = {}
-    planned = {root / name for name in planned_paths}
     for path in paths:
         physical = _physical_path(path)
         source, logical = groups.setdefault(physical, (path, set()))
@@ -196,7 +198,7 @@ def _record_page(page, path, root, failures, html_errors):
 def read_pages(output, failures, html_errors=None, *, planned_paths=()):
     pages = {}
     root = output.resolve()
-    groups = _group_page_paths(_output_pages(root, planned_paths), planned_paths, root)
+    groups = _group_page_paths(root, planned_paths)
     sources = [path for path, _ in groups]
     with closing(_page_reads(root, sources, html_errors is not None)) as results:
         for (path, logical), page in zip(groups, results, strict=True):

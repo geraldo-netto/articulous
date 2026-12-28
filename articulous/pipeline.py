@@ -1412,7 +1412,7 @@ def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, che
 def _record_metadata(projection, cli, ctx, seq, art):
     feed = "rss" in projection.sections and ctx.rss_items > 0 and art.policy.rss
     listing = _needs_listing(projection, cli, art)
-    if art.source_xml is not None and (feed or (listing and projection.listings_by_lang is not None)):
+    if listing and projection.listings_by_lang is not None and art.source_xml is not None:
         art = replace(art, source_xml=None)
     if listing:
         _record_listing(projection, art)
@@ -1497,9 +1497,13 @@ def _add_cross_projection(projection: StreamProjection, art) -> None:
 
 
 def _push_rss_entry(rss_heap: list, entry: tuple, limit: int) -> None:
+    if not limit or (len(rss_heap) == limit and entry <= rss_heap[0]):
+        return
+    if entry[2].source_xml is not None:
+        entry = (entry[0], entry[1], replace(entry[2], source_xml=None))
     if len(rss_heap) < limit:
         heapq.heappush(rss_heap, entry)
-    elif entry > rss_heap[0]:
+    else:
         heapq.heapreplace(rss_heap, entry)
 
 

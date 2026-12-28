@@ -2889,3 +2889,21 @@ def test_failed_planning_closes_only_local_queue(tmp_path, monkeypatch, provided
             builder(items, *args, ctx, {}, tasks=queue if provided else None)
         assert len(queue) == 1
         assert queue._file.closed == queue._index.closed == (not provided)
+
+
+def test_rss_skips_copying_rejected_entries(monkeypatch):
+    from articulous import pipeline
+
+    copies = []
+    def copy(art, **fields):
+        copies.append(art.slug)
+        return dataclasses.replace(art, **fields)
+
+    monkeypatch.setattr(pipeline, 'replace', copy)
+    heap = []
+    for index in range(100):
+        art = dataclasses.replace(_art(str(index)), source_xml=b'<article/>')
+        pipeline._push_rss_entry(heap, (art.datetime, -index, art), 3)
+    assert copies == ['0', '1', '2']
+    assert [a.slug for a in pipeline._rss_sorted_from_heap(heap)] == copies
+    assert all(item.source_xml is None for _, _, item in heap)

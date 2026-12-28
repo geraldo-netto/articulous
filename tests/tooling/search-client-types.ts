@@ -122,3 +122,27 @@ const route: string = plain[0].route;
 const label: string | undefined = plain[0].nested?.label;
 if (plain[0].nested) plain[0].nested.route = '/other/';
 client.prepareIndex([], origin, () => ({}));
+
+const sparse = {
+  origin,
+  async load() { return []; },
+  prepare: () => ({}),
+  renderer,
+};
+client.create({
+  ...sparse,
+  select: items => [items[0], undefined],
+  match: items => [undefined, items[0]],
+});
+client.create({
+  ...sparse,
+  select: async items => [undefined, items[0]],
+  match: items => items.filter(item => item.title),
+});
+client.create({
+  ...sparse,
+  // @ts-expect-error Null selection rows are not gaps.
+  select: async () => [null],
+  // @ts-expect-error Null matches are not gaps.
+  match: () => [null],
+});

@@ -23,7 +23,7 @@ def test_parse_cli_args_defaults():
     assert args.slug is None
 
 
-def test_cli_options_defaults():
+def test_cli_options_defaults(caplog):
     cli = CliOptions(parse_cli_args([]))
     assert cli.only_sections is None
     assert cli.only_langs is None
@@ -31,6 +31,7 @@ def test_cli_options_defaults():
     assert cli.dry_run is False
     assert cli.force_full_build is False
     assert cli.verbose is False
+    assert "Empty --only" not in caplog.text
 
 
 def test_cli_options_only_splits():
@@ -38,14 +39,16 @@ def test_cli_options_only_splits():
     assert cli.only_sections == ["articles", "rss", "tags"]
 
 
-def test_cli_options_only_empty_string_means_none():
+def test_cli_options_only_empty_string_means_none(caplog):
     cli = CliOptions(parse_cli_args(["--only", ""]))
     assert cli.only_sections is None
+    assert "may prune stale outputs" in caplog.text
 
 
-def test_cli_options_only_whitespace_only_means_none():
+def test_cli_options_only_whitespace_only_means_none(caplog):
     cli = CliOptions(parse_cli_args(["--only", " , , "]))
     assert cli.only_sections is None
+    assert "may prune stale outputs" in caplog.text
 
 
 def test_cli_options_only_rejects_unknown_section():

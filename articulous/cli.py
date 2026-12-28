@@ -29,7 +29,7 @@ def parse_cli_args(argv=None):
     )
     parser.add_argument(
         "--only", type=str, default=None,
-        help=f"Comma-separated list of sections to build ({SECTION_HELP})",
+        help=f"Comma-separated list of sections to build ({SECTION_HELP}). Blank or comma-only values select all sections.",
     )
     parser.add_argument(
         "--lang", action="append",
@@ -84,10 +84,11 @@ def _parse_only_sections(raw):
     silently (the dispatcher just skipped them), turning a typo into a
     no-op build with no diagnostic.
     """
-    if not raw:
+    if raw is None:
         return None
     sections = [s.strip() for s in raw.split(",") if s.strip()]
     if not sections:
+        logging.getLogger(__name__).warning("Empty --only selection builds all sections and may prune stale outputs")
         return None
     invalid = [s for s in sections if s not in SECTION_NAMES]
     if invalid:

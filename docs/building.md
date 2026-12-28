@@ -73,6 +73,8 @@ articulous --slug hello-world
 ```
 
 Section names are `articles`, `index`, `tags`, `rss`, `sitemap` and `search`.
+A blank or comma-only `--only` value selects all sections and emits a warning.
+Without other filters, the build may prune stale outputs.
 `--lang` selects a configured language by its exact identifier. Repeat the flag
 for multiple languages. Unknown identifiers stop the build before output changes. `--slug` limits article pages;
 listings and selected feeds still use complete eligible inputs. Selected

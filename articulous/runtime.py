@@ -105,12 +105,11 @@ def load_cache(cache_path: Path) -> dict:
         return TrackedCache()
     try:
         with open_regular_file(cache_path.resolve()) as source:
-            payload = source.read()
-        try:
-            data = json.loads(payload.decode("utf-8"))
-        except (ValueError, RecursionError) as error:
-            logging.warning("Failed to load cache: %s", error)
-            return TrackedCache()
+            try:
+                data = json.loads(source.read().decode("utf-8"))
+            except (ValueError, RecursionError) as error:
+                logging.warning("Failed to load cache: %s", error)
+                return TrackedCache()
         if isinstance(data, dict):
             logging.debug("Cache loaded successfully")
             return TrackedCache(data)

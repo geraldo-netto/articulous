@@ -223,6 +223,22 @@ def test_load_cache_invalid_encoding_warns(tmp_path, caplog):
     assert any("Failed to load cache" in r.message for r in caplog.records)
 
 
+def test_cache_utf8_boundaries(tmp_path):
+    import random
+
+    rng = random.Random(31109)
+    path = tmp_path / 'cache.json'
+    for size in (0, 1, 8191, 8192, 8193, 65536):
+        data = {'value': 'a' * size + 'é🌿'}
+        payload = json.dumps(data, ensure_ascii=False).encode()
+        path.write_bytes(payload)
+        assert load_cache(path) == data
+        start = rng.randrange(len(payload))
+        for invalid in (b'\x80', b'\xf4\x90\x80\x80', b'\xff'):
+            path.write_bytes(payload[:start] + invalid + payload[start:])
+            assert load_cache(path) == {}
+
+
 def test_load_cache_read_error_warns(tmp_path, caplog, monkeypatch):
     p = tmp_path / "c.json"
     p.write_text("{}")

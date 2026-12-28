@@ -115,6 +115,41 @@ def test_i18n001_bounded_bad_placeholders_and_inline_properties():
         assert markup.markup_signature(etree.fromstring('<p>' + ''.join(ordering) + '</p>')) == original
 
 
+def test_translation_walk_prunes_protected_descendants_but_retains_their_tails():
+    body = etree.fromstring('<root><body>first<code>skip<i>hidden</i></code>after'
+                            '<div>visible<span>inside</span></div>outside'
+                            '<blockquote><p>nested</p></blockquote>last</body></root>')[0]
+    blocks = markup.block_units(body)
+    assert blocks == [body[-1]]
+    assert [(node.tag, kind) for node, kind in markup.loose_text_nodes(body, blocks)] == [
+        ('body', 'text'), ('code', 'tail'), ('div', 'text'), ('div', 'tail'),
+        ('span', 'text'), ('blockquote', 'tail')]
+    assert markup.loose_text_nodes(body, [body.getparent()]) == []
+    body.getparent().set('translate', 'no')
+    assert markup.block_units(body) == []
+    assert markup.loose_text_nodes(body, []) == []
+    assert list(markup.translatable_elements(body, markup.DEFAULT_POLICY)) == []
+
+
+def test_translation_walk_scales_with_elements(monkeypatch):
+    body = etree.Element('body')
+    node = body
+    for _ in range(512):
+        node = etree.SubElement(node, 'span')
+        node.text = 'words'
+    opaque = markup.opaque
+    visited = 0
+
+    def count(element, policy):
+        nonlocal visited
+        visited += 1
+        return opaque(element, policy)
+
+    monkeypatch.setattr(markup, 'opaque', count)
+    assert len(markup.loose_text_nodes(body, markup.block_units(body))) == 512
+    assert visited == 513 * 2
+
+
 def test_rev134_block_selection_and_loose_prose():
     body = etree.fromstring('<body>Loose<!-- note --> tail<p>Block <b>bold</b></p><pre><p>Code</p></pre><span translate="no"><p>Skip</p></span><div>Other <i>inline</i> tail</div><blockquote><p>Nested</p></blockquote></body>')
     blocks = markup.block_units(body)

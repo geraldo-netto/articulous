@@ -3,7 +3,7 @@ import hashlib
 import io
 import lxml.etree as etree
 from .translation_client import Translator
-from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, in_skipped, policy_tag
+from .markup import block_units, encode_block, has_encoded_prose, try_decode, try_decode_fragment, loose_text_nodes, translatable_elements, policy_tag
 from .source_files import replace_file
 from .source_transactions import fingerprint
 from .translation_contracts import XmlTranslationLayout
@@ -49,9 +49,7 @@ def translate_loose(body, blocks, translator, source, target, stats, policy, log
 
 
 def translate_attributes(body, translator, source, target, stats, policy, log):
-    for element in body.iter():
-        if not isinstance(element.tag, str) or in_skipped(element, policy=policy):
-            continue
+    for element in translatable_elements(body, policy):
         for name in policy.translatable_attributes:
             value = element.get(name)
             if value and value.strip():
@@ -111,11 +109,11 @@ def clear_hash(root, name):
 def translate_links(body, policy, rewrite):
     if rewrite is None:
         return
-    for link in body.iter():
+    for link in translatable_elements(body, policy):
         if policy_tag(link) != 'a':
             continue
         href = link.get('href')
-        if href and not in_skipped(link, policy):
+        if href:
             link.set('href', rewrite(href))
 
 

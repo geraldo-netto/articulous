@@ -227,41 +227,45 @@ def in_skipped(element, policy=DEFAULT_POLICY):
     return opaque(element, policy) or any(opaque(ancestor, policy) for ancestor in element.iterancestors())
 
 
+def _translation_nodes(body, policy, blocks=(), *, stop_at_blocks=False):
+    parent = body.getparent()
+    if parent is not None and in_skipped(parent, policy):
+        return
+    stack = [iter((body,))]
+    while stack:
+        node = next(stack[-1], None)
+        if node is None:
+            stack.pop()
+            continue
+        visible = node not in blocks and not opaque(node, policy)
+        yield node, visible
+        if visible and not (stop_at_blocks and _policy_has(node, policy.block_tags)):
+            stack.append(iter(node))
+
+
+def translatable_elements(body, policy):
+    for node, visible in _translation_nodes(body, policy):
+        if visible:
+            yield node
+
+
 def block_units(body, policy=DEFAULT_POLICY):
-    chosen, selected = [], set()
-    for element in body.iter():
-        if not _policy_has(element, policy.block_tags):
-            continue
-        if in_skipped(element, policy):
-            continue
-        if any(ancestor in selected for ancestor in element.iterancestors()):
-            continue
-        chosen.append(element)
-        selected.add(element)
-    return chosen
+    return [node for node, visible in _translation_nodes(body, policy, stop_at_blocks=True)
+            if visible and _policy_has(node, policy.block_tags)]
 
 
-def _outside_blocks(node, blocks, policy):
-    return not in_skipped(node, policy) and not (
-        node in blocks or any(ancestor in blocks for ancestor in node.iterancestors()))
-
-
-def _loose_text(element, blocks, policy):
-    return (isinstance(element.tag, str) and _outside_blocks(element, blocks, policy)
-            and (element.text or '').strip() and not _policy_has(element, policy.block_tags))
-
-
-def _loose_tail(element, blocks, policy):
-    parent = element.getparent()
-    return (element.tail or '').strip() and parent is not None and _outside_blocks(parent, blocks, policy)
+def _loose_text(element, policy):
+    return (element.text or '').strip() and not _policy_has(element, policy.block_tags)
 
 
 def loose_text_nodes(body, blocks, policy=DEFAULT_POLICY):
     block_set = set(blocks)
+    if any(ancestor in block_set for ancestor in body.iterancestors()):
+        return []
     found = []
-    for element in body.iter():
-        if _loose_text(element, block_set, policy):
+    for element, visible in _translation_nodes(body, policy, block_set):
+        if visible and _loose_text(element, policy):
             found.append((element, 'text'))
-        if element is not body and _loose_tail(element, block_set, policy):
+        if element is not body and (element.tail or '').strip():
             found.append((element, 'tail'))
     return found

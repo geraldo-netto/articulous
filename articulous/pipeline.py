@@ -1722,7 +1722,8 @@ def _published_translations(outputs, cache):
 def _save_fingerprints(ctx, cache, roots, selected):
     activity = CacheActivity(selected.path, selected.base)
     try:
-        if not refresh_output_cache(roots, str(ctx.output_dir.resolve()), cache, ctx.cache_retention_days, activity):
+        if not refresh_output_cache(roots, str(ctx.output_dir.resolve()), cache, ctx.cache_retention_days,
+                                    activity, transfer=True):
             logging.debug("Cache unchanged — skipping save")
             return True
         activity.prepare_retirement()

@@ -82,3 +82,21 @@ def test_rollback_verifies_backup_without_rewriting_identical_cache(tmp_path):
     with pytest.raises(ValueError, match='snapshot bytes changed'):
         snapshots.restore_cache(path, backup, claim, 'installed', 'root')
     assert path.stat().st_ino == before.st_ino
+
+
+@pytest.mark.parametrize('saved', [False, True])
+def test_local_incremental_cache_transfers_without_losing_history(tmp_path, monkeypatch, saved):
+    from types import SimpleNamespace
+    from articulous import pipeline
+    from articulous.cache_store import CacheSelection
+    cache = runtime.TrackedCache()
+    cache['article:en:a'] = ['key', 'en']
+    ctx = SimpleNamespace(output_dir=tmp_path, cache_retention_days=1)
+    roots = {}
+    selected = CacheSelection(tmp_path / 'cache', tmp_path / 'cache')
+    if not saved:
+        monkeypatch.setattr(pipeline, 'save_cache', lambda *_: False)
+    assert pipeline._save_fingerprints(ctx, cache, roots, selected) is saved
+    assert roots[str(tmp_path)] is cache and cache.dirty
+    assert cache['article:en:a'] == ['key', 'en']
+    assert selected.path.exists() is saved

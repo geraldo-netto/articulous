@@ -11909,22 +11909,22 @@
             "projection_sha256": "540df0780dd9b1639f70fcdba6fe1c3e121cc487ee1b107ef95dc83cde9f02f5"
           },
           {
-            "body_sha256": "728110cbc08e1588f22a5998b81f453272a7c660814d292f738253f9cf72b7f0",
+            "body_sha256": "d924b9f9a22d6214574f753496d903408ce07cbcdefeae39d792b2b0d2e1e012",
             "column": 0,
             "complexity": 3,
             "end_column": 68,
-            "end_line": 1732,
+            "end_line": 1733,
             "line": 1722,
             "name": "_save_fingerprints",
-            "projection_sha256": "5f2390f19540163344c3bc54bc664090257ef74aa172e2b7244f664810f80700"
+            "projection_sha256": "1a429fc4dc6228c801da05c07f8167741a4a00ec7cb092905d047e3379f2bffe"
           },
           {
             "body_sha256": "2454b2ffe5a33b1dcf62db689050a31fa45660e445a0bab32f7b7164b6f33d86",
             "column": 0,
             "complexity": 3,
             "end_column": 93,
-            "end_line": 1743,
-            "line": 1735,
+            "end_line": 1744,
+            "line": 1736,
             "name": "_finalize_cache",
             "projection_sha256": "acd926b41861b1b56864fff136c8056b47576c2152bf7f2b8047aa751d57e22c"
           },
@@ -11933,8 +11933,8 @@
             "column": 0,
             "complexity": 1,
             "end_column": 41,
-            "end_line": 1747,
-            "line": 1746,
+            "end_line": 1748,
+            "line": 1747,
             "name": "_resolve_parallelism",
             "projection_sha256": "5d087224a7f9f46b30cf883a63ba09f120538eda6ed05323b7bc127da902443f"
           },
@@ -11943,8 +11943,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 48,
-            "end_line": 1760,
-            "line": 1750,
+            "end_line": 1761,
+            "line": 1751,
             "name": "_cleanup_stream_projection",
             "projection_sha256": "653b1586bafe35be7e94639b47d2d33696b4ed5622f7edb8c18e4a14ba9f88c7"
           },
@@ -11953,8 +11953,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 34,
-            "end_line": 1775,
-            "line": 1767,
+            "end_line": 1776,
+            "line": 1768,
             "name": "_incremental_state",
             "projection_sha256": "0b435853c861bc20ce5caeef80d7da424f2ca5c115dd43108e7bc6530242dd96"
           },
@@ -11963,8 +11963,8 @@
             "column": 0,
             "complexity": 4,
             "end_column": 87,
-            "end_line": 1790,
-            "line": 1778,
+            "end_line": 1791,
+            "line": 1779,
             "name": "run_build",
             "projection_sha256": "92dac00f98d5abe15e77281651b3d9485386ff272d287a6089e025dd31da84ba"
           },
@@ -11973,15 +11973,15 @@
             "column": 0,
             "complexity": 6,
             "end_column": 35,
-            "end_line": 1836,
-            "line": 1793,
+            "end_line": 1837,
+            "line": 1794,
             "name": "_run_normalized_build",
             "projection_sha256": "d9c6c31b5c31f2781dada383c616b3643e1f7dfb3b0322aa3aeb3822f5f54c32"
           }
         ],
         "language": "python",
         "path": "articulous/pipeline.py",
-        "sha256": "7f652ac57f841f7877b588a1cd6e7cc465a25de14d9a2932e440fd040a1dc57e"
+        "sha256": "1496d5d578a3496c5df6efc983010f0f3156f6ec1cbdb7a46aa6d7f0b6d428a8"
       },
       {
         "functions": [
@@ -23351,11 +23351,31 @@
             "line": 71,
             "name": "test_rollback_verifies_backup_without_rewriting_identical_cache",
             "projection_sha256": "671bb6396904fa71e782c9dd840a7987f629b4f7633585a2eb838c885ba8bd47"
+          },
+          {
+            "body_sha256": "d24b0535ed5db2cc998568c5375611c2154741640666ed19aedb45e7313f11d5",
+            "column": 0,
+            "complexity": 3,
+            "end_column": 42,
+            "end_line": 102,
+            "line": 88,
+            "name": "test_local_incremental_cache_transfers_without_losing_history",
+            "projection_sha256": "24e3ace3c07fcec825502d0842726a444b20aa81cf4d35fdd9a387de8057d642"
+          },
+          {
+            "body_sha256": "50b536e0ec470d1a5781b8540d861be71c5186c6c33ef85914d2dcf656302d2b",
+            "column": 52,
+            "complexity": 1,
+            "end_column": 68,
+            "end_line": 98,
+            "line": 98,
+            "name": "test_local_incremental_cache_transfers_without_losing_history.<lambda>@98:52",
+            "projection_sha256": "0a5a1e508350a3ad69a960f9f718ce9e0a908ad8ed140bb6672fdde19ad97f3e"
           }
         ],
         "language": "python",
         "path": "tests/test_core_cache.py",
-        "sha256": "d6719df75ba7d083c20244d68acc18872f29aa3645c1e0f143b31c5526290b5e"
+        "sha256": "87576e2eceb9e5f5d1f8cca3421958a3e15ae0b43e83f7f88967410f6b5def36"
       },
       {
         "functions": [

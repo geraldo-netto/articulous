@@ -755,3 +755,23 @@ def test_scalar_accounting_includes_only_nonblank_metadata_loose_text_and_attrib
     assert root.findtext('body') == ' Text '
     assert root.findtext('source-hash') == (None if failed else digest(source.read_bytes()))
     assert stats == {'units': 3, 'failed': 3 if failed else 0}
+
+
+def test_scalar_metadata_escapes_literal_placeholder_text(tmp_path):
+    import random
+
+    source, target = tmp_path / 'source.xml', tmp_path / 'target.xml'
+    source.write_text('<entry><title>Instruction</title></entry>')
+    layout = XmlTranslationLayout(('title',), False, False, None, digest)
+    rng = random.Random(31079)
+    for index in (0, 1, 2**64, *[rng.randrange(100000) for _ in range(12)]):
+        text = f'Write <z{index}> & <z{index}/> literally'
+        stats = {'units': 0, 'failed': 0}
+        with client() as translator, patch.object(translator.provider, 'post', return_value=text):
+            mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+            assert translator.translate('Instruction', 'aa', 'bb', keep_placeholders=False) == text
+            assert translator.calls == 1
+            assert translator.translate('Instruction', 'aa', 'bb', keep_placeholders=True) is None
+        assert stats == {'units': 1, 'failed': 0}
+        assert etree.parse(str(target)).findtext('title') == text
+        target.unlink()

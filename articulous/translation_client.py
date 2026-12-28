@@ -35,10 +35,10 @@ class Translator:
     def _valid(self, value, wanted, markup, accept, accept_fragment):
         if not isinstance(value, str) or not xml_text_valid(value):
             return False
-        if not value.strip() or placeholder_signature(value) != wanted:
+        if not value.strip():
             return False
         if markup:
-            return self._valid_markup(value, accept, accept_fragment)
+            return placeholder_signature(value) == wanted and self._valid_markup(value, accept, accept_fragment)
         return accept is None or accept(value)
 
     def _valid_markup(self, value, accept, accept_fragment):

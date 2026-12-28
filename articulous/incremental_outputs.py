@@ -101,8 +101,10 @@ class OutputPaths:
         self.stale: list[str] = []
         self.retired_keys: set[str] = set()
         if previous is not current:
-            self.stale = sorted(path for path in previous.keys() - current.keys() if not manifest.overlaps_path(path))
-            self.retired_keys = set(previous.values()) - set(current.values())
+            self.stale = sorted(path for path in previous
+                                if path not in current and not manifest.overlaps_path(path))
+            self.retired_keys = set(previous.values())
+            self.retired_keys.difference_update(current.values())
 
     def prune(self, ctx: OutputContext, cache: dict, checked_parents: set[Path] | None = None) -> None:
         root = ctx.output_dir.resolve()

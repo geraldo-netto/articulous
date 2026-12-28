@@ -195,3 +195,11 @@ def test_review30_031_prune_uses_current_paths_with_both_migration_directions(tm
     paths.prune(ctx, {})
     assert not stale.exists()
     assert all((tmp_path / path).read_text() == key for path, key in current.items())
+
+
+def test_moved_manifest_keys_and_reused_paths():
+    previous = {'a': 'moved', 'b': 'retired', 'c': 'retained', 'd': 'gone'}
+    current = {'b': 'replacement', 'c': 'retained', 'e': 'moved'}
+    paths = incremental_outputs.OutputPaths(previous, current, pipeline.OutputManifest())
+    assert paths.stale == ['a', 'd']
+    assert paths.retired_keys == {'gone', 'retired'}

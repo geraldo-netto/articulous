@@ -270,7 +270,7 @@ def test_save_cache_io_error_logged(tmp_path, caplog, monkeypatch):
     def boom(path, text, encoding="utf-8"):
         raise OSError("disk")
 
-    monkeypatch.setattr("articulous.runtime.write_text_atomic", boom)
+    monkeypatch.setattr("articulous.runtime._write_cache_atomic", boom)
     with caplog.at_level(logging.ERROR):
         save_cache(p, {"k": [1]})
     assert any("Failed to save cache" in r.message for r in caplog.records)

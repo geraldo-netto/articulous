@@ -2210,7 +2210,7 @@ def test_cache_write_failure_keeps_output_ownership(site_root, monkeypatch):
         raise OSError("cache unavailable")
 
     with monkeypatch.context() as patch:
-        patch.setattr("articulous.runtime.write_text_atomic", fail_write)
+        patch.setattr("articulous.runtime._write_cache_atomic", fail_write)
         run_build(_CLI(), config, site_root)
     assert not (site_root / ".build-cache.json").exists()
     assert ownership_path(site_root / "output").is_file()

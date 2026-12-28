@@ -24,7 +24,7 @@ from typing import Callable, Union
 from .backends.cpu_capacity import available_cpus
 from .json_objects import unique_object
 from .filesystem import (
-    open_regular_file, validate_regular_file, write_text_atomic,
+    atomic_output, open_regular_file, validate_regular_file,
 )
 
 WorkerCount = Union[int, str]  # int or the sentinel "auto"
@@ -126,16 +126,23 @@ def load_cache(cache_path: Path) -> dict:
     return TrackedCache()
 
 
+class _CacheEncodingError(Exception):
+    pass
+
+
+def _write_cache_atomic(cache_path, cache):
+    with atomic_output(cache_path) as staged, staged.open("w", encoding="utf-8") as output:
+        try:
+            json.dump(cache, output, indent=2)
+        except (TypeError, ValueError, RecursionError) as error:
+            raise _CacheEncodingError from error
+
+
 def save_cache(cache_path: Path, cache: dict) -> bool:
     """Log encoding and I/O failures. Propagate output path policy errors."""
     try:
-        payload = json.dumps(cache, indent=2)
-    except (TypeError, ValueError, RecursionError):
-        logging.exception("Failed to save cache")
-        return False
-    try:
-        write_text_atomic(cache_path, payload)
-    except OSError:
+        _write_cache_atomic(cache_path, cache)
+    except (OSError, _CacheEncodingError):
         logging.exception("Failed to save cache")
         return False
     if isinstance(cache, TrackedCache):

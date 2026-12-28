@@ -29,7 +29,7 @@ def test_failed_cache_save_rebuilds_reverted_inputs(site_root, monkeypatch, sour
     original_page = page.read_bytes()
     changed.write_bytes(original_source.replace(before, after))
     with monkeypatch.context() as patch:
-        patch.setattr("articulous.runtime.write_text_atomic", _fail_cache_write)
+        patch.setattr("articulous.runtime._write_cache_atomic", _fail_cache_write)
         run_build(cli, config, site_root)
     assert load_ownership(site_root / "output").pending
     assert page.read_bytes() != original_page
@@ -46,7 +46,7 @@ def _fail_cache_write(*_args):
 def test_failed_cache_save_requires_full_recovery(site_root, monkeypatch):
     cli, config = _configuration(site_root)
     with monkeypatch.context() as patch:
-        patch.setattr("articulous.runtime.write_text_atomic", _fail_cache_write)
+        patch.setattr("articulous.runtime._write_cache_atomic", _fail_cache_write)
         run_build(cli, config, site_root)
     cli = replace(cli, only_sections=["articles"])
     with pytest.raises(ValueError, match="full recovery"):

@@ -63,7 +63,7 @@ def test_cache_encoding_failures_preserve_bytes_and_dirty_state(tmp_path, monkey
     def rejected(*args):
         raise ValueError('unsafe path')
 
-    monkeypatch.setattr(runtime, 'write_text_atomic', rejected)
+    monkeypatch.setattr(runtime, "_write_cache_atomic", rejected)
     with pytest.raises(ValueError, match='unsafe path'):
         runtime.save_cache(path, cache)
 

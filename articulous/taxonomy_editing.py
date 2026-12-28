@@ -11,7 +11,7 @@ from .source_files import SOURCE_STAGE_PREFIX
 from .tree_entries import tree_entries
 from .source_transactions import source_transaction
 from .taxonomy_contracts import TaxonomyEdits, TaxonomyLayout
-from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text
+from .xml_fields import remove_preserving_tails, scalar_text, set_scalar_text, singleton_element
 
 
 def validate_map(mapping):
@@ -48,7 +48,7 @@ def _provenance_fields(tree, provenance):
 
 
 def _optional_scalar(root, name):
-    node = root.find(name)
+    node = singleton_element(root, name)
     return None if node is None else scalar_text(node)
 
 
@@ -176,7 +176,7 @@ def _refresh_document(transaction, relative, source_relative, provenance, staged
     fresh = provenance.hash_fingerprint(source_digest)
     path, expected = _staged_generation(transaction, relative, staged)
     tree = _read_document(path, expected)
-    node = tree.getroot().find(provenance.hash_element)
+    node = singleton_element(tree.getroot(), provenance.hash_element)
     if scalar_text(node) == fresh:
         return False
     set_scalar_text(node, fresh)

@@ -16,6 +16,14 @@ def _require_scalar(element):
         raise ValueError(f'<{element.tag}> must contain text only')
 
 
+def singleton_element(root, name):
+    matches = root.iterfind(name)
+    first = next(matches, None)
+    if next(matches, None) is not None:
+        raise ValueError(f'Duplicate XML field: {name}')
+    return first
+
+
 def scalar_text(element):
     if not len(element):
         return element.text or ''

@@ -76,6 +76,20 @@ class TagMapTests(unittest.TestCase):
                     self.apply(mapping)
                 self.assertEqual(before, self.snapshot())
 
+    def test_fuzz_duplicate_provenance_preserves_batch(self):
+        import random
+
+        path = self.content / "pt/b.xml"
+        rng = random.Random(49)
+        for name in ("translated-from", "source-hash"):
+            for count in (2, 3, rng.randrange(4, 20)):
+                fields = "".join(f"<{name}>{i}</{name}>" for i in range(count))
+                path.write_text(f"<article>{fields}</article>")
+                before = self.snapshot()
+                with self.assertRaisesRegex(ValueError, "Duplicate XML"):
+                    self.apply({"alpha": "new"})
+                self.assertEqual(self.snapshot(), before)
+
     def test_rev053_late_parse_failure_leaves_all_files_unchanged(self):
         (self.content / "pt/b.xml").write_text("<article>")
         before = self.snapshot()

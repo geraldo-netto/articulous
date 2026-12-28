@@ -72,6 +72,13 @@ class TranslationStore:
 
     def validate_filters(self, history, selected) -> None:
         self._database.execute("CREATE TABLE previous (id TEXT PRIMARY KEY, group_id TEXT, markup TEXT, selected INTEGER)")
+        try:
+            self._compare_history(history, selected)
+        finally:
+            with closing(self._database.execute("DROP TABLE previous")):
+                pass
+
+    def _compare_history(self, history, selected):
         self._database.executemany("INSERT INTO previous VALUES (?, ?, ?, ?)", (
             (key, group, markup, selected(key)) for key, (group, markup) in history.items()
         ))

@@ -309,5 +309,18 @@ def test_filter_validation_reuses_markup_for_retained_group_members():
     assert sum(query.startswith("SELECT locale, url") for query in queries) == 1
 
 
+def test_filter_history_is_released_after_failed_and_successful_checks():
+    from contextlib import closing
+    from articulous.translations import TranslationStore
+
+    history = {"article:en:a": ("group", ""), "article:it:a": ("group", "stale")}
+    with closing(TranslationStore()) as store:
+        with pytest.raises(ValueError, match="reciprocal"):
+            store.validate_filters(history, _select_english_translation)
+        store.validate_filters({"article:en:b": ("new", "")}, _select_english_translation)
+        with closing(store._database.execute("SELECT name FROM sqlite_master WHERE name='previous'")) as rows:
+            assert rows.fetchone() is None
+
+
 def _select_english_translation(key):
     return key.startswith("article:en:")

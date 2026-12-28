@@ -217,3 +217,16 @@ for (const mode of ['callback','throw','timeout']) {
  await stopBrowser({exitCode:0,signalCode:null},server,profile,20,async()=>{});
  await assert.rejects(access(profile.path));
 }
+
+for (const state of [0,2,3]) {
+ const socket=new Socket();
+ socket.readyState=state;
+ const opening=connectCDP(socket);
+ if (state===0) {
+  socket.readyState=1;
+  socket.dispatchEvent(new Event('open'));
+  socket.close();
+ }
+ await assert.rejects(bounded(opening),/socket closed/);
+ for (const event of ['close','open','error','message']) assert.equal(getEventListeners(socket,event).length,0);
+}

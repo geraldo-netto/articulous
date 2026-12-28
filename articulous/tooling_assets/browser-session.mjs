@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {spawn} from 'node:child_process';
 
 export async function connectCDP(socket, timeout = 10000) {
+  if (socket.readyState > 1) throw new Error('CDP socket closed');
   if (socket.readyState !== 1) await new Promise((resolve,reject)=>{
     const finish=error=>{clearTimeout(timer);for(const [event,listener] of listeners)socket.removeEventListener(event,listener);error?reject(error):resolve();};
     const listeners=[['open',()=>finish()],['error',()=>finish(new Error('CDP socket error'))],['close',()=>finish(new Error('CDP socket closed'))]];
@@ -36,6 +37,10 @@ export async function connectCDP(socket, timeout = 10000) {
   }
   const listeners=[['close',()=>stop(new Error('CDP socket closed'))],['error',()=>stop(new Error('CDP socket error'))],['message',message]];
   for (const [event, listener] of listeners) socket.addEventListener(event,listener);
+  if (socket.readyState !== 1) {
+    stop(new Error('CDP socket closed'));
+    throw closed;
+  }
   const command=(method,params={})=>new Promise((resolve,reject)=>{
     if(closed || socket.readyState!==1){reject(closed || new Error('CDP socket closed'));return;}
     const id=++sequence;

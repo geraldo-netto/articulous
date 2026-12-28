@@ -29,7 +29,7 @@ class Translator:
     def _key(self, text, source, target, keep_placeholders=True, *, system=None):
         if system is None:
             system = self.prompt(source, target, keep_placeholders)
-        value = [2, self.provider.identity, system, source, target, text, keep_placeholders]
+        value = [3, self.provider.identity, self.model, system, source, target, text, keep_placeholders]
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
     def _valid(self, value, wanted, markup, accept, accept_fragment):

@@ -664,3 +664,22 @@ def test_projected_link_signature_matches_xml_rewrites():
     translate_links(body, MarkupPolicy(), rewrite)
     assert calls == ['/yes', '/yes']
     assert expected == markup_signature(body)
+
+
+def test_shared_cache_isolates_models_and_provenance(tmp_path):
+    source = tmp_path / 'source.xml'
+    source.write_text('<entry><body><p>Text</p></body></entry>')
+    layout = XmlTranslationLayout((), False, False, None, digest)
+    stats = {'units': 0, 'failed': 0}
+    with open_cache(':memory:') as cache:
+        for index, model in enumerate(('first', 'second', 'first')):
+            target = tmp_path / f'{index}.xml'
+            provider = Provider()
+            provider.model = model
+            translator = Translator(provider, cache, prompt, normalize, record_log)
+            with patch.object(provider, 'post', return_value=model.upper()):
+                mirror_xml(source, target, 'aa', 'bb', translator, stats, layout, MarkupPolicy(), record_log)
+            root = etree.parse(str(target))
+            assert root.findtext('translated-by') == model
+            assert root.findtext('body/p') == model.upper()
+            assert translator.cache_hits == int(index == 2)

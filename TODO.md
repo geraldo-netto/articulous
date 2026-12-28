@@ -184,5 +184,4 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW31-060 | open | low | small | Documentation — local Acorn discovery differs between the checkout and copied tooling. | `docs/development.md` gives a Python-only installation before pytest and describes the parser setting later. `backends/processes.session_environment` copies tooling to scratch where javascript-syntax.mjs resolves dependencies relative to that copy. Show the locked npm setup and absolute ARTICULOUS_ACORN export in the local quick start and test from a clean checkout. |
 | REVIEW31-061 | open | low | small | Documentation — analyzer examples depend on one maintainer’s cache layout. | `reviews/complexity/README.md` and `docs/development.md` hard-code /home/netto and a cache identifier. Give portable environment-based examples and a version check for the installed tools. Keep recorded historical execution paths in evidence records. |

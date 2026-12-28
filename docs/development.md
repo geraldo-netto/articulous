@@ -53,6 +53,8 @@ extra and run:
 
 ```sh
 python -m pip install -e ".[test]"
+npm ci --ignore-scripts --no-audit --no-fund
+export ARTICULOUS_ACORN="$PWD/node_modules/acorn"
 python -m pytest
 python -m articulous.coverage_gate coverage.json --directory articulous
 python -m articulous.complexity_gate check
@@ -81,13 +83,10 @@ python -m articulous.backends.xpath -- 'a[b and c]'
 for update warnings; use its already installed bundled engine. Do not request
 `latest` or install missing tools on a metered connection without authorization.
 The native JavaScript coverage gate uses the installed Acorn 8.17.0 parser.
-Set `ARTICULOUS_ACORN` to its package directory when it is outside the normal
-Node lookup path, for example the existing local cache:
-
-```sh
-export ARTICULOUS_ACORN=/home/netto/.npm/_npx/515228b7c8d004a2/node_modules/acorn
-export ARTICULOUS_CHROMIUM=/home/netto/.cache/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell
-```
+Use the absolute package directory in `ARTICULOUS_ACORN`. Browser tests copy
+tooling to a scratch directory where Node resolves packages relative to that
+copy. Export the path from the repository root before starting pytest.
+For a browser outside PATH, set `ARTICULOUS_CHROMIUM` to its absolute executable path.
 
 `tests/test_code_browser.py` runs the maintained code adapter and copy plugin in
 native Chromium against a loopback fixture. It checks DOM/controller lifetimes,
@@ -101,8 +100,8 @@ The test never downloads a browser; manual CI uses its runner's installed Chrome
 `package-lock.json` pins that verification dependency for manual CI runs.
 The parser and test commands never install it automatically; CI's explicit
 `npm ci --ignore-scripts --no-audit --no-fund` step requires network access unless
-its dependency is already cached. No local installation is needed to reuse the
-cache above.
+its dependency is already cached. For an existing installation, point
+`ARTICULOUS_ACORN` at its absolute Acorn 8.17.0 package directory.
 
 ## Installed distribution acceptance
 

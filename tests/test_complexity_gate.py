@@ -944,3 +944,24 @@ def test_javascript_batch_rejects_stale_input_before_parsing(evidence):
     (root / gate.JS_CALIBRATION).write_text('invalid javascript')
     with pytest.raises(ValueError, match='Stale complexity source'):
         gate.check_report(root, report)
+
+
+def test_incremental_capacity_rejection_precedes_remaining_values(tmp_path, monkeypatch):
+    path = tmp_path / 'evidence.json'
+    path.write_bytes(b'prior')
+    monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', 256)
+    with pytest.raises(ValueError, match='capacity'):
+        gate.write_report(path, {'z': object(), 'a': ['🌍' * 40] * 10000})
+    assert path.read_bytes() == b'prior'
+    assert list(tmp_path.iterdir()) == [path]
+    randomizer = random.Random(33104)
+    for _ in range(24):
+        payload = {'z': randomizer.randint(-99, 99), 'a': randomizer.choice(['🌐', 'x', 'é']) * randomizer.randrange(1, 25)}
+        expected = (json.dumps(payload, indent=2, sort_keys=True) + '\n').encode()
+        monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', len(expected))
+        gate.write_report(path, payload)
+        assert path.read_bytes() == expected
+        monkeypatch.setattr(gate, 'MAX_EVIDENCE_BYTES', len(expected) - 1)
+        with pytest.raises(ValueError, match='capacity'):
+            gate.write_report(path, payload)
+        assert path.read_bytes() == expected

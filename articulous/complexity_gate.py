@@ -9,7 +9,7 @@ from . import complexity_native as native
 from . import complexity_xslt as xslt
 from .complexity_contracts import AGGREGATE_SCHEMA, MAX_EVIDENCE_BYTES, decode_function, require_aggregate, require_digest, require_relative
 from .complexity_python import BASELINE, CALIBRATIONS, ast_identity, digest, indexed_functions, projection
-from .filesystem import write_text_atomic
+from .filesystem import atomic_output
 from .tree_entries import tree_entries
 
 EVIDENCE = 'reviews/complexity/functions.json'
@@ -58,9 +58,14 @@ def _check_evidence_capacity(size):
 
 
 def write_report(path, report):
-    text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + '\n'
-    _check_evidence_capacity(len(text))
-    write_text_atomic(path, text)
+    encoder = json.JSONEncoder(indent=2, sort_keys=True, ensure_ascii=True)
+    size = 1
+    with atomic_output(path) as staged, staged.open('w', encoding='ascii', newline='') as stream:
+        for chunk in encoder.iterencode(report):
+            size += len(chunk)
+            _check_evidence_capacity(size)
+            stream.write(chunk)
+        stream.write('\n')
 
 
 def baseline_data(root):

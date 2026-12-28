@@ -181,7 +181,8 @@ def _copy_asset_delta(
     _check_wanted_asset_type(_check_asset_component(dest), dest)
     _prepare_asset_type(dest, True, dest.parent)
     dest.mkdir(parents=True, exist_ok=True)
-    for rel in sorted(stale, reverse=True):
+    stale_roots = (rel for rel in stale if rel.rpartition("/")[0] not in stale)
+    for rel in sorted(stale_roots):
         target = _asset_target(dest, rel)
         _delete_asset_entry(target, dest)
     _remove_asset_type_conflicts(dest, new)

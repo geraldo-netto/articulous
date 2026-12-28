@@ -75,3 +75,23 @@ def test_copy_delta_only_rechecks_mutations(tmp_path, monkeypatch):
     assert len(calls) == len(manifest) + 4
     assert calls.count('a/b/c/5') == 2 and calls.count('a/b/c/6') == 1
     assert (dest / 'a/b/c/5').read_text() == 'changed'
+
+
+def test_stale_tree_is_retired_at_its_topmost_entry(tmp_path, monkeypatch):
+    src, dest = tmp_path / 'src', tmp_path / 'out'
+    (dest / 'keep/gone/sub').mkdir(parents=True)
+    (dest / 'keep/gone/sub/page').touch()
+    (src / 'keep').mkdir(parents=True)
+    manifest = asset_mirror._asset_manifest(src)
+    deleted = []
+    delete = asset_mirror._delete_asset_entry
+
+    def observe(path, root):
+        deleted.append(path)
+        delete(path, root)
+
+    monkeypatch.setattr(asset_mirror, '_delete_asset_entry', observe)
+    stale = {'keep/gone', 'keep/gone/sub', 'keep/gone/sub/page'}
+    asset_mirror._copy_asset_delta(src, dest, manifest, {}, stale)
+    assert deleted == [dest / 'keep/gone']
+    assert list((dest / 'keep').iterdir()) == []

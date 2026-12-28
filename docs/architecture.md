@@ -13,8 +13,9 @@ This guide describes the current implementation. Use
 
 ## Build flow
 
-Both build paths reuse the planner and rendering tasks in `pipeline.py`.
-The diagram shows runtime flow; it is not a complete Python import graph.
+Both build paths share the planner in [`pipeline.py`](../articulous/pipeline.py)
+and the rendering tasks in [`xslt_tasks.py`](../articulous/xslt_tasks.py).
+The diagram shows runtime flow.
 
 ```mermaid
 flowchart TD
@@ -44,8 +45,9 @@ checks and overrides, sets logging, checks dependencies and invokes `run_build`.
 3. Discover articles, capture their inputs and build the required projections.
 4. Plan routes and tasks; reject collisions and unsafe route migrations.
 5. Record pending ownership, prepare output paths and mirror assets.
-6. Run selected tasks, prune obsolete owned output and finalize cache/ownership.
-7. Close task queues, article stores and temporary workspaces.
+6. Run selected tasks and close their queues after submitted work settles.
+7. Prune obsolete owned output and finalize cache and ownership records.
+8. Release the projection's article stores and temporary workspaces.
 
 Fingerprints let unchanged outputs skip rendering. Individual output files are
 replaced atomically; the complete incremental build can be partly updated after
@@ -76,8 +78,11 @@ recovery, with a brief visibility gap during directory replacement.
 |------|-----------------------------------|
 | Admission | [`config.py`](../articulous/config.py) loads/defaults/validates configuration and checks paths. [`sections.py`](../articulous/sections.py) defines shared section and URL-pattern policy. |
 | Articles and publication policy | [`articles.py`](../articulous/articles.py) discovers and parses XML, captures source bytes and reports invalid records. [`article_contracts.py`](../articulous/article_contracts.py) defines publication state and eligibility. Scheduling uses one evaluation time for a build or capture. |
-| Models and planning | [`models.py`](../articulous/models.py) builds page/feed models and URLs. [`pipeline.py`](../articulous/pipeline.py) coordinates projections, task creation, route collision checks and dispatch. |
-| Rendering | [`engines.py`](../articulous/engines.py) implements lxml/Saxon adapters and stylesheet capture. [`sitemaps.py`](../articulous/sitemaps.py) serializes and partitions native sitemaps; pipeline native writers also produce search JSON and robots.txt. |
+| Article storage | [`article_store.py`](../articulous/article_store.py) stores source snapshots and language spools and sorts articles in bounded chunks. |
+| Models and planning | [`models.py`](../articulous/models.py) builds page and feed models and URLs. [`pipeline.py`](../articulous/pipeline.py) coordinates projections, task creation, route collision checks and dispatch. |
+| Output admission and assets | [`output_admission.py`](../articulous/output_admission.py) checks generated paths before registration. [`asset_mirror.py`](../articulous/asset_mirror.py) compares manifests, plans reconciliation and applies asset changes. |
+| XSLT rendering | [`xslt_tasks.py`](../articulous/xslt_tasks.py) owns transform descriptors, disk-backed queues and model projection. [`engines.py`](../articulous/engines.py) dispatches transforms and binds revisions. [`stylesheet_graph.py`](../articulous/stylesheet_graph.py) captures dependencies and resolves their logical URIs. [`saxon_input.py`](../articulous/backends/saxon_input.py) prepares SaxonC inputs and parameters. |
+| Native rendering | [`sitemaps.py`](../articulous/sitemaps.py) serializes and partitions sitemaps. Native writers in the planner also produce search JSON and robots.txt. |
 | Task execution and fingerprints | [`runtime.py`](../articulous/runtime.py) owns cache primitives, hashing, timing and the thread-pool workflow. Submission is limited to twice the worker count; failures cancel pending work and drain submitted tasks. |
 | Route and capture adapters | [`composition.py`](../articulous/composition.py) stores route projections in SQLite. [`capture_adapter.py`](../articulous/capture_adapter.py) exposes captured articles through scoped readers. |
 | Build lifecycle | [`builds.py`](../articulous/builds.py) owns prepared-generation state, validation revisions, private resources and read-only capability views. |
@@ -85,8 +90,9 @@ recovery, with a brief visibility gap during directory replacement.
 | Files and retained ownership | [`filesystem.py`](../articulous/filesystem.py) owns file/lock/staging primitives. [`ownership.py`](../articulous/ownership.py) stores durable output provenance and routes; [`migrations.py`](../articulous/migrations.py) plans owned route obstructions. |
 | Native boundaries | [`backends/`](../articulous/backends/) contains publication, process, locking, image, HTTP-provider and XPath adapters. [`native_workspace.py`](../articulous/native_workspace.py) retains private native input copies through settlement or recovery. |
 
-`pipeline.py` remains the main integration module: its concrete `BuildCtx`,
-`BuildPlan`, article stores, serializers and task builders are implementation
+The planner constructs `BuildCtx`, selects sections and assembles the tasks
+in a `BuildPlan`. The plan coordinates queue closure and releases projection
+resources after use, including on exceptional exits. These are implementation
 details. Callers compose the library through the public contracts below.
 
 ## Contracts and adapters

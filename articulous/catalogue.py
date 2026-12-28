@@ -58,14 +58,6 @@ class _TagCounts:
         return tuple(TagCount(slug, count, self.labels[slug]) for slug, count in sorted(self.counts.items()))
 
 
-def normalized_tag_counts(articles: Iterable[TaggedRecord], language: str) -> tuple[TagCount, ...]:
-    counts = _TagCounts()
-    for article in articles:
-        if article.lang == language:
-            counts.add(article)
-    return counts.freeze()
-
-
 def _language_codes(values: Iterable[str]) -> tuple[str, ...]:
     if isinstance(values, (str, bytes)):
         raise ValueError('Catalogue languages must be a collection')

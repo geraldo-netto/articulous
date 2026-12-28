@@ -4254,22 +4254,12 @@
             "projection_sha256": "ab0e7751bf01be956ca6c3eafc78dca153332171e73d4c70492e1ebc0c8aba7b"
           },
           {
-            "body_sha256": "05fbb9fd0befdea0d9817eadc4b9cd52ef8b8c4f8219c6e71ef316ed1e270c3a",
-            "column": 0,
-            "complexity": 3,
-            "end_column": 26,
-            "end_line": 66,
-            "line": 61,
-            "name": "normalized_tag_counts",
-            "projection_sha256": "fd60bdbd000318f4230425f6160d19fee52216d116dea644aa5d503dfbd37ef2"
-          },
-          {
             "body_sha256": "0251c44bcecbfa6211b3a95ab7665cc0802ee5e7b2b91e103cd0cca15f7b7899",
             "column": 0,
             "complexity": 3,
             "end_column": 20,
-            "end_line": 76,
-            "line": 69,
+            "end_line": 68,
+            "line": 61,
             "name": "_language_codes",
             "projection_sha256": "9d130ea981871d584d420c702751edb0052eaa6261b9804e8c1cb2706648736c"
           },
@@ -4278,8 +4268,8 @@
             "column": 0,
             "complexity": 5,
             "end_column": 93,
-            "end_line": 86,
-            "line": 79,
+            "end_line": 78,
+            "line": 71,
             "name": "_counts_by_language",
             "projection_sha256": "de351529c638af2f919cde945326cbda106d4403f890598cbb2955d74a64f695"
           },
@@ -4288,8 +4278,8 @@
             "column": 4,
             "complexity": 2,
             "end_column": 75,
-            "end_line": 95,
-            "line": 90,
+            "end_line": 87,
+            "line": 82,
             "name": "PublicationCatalogue.__init__",
             "projection_sha256": "9c34ae0f9274ae125da5f96f8132dece523a0635e13869aab9cc746f8736a410"
           },
@@ -4298,8 +4288,8 @@
             "column": 4,
             "complexity": 1,
             "end_column": 29,
-            "end_line": 99,
-            "line": 98,
+            "end_line": 91,
+            "line": 90,
             "name": "PublicationCatalogue.articles",
             "projection_sha256": "0358d2c4619f511b354366451ce044391ec5af04a87bfcbff8e64854ba7c465d"
           },
@@ -4308,15 +4298,15 @@
             "column": 4,
             "complexity": 2,
             "end_column": 37,
-            "end_line": 104,
-            "line": 101,
+            "end_line": 96,
+            "line": 93,
             "name": "PublicationCatalogue.tag_counts",
             "projection_sha256": "45d82bff10bc7bd8ba0e0efba3521459c2273fce856718f9aacd854df4e494e0"
           }
         ],
         "language": "python",
         "path": "articulous/catalogue.py",
-        "sha256": "424456098cee30ad061629c33d9a1af34a06eb62f1097f5506c829b3697cb10f"
+        "sha256": "b09bf1dd74b54c422d21dcd7c7b7c4c3e86f5e724b4bd51dfa1f3be4066754f9"
       },
       {
         "functions": [
@@ -19387,14 +19377,14 @@
             "projection_sha256": "690bcb5a05c507549f5d7445f4bef046e2df5530a3454e7c6ef5051da316ec2e"
           },
           {
-            "body_sha256": "70769bdb809007ce2076d8c5e48f9e03d2aa154f82fe26583cbba17832b0677b",
+            "body_sha256": "948053ad19327eb0127058c5e8fa475b3936a03939dfc7a2d81b25827f54fc03",
             "column": 0,
             "complexity": 1,
-            "end_column": 119,
-            "end_line": 78,
+            "end_column": 30,
+            "end_line": 81,
             "line": 61,
             "name": "test_audit1121_16_counts_each_record_in_one_language_pass",
-            "projection_sha256": "4d07737dfb1a9a11284c076c3ebb186776df8a0497a5dad8452e20702dc7c200"
+            "projection_sha256": "13e936604ad4b96be496eb29b9282f74ad9d8147bcaa9466a5ba9629dc4ebb36"
           },
           {
             "body_sha256": "8c33934c2cfcdb844b82a4cad68013aa4f430a4ebd63ade28a4429d1b85c2806",
@@ -19409,7 +19399,7 @@
         ],
         "language": "python",
         "path": "tests/test_catalogue.py",
-        "sha256": "6b85c4d5140b55c5d2b9ed141a235d499476bae4b93eab615aa66cb94450590f"
+        "sha256": "02c9bbd7311c42dee4f63f9ce6db356ae5fa32c900b50336cd125d24266519c9"
       },
       {
         "functions": [

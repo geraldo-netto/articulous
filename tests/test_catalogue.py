@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import pytest
 
 from articulous.article_contracts import PublicationPolicy
-from articulous.catalogue import PublicationCatalogue, TagCount, normalized_tag_counts
+from articulous.catalogue import PublicationCatalogue, TagCount
 
 
 @dataclass(frozen=True)
@@ -75,4 +75,7 @@ def test_audit1121_16_counts_each_record_in_one_language_pass():
     assert catalogue.tag_counts('de') == ()
     assert len(visits) == len(records)
 
-    assert normalized_tag_counts([article('de'), article(), article(listed=False)], 'en') == (TagCount('c', 1, 'C++'),)
+    mixed = PublicationCatalogue([article('de'), article(), article(listed=False)], ('en', 'de'))
+    assert mixed.tag_counts('en') == (TagCount('c', 1, 'C++'),)
+    with pytest.raises(ValueError, match='disabled'):
+        mixed.tag_counts('fr')

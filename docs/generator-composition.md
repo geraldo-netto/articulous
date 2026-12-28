@@ -737,6 +737,8 @@ configured publication prefix, decodes paths/fragments, follows redirect
 fragments, ignores inert templates and remote/outside-prefix URLs, and reads
 sitemap indexes without revisiting a shard. No language or theme paths are
 assumed. Sitemap XML disables entity resolution and networking.
+Both validation switches require a Python boolean. Constructing a plan with
+an integer, string or `None` for either switch raises `ValueError`.
 Set `require_search_client_rows=True` to check the packaged SearchClient's
 required text fields, optional tags, and HTTP(S) destinations. Relative hrefs
 use the publication base. Root-relative and empty deployment bases use an

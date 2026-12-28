@@ -33,6 +33,22 @@ def publication(tmp_path):
     return tmp_path, base, plan
 
 
+@pytest.mark.parametrize('name', ['require_canonicals', 'require_search_client_rows'])
+def test_review31_130_validation_switches_require_booleans(publication, name):
+    from dataclasses import replace
+    import random
+
+    _, _, plan = publication
+    for flag in (False, True):
+        assert getattr(replace(plan, **{name: flag}), name) is flag
+    rng = random.Random(31130)
+    invalid = [None, 0, 1, 0.0, 1.0, 'true', 'false', '', [], {}]
+    invalid.extend(rng.randint(-2**128, 2**128) for _ in range(32))
+    for value in invalid:
+        with pytest.raises(ValueError, match=name):
+            replace(plan, **{name: value})
+
+
 def test_valid001_neutral_publication_and_dom_lifetime(publication):
     root, base, plan = publication
     result = validate_site(root, base, plan)

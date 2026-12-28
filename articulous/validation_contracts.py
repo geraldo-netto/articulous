@@ -28,6 +28,11 @@ class ValidationPlan:
     require_canonicals: bool = True
     require_search_client_rows: bool = False
 
+    def __post_init__(self):
+        for name in ('require_canonicals', 'require_search_client_rows'):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f'{name} must be boolean')
+
 
 @dataclass(frozen=True)
 class ValidationResult:

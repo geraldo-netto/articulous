@@ -224,7 +224,7 @@ def _ownership_replacement_mode(path, digest):
 
 
 def journal_ownership(output_dir: Path, previous: dict, planned: dict, *, routes) -> None:
-    existing = {path: _file_identity(output_dir / path) for path in planned.keys() - previous.keys()}
+    existing = {path: _file_identity(output_dir / path) for path in planned if path not in previous}
     save_ownership(output_dir, {**previous, **planned}, pending=True, existing=existing, routes=routes,
                    generation=None, translations=None)
 

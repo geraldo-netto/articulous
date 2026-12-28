@@ -10776,14 +10776,14 @@
             "projection_sha256": "8d0fcea8c90fb245781ac4e86225caf5cac641ac05ae8981a8278039a18a65b4"
           },
           {
-            "body_sha256": "90e4685c7ce348786f5a2a605ba984de29759127621a14d16cd1c271dca37f76",
+            "body_sha256": "72a0b1290aba958077207ce944e1b2dc99446ffff356ae96ba32f652286b8ef9",
             "column": 0,
-            "complexity": 2,
+            "complexity": 3,
             "end_column": 54,
             "end_line": 229,
             "line": 226,
             "name": "journal_ownership",
-            "projection_sha256": "26e8c81edbaf21f97ed34d610461ee766c813b1fff8a5312bd4422cf30fd12a9"
+            "projection_sha256": "cfcf0b1136e66c07d0114fe6b42fae442622d0d41a0281470bd7e60d7a20941e"
           },
           {
             "body_sha256": "a01fe1e3e63b6e55dae3f368baa1010085bbe26e516b5d67211692af74d8973a",
@@ -10808,7 +10808,7 @@
         ],
         "language": "python",
         "path": "articulous/ownership.py",
-        "sha256": "de64b4c19541b5997ba19914cd711b82430058d9b54889a4c5dd2ec31d65af4d"
+        "sha256": "e1cf1462c33c9535313ff474501824cc3fce98e642a5fc956ae41afd10b6de2b"
       },
       {
         "functions": [

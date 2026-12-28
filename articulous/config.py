@@ -81,7 +81,7 @@ DEFAULT_CONFIG = {
 }
 
 _BARE_SECTIONS = frozenset(PER_LANG_SECTIONS) | {"rss"}
-_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 
 
 def deep_merge(base: dict, override: dict) -> dict:
@@ -99,7 +99,7 @@ def deep_merge(base: dict, override: dict) -> dict:
 
 
 def _default_config_copy() -> dict:
-    return json.loads(json.dumps(DEFAULT_CONFIG))
+    return deepcopy(DEFAULT_CONFIG)
 
 
 def _require_object(value, name: str) -> dict:
@@ -238,8 +238,8 @@ def _validate_build(config: dict) -> None:
 def _validate_logging(config: dict) -> None:
     logging_config = _require_block(config, "logging")
     level = _require_string(logging_config["level"], "logging.level", nonempty=True)
-    if level.upper() not in _LOG_LEVELS:
-        raise ValueError(f"config logging.level must be one of {sorted(_LOG_LEVELS)}")
+    if level.upper() not in LOG_LEVELS:
+        raise ValueError(f"config logging.level must be one of {sorted(LOG_LEVELS)}")
     log_file = logging_config["file"]
     if log_file is not None:
         _require_string(log_file, "logging.file")
@@ -490,7 +490,7 @@ def normalize_configuration(config: ConfigurationInput, request: ConfigurationOp
     try:
         if not isinstance(config, Mapping):
             raise ConfigurationError('Configuration must be an object')
-        result = deep_merge(deepcopy(DEFAULT_CONFIG), deepcopy(dict(config)))
+        result = deep_merge(_default_config_copy(), deepcopy(dict(config)))
         admitted = admit_configuration(result)
         apply_cli_overrides(admitted, request, root)
         return admitted

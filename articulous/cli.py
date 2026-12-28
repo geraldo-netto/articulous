@@ -7,7 +7,7 @@ import logging
 import sys
 from pathlib import Path
 
-from .config import apply_cli_overrides, load_or_create_config, normalize_configuration
+from .config import LOG_LEVELS, apply_cli_overrides, load_or_create_config, normalize_configuration
 from .engines import check_dependencies
 from .filesystem import regular_file_opener
 from .pipeline import run_build
@@ -16,7 +16,6 @@ from .configuration_contracts import BuildRequest
 
 
 _LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
-_VALID_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 
 
 def parse_cli_args(argv=None):
@@ -101,7 +100,7 @@ def _parse_only_sections(raw):
 
 def _resolve_log_level(level_name: str) -> int:
     name = (level_name or "INFO").upper()
-    if name not in _VALID_LOG_LEVELS:
+    if name not in LOG_LEVELS:
         name = "INFO"
     return getattr(logging, name)
 

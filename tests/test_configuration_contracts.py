@@ -78,6 +78,18 @@ def test_api010_direct_schema_admission_rejects_non_mappings(value):
         config.admit_configuration(value)
 
 
+def test_loaded_and_normalized_defaults_are_independent(tmp_path):
+    from articulous.configuration_contracts import BuildRequest
+    expected = deepcopy(config.DEFAULT_CONFIG)
+    loaded = config.load_or_create_config(tmp_path / 'config.json')
+    normalized = config.normalize_configuration({}, BuildRequest(), tmp_path)
+    loaded['site']['languages'].append('zz')
+    normalized['site']['pagination']['per_page'] += 1
+    assert normalized['site']['languages'] == expected['site']['languages']
+    assert loaded['site']['pagination'] == expected['site']['pagination']
+    assert config.DEFAULT_CONFIG == expected
+
+
 def test_api010_readonly_configuration_input_is_captured(site_root):
     from articulous.configuration_contracts import BuildRequest
     original = {'site': {'site_name': 'Independent'}}

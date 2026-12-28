@@ -68,10 +68,14 @@ class TrackedCache(dict):
         self.dirty = True
         return item
 
-    def pop(self, key, default=None):
-        if key in self:
+    def pop(self, key, default=_MISSING):
+        value = super().pop(key, _MISSING)
+        if value is not _MISSING:
             self.dirty = True
-        return super().pop(key, default)
+            return value
+        if default is _MISSING:
+            raise KeyError(key)
+        return default
 
     def clear(self) -> None:
         if self:

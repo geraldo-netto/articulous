@@ -94,7 +94,9 @@ def pending_jobs(jobs, generated, current, *, force=False):
 def file_budget(jobs, limit):
     if limit is not None and (type(limit) is not int or limit < 0):
         raise ValueError('Translation file limit must be a non-negative integer')
-    return list(jobs[:limit] if limit else jobs)
+    if not limit:
+        return list(jobs)
+    return [job for _, job in zip(range(limit), jobs)]
 
 
 def _destinations(jobs):

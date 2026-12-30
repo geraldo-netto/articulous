@@ -173,6 +173,22 @@ def test_i18n002_invalid_language_inputs(languages):
         validate_languages(languages)
 
 
+def test_file_budget_iterator_fuzz():
+    rng = random.Random(30165)
+    for size in (0, 1, 23):
+        jobs = list(range(size))
+        for limit in (None, 0, 1, size, size + 1, 2**128, *range(2, 10)):
+            source = iter(jobs)
+            end = limit or size
+            assert file_budget(source, limit) == jobs[:end]
+            assert list(source) == jobs[end:]
+    for invalid in [True, False, 1.0, '1', *[-rng.getrandbits(128) - 1 for _ in range(20)]]:
+        source = iter([1])
+        with pytest.raises(ValueError, match='limit'):
+            file_budget(source, invalid)
+        assert next(source) == 1
+
+
 def test_job_iterables_keep_preflight_and_execution_in_sync(tmp_path):
     jobs = [TranslationJob(tmp_path / 'source', tmp_path / str(i), 'aa', 'bb', str(i)) for i in range(3)]
     completed = []

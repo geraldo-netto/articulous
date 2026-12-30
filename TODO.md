@@ -101,7 +101,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-165 | open | low | small | Performance — translation job budgets copy the selected list twice. | Accept iterables like `run_jobs`. Materialize only the requested prefix once and preserve unlimited zero and None cases. |
 
 
 ## Local preview

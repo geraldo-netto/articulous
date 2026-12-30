@@ -931,6 +931,9 @@ confinement, handwritten/current-target filtering and queued target-change
 fences. Create `original_resolver(root, read_origin)` once per stable discovery
 pass and supply the returned callable to `select_original`. It remembers both
 terminal sources and unresolved chains. Discard it before changing the tree.
+`file_budget(jobs, limit)` takes up to the requested number of jobs from an
+iterable and returns a list. A positive limit leaves the rest of an iterator
+untouched. Zero and `None` consume the entire iterable.
 `run_jobs(jobs, execute)` accepts a finite iterable, including a generator.
 It snapshots the job order once before checking destinations and recording
 target fingerprints. Each target is checked again immediately before execution.

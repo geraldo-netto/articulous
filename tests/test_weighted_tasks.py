@@ -76,7 +76,7 @@ def test_unrecoverable_task_append_closes_both_spools(monkeypatch, tmp_path):
 
     queue = xslt_tasks.TaskQueue(Mock(dry_run=False), {})
     spec = xslt_tasks.TransformSpec(b'<doc/>', tmp_path, tmp_path, 'test', ())
-    task = xslt_tasks.XsltTask(spec, Mock(), Mock(), {})
+    task = xslt_tasks.XsltTask(spec, Mock(), Mock(), {}, "")
     monkeypatch.setattr(xslt_tasks, 'input_bytes', Mock(side_effect=OSError('stat')))
     with pytest.raises(OSError, match='stat'):
         queue.append(task)

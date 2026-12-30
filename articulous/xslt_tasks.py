@@ -53,18 +53,19 @@ class XsltTask:
     engine: TransformEngine
     ctx: TransformContext
     cache: dict
+    revision: str
 
     def __call__(self) -> None:
         run_timed(self.spec.cache_key, self._run)
 
     def _run(self) -> None:
-        revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.spec.fingerprint[1])
+        revision = self.engine.resolve_stylesheet_fingerprint(self.spec.xsl_path, self.revision)
         if self.ctx.dry_run:
             self._transform(self.admitted_input(), revision)
             return
         source, source_hash = self._model()
         self._transform(source, revision)
-        fingerprint = (source_hash, revision, *self.spec.fingerprint[2:])
+        fingerprint = (source_hash, str(revision), *self.spec.fingerprint[2:])
         update_cache(self.cache, self.spec.cache_key, fingerprint)
 
     def admitted_input(self):
@@ -110,7 +111,7 @@ class TaskQueue:
     def __init__(self, ctx: TransformContext, cache: dict):
         self._ctx = ctx
         self._cache = cache
-        self._engines: dict[int, TransformEngine] = {}
+        self._bindings: dict[tuple[int, int], tuple[TransformEngine, str]] = {}
         with ExitStack() as cleanup:
             self._file = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
             self._index = cleanup.enter_context(tempfile.TemporaryFile(mode="w+b"))
@@ -118,7 +119,7 @@ class TaskQueue:
         self._count = 0
 
     def append(self, task: XsltTask) -> None:
-        key = id(task.engine)
+        key = id(task.engine), id(task.revision)
         spec = task.spec
         if self._ctx.dry_run and not isinstance(spec.xml_input, Path):
             spec = replace(spec, xml_input=b"")
@@ -132,7 +133,7 @@ class TaskQueue:
         except BaseException:
             self._rollback(start, index)
             raise
-        self._engines[key] = task.engine
+        self._bindings[key] = task.engine, task.revision
         self._count += 1
 
     def _rollback(self, start, index):
@@ -153,7 +154,8 @@ class TaskQueue:
 
     def _entry(self, stored):
         key, spec = stored
-        return XsltTask(spec, self._engines[key], self._ctx, self._cache)
+        engine, revision = self._bindings[key]
+        return XsltTask(spec, engine, self._ctx, self._cache, revision)
 
     def __iter__(self):
         try:
@@ -190,4 +192,5 @@ class TaskQueue:
             offset += length
 
     def close(self) -> None:
+        self._bindings.clear()
         release_all(call, (self._file.close, self._index.close))

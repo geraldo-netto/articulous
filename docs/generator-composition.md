@@ -390,9 +390,14 @@ returncode=None)` rather than requiring callers to catch lxml/subprocess types;
 original exceptions remain chained for adapter diagnostics. Invalid parameter
 types and capture states reject explicitly. Parameter names must be lexical XML
 QNames, such as `title` or `theme:title`. Bind a parameter prefix on the stylesheet root. Inputs and parameter mappings are
-stable caller borrows until synchronous return or failure; retained stylesheet
-snapshots belong to the engine's containing build context. Existing atomic-output
-scopes preserve prior output on failure.
+stable caller borrows until synchronous return or failure. Keep the opaque string
+returned by `prepare_stylesheet` and pass that object to the same engine for
+each planned transform. The token owns the captured stylesheet graph. Task
+queues hold tokens until close, and persistent caches store only digest text.
+Passing plain digest text requires matching files on disk. Each lxml worker
+keeps up to eight recently used compiled stylesheets per engine. Eviction
+allows recompilation from a live token even after source edits. Existing
+atomic-output scopes preserve prior output on failure.
 
 The Linux Saxon adapter copies XML and stylesheet inputs into private directories
 before starting native work. For path inputs it records the original effective

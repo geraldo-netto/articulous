@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import struct
+import weakref
 from pathlib import Path
 
 import pytest
@@ -611,6 +612,33 @@ def test_xslt_dry_run_reports_article_without_reading_snapshot(site_root, seo_co
     assert expected.is_file()
 
 
+def test_spool_retains_revision_once_until_close(site_root, seo_config):
+    ctx = pipeline.build_ctx_from_config(seo_config[1], False)
+    path = site_root / 'template.xsl'
+    path.write_text('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">'
+                    '<!--' + 'x' * 65536 + '--><xsl:template match="/"><old/></xsl:template></xsl:stylesheet>')
+    cache = {}
+    engine = LxmlEngine()
+    revision = engine.prepare_stylesheet(path)
+    snapshot = weakref.ref(engine._stylesheet_snapshot(path, revision))
+    with pipeline.closing(xslt_tasks.TaskQueue(ctx, cache)) as queue:
+        for key in ('one', 'two'):
+            task = pipeline._make_xslt_task(xml_input=b'<root/>', xsl_path=path, xsl_hash=revision,
+                                            output_path=ctx.output_dir / key, cache=cache,
+                                            cache_key=key, engine=engine, ctx=ctx)
+            assert task is not None
+            queue.append(task)
+        del task, revision
+        assert queue._file.tell() < path.stat().st_size
+        path.unlink()
+        for job in queue.admitted():
+            job.run()
+        assert snapshot() is not None
+    assert snapshot() is None
+    assert type(cache['one'][1]) is str
+    assert b'<old/>' in (ctx.output_dir / 'two').read_bytes()
+
+
 def test_task_render_does_not_retain_serialized_payload(site_root, seo_config, monkeypatch):
     import tracemalloc
 
@@ -629,7 +657,7 @@ def test_task_render_does_not_retain_serialized_payload(site_root, seo_config, m
 
     monkeypatch.setattr(xslt_tasks.XsltTask, "_run", measure)
     try:
-        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}))
+        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}, ""))
         tracemalloc.start()
         list(queue.admitted())[0].run()
         assert recorded[0] < len(source) * 1.5
@@ -660,7 +688,7 @@ def test_task_index_preserves_frame_order_and_recovers_short_reads(site_root, se
         engine = LxmlEngine()
         for content in records:
             spec = xslt_tasks.TransformSpec(content, site_root / "xsl", site_root / "out", "test", ())
-            queue.append(xslt_tasks.XsltTask(spec, engine, ctx, {}))
+            queue.append(xslt_tasks.XsltTask(spec, engine, ctx, {}, ""))
         for task in queue.admitted():
             task.run()
         assert seen == records
@@ -742,7 +770,7 @@ def test_dry_run_admission_charges_only_retained_input(site_root, seo_config):
     snapshot = pipeline.ArticleSnapshot(path, 0, 10**9, 'unused')
     for source, charge in ((snapshot, 0), (path.read_bytes(), 0), (path, 65536)):
         spec = xslt_tasks.TransformSpec(source, path, path, 'test', ())
-        task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {})
+        task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}, "")
         assert next(pipeline._weighted_direct_tasks([task])).charge == charge
         with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
             queue.append(task)
@@ -805,7 +833,7 @@ def test_task_append_failure_preserves_offsets(tmp_path, seo_config, monkeypatch
     with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
         for source in (b'first', path, b'last'):
             spec = xslt_tasks.TransformSpec(source, path, path, 'test', ())
-            task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {})
+            task = xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}, "")
             if source == path:
                 with pytest.raises(FileNotFoundError):
                     queue.append(task)
@@ -824,7 +852,7 @@ def test_task_index_rejects_short_and_inconsistent_frames(tmp_path, seo_config):
     ctx = pipeline.build_ctx_from_config(seo_config[1], False)
     spec = xslt_tasks.TransformSpec(b'', tmp_path, tmp_path, 'test', ())
     with pipeline.closing(xslt_tasks.TaskQueue(ctx, {})) as queue:
-        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}))
+        queue.append(xslt_tasks.XsltTask(spec, LxmlEngine(), ctx, {}, ""))
         length = queue._file.tell()
         frame = xslt_tasks._TASK_FRAME.pack(length, length)
         for size in range(len(frame)):

@@ -18,6 +18,8 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
+from collections import OrderedDict
+from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Optional
 
@@ -68,6 +70,16 @@ def safe_xslt_access_control() -> etree.XSLTAccessControl:
 # Engine strategy
 # ------------------------------------------------------------
 
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class _StylesheetRevision(str):
+    owner: object
+    path: str
+    snapshot: StylesheetSnapshot
+
+    def __new__(cls, owner, path, snapshot):
+        return str.__new__(cls, snapshot.fingerprint)
+
+
 class XsltEngine(ABC):
     """
     Abstract base class for XSLT transformation engines.
@@ -88,7 +100,7 @@ class XsltEngine(ABC):
     _standalone_stylesheets = False
 
     def __init__(self):
-        self._snapshots: dict[tuple[str, str], StylesheetSnapshot] = {}
+        self._revision_owner = object()
 
     def prepare_stylesheet(self, path: Path) -> str:
         return self._prepare_stylesheet(path, None)
@@ -98,19 +110,18 @@ class XsltEngine(ABC):
             snapshot = snapshot_stylesheet(path, standalone=self._standalone_stylesheets, overlay=overlay)
         except _ADAPTER_ERRORS as error:
             raise _transform_failure('prepare_stylesheet', error) from error
-        self._snapshots[(Path(os.path.abspath(path)).as_uri(), snapshot.fingerprint)] = snapshot
-        return snapshot.fingerprint
+        return _StylesheetRevision(self._revision_owner, os.path.abspath(path), snapshot)
 
     def resolve_stylesheet_fingerprint(self, path: Path, fingerprint: str) -> str:
         return fingerprint
 
     def _stylesheet_snapshot(self, path: Path, fingerprint: Optional[str]) -> StylesheetSnapshot:
-        uri = Path(os.path.abspath(path)).as_uri()
-        snapshot = self._snapshots.get((uri, fingerprint or ""))
-        if snapshot is None:
-            snapshot = snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
-            if fingerprint is not None and fingerprint != snapshot.fingerprint:
-                raise ValueError(f"Stylesheet fingerprint changed since planning: {path}")
+        if isinstance(fingerprint, _StylesheetRevision) and fingerprint.owner is self._revision_owner:
+            if fingerprint.path == os.path.abspath(path):
+                return fingerprint.snapshot
+        snapshot = snapshot_stylesheet(path, standalone=self._standalone_stylesheets)
+        if fingerprint is not None and fingerprint != snapshot.fingerprint:
+            raise ValueError(f"Stylesheet fingerprint changed since planning: {path}")
         return snapshot
 
     @property
@@ -259,6 +270,7 @@ def _lxml_input(xml_input, base_uri):
 
 class LxmlEngine(XsltEngine):
     _atomic_writer = True
+    _compiled_limit = 8
     name = "lxml"
 
     def __init__(self):
@@ -269,10 +281,10 @@ class LxmlEngine(XsltEngine):
     def cache_identity(self) -> str:
         return f"{self.name}:libxslt={etree.LIBXSLT_VERSION}:serialization=v7"
 
-    def _stylesheet_cache(self) -> dict:
+    def _stylesheet_cache(self) -> OrderedDict:
         cache = getattr(self._thread_local, "stylesheets", None)
         if cache is None:
-            cache = {}
+            cache = OrderedDict()
             self._thread_local.stylesheets = cache
         return cache
 
@@ -288,6 +300,10 @@ class LxmlEngine(XsltEngine):
                 access_control=safe_xslt_access_control(),
             )
             cache[key] = transform, snapshot.explicit_method
+            if len(cache) > self._compiled_limit:
+                cache.popitem(last=False)
+        else:
+            cache.move_to_end(key)
         return cache[key]
 
     def _do_transform(

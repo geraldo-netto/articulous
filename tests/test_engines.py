@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import weakref
 from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
@@ -332,6 +333,47 @@ def test_lxml_engine_caches_stylesheet_by_fingerprint(tmp_path):
         second = engine.prepare_stylesheet(xsl)
         engine.run(xml, xsl, out, stylesheet_fingerprint=second)
     assert compile_xslt.call_count == 2
+
+
+def test_prepared_revisions_release_graphs_and_recompile_live_tokens(tmp_path):
+    engine = LxmlEngine()
+    path = tmp_path / 'page.xsl'
+    output = tmp_path / 'page.xml'
+    snapshots = []
+    first = token = None
+    for number in range(100):
+        path.write_text(MINIMAL_XSLT.replace('<out/>', f'<out n="{number}"/>'))
+        token = engine.prepare_stylesheet(path)
+        if number == 0:
+            first = token
+        snapshots.append(weakref.ref(engine._stylesheet_snapshot(path, token)))
+        engine.run(b'<root/>', path, output, stylesheet_fingerprint=token)
+    del token
+    assert first is not None
+    assert sum(ref() is not None for ref in snapshots) == 1
+    assert len(engine._stylesheet_cache()) == 8
+    path.unlink()
+    engine.run(b'<root/>', path, output, stylesheet_fingerprint=first)
+    assert etree.parse(str(output)).getroot().get('n') == '0'
+    del first
+    assert snapshots[0]() is None
+
+
+def test_revision_scope_and_plain_digest_fuzz(tmp_path):
+    rng = random.Random(33018)
+    engine = LxmlEngine()
+    path = tmp_path / 'page.xsl'
+    path.write_text(MINIMAL_XSLT)
+    token = engine.prepare_stylesheet(path)
+    output = tmp_path / 'page.xml'
+    engine.run(b'<root/>', path, output, stylesheet_fingerprint=str(token))
+    for length in (0, 1, 63, 64, 65, 4096):
+        with pytest.raises(TransformFailure, match='fingerprint changed'):
+            engine.run(b'<root/>', path, output, stylesheet_fingerprint=rng.randbytes(length).hex()[:length])
+    path.write_text(MINIMAL_XSLT.replace('<out/>', '<changed/>'))
+    with pytest.raises(TransformFailure, match='fingerprint changed'):
+        LxmlEngine().run(b'<root/>', path, output, stylesheet_fingerprint=token)
+    assert etree.parse(str(output)).getroot().tag == 'out'
 
 
 def test_lxml_engine_keeps_thread_local_stylesheets(tmp_path):

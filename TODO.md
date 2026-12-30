@@ -41,7 +41,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW33-018 | open | low | medium | Lifecycle — long-lived engines retain every stylesheet revision. | `engines.XsltEngine._snapshots` retains each prepared graph and `LxmlEngine._compiled_stylesheet` keeps every compiled revision per thread. Repeated edits with a reused engine accumulate old trees. Measure retained state across revisions, define a release boundary for outstanding tokens and bound compiled reuse without invalidating planned transforms. |
 
 
 ## Prepared builds and publication

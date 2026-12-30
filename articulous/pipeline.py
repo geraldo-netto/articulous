@@ -374,14 +374,14 @@ def _make_xslt_task(
     output_path, relpath = _record_planned_output(manifest, ctx, cache_key, output_path, route)
     xml_hash = _transform_input_hash(xml_input)
 
-    fingerprint = (xml_hash, xsl_hash, engine.cache_identity, relpath)
+    fingerprint = (xml_hash, str(xsl_hash), engine.cache_identity, relpath)
     fingerprint += _transform_options_fingerprint(parameters, xml_base_uri)
     projected = ctx.model_projection is not None and isinstance(xml_input, (bytes, ArticleSnapshot))
     if not projected and not _needs_output_rebuild(ctx, cache_key, cache, fingerprint, output_path):
         return None
 
     spec = TransformSpec(xml_input, xsl_path, output_path, cache_key, fingerprint, xml_base_uri, parameters or {})
-    return XsltTask(spec, engine, ctx, cache)
+    return XsltTask(spec, engine, ctx, cache, xsl_hash)
 
 
 class _NativeWrite(NamedTuple):

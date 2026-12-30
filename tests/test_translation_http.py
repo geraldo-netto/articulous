@@ -105,6 +105,21 @@ def running(replies):
     assert server.socket.fileno() == -1
 
 
+def test_endpoint_path_query_and_fragment_fuzz():
+    rng = random.Random(31080)
+    queries = ['', 'region=one', 'a=1&a=2', 'path=/', 'q=%23%3F']
+    queries.extend('q=' + ''.join(rng.choices('a+/?=&%0', k=n)) for n in (1, 8, 64, 1024))
+    with running([success() for _ in queries]) as server:
+        for query in queries:
+            suffix = '?' + query if query else ''
+            base = server.endpoint.rstrip('/')
+            endpoint = base + '/' * rng.randrange(5) + suffix + '#ignored/?'
+            provider = HttpProvider(endpoint, 'model')
+            provider.post('System', 'User')
+            assert server.requests[-1][1] == '/api/v1/chat/completions' + suffix
+            assert provider.identity[1] == base + suffix
+
+
 def test_review024_real_request_unicode_and_cache():
     with running([success()]) as server, open_cache(':memory:') as cache:
         provider = HttpProvider(server.endpoint, 'modèle 世界', 0, 1)

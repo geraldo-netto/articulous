@@ -902,7 +902,9 @@ reads and rejected HTTP status. Status failures preserve the original
 `urllib.error.HTTPError` diagnostics with the response closed. If response close
 itself fails, the exception chain retains the response-owning error for explicit
 cleanup retry. `TranslationProvider.model` is a read-only contract property;
-providers may expose immutable model identity.
+providers may expose immutable model identity. The HTTP provider appends
+`/v1/chat/completions` to the endpoint path after trimming trailing slashes.
+Requests and cache identities preserve query parameters and omit fragments.
 
 `tests/test_translation_http.py` uses a controlled loopback provider to verify
 real request encoding, Unicode responses, malformed bodies, status failures,

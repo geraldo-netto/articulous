@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import urllib.error
+from urllib.parse import urlsplit
 import urllib.request
 
 
@@ -20,15 +21,19 @@ class HttpProvider:
     temperature: float = 0.2
     timeout: int = 900
 
+    def _url(self, suffix=''):
+        parts = urlsplit(self.endpoint)
+        return parts._replace(path=parts.path.rstrip('/') + suffix, fragment='').geturl()
+
     @property
     def identity(self):
-        return ('openai-compatible', self.endpoint.rstrip('/'), self.model, self.temperature)
+        return ('openai-compatible', self._url(), self.model, self.temperature)
 
     def post(self, system, user):
         payload = json.dumps({'model': self.model, 'messages': [
             {'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
             'temperature': self.temperature, 'stream': False}).encode()
-        request = urllib.request.Request(self.endpoint.rstrip('/') + '/v1/chat/completions',
+        request = urllib.request.Request(self._url('/v1/chat/completions'),
                                         data=payload, headers={'Content-Type': 'application/json'})
         try:
             with _open_response(request, self.timeout) as response:

@@ -36,7 +36,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-152 | open | low | small | Performance — directory mtime churn invalidates an otherwise identical asset mirror. | `asset_mirror._asset_manifest` stores directory mtime, but `_asset_output_change` checks only directory existence and `_copy_asset_delta` never applies that time. A transient excluded lock can force full reconciliation. Define whether directory times matter and align comparison, copying and cache tests. |
 
 
 ## Native execution

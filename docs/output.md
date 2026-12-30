@@ -69,7 +69,9 @@ source assets directory removes the entire mirrored assets tree.
 Destination file/directory mismatches are repaired, including the mirror
 root when the source directory is empty. If only a file's modification time
 differs, an incremental build restores the source timestamp in place after
-verifying the destination's contents and permissions.
+verifying the destination's contents and permissions. The mirror preserves empty
+directories and ignores directory timestamps, which can change during an edit
+even when the published files stay the same.
 Entries inside the asset source must be regular files or directories;
 destination symlinks and hardlinks are rejected. Asset source opens reject
 symlinks in every path component. Each asset file is copied through open

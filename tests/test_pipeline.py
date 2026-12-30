@@ -5,6 +5,7 @@ import errno
 import json
 import logging
 import os
+import random
 import shutil
 import tracemalloc
 import sqlite3
@@ -312,7 +313,7 @@ def test_copy_assets_rejects_destination_symlinks(tmp_path, component, dry_run):
 @pytest.mark.parametrize("dry_run", [False, True])
 def test_asset_cache_paths_cannot_escape_destination(tmp_path, rel, dry_run):
     ctx = dataclasses.replace(_ctx_for(tmp_path), dry_run=dry_run)
-    cache = {"assets": {"version": 1, "manifest": {rel: ["d", 0]}}}
+    cache = {"assets": {"version": 2, "manifest": {rel: ["d"]}}}
     with pytest.raises(ValueError, match="Invalid asset output path"):
         copy_assets(ctx, cache)
     assert not (ctx.output_dir / "assets").exists()
@@ -395,6 +396,24 @@ def test_copy_assets_skips_when_hash_unchanged(tmp_path, caplog):
     assert any("Skipping unchanged assets" in r.message for r in caplog.records)
 
 
+def test_asset_directory_times_do_not_trigger_mutation(tmp_path):
+    ctx = _ctx_for(tmp_path)
+    cache = {}
+    source = ctx.assets_dir / "empty"
+    source.mkdir()
+    copy_assets(ctx, cache)
+    lock = source / ".edit.articulous.lock"
+    lock.touch()
+    os.utime(source, ns=(0, 0))
+    copy_assets(ctx, cache, before_mutation=pytest.fail)
+    lock.unlink()
+    copy_assets(ctx, cache, before_mutation=pytest.fail)
+    destination = ctx.output_dir / "assets/empty"
+    destination.rmdir()
+    copy_assets(ctx, cache)
+    assert destination.is_dir()
+
+
 @pytest.mark.parametrize("invalid_entry", ["bad", {}, {"version": 0}])
 def test_copy_assets_rebuilds_invalid_cache_version(tmp_path, invalid_entry):
     ctx = _ctx_for(tmp_path)
@@ -403,7 +422,7 @@ def test_copy_assets_rebuilds_invalid_cache_version(tmp_path, invalid_entry):
     dest = tmp_path / "output" / "assets" / "x.txt"
     src.write_text("source")
     copy_assets(ctx, cache)
-    assert cache["assets"]["version"] == 1
+    assert cache["assets"]["version"] == 2
     dest.write_text("stale")
     cache["assets"] = invalid_entry
     copy_assets(ctx, cache)
@@ -414,15 +433,28 @@ def test_copy_assets_rebuilds_invalid_cache_version(tmp_path, invalid_entry):
     None, [], {"style.css": None}, {"style.css": []},
     {"style.css": [{}]}, {"style.css": ["unknown"]},
     {"style.css": ["f", 1]}, {"style.css": ["f", True, 0, "hash"]},
-    {"style.css": ["f", 1, "bad time", "hash"]}, {1: ["d", 0]},
+    {"style.css": ["f", 1, "bad time", "hash"]}, {1: ["d"]}, {"style.css": ["d", 0]},
 ])
 def test_asset_cache_invalid_metadata_is_rebuilt(tmp_path, manifest):
     ctx = _ctx_for(tmp_path)
     (ctx.assets_dir / "style.css").write_text("source")
-    cache = {"assets": {"version": 1, "manifest": manifest}}
+    cache = {"assets": {"version": 2, "manifest": manifest}}
     copy_assets(ctx, cache)
     assert (ctx.output_dir / "assets/style.css").read_text() == "source"
     assert cache["assets"]["manifest"]["style.css"][0] == "f"
+
+
+def test_asset_directory_metadata_fuzz(tmp_path):
+    ctx = _ctx_for(tmp_path)
+    (ctx.assets_dir / "empty").mkdir()
+    cache = {}
+    copy_assets(ctx, cache)
+    rng = random.Random(30152)
+    for size in (0, 1, 2, 128):
+        extra = rng.choices([None, True, 0, 2**128, "d", []], k=size)
+        cache["assets"]["manifest"]["empty"] = ["d", *extra]
+        copy_assets(ctx, cache)
+        assert cache["assets"]["manifest"]["empty"] == ["d"]
 
 
 def test_copy_assets_force_rebuilds_matching_manifest(tmp_path):
@@ -2671,7 +2703,7 @@ def test_review28_08_unpublish_when_an_old_parent_is_a_regular_file(site_root):
     assert page.parent.read_text() == 'manual replacement'
 
 
-@pytest.mark.parametrize("version", [True, 1.0, "1", None, -1, 2**128, 1])
+@pytest.mark.parametrize("version", [True, 2.0, "2", None, -1, 2**128, 1, 2])
 def test_cache_valid01_asset_version_requires_an_integer(site_root, cache_clock, version):
     config = _site_config(site_root)
     run_build(_CLI(), config, site_root)
@@ -2684,8 +2716,8 @@ def test_cache_valid01_asset_version_requires_an_integer(site_root, cache_clock,
 
     run_build(_CLI(), config, site_root)
     saved = json.loads(path.read_text())["__output_roots__"][root]["assets"]["version"]
-    assert type(saved) is int and saved == 1
-    if type(version) is int and version == 1:
+    assert type(saved) is int and saved == 2
+    if type(version) is int and version == 2:
         assert path.stat().st_mtime_ns == before
 
 

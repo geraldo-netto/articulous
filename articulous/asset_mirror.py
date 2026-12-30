@@ -14,7 +14,7 @@ from .tree_entries import tree_entries
 
 
 _ASSET_CACHE_KEY = "assets"
-_ASSET_CACHE_VERSION = 1
+_ASSET_CACHE_VERSION = 2
 
 
 class AssetContext(OutputContext, Protocol):
@@ -40,7 +40,7 @@ def _asset_manifest(root: Path) -> dict:
         rel = path.relative_to(root).as_posix()
         metadata = path.lstat()
         if stat.S_ISDIR(metadata.st_mode):
-            manifest[rel] = ["d", metadata.st_mtime_ns]
+            manifest[rel] = ["d"]
         elif stat.S_ISREG(metadata.st_mode):
             if path.name.startswith(".") and path.name[1:].endswith(".articulous.lock"):
                 continue
@@ -91,7 +91,7 @@ def _asset_target(root: Path, rel: str, *, wanted=False, probe=None) -> Path:
 def _valid_asset_metadata(value) -> bool:
     if not isinstance(value, list) or not value or not isinstance(value[0], str):
         return False
-    expected = {"d": (str, int), "f": (str, int, int, str, int)}.get(value[0], ())
+    expected = {"d": (str,), "f": (str, int, int, str, int)}.get(value[0], ())
     return len(value) == len(expected) and all(
         type(item) is kind for item, kind in zip(value, expected)
     )
@@ -151,7 +151,7 @@ def _save_asset_manifest(cache: Optional[dict], previous: Optional[dict], manife
     if cache is None:
         return
     if previous is None:
-        # JSON true and 1.0 compare equal to 1 in Python's dictionary change tracking.
+        # Integral JSON floats compare equal to integers in dictionary change tracking.
         cache.pop(_ASSET_CACHE_KEY, None)
     cache[_ASSET_CACHE_KEY] = _asset_cache_entry(manifest)
 

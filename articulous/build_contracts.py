@@ -113,7 +113,8 @@ class BuildAPI(Protocol):
     def prepare_build(self, cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                       *, extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
                       backend: PublicationBackend | None = None,
-                      composer: Composer | None = None) -> AbstractContextManager[PreparedBuild]:
+                      composer: Composer | None = None,
+                      stylesheet_dependencies: Iterable[Path] = ()) -> AbstractContextManager[PreparedBuild]:
         ...
 
     def render_prepared(self, prepared: PreparedBuild) -> StagedBuild:
@@ -124,5 +125,6 @@ class BuildAPI(Protocol):
 
     def check_build(self, cli: BuildOptions, config: ConfigurationInput, project_root: Path,
                     *, extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
-                    validators: Iterable[Validator] = (), composer: Composer | None = None) -> ValidationReport:
+                    validators: Iterable[Validator] = (), composer: Composer | None = None,
+                    stylesheet_dependencies: Iterable[Path] = ()) -> ValidationReport:
         ...

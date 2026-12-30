@@ -13,7 +13,6 @@ from threading import Condition, Lock, Thread, current_thread
 from typing import BinaryIO
 import logging
 import os
-import shutil
 
 from .runtime import TrackedCache
 from .articles import ArticleStats, owned_iterator
@@ -26,7 +25,7 @@ from .build_contracts import (
 )
 from .publication_contracts import PublicationBackend, require_core_capabilities
 from .extensions import CapturedSite
-from .engines import StylesheetCapture
+from .engines import NativeEngine, StylesheetCapture
 from .stylesheet_graph import StylesheetOverlay
 from .extensions import BuildComposition, TemplateInput
 from .config import normalize_configuration
@@ -333,15 +332,23 @@ def _capture_context(private, original, extra_pages, cache, extra_artifacts=()):
                    extra_artifacts=extra_artifacts)
 
 
-def _composition_context(callbacks, context, composer, original):
+def _stylesheet_roots(context, dependencies):
+    for section, engine in context.engines.items():
+        if not isinstance(engine, NativeEngine):
+            yield context.xsl_for(section)
+    for page in context.extra_pages:
+        yield page.stylesheet
+    yield from dependencies
+
+
+def _composition_context(callbacks, context, composer, dependencies):
     if composer is None:
         return context, None, None
     if not callable(composer):
         raise ValueError('Build composer must be callable')
-    overlay = context.output_dir.parent / 'inputs/xsl'
-    shutil.copytree(original.xsl_dir, overlay, symlinks=True)
-    capture = StylesheetCapture(StylesheetOverlay(original.xsl_dir, overlay))
-    context = replace(context, xsl_dir=overlay, stylesheet_capture=capture,
+    roots = _stylesheet_roots(context, dependencies)
+    capture = StylesheetCapture(StylesheetOverlay(context.xsl_dir, roots))
+    context = replace(context, stylesheet_capture=capture,
                       engines={name: capture.wrap(engine) for name, engine in context.engines.items()})
     workspace = TempWorkspace()
     callbacks.append(workspace.cleanup)
@@ -351,32 +358,21 @@ def _composition_context(callbacks, context, composer, original):
     if not isinstance(composition, BuildComposition):
         raise ValueError('Build composer must return BuildComposition')
     pages = context.extra_pages + composition.pages
-    mapped = tuple(_overlay_page(page, original.xsl_dir, overlay) for page in pages)
-    return replace(context, extra_pages=mapped, model_projection=composition.project_model,
+    return replace(context, extra_pages=pages, model_projection=composition.project_model,
                    captured_batches=snapshot.sorted_batch), snapshot, composition
-
-
-def _overlay_page(page, source, overlay):
-    stylesheet = Path(page.stylesheet).absolute()
-    if stylesheet.is_relative_to(source):
-        stylesheet = overlay / stylesheet.relative_to(source)
-    return replace(page, stylesheet=stylesheet)
 
 
 def _finish_composition(context, snapshot, composition, routes):
     if composition is None:
         return
-    seen = set()
+    paths = OutputManifest()
     inputs = composition.templates(snapshot, routes) if composition.templates is not None else ()
     with owned_iterator(inputs) as templates:
         for item in templates:
-            if not isinstance(item, TemplateInput) or item.path in seen:
+            if not isinstance(item, TemplateInput) or paths.overlaps_path(item.path):
                 raise ValueError('Template inputs must be unique TemplateInput values')
-            seen.add(item.path)
-            target = context.xsl_dir / item.path
-            validate_output_path(target)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(item.content)
+            paths.reserve_path(item.path)
+            context.stylesheet_capture.overlay.install(item)
     context.stylesheet_capture.freeze()
 
 
@@ -413,7 +409,7 @@ def _registered_cleanup(callbacks, release):
     return close
 
 
-def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifacts=(), *, backend=None):
+def _prepare_locked(stack, cli, original, selected, pages, composer, artifacts, dependencies, *, backend=None):
     cache = TrackedCache()
     owner: _BuildState | None = None
     parent = original.output_dir.parent
@@ -426,7 +422,7 @@ def _prepare_locked(stack, cli, original, selected, pages, composer=None, artifa
     callbacks = []
     stack.callback(_release_resources, callbacks, committed)
     context = _capture_context(private, original, pages, cache, artifacts)
-    context, snapshot, composition = _composition_context(callbacks, context, composer, original)
+    context, snapshot, composition = _composition_context(callbacks, context, composer, dependencies)
     workspace = TempWorkspace()
     release_workspace = _registered_cleanup(callbacks, workspace.cleanup)
     routes = RouteCatalog()
@@ -460,20 +456,32 @@ def _preparation_lock(original, root, backend):
         yield selected
 
 
+def _declared_stylesheets(values, composer):
+    dependencies = tuple(values)
+    if dependencies and composer is None:
+        raise ValueError('Stylesheet dependencies require a composer')
+    for path in dependencies:
+        if not isinstance(path, Path) or path.name in ('', '..') or '\0' in str(path):
+            raise ValueError('Stylesheet dependencies must be Paths naming files')
+    return dependencies
+
+
 @contextmanager
 def prepare_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *,
                   extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
-                  backend: PublicationBackend | None = None, composer: Composer | None = None) -> Iterator[PreparedBuild]:
+                  backend: PublicationBackend | None = None, composer: Composer | None = None,
+                  stylesheet_dependencies: Iterable[Path] = ()) -> Iterator[PreparedBuild]:
     cli = snapshot_request(cli)
     if cli.only_sections or cli.only_langs or cli.only_slugs:
         raise ValueError('Whole-site preparation requires an unfiltered build')
     pages = page_values(extra_pages)
     artifacts = artifact_values(extra_artifacts)
+    dependencies = _declared_stylesheets(stylesheet_dependencies, composer)
     original = _normalized_build_ctx(normalize_configuration(config, cli, project_root), dry_run=False)
     validate_output_path(original.output_dir)
     with ExitStack() as stack:
         selected = stack.enter_context(_preparation_lock(original, project_root, backend))
-        yield _prepare_locked(stack, cli, original, selected, pages, composer, artifacts, backend=backend)
+        yield _prepare_locked(stack, cli, original, selected, pages, composer, artifacts, dependencies, backend=backend)
 
 
 def render_prepared(prepared: PreparedBuild) -> StagedBuild:
@@ -586,7 +594,9 @@ def _check_staged_artifacts(handle, validators, fresh):
 
 def check_build(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *,
                 extra_pages: Iterable[ExtraPage] = (), extra_artifacts: Iterable[ExtraArtifact] = (),
-                validators: Iterable[Validator] = (), composer: Composer | None = None) -> ValidationReport:
-    with prepare_build(cli, config, project_root, extra_pages=extra_pages, extra_artifacts=extra_artifacts, composer=composer) as prepared:
+                validators: Iterable[Validator] = (), composer: Composer | None = None,
+                stylesheet_dependencies: Iterable[Path] = ()) -> ValidationReport:
+    with prepare_build(cli, config, project_root, extra_pages=extra_pages, extra_artifacts=extra_artifacts,
+                       composer=composer, stylesheet_dependencies=stylesheet_dependencies) as prepared:
         checked = _render_validated(prepared, validators)
         return ValidationReport(len(prepared.routes), checked.diagnostics)

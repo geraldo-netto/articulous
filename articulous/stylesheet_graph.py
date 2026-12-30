@@ -1,6 +1,7 @@
 """Immutable recursive stylesheet capture and resolution by logical URI."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 from collections.abc import Iterator
@@ -11,7 +12,7 @@ from urllib.request import url2pathname
 
 import lxml.etree as etree
 
-from .filesystem import open_regular_file
+from .filesystem import open_regular_file, validate_output_path
 from .xml_sources import reject_entity_references, safe_xml_parser
 
 
@@ -35,32 +36,50 @@ class StylesheetSnapshot:
     explicit_method: bool
 
 
-@dataclass(frozen=True)
+def _read_source(logical):
+    try:
+        resolved = logical.resolve(strict=True)
+    except (RuntimeError, OSError) as error:
+        if isinstance(error, OSError) and error.errno != errno.ELOOP:
+            raise
+        raise ValueError(f'Circular stylesheet dependency: {logical}') from error
+    with open_regular_file(resolved) as source:
+        return resolved, source.read()
+
+
 class StylesheetOverlay:
-    source: Path
-    private: Path
+    def __init__(self, source, roots):
+        self.source = source
+        self._paths = {}
+        self._documents = {}
+        _collect_stylesheets(roots, {}, read=self._capture, discovering=True)
 
-    def logical_path(self, path):
-        if path.is_relative_to(self.private):
-            return self.source / path.relative_to(self.private)
-        return path
+    def _capture(self, logical):
+        try:
+            resolved, data = _read_source(logical)
+        except FileNotFoundError:
+            # A template factory may supply a missing include before freeze.
+            resolved, data = logical.resolve(), None
+        self._paths[logical] = resolved
+        self._documents[resolved] = data
+        return resolved, data
 
-    def resolve(self, logical, seen=frozenset()):
-        if not logical.is_relative_to(self.source):
-            return logical.resolve()
-        current = self.private
-        parts = logical.relative_to(self.source).parts
-        for index, part in enumerate(parts):
-            current /= part
-            if current.is_symlink():
-                return self._follow_link(current, parts[index + 1:], seen)
-        return current
+    def install(self, item):
+        logical = self.source / item.path
+        validate_output_path(logical)
+        if self._paths.get(logical, logical) != logical:
+            raise ValueError(f'Cannot replace a captured symlink: {logical}')
+        self._paths[logical] = logical
+        self._documents[logical] = item.content
 
-    def _follow_link(self, path, tail, seen):
-        if path in seen:
-            raise ValueError(f'Circular stylesheet dependency: {self.logical_path(path)}')
-        target = self.logical_path(path.parent) / path.readlink()
-        return self.resolve(Path(os.path.abspath(target.joinpath(*tail))), seen | {path})
+    def read(self, logical):
+        if logical not in self._paths:
+            raise ValueError(f'Undeclared stylesheet dependency: {logical}')
+        resolved = self._paths[logical]
+        data = self._documents[resolved]
+        if data is None:
+            raise ValueError(f'Missing stylesheet dependency: {logical}')
+        return resolved, data
 
 
 def _stylesheet_dependencies(uri, content, standalone):
@@ -75,27 +94,29 @@ def _stylesheet_dependencies(uri, content, standalone):
     return map(_stylesheet_uri_path, dependencies), bool(method)
 
 
-def _capture_stylesheet(path, documents, identities, active, standalone, overlay):
+def _capture_stylesheet(path, documents, identities, active, standalone, read):
     logical = Path(os.path.abspath(path))
     uri = logical.as_uri()
-    if uri not in identities:
-        identities[uri] = overlay.resolve(logical) if overlay is not None else logical.resolve()
-    resolved = identities[uri]
+    if uri in documents:
+        resolved = identities[uri]
+        data = None
+    else:
+        resolved, data = read(logical)
+        identities[uri] = resolved
+        documents[uri] = data
     if resolved in active:
         raise ValueError(f"Circular stylesheet dependency: {logical}")
-    if uri in documents:
+    if data is None:
         return resolved, iter(()), False
-    with open_regular_file(resolved) as source:
-        documents[uri] = source.read()
-    dependencies, explicit_method = _stylesheet_dependencies(uri, documents[uri], standalone)
+    dependencies, explicit_method = _stylesheet_dependencies(uri, data, standalone)
     return resolved, dependencies, explicit_method
 
 
-def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overlay=None) -> bool:
+def _collect_stylesheets(paths, documents: dict, *, standalone=False, read=_read_source, discovering=False) -> bool:
     explicit_method = False
     active: set[Path | None] = set()
     identities = {}
-    pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter((path,)))]
+    pending: list[tuple[Path | None, Iterator[Path]]] = [(None, iter(paths))]
     while pending:
         owner, dependencies = pending[-1]
         dependency = next(dependencies, None)
@@ -103,7 +124,13 @@ def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overl
             active.discard(owner)
             pending.pop()
             continue
-        resolved, children, explicit = _capture_stylesheet(dependency, documents, identities, active, standalone, overlay)
+        try:
+            resolved, children, explicit = _capture_stylesheet(dependency, documents, identities, active, standalone, read)
+        except etree.XMLSyntaxError:
+            # Generated templates may replace an invalid source before final validation.
+            if not discovering:
+                raise
+            continue
         active.add(resolved)
         pending.append((resolved, children))
         explicit_method = explicit_method or explicit
@@ -111,10 +138,9 @@ def _collect_stylesheets(path: Path, documents: dict, *, standalone=False, overl
 
 
 def snapshot_stylesheet(path: Path, *, standalone=False, overlay=None) -> StylesheetSnapshot:
-    if overlay is not None:
-        path = overlay.logical_path(Path(os.path.abspath(path)))
     documents: dict[str, bytes] = {}
-    explicit_method = _collect_stylesheets(path, documents, standalone=standalone, overlay=overlay)
+    read = overlay.read if overlay is not None else _read_source
+    explicit_method = _collect_stylesheets((path,), documents, standalone=standalone, read=read)
     digest = hashlib.sha256()
     for uri, content in documents.items():
         for data in (uri.encode("utf-8"), content):

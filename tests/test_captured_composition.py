@@ -1,17 +1,96 @@
 """ARCH-006: composition shares captured bytes, routes and lifecycle ownership."""
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import random
 
 import pytest
 
 from articulous.builds import check_build, prepare_build, render_prepared
 from articulous.extensions import BuildComposition, TemplateInput
-from articulous.composition_contracts import ExtraPage, Route
+from articulous.composition_contracts import ExtraArtifact, ExtraPage, Route
 from articulous.engines import LxmlEngine, StylesheetCapture
 
 
 STYLE = b'''<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">
 <xsl:include href="../generated.xsl"/><xsl:template match="/">
 <html><body><xsl:value-of select="$title"/></body></html></xsl:template></xsl:stylesheet>'''
+
+
+def test_artifact_composer_captures_only_needed_sources(site_root, seo_config, monkeypatch):
+    from articulous import stylesheet_graph
+    root = site_root / 'xsl'
+    article = root / 'pages/article.xsl'
+    unused = root / 'pages/unused.xsl'
+    unused.write_bytes(b'x' * (8 * 1024**2))
+    (root / 'unrelated').mkdir()
+    (root / 'unrelated/loop').symlink_to('loop')
+    reads = []
+    original = stylesheet_graph.open_regular_file
+
+    def observe(path):
+        reads.append(path)
+        return original(path)
+
+    def compose(_):
+        assert article in reads and unused not in reads
+        article.write_bytes(b'<broken')
+        return BuildComposition(artifacts=lambda *_: [ExtraArtifact('note.txt', b'captured')])
+
+    monkeypatch.setattr(stylesheet_graph, 'open_regular_file', observe)
+    with prepare_build(seo_config[0], seo_config[1], site_root, composer=compose) as prepared:
+        staged = render_prepared(prepared)
+        assert (staged.root / 'note.txt').read_bytes() == b'captured'
+        assert b'First Post' in (staged.root / 'en/articles/first-post/index.html').read_bytes()
+    assert reads.count(article) == 1 and unused not in reads
+
+
+@pytest.mark.parametrize('generated', [False, True])
+def test_declared_composer_graph_precedes_callback_and_allows_overlay(site_root, seo_config, generated):
+    from articulous.publication import build_site
+    root = site_root / 'xsl'
+    main = root / 'pages/extra.xsl'
+    main.write_bytes(STYLE)
+    shared = root / 'generated.xsl'
+    sheet = (b'<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">'
+             b'<xsl:variable name="title">before</xsl:variable></xsl:stylesheet>')
+    shared.write_bytes(sheet)
+    route = Route('page:extra', 'pages', seo_config[1]['site']['base_url'] + '/extra/', 'extra/index.html')
+    page = ExtraPage(route, b'<extra/>', main)
+
+    def compose(_):
+        main.unlink()
+        shared.write_bytes(b'<broken')
+        additions = [TemplateInput('generated.xsl', sheet.replace(b'before', b'overlay'))] if generated else []
+        return BuildComposition((page,), templates=lambda *_: additions)
+
+    build_site(seo_config[0], seo_config[1], site_root, composer=compose, stylesheet_dependencies=iter([main, main]))
+    expected = b'overlay' if generated else b'before'
+    assert expected in (site_root / 'output/extra/index.html').read_bytes()
+
+
+def test_generated_stylesheet_requires_declaration_for_disk_include(site_root, seo_config):
+    (site_root / 'xsl/pages/article.xsl').write_bytes(b'<broken')
+    source = site_root / 'xsl/generated.xsl'
+    source.write_bytes(b'<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">'
+                       b'<xsl:variable name="title">captured</xsl:variable></xsl:stylesheet>')
+    composition = BuildComposition(templates=lambda *_: (TemplateInput('pages/article.xsl', STYLE),))
+    with pytest.raises(ValueError, match='Undeclared stylesheet dependency'):
+        check_build(seo_config[0], seo_config[1], site_root, composer=lambda _: composition)
+    assert not (site_root / 'output').exists()
+    assert not list(site_root.glob('.articulous-stage-*'))
+    assert check_build(seo_config[0], seo_config[1], site_root, composer=lambda _: composition,
+                       stylesheet_dependencies=(source,)).routes
+
+
+def test_composer_dependency_input_fuzz(site_root, seo_config):
+    rng = random.Random(35007)
+    invalid = [None, 42, False, '', Path('.'), Path('..'), Path('/')]
+    invalid.extend(Path('x' * rng.randrange(1024) + '\0') for _ in range(12))
+    for path in invalid:
+        with pytest.raises(ValueError, match='Stylesheet dependencies'):
+            check_build(seo_config[0], seo_config[1], site_root, composer=lambda _: pytest.fail(), stylesheet_dependencies=[path])
+    with pytest.raises(ValueError, match='require a composer'):
+        check_build(seo_config[0], seo_config[1], site_root, stylesheet_dependencies=(Path('index.xsl'),))
 
 
 def test_arch006_single_snapshot_and_route_aware_template_capture(site_root, seo_config):
@@ -156,7 +235,7 @@ def test_arch006_external_stylesheet_is_captured_without_relocation(site_root, s
     route = Route('page:external', 'pages', config['site']['base_url'] + '/external/', 'external/index.html')
     def compose(snapshot):
         return BuildComposition((ExtraPage(route, b'<external/>', stylesheet),))
-    with prepare_build(cli, config, site_root, composer=compose) as prepared:
+    with prepare_build(cli, config, site_root, composer=compose, stylesheet_dependencies=(stylesheet,)) as prepared:
         stylesheet.write_bytes(b'<broken')
         with render_prepared(prepared).open_artifact('external/index.html') as artifact:
             assert b'Captured external resource' in artifact.read()
@@ -199,11 +278,10 @@ def test_review30_051_composition_keeps_external_dependency_base(site_root, seo_
 def test_review30_051_overlay_refuses_circular_symlinks(tmp_path):
     from articulous.stylesheet_graph import StylesheetOverlay
 
-    logical, overlay = tmp_path / 'original', tmp_path / 'private'
-    overlay.mkdir()
-    (overlay / 'loop.xsl').symlink_to('loop.xsl')
+    loop = tmp_path / 'loop.xsl'
+    loop.symlink_to('loop.xsl')
     with pytest.raises(ValueError, match='Circular stylesheet dependency'):
-        StylesheetOverlay(logical, overlay).resolve(logical / 'loop.xsl')
+        StylesheetOverlay(tmp_path, [loop])
 
 
 def test_duplicate_template_closes_retained_producer(site_root, seo_config):

@@ -199,18 +199,19 @@ class NativeEngine:
 class StylesheetCapture:
     def __init__(self, overlay=None):
         self._engines = []
-        self._overlay = overlay
+        self.overlay = overlay
 
     def wrap(self, engine):
         if not isinstance(engine, TransformEngine):
             return engine
-        captured = _DeferredEngine(engine, self._overlay)
+        captured = _DeferredEngine(engine, self.overlay)
         self._engines.append(captured)
         return captured
 
     def freeze(self):
         for engine in self._engines:
             engine.freeze()
+        self.overlay = None
 
 
 class _DeferredEngine(XsltEngine):
@@ -236,8 +237,11 @@ class _DeferredEngine(XsltEngine):
         return path.as_posix()
 
     def freeze(self):
+        if self._frozen:
+            return
         for path in self._paths:
             self._paths[path] = self._prepare_captured_stylesheet(path)
+        self._overlay = None
         self._frozen = True
 
     def _prepare_captured_stylesheet(self, path):

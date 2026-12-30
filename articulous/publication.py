@@ -67,10 +67,10 @@ def recover_publication(destination: Path, cache_path: Path, *, backend=None) ->
 
 def build_site(cli: BuildOptions, config: ConfigurationInput, project_root: Path, *, extra_pages=(), validators=(),
                backend=None, require_atomic=False, require_durable=False, composer=None,
-               extra_artifacts=()) -> ValidationReport:
+               extra_artifacts=(), stylesheet_dependencies=()) -> ValidationReport:
     selected = _backend(backend, require_atomic, require_durable)
     with prepare_build(cli, config, project_root, extra_pages=extra_pages, extra_artifacts=extra_artifacts,
-                       backend=selected, composer=composer) as prepared:
+                       backend=selected, composer=composer, stylesheet_dependencies=stylesheet_dependencies) as prepared:
         checked = _render_validated(prepared, validators)
         report = ValidationReport(len(prepared.routes), checked.diagnostics)
         _publish_current(checked, selected)

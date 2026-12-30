@@ -457,7 +457,8 @@ imports no build, storage or native adapter implementation. `publish` accepts a
 read-only output ownership entries and a `verify()` callback. The boundary adapter
 also supplies immutable route values through read-only `output_routes`; the
 Linux publication operation opts into pre-serialized state files. The adapter
-streams the route catalog into private cache and ownership files, hashes the
+streams the route catalog into private cache and ownership files. It encodes
+route fields directly from catalog columns in key order. It hashes the
 exact UTF-8 bytes and verifies both digests during installation. The preparation
 context removes these files after publication or failure. Reading an existing
 cache for retention still requires memory proportional to that cache. Ordinary

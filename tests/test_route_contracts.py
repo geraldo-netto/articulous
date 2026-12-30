@@ -1,4 +1,7 @@
 """API-003: storage-free composition contracts and bounded catalog borrows."""
+from dataclasses import asdict
+import json
+import random
 import sqlite3
 import subprocess
 import sys
@@ -156,6 +159,25 @@ def test_catalog_columns_round_trip_in_insertion_and_path_order():
         assert list(catalog) == routes
         assert list(catalog.output_paths(inverse=True)) == sorted((r.output_path, r.key) for r in routes)
         assert list(catalog.output_paths()) == sorted((r.key, r.output_path) for r in routes)
+        assert not catalog._readers
+
+
+def test_staged_route_bytes_from_columns_fuzz(tmp_path, monkeypatch):
+    from articulous.composition_contracts import Route
+    from articulous.publication_json import ObjectMembers, stage_json
+    rng = random.Random(30154)
+    expected = {}
+    with composition.RouteCatalog() as catalog:
+        for i in range(64):
+            key = f'page:{63-i}:' + ''.join(rng.choices('a\n"\\Ω😀\0', k=i))
+            route = Route(key, 'pages', f'/{i}/', f'é"{i}/index.html',
+                          rng.choice([None, '', '\ud800', '日本語']), 'static', bool(i % 2))
+            catalog.record(route)
+            expected[key] = asdict(route)
+        monkeypatch.setattr(composition.contracts, 'Route', Mock(side_effect=AssertionError('rebuilt route')))
+        path = tmp_path / 'routes.json'
+        stage_json(path, {'routes': ObjectMembers(catalog.serialized_routes())}, sorted_keys=True)
+        assert path.read_bytes() == json.dumps({'routes': expected}, sort_keys=True, indent=2).encode()
         assert not catalog._readers
 
 

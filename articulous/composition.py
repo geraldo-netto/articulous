@@ -1,7 +1,6 @@
 """SQLite route catalog and output-to-route boundary projections."""
 from collections import deque
 from contextlib import closing
-from dataclasses import asdict
 from pathlib import PurePosixPath
 from threading import current_thread
 import sqlite3
@@ -18,11 +17,11 @@ _SCHEMA = """CREATE TABLE routes (
 _ROUTES = 'SELECT key, section, url, path, language, category, sitemap FROM routes'
 
 
-def _route(row):
+def _route_fields(row):
     key, section, url, path, language, category, sitemap = row
-    return contracts.Route(key, section.decode('utf-8', 'surrogatepass'), url, path,
-                           None if language is None else language.decode('utf-8', 'surrogatepass'),
-                           category, bool(sitemap))
+    return dict(key=key, section=section.decode('utf-8', 'surrogatepass'), url=url, output_path=path,
+                language=None if language is None else language.decode('utf-8', 'surrogatepass'),
+                category=category, sitemap=bool(sitemap))
 
 
 class RouteCatalog:
@@ -92,12 +91,12 @@ class RouteCatalog:
     def __iter__(self):
         with closing(self._rows()) as rows:
             for row in rows:
-                yield _route(row)
+                yield contracts.Route(**_route_fields(row))
 
     def serialized_routes(self):
         with closing(self._rows(_ROUTES + ' ORDER BY key')) as rows:
             for row in rows:
-                yield row[0], asdict(_route(row))
+                yield row[0], _route_fields(row)
 
     def article_keys(self):
         with closing(self._rows("SELECT key FROM routes WHERE key GLOB 'article:*' ORDER BY key")) as rows:

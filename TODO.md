@@ -47,7 +47,6 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-154 | open | low | small | Performance — stream compact route columns directly into staged JSON. | Benchmarks selected compact columns for smaller catalogs and faster builds with a route read. Bypass Route reconstruction and deep copies on publication. Verify ordering, escaping and early cursor release. |
 | REVIEW35-007 | open | low | medium | Performance — composition copies the complete stylesheet directory before knowing which files will be used. | Owner selected declaration before composition. Capture built-in and declared dependencies before callbacks, preserve generated overlay precedence and verify includes without copying unrelated files. |
 
 

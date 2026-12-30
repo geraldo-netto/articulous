@@ -31,16 +31,17 @@ export interface SearchRenderer<Entry, Container> {
   append: (container: Container, entry: Entry) => void;
   publish(container: Container, count: number): void;
 }
+type SearchResults<Metadata extends SearchMetadata> =
+  readonly (PreparedSearchEntry<NoInfer<Metadata>> | undefined)[];
 export interface SearchOptions<Metadata extends SearchMetadata, Container> {
   origin: string;
   load(signal: AbortSignal): Promise<unknown>;
   prepare(raw: SearchIndexRow, url: URL): Metadata;
   select: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[]) =>
-    readonly (PreparedSearchEntry<NoInfer<Metadata>> | undefined)[] |
-    PromiseLike<readonly (PreparedSearchEntry<NoInfer<Metadata>> | undefined)[]>;
+    SearchResults<Metadata> | PromiseLike<SearchResults<Metadata>>;
   /** The result is copied before rendering unless it has frozen, dense, defined data properties, so a mutable array may be reused. */
-  match: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[], query: string) =>
-    readonly (PreparedSearchEntry<NoInfer<Metadata>> | undefined)[];
+  match: (entries: readonly PreparedSearchEntry<NoInfer<Metadata>>[], query: string, signal: AbortSignal) =>
+    SearchResults<Metadata> | PromiseLike<SearchResults<Metadata>>;
   renderer: SearchRenderer<PreparedSearchEntry<NoInfer<Metadata>>, Container>;
   batchSize?: number;
   /** Yield between index preparation batches and between rendering batches. */

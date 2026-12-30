@@ -1155,7 +1155,12 @@ their original type, and class fields without methods can appear readonly throug
 the snapshot. URLs, dates, functions and class instances retain their caller-owned
 identity at runtime. The controller
 snapshots the selection array's membership and order before caching it.
-`select` may return that array or a promise for it; `match` is synchronous.
+`select` and `match` can return arrays or promises for arrays.
+`match(entries, query, signal)` receives the complete selection once per query
+so it can rank across all results. For expensive queries, yield between chunks
+or use a worker and check `signal.throwIfAborted()` before resuming. A newer
+query, reset or disposal aborts pending matching and releases the search wait.
+The caller owns worker cleanup. Synchronous matching still runs to completion.
 It also snapshots each match array before rendering starts, so a matcher may reuse
 a scratch array; frozen match arrays with dense, defined data properties are rendered without a copy.
 Array gaps and `undefined` entries are dropped without a warning from the loaded

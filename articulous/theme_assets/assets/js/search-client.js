@@ -165,27 +165,27 @@ globalThis.SearchClient = (() => {
     let entries, request, revision=0, closed=false;
     const active = current => !closed && current === revision;
 
-    let renderWait;
+    let queryWait;
     function supersede() {
       const current = ++revision;
-      const previous = renderWait;
-      renderWait = undefined;
+      const previous = queryWait;
+      queryWait = undefined;
       previous?.abort();
       return current;
     }
 
-    async function yieldRender() {
+    async function interruptible(operation) {
       const controller = new AbortController();
-      renderWait = controller;
+      queryWait = controller;
       const {signal} = controller;
       let cancel;
       const cancelled = new Promise(resolve => {cancel = resolve;});
       signal.addEventListener('abort', cancel, {once:true});
       try {
-        await Promise.race([schedule(signal), cancelled]);
+        return await Promise.race([operation(signal), cancelled]);
       } finally {
         signal.removeEventListener('abort', cancel);
-        if (renderWait === controller) renderWait = undefined;
+        if (queryWait === controller) queryWait = undefined;
       }
     }
 
@@ -259,8 +259,10 @@ globalThis.SearchClient = (() => {
       return true;
     }
 
-    function matching(items, query) {
-      const matches = match(items, query);
+    async function matching(items, query, signal) {
+      const result = match(items, query, signal);
+      const matches = Array.isArray(result) ? result : await result;
+      if (signal.aborted) return;
       if (!Array.isArray(matches)) throw new TypeError('Search matching must return an array');
       return matches === items || stableMatches(matches) ? matches : snapshotEntries(matches);
     }
@@ -280,7 +282,7 @@ globalThis.SearchClient = (() => {
       const container = renderer.create();
       for (let offset=0;offset<matches.length;offset+=batchSize) {
         if (!active(current)) return null;
-        if (offset) await yieldRender();
+        if (offset) await interruptible(schedule);
         if (!active(current)) return null;
         if (!appendBatch(container,matches,offset,current)) return null;
       }
@@ -302,7 +304,7 @@ globalThis.SearchClient = (() => {
         if (!beginRendering(current)) return;
         const items=await loadEntries();
         if (!active(current)) return;
-        const matches=matching(items,query);
+        const matches=await interruptible(signal => matching(items,query,signal));
         const container=await renderMatches(matches,current);
         if (active(current)) renderer.publish(container,matches.length);
       } catch (error) {

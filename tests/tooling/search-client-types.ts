@@ -137,7 +137,10 @@ client.create({
 client.create({
   ...sparse,
   select: async items => [undefined, items[0]],
-  match: items => items.filter(item => item.title),
+  match: async (items, query, signal) => {
+    signal.throwIfAborted();
+    return items.filter(item => item.title.includes(query));
+  },
 });
 client.create({
   ...sparse,

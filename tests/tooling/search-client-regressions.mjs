@@ -697,6 +697,47 @@ for(let seed=0;seed<12;seed++){
  f.controller.dispose();
 }
 
+for (const action of ['search','reset','dispose']) {
+ const waiting=deferred(), started=deferred();
+ const f=fixture({async match(items,query,signal){
+  if(query==='old'){started.resolve(signal);return waiting.promise;}
+  assert.equal(signal.aborted,false);
+  assert.equal(items.length,rows.length);
+  return [...items].reverse();
+ }});
+ const old=f.controller.search('old');
+ const signal=await started.promise;
+ await f.controller[action]('new');
+ await old;
+ assert.ok(signal.aborted);
+ let reads=0;
+ waiting.resolve(Object.defineProperty([],0,{get(){reads++;return rows[0];}}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads,0);
+ const expected=action==='search' ? [...rows].reverse() : [];
+ assert.deepEqual(f.events.appended.map(item=>item.title),expected.map(item=>item.title));
+ assert.equal(f.events.published.length,Number(action==='search'));
+ assert.deepEqual(f.events.failed,[]);
+ f.controller.dispose();
+}
+
+for(let seed=0;seed<12;seed++){
+ const pick=seeded(seed),size=[0,1,199,200,201,503][pick(6)];
+ const invalid=[null,false,1,{},'text',{length:2**32}][pick(6)];
+ const f=fixture({async match(items,query){
+  if(query==='bad')return invalid;
+  if(query==='error')throw new Error('matcher failed');
+  return items.slice(0,size);
+ }});
+ await f.controller.search('bad');
+ await f.controller.search('error');
+ await f.controller.search('valid');
+ assert.match(f.events.failed[0].message,/must return an array/);
+ assert.match(f.events.failed[1].message,/matcher failed/);
+ assert.equal(f.events.published[0].count,size);
+ f.controller.dispose();
+}
+
 for (const reversed of [false,true]) {
  const input=new Array(10001), reads=[];
  for (const index of [4000,8000,10000]) {

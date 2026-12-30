@@ -102,18 +102,21 @@ def test_local_incremental_cache_transfers_without_losing_history(tmp_path, monk
     assert selected.path.exists() is saved
 
 
-def test_journal_discovery_filters_siblings_in_one_pass(monkeypatch, tmp_path):
+def test_journal_discovery_only_enumerates_cache_root(monkeypatch, tmp_path):
     from articulous import cache_store
 
-    class Children(list):
-        def remove(self, value):
-            pytest.fail('quadratic removal')
+    for name in ('output', 'content', '.hidden'):
+        (tmp_path / name / 'nested').mkdir(parents=True)
+    visits = []
+    scandir = cache_store.os.scandir
 
-    children = Children(['keep', *[f'.out{i}.articulous-transaction' for i in range(5000)], '.keep'])
-    monkeypatch.setattr(cache_store.os, 'walk', lambda *args, **kwargs: [(tmp_path, children, [])])
-    monkeypatch.setattr(cache_store, '_pending_journal', lambda *_: False)
+    def observe(path):
+        visits.append(path)
+        return scandir(path)
+
+    monkeypatch.setattr(cache_store.os, 'scandir', observe)
     assert not cache_store._has_pending_journal(tmp_path / 'cache', tmp_path)
-    assert children == ['keep', '.keep']
+    assert visits == [tmp_path]
 
 
 def test_touched_partition_hints_follow_stamp_replacement_and_removal(tmp_path, cache_clock, monkeypatch):

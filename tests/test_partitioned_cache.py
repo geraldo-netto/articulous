@@ -24,7 +24,7 @@ from articulous.filesystem import cache_lock_path, lock_file
 from articulous.ownership import ownership_path
 from articulous.publication import build_site, lock_site, recover_publication
 from articulous.publication_contracts import PublicationInput
-from articulous.publication_paths import transaction_path
+from articulous.publication_paths import journal_marker, retirement_path, transaction_path
 
 DAY = 86_400
 REQUEST = BuildRequest()
@@ -249,6 +249,11 @@ from articulous.backends.posix import PosixPublicationBackend
 from articulous.configuration_contracts import BuildRequest
 from articulous.publication import build_site
 class Interrupted(PosixPublicationBackend):
+    def _finish_retirement(self, retired, destination, cache):
+        if sys.argv[3] == 'retired' and retired.exists():
+            os._exit(91)
+        super()._finish_retirement(retired, destination, cache)
+
     def _set_phase(self, path, data, phase):
         super()._set_phase(path, data, phase)
         if phase == sys.argv[3]:
@@ -278,15 +283,47 @@ def test_perf37_publication_recovery_uses_active_root_after_interruption(site_ro
     assert not transaction_path(site_root / 'second').exists()
 
 
-def test_perf31_migration_waits_for_pending_legacy_journals(site_root, caplog):
+@pytest.mark.parametrize('retired', [False, True])
+def test_migration_waits_for_nested_journals(site_root, caplog, retired):
     pipeline.run_build(REQUEST, _config(enable=False), site_root)
-    _interrupt_publication(site_root, 'nested/second', 'prepared')
+    output = site_root / 'nested/second'
+    marker = journal_marker(_base(site_root), output)
+    _interrupt_publication(site_root, 'nested/second', 'retired' if retired else 'prepared')
+    if retired:
+        assert retirement_path(transaction_path(output)).is_dir()
+    assert marker.exists()
+    assert not cache_store._has_pending_journal(site_root / 'other-cache', site_root)
     pipeline.run_build(REQUEST, _config(), site_root)
     assert not _selected(site_root, 'output').partitioned
     assert 'partitioning pending recovery' in caplog.text
-    recover_publication(site_root / 'nested/second', _base(site_root))
+    recover_publication(output, _base(site_root))
+    assert not marker.exists()
     pipeline.run_build(REQUEST, _config(), site_root)
     assert _selected(site_root, 'output').partitioned
+
+
+def test_nested_journal_marker_fuzz(tmp_path):
+    cache = _base(tmp_path)
+    output = tmp_path / 'nested/second'
+    marker = journal_marker(cache, output)
+    rng = random.Random(31108)
+    expected = json.dumps([str(cache), str(output)]).encode()
+    for size in (0, 1, len(expected) - 1, len(expected), len(expected) + 1, 8192):
+        data = rng.randbytes(size)
+        marker.write_bytes(data)
+        assert cache_store._has_pending_journal(cache, tmp_path)
+        with pytest.raises(ValueError, match='Invalid publication journal marker'):
+            recover_publication(output, cache)
+        assert marker.read_bytes() == data
+    marker.write_bytes(expected)
+    recover_publication(output, cache)
+    assert not marker.exists()
+
+
+def test_reserved_marker_rejects_configuration_alias(tmp_path):
+    marker = journal_marker(_base(tmp_path), tmp_path / 'nested/output')
+    with pytest.raises(ConfigurationError, match='publication journal marker'):
+        normalize_configuration(_config(marker.name), REQUEST, tmp_path)
 
 
 def test_perf37_lock_selection_retries_if_layout_changes_before_lock(site_root):
@@ -364,10 +401,10 @@ def test_perf31_activation_preserves_state_if_directory_cannot_be_scanned(tmp_pa
     base.write_text('{"fingerprint": [1]}')
     selected = cache_store.select_cache(base, tmp_path / 'output')
 
-    def unreadable(*args, onerror):
-        onerror(PermissionError('unreadable directory'))
+    def unreadable(*args):
+        raise PermissionError('unreadable directory')
 
-    monkeypatch.setattr(cache_store.os, 'walk', unreadable)
+    monkeypatch.setattr(cache_store.os, 'scandir', unreadable)
     cache_store.finish_cache_update(selected, 3, True)
     assert base.read_text() == '{"fingerprint": [1]}'
     assert 'cache maintenance failed: unreadable directory' in caplog.text

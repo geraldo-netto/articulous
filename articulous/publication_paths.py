@@ -1,4 +1,6 @@
 """Shared filesystem admission for the reserved publication transaction tree."""
+from hashlib import sha256
+import os
 from pathlib import Path
 
 from .filesystem import validate_path_length
@@ -7,10 +9,26 @@ from .ownership import ownership_path
 
 _TRANSACTION = '.articulous-transaction'
 _SHORT_RETIREMENT = '.articulous-retired'
+_MARKER = '.articulous-journal-'
 
 
 def transaction_path(destination: Path) -> Path:
     return destination.parent / f'.{destination.name}{_TRANSACTION}'
+
+
+def journal_prefix(cache: Path) -> str:
+    return _MARKER + sha256(os.fsencode(cache.name)).hexdigest() + '-'
+
+
+def journal_marker(cache: Path, destination: Path) -> Path:
+    return cache.with_name(journal_prefix(cache) + sha256(os.fsencode(destination)).hexdigest())
+
+
+def reserved_journal_marker(path: Path, directory: Path) -> bool:
+    if not path.is_relative_to(directory):
+        return False
+    parts = path.relative_to(directory).parts
+    return bool(parts and parts[0].startswith(_MARKER))
 
 
 def retirement_path(transaction: Path) -> Path:

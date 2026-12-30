@@ -36,7 +36,7 @@ from .json_objects import unique_object
 from .languages import validate_languages
 from .ownership import ownership_path
 from .xml_fields import xml_text_valid
-from .publication_paths import validate_publication_paths
+from .publication_paths import reserved_journal_marker, validate_publication_paths
 
 
 DEFAULT_CONFIG = {
@@ -424,9 +424,16 @@ def _validate_cache_namespace(namespace, destination, paths):
     validate_publication_paths(destination, [namespace])
 
 
-def _validate_partition_paths(build, cache, output, paths):
-    if any(reserved_activity_path(form, cache.parent) for path, physical in paths.items() for form in (path.absolute(), physical)):
+def _validate_cache_sidecars(cache, paths):
+    forms = [form for path, physical in paths.items() for form in (path.absolute(), physical)]
+    if any(reserved_journal_marker(form, cache.parent) for form in forms):
+        raise ValueError('Build state path overlaps reserved publication journal marker')
+    if any(reserved_activity_path(form, cache.parent) for form in forms):
         raise ValueError('Build state path overlaps reserved fingerprint cache activity file')
+
+
+def _validate_partition_paths(build, cache, output, paths):
+    _validate_cache_sidecars(cache, paths)
     namespace = cache_namespace(cache)
     if build["partition_cache"] or namespace.exists() or namespace.is_symlink():
         _validate_cache_namespace(namespace, output, paths)

@@ -10,14 +10,36 @@ import shutil
 from ..cache_store import partition_path
 from ..filesystem import (
     _directory_handle, cache_lock_path, sibling_lock_path, lock_file, open_regular_file,
-    private_directory, validate_output_path, write_text_atomic,
+    private_directory, validate_output_path, write_text_atomic, write_text_if_absent,
 )
 from ..json_objects import unique_object
 from ..ownership import ownership_path, save_ownership, validate_owned_output
 from . import publication_capabilities
 from . import publication_snapshots as snapshots
 from ..publication_contracts import PublicationInput, StagedPublicationInput, accepts_staged_publication
-from ..publication_paths import retirement_path, transaction_path, validate_publication_paths
+from ..publication_paths import journal_marker, retirement_path, transaction_path, validate_publication_paths
+
+
+def _register_journal(destination, cache):
+    if destination.parent == cache.parent:
+        return
+    marker = journal_marker(cache, destination)
+    if not write_text_if_absent(marker, json.dumps([str(cache), str(destination)])):
+        raise ValueError(f'Publication journal marker already exists: {marker}')
+
+
+def _release_journal(destination, cache):
+    if destination.parent == cache.parent:
+        return
+    marker = journal_marker(cache, destination)
+    expected = json.dumps([str(cache), str(destination)]).encode()
+    try:
+        with open_regular_file(marker) as source:
+            if os.fstat(source.fileno()).st_nlink != 1 or source.read(len(expected) + 1) != expected:
+                raise ValueError(f'Invalid publication journal marker: {marker}')
+    except FileNotFoundError:
+        return
+    marker.unlink()
 
 
 def _cache_digest(publication):
@@ -137,6 +159,7 @@ class PosixPublicationBackend:
         transaction = self._transaction(destination)
         with private_directory(stage) as intent:
             self._set_phase(intent, data, 'capturing')
+            _register_journal(destination, cache)
             self._rename(intent, transaction)
         try:
             data['cache_before'] = snapshots.snapshot(cache, transaction / 'cache.before')
@@ -265,6 +288,7 @@ class PosixPublicationBackend:
         retired = retirement_path(transaction)
         self._rename(transaction, retired)
         self._finish_retirement(retired, Path(data['destination']), Path(data['cache']))
+        _release_journal(Path(data['destination']), Path(data['cache']))
 
     def _finish_retirement(self, retired, destination, cache):
         validate_output_path(retired)
@@ -284,6 +308,7 @@ class PosixPublicationBackend:
         validate_output_path(transaction)
         self._finish_retirement(retirement_path(transaction), destination, cache_path)
         if not transaction.exists():
+            _release_journal(destination, cache_path)
             return
         data = self._read_journal(transaction, destination, cache_path)
         if data['phase'] == 'committed':

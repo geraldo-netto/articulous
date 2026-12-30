@@ -17,7 +17,7 @@ from .filesystem import (
 )
 from .json_objects import unique_object
 from .output_cache import CACHE_ROOTS_KEY, LAST_USED_KEY, cutoff_for, is_expired, last_used, output_cache_roots
-from .publication_paths import is_journal_directory, transaction_path
+from .publication_paths import is_journal_directory, journal_prefix, transaction_path
 from .runtime import load_cache
 
 _LAYOUT_MARKER = 'layout-v1'
@@ -121,17 +121,15 @@ def _pending_journal(path: Path, base: Path) -> bool:
 
 
 def _has_pending_journal(base: Path, project: Path) -> bool:
-    def failed(error):
-        raise error
-
-    for folder, dirs, _ in os.walk(project, onerror=failed):
-        retained = []
-        for name in dirs:
-            if not name.startswith('.') or not is_journal_directory(Path(folder) / name):
-                retained.append(name)
-            elif _pending_journal(Path(folder) / name, base):
-                return True
-        dirs[:] = retained
+    prefix = journal_prefix(base)
+    for directory in {project, base.parent}:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if entry.name.startswith(prefix):
+                    return True
+                if entry.name.startswith('.') and is_journal_directory(Path(entry.path)) and entry.is_dir():
+                    if _pending_journal(Path(entry.path), base):
+                        return True
     return False
 
 

@@ -2,7 +2,6 @@
 from collections import deque
 from contextlib import closing
 from dataclasses import asdict
-import json
 from pathlib import PurePosixPath
 from threading import current_thread
 import sqlite3
@@ -10,6 +9,20 @@ from urllib.parse import quote
 
 from . import composition_contracts as contracts
 from .filesystem import release_all
+
+
+_SCHEMA = """CREATE TABLE routes (
+    key TEXT PRIMARY KEY, section BLOB NOT NULL, url TEXT NOT NULL, path TEXT NOT NULL,
+    language BLOB, category TEXT NOT NULL, sitemap INTEGER NOT NULL
+)"""
+_ROUTES = 'SELECT key, section, url, path, language, category, sitemap FROM routes'
+
+
+def _route(row):
+    key, section, url, path, language, category, sitemap = row
+    return contracts.Route(key, section.decode('utf-8', 'surrogatepass'), url, path,
+                           None if language is None else language.decode('utf-8', 'surrogatepass'),
+                           category, bool(sitemap))
 
 
 class RouteCatalog:
@@ -21,7 +34,7 @@ class RouteCatalog:
         self._closed = False
         self._count = 0
         try:
-            with closing(self._db.execute('CREATE TABLE routes (key TEXT PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL)')):
+            with closing(self._db.execute(_SCHEMA)):
                 pass
         except BaseException:
             self._db.close()
@@ -37,10 +50,13 @@ class RouteCatalog:
 
     def record(self, route: contracts.Route) -> None:
         self._require_open()
-        with closing(self._db.execute('INSERT INTO routes VALUES (?, ?, ?)', (route.key, route.output_path, json.dumps(asdict(route))))):
+        language = None if route.language is None else route.language.encode('utf-8', 'surrogatepass')
+        row = (route.key, route.section.encode('utf-8', 'surrogatepass'), route.url,
+               route.output_path, language, route.category, route.sitemap)
+        with closing(self._db.execute('INSERT INTO routes VALUES (?, ?, ?, ?, ?, ?, ?)', row)):
             self._count += 1
 
-    def _reader(self, query='SELECT data FROM routes ORDER BY rowid'):
+    def _reader(self, query=_ROUTES + ' ORDER BY rowid'):
         self._require_open()
         reader = self._db.execute(query)
         try:
@@ -75,13 +91,13 @@ class RouteCatalog:
 
     def __iter__(self):
         with closing(self._rows()) as rows:
-            for data, in rows:
-                yield contracts.Route(**json.loads(data))
+            for row in rows:
+                yield _route(row)
 
     def serialized_routes(self):
-        with closing(self._rows('SELECT key, data FROM routes ORDER BY key')) as rows:
-            for key, data in rows:
-                yield key, json.loads(data)
+        with closing(self._rows(_ROUTES + ' ORDER BY key')) as rows:
+            for row in rows:
+                yield row[0], asdict(_route(row))
 
     def article_keys(self):
         with closing(self._rows("SELECT key FROM routes WHERE key GLOB 'article:*' ORDER BY key")) as rows:

@@ -133,8 +133,8 @@ def test_route_wrapper_releases_retained_iterator(monkeypatch, serialized, inval
     with composition.RouteCatalog() as catalog:
         catalog.record(Route('page:x', 'pages', '/x/', 'x/index.html'))
         if invalid:
-            catalog._db.execute("UPDATE routes SET data = 'invalid'").close()
-        rows = catalog._rows('SELECT key, data FROM routes') if serialized else catalog._rows()
+            catalog._db.execute("UPDATE routes SET section = x'ff'").close()
+        rows = catalog._rows()
         monkeypatch.setattr(catalog, '_rows', Mock(return_value=rows))
         wrapper = catalog.serialized_routes() if serialized else iter(catalog)
         if invalid:
@@ -143,6 +143,19 @@ def test_route_wrapper_releases_retained_iterator(monkeypatch, serialized, inval
         else:
             next(wrapper)
             wrapper.close()
+        assert not catalog._readers
+
+
+def test_catalog_columns_round_trip_in_insertion_and_path_order():
+    from articulous.composition_contracts import Route
+    routes = [Route('page:Ω', 'p\ud800', '/b/', 'b/index.html', '\udfff', 'static', False),
+              Route('article:é', 'articles', '/a/', 'a/index.html', None, 'article')]
+    with composition.RouteCatalog() as catalog:
+        for route in routes:
+            catalog.record(route)
+        assert list(catalog) == routes
+        assert list(catalog.output_paths(inverse=True)) == sorted((r.output_path, r.key) for r in routes)
+        assert list(catalog.output_paths()) == sorted((r.key, r.output_path) for r in routes)
         assert not catalog._readers
 
 

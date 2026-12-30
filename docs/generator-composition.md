@@ -135,7 +135,9 @@ with RouteCatalog() as routes:
 ```
 
 Use a fresh catalog for each build. The SQLite adapter implements independent
-`RouteReader`/`RouteWriter` interfaces. It stores routes on disk and is re-iterable
+`RouteReader`/`RouteWriter` interfaces. The temporary table stores each route
+field once. Iteration follows insertion order, while publication reads owners
+in path order and route metadata in key order. The catalog is re-iterable
 until its context closes. Each admitted cursor belongs to the catalog. Iterator
 exit releases it. Catalog close attempts every remaining cursor and then the
 connection, reporting multiple failures as an `ExceptionGroup`. If connection

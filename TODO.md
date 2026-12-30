@@ -101,8 +101,7 @@ Existing estimates describe the declined work.
 
 | id | status | severity | effort | description | notes |
 |----|--------|----------|--------|-------------|-------|
-| REVIEW30-165 | blocked | low | small | Performance, contradictions — translation job budgets copy the selected list twice. | `translation_jobs.file_budget` wraps `jobs[:limit]` in `list`. Use one bounded materialization for positive limits and preserve the tested unlimited zero and None cases. Document sequence requirements alongside `run_jobs`. Contradiction with REVIEW31-135: this row documents `run_jobs` as requiring a sequence, while REVIEW31-135 also permits snapshotting a one-shot iterable, which would make that documentation false. Blocked on an owner decision: require a sequence, or accept any iterable. Then align the `file_budget` and `run_jobs` contracts, documentation and tests. |
-| REVIEW31-135 | blocked | low | small | API correctness, contradictions — a one-shot translation job source fails after preflight. | `translation_jobs.run_jobs` iterates the input for destinations, fingerprints and execution. An iterator containing one valid job raises a strict zip length error before the callback. Snapshot jobs once or enforce a sequence at entry. Cover distinct jobs and duplicate or changing targets alongside REVIEW30-165. Contradiction with REVIEW30-165: the snapshot option accepts one-shot iterables, while REVIEW30-165 documents a sequence requirement; only the enforcement option agrees with it. Blocked on the job-input decision recorded in REVIEW30-165. |
+| REVIEW30-165 | open | low | small | Performance — translation job budgets copy the selected list twice. | Accept iterables like `run_jobs`. Materialize only the requested prefix once and preserve unlimited zero and None cases. |
 
 
 ## Local preview

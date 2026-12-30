@@ -931,6 +931,9 @@ confinement, handwritten/current-target filtering and queued target-change
 fences. Create `original_resolver(root, read_origin)` once per stable discovery
 pass and supply the returned callable to `select_original`. It remembers both
 terminal sources and unresolved chains. Discard it before changing the tree.
+`run_jobs(jobs, execute)` accepts a finite iterable, including a generator.
+It snapshots the job order once before checking destinations and recording
+target fingerprints. Each target is checked again immediately before execution.
 A job cannot use another queued target as its source. The caller chooses corpus, languages, source preference, paths, current
 checks and execution callback; dry-run stays outside cache/provider acquisition.
 `translation_xml.mirror_xml` translates caller-configured XML fields and markup,

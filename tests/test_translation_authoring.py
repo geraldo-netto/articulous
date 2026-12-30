@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import io
 import json
+import random
 import sqlite3
 from unittest.mock import patch
 
@@ -170,6 +171,41 @@ def test_i18n002_invalid_file_budgets(limit):
 def test_i18n002_invalid_language_inputs(languages):
     with pytest.raises(ValueError, match='Languages'):
         validate_languages(languages)
+
+
+def test_job_iterables_keep_preflight_and_execution_in_sync(tmp_path):
+    jobs = [TranslationJob(tmp_path / 'source', tmp_path / str(i), 'aa', 'bb', str(i)) for i in range(3)]
+    completed = []
+    with pytest.raises(ValueError, match='Duplicate'):
+        run_jobs(iter([*jobs, jobs[0]]), completed.append)
+    assert not completed
+    run_jobs(iter(jobs), completed.append)
+    assert completed == jobs
+
+    def edit_next(job):
+        jobs[1].target.write_text('owner edit')
+        completed.append(job)
+
+    completed.clear()
+    with pytest.raises(ValueError, match='target changed'):
+        run_jobs(iter(jobs), edit_next)
+    assert completed == jobs[:1]
+
+
+def test_job_iterator_fuzz(tmp_path):
+    rng = random.Random(31135)
+    for size in (0, 1, 2, 17):
+        jobs = [TranslationJob(tmp_path / 'source', tmp_path / str(i), 'aa', 'bb', str(i)) for i in range(size)]
+        for _ in range(12):
+            batch = rng.choices(jobs, k=size)
+            calls = []
+            if len({job.target for job in batch}) < size:
+                with pytest.raises(ValueError, match='Duplicate'):
+                    run_jobs(iter(batch), calls.append)
+                assert not calls
+            else:
+                run_jobs(iter(batch), calls.append)
+                assert calls == batch
 
 
 def test_i18n002_job_planning_and_queue_fences(tmp_path):

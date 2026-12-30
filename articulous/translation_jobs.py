@@ -110,6 +110,7 @@ def _destinations(jobs):
 
 
 def run_jobs(jobs, execute):
+    jobs = tuple(jobs)
     destinations = _destinations(jobs)
     snapshots = [fingerprint(job.target) for job in jobs]
     for job, destination, snapshot in zip(jobs, destinations, snapshots, strict=True):

@@ -14,6 +14,7 @@ defaults. Unknown keys, duplicate keys in the same JSON object and invalid value
 | `engines` | per‑section engine (`articles`, `index`, `tags`, `rss`, `sitemap`, `search`) → `"lxml"` or `"saxonc"`; `"native"` also supported for `sitemap` and `search` (their default) |
 | `saxonc` | `home` — path to the SaxonC install (optional; `Transform` is discovered on `PATH` when null) |
 | `sitemap` | `include_listings` — include index/tag pages (boolean, default false) |
+| `search` | `sort_by` — `null` (default), `"date"`, `"modified"` or `"title"`; `descending` (boolean, default false; requires `sort_by`). See [search index order](search-discovery.md#search-index-order) |
 | `robots` | `enabled` — generate host-root robots.txt alongside sitemap (boolean, default false) |
 | `site` | `site_name`, `base_url`, `languages`, `default_language`, `bare_default_language`, `pagination.per_page`, `pagination.rss_items`, `pagination.paginate_tags`, `pagination.empty_index` |
 | `urls` | URL patterns for `article`, `index`, `tag`, `rss`, `sitemap`, `search` (e.g. `/{lang}/articles/{slug}/`); optional `index_first` |

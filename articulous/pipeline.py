@@ -95,6 +95,7 @@ from .sitemaps import (
     sitemap_entry as _sitemap_entry, write_document, write_index,
 )
 from .projection_routes import projection_route_check
+from .search_order import SearchOrder
 from .slugs import normalize_slug
 from .translations import TranslationStore, alternate_fingerprint
 from .structured_data import article_jsonld
@@ -150,6 +151,8 @@ class BuildCtx:
     rss_items: int = 20
     paginate_tags: bool = False
     sitemap_listings: bool = False
+    search_sort_by: str | None = None
+    search_descending: bool = False
     robots_enabled: bool = False
     output_migrations: Optional[OutputMigrations] = None
     previous_translations: dict = field(default_factory=dict)
@@ -219,6 +222,8 @@ def _normalized_build_ctx(config: SiteConfiguration, dry_run: bool) -> BuildCtx:
         rss_items=pagination["rss_items"],
         paginate_tags=pagination["paginate_tags"],
         sitemap_listings=config["sitemap"]["include_listings"],
+        search_sort_by=config["search"]["sort_by"],
+        search_descending=config["search"]["descending"],
         robots_enabled=config["robots"]["enabled"],
     )
 
@@ -842,6 +847,7 @@ class StreamProjection:
     article_counts: dict[str, int] = field(default_factory=dict)
     captured_batches: Callable[[str], SortedArticleBatch] | None = None
     owned_workspace: TempWorkspace | None = None
+    search_order: SearchOrder | None = None
 
     def sorted_article_batch(self, lang):
         if self.captured_batches is None:
@@ -936,6 +942,12 @@ def _spool_article_pages(ctx, sections):
     return "articles" in sections and ctx.captured_batches is None
 
 
+def _search_order(workspace, ctx):
+    if ctx.search_sort_by is None:
+        return None
+    return SearchOrder(workspace, ctx.search_sort_by, ctx.search_descending)
+
+
 def _stream_projections(
     stream_factory,
     cli,
@@ -970,6 +982,7 @@ def _stream_projections(
         shared_listing_counts=listing_counts,
         captured_batches=ctx.captured_batches,
         owned_workspace=owned_workspace,
+        search_order=_search_order(workspace, ctx),
         sections=sections,
         sitemap_listings=sitemap_listings,
         translations=TranslationStore() if "articles" in sections else None,
@@ -1110,6 +1123,8 @@ def _fill_projection(projection: StreamProjection, stream_factory, cli, ctx, che
             _record_projection_article(projection, art, selected)
             _add_cross_projection(projection, art, policy)
             _record_metadata(projection, cli, ctx, seq, art, policy)
+    if projection.search_order is not None:
+        projection.search_order.write(projection.search_items)
     if check_route is not None:
         _check_rss_routes(projection, cli, check_route)
 
@@ -1197,7 +1212,10 @@ def _add_cross_projection(projection: StreamProjection, art, policy) -> None:
             "url": art.url,
             "tags": list(art.tags),
         }
-        projection.search_items.append_item(item)
+        if projection.search_order is None:
+            projection.search_items.append_item(item)
+        else:
+            projection.search_order.append(art, item)
 
 
 def _push_rss_entry(rss_heap: list, entry: tuple, limit: int) -> None:

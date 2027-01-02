@@ -21,7 +21,7 @@ sys.modules['fcntl'] = None
 from articulous.configuration_contracts import BuildRequest, SiteConfiguration, ConfigurationError
 assert BuildRequest().only_sections is None
 assert SiteConfiguration.__required_keys__ == {
-    'paths', 'engines', 'saxonc', 'sitemap', 'robots', 'site', 'urls', 'build', 'logging'}
+    'paths', 'engines', 'saxonc', 'sitemap', 'search', 'robots', 'site', 'urls', 'build', 'logging'}
 assert 'articulous.config' not in sys.modules
 '''
     result = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True)

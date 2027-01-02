@@ -23,6 +23,11 @@
     "include_listings": false
   },
 
+  "search": {
+    "sort_by": null,
+    "descending": false
+  },
+
   "robots": {
     "enabled": false
   },

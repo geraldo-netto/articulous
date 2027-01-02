@@ -15,7 +15,7 @@ from .cache_activity import reserved_activity_path
 from .cache_store import cache_namespace
 from .configuration_contracts import (
     ConfigurationOptions, CONFIG_BLOCK_KEYS, CONFIG_KEYS, ConfigurationError,
-    ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SiteConfiguration, validate_engines,
+    ConfigurationInput, DEFAULT_CACHE_RETENTION_DAYS, SEARCH_SORT_FIELDS, SiteConfiguration, validate_engines,
 )
 from .filesystem import (
     assert_disjoint_trees, cache_lock_path, sibling_lock_path, open_regular_file,
@@ -53,6 +53,7 @@ DEFAULT_CONFIG = {
     },
     "saxonc": {"home": None},
     "sitemap": {"include_listings": False},
+    "search": {"sort_by": None, "descending": False},
     "robots": {"enabled": False},
     "site": {
         "site_name": "My Site",
@@ -258,6 +259,18 @@ def _validate_sitemap(config: dict) -> None:
     _require_bool(sitemap["include_listings"], "sitemap.include_listings")
 
 
+def _validate_search(config: dict) -> None:
+    search = _require_block(config, "search")
+    descending = _require_bool(search["descending"], "search.descending")
+    if search["sort_by"] is None:
+        if descending:
+            raise ValueError("config search.descending requires search.sort_by")
+    elif search["sort_by"] not in SEARCH_SORT_FIELDS:
+        raise ValueError(
+            f"config search.sort_by must be null or one of {list(SEARCH_SORT_FIELDS)}, got {search['sort_by']!r}"
+        )
+
+
 def _validate_robots(config: dict) -> None:
     robots = _require_block(config, "robots")
     _require_bool(robots["enabled"], "robots.enabled")
@@ -322,6 +335,7 @@ def _validate_configuration(config) -> None:
         _validate_build,
         _validate_logging,
         _validate_sitemap,
+        _validate_search,
         _validate_robots,
     ):
         validator(config)

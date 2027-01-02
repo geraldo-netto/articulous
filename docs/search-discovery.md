@@ -65,6 +65,29 @@ The `build_sitemap_section` caller must provide a `TempWorkspace`
 for automatic partitioning and retain it until its returned tasks finish;
 without a workspace it remains a single-file writer with strict limits.
 
+## Search index order
+
+`search.json` lists articles in discovery order by default: sorted by source
+path, across all languages. Set a field to sort it instead. This puts the newest
+articles first:
+
+```json
+"search": {"sort_by": "date", "descending": true}
+```
+
+| `sort_by` | Sorts by |
+|---|---|
+| `null` | Nothing; discovery order |
+| `"date"` | Publication date |
+| `"modified"` | The optional [modification date](articles.md#content-modification) |
+| `"title"` | Title, ignoring letter case and accents |
+
+Articles with equal values keep discovery order. Articles without the chosen
+value come last in both directions. Any other field stops the build, and so does
+`descending` without `sort_by`. The setting changes only the search index, not
+feeds, listings or sitemaps. The index has no ranking by query: the packaged
+`SearchClient` keeps index order, and callers can rank in their own matcher.
+
 ## RSS feeds
 
 `site.pagination.rss_items` controls the feed size; zero produces an empty feed.

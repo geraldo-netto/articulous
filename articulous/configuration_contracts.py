@@ -8,7 +8,9 @@ from typing import Literal, Protocol, TypeGuard, TypedDict, get_args
 from .sections import SECTION_NAMES
 
 EngineName = Literal['lxml', 'saxonc', 'native']
+SearchSortField = Literal['date', 'modified', 'title']
 VALID_ENGINES = frozenset(get_args(EngineName))
+SEARCH_SORT_FIELDS = get_args(SearchSortField)
 NATIVE_SECTIONS = frozenset(('sitemap', 'search'))
 ConfigurationInput = Mapping[str, object]
 DEFAULT_CACHE_RETENTION_DAYS = 3
@@ -40,6 +42,11 @@ class SaxonConfiguration(TypedDict):
 
 class SitemapConfiguration(TypedDict):
     include_listings: bool
+
+
+class SearchConfiguration(TypedDict):
+    sort_by: SearchSortField | None
+    descending: bool
 
 
 class RobotsConfiguration(TypedDict):
@@ -90,6 +97,7 @@ class SiteConfiguration(TypedDict):
     engines: EngineConfiguration
     saxonc: SaxonConfiguration
     sitemap: SitemapConfiguration
+    search: SearchConfiguration
     robots: RobotsConfiguration
     site: SiteSettings
     urls: UrlConfiguration
@@ -101,9 +109,10 @@ CONFIG_KEYS = SiteConfiguration.__required_keys__
 CONFIG_BLOCK_KEYS = MappingProxyType({
     'paths': PathsConfiguration.__required_keys__, 'engines': EngineConfiguration.__required_keys__,
     'saxonc': SaxonConfiguration.__required_keys__, 'sitemap': SitemapConfiguration.__required_keys__,
-    'robots': RobotsConfiguration.__required_keys__, 'site': SiteSettings.__required_keys__,
-    'urls': UrlConfiguration.__required_keys__, 'build': BuildConfiguration.__required_keys__,
-    'logging': LoggingConfiguration.__required_keys__, 'site.pagination': PaginationConfiguration.__required_keys__,
+    'search': SearchConfiguration.__required_keys__, 'robots': RobotsConfiguration.__required_keys__,
+    'site': SiteSettings.__required_keys__, 'urls': UrlConfiguration.__required_keys__,
+    'build': BuildConfiguration.__required_keys__, 'logging': LoggingConfiguration.__required_keys__,
+    'site.pagination': PaginationConfiguration.__required_keys__,
 })
 
 

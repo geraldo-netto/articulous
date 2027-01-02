@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {getEventListeners} from 'node:events';
-const {collector} = await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
+const {collector,mergeCounters} = await import(process.env.ARTICULOUS_NATIVE_COVERAGE);
 const file='/assets/js/example.js', source='function run() { return 1; }';
 const expected=new Map([[file,Buffer.from(source)]]);
 function fixture() {
@@ -99,6 +99,60 @@ function fixture() {
   native.dispose();
 }
 console.log('BUILD-012 source lifetime regressions passed');
+{
+  const withoutDetail=(functions,index)=>{functions[index].isBlockCoverage=false;};
+  const measure=async (...runs)=>{
+    const f=fixture(), native=collector(f.command,expected,f.socket);
+    for(const [id,change] of runs.entries()) {change(f.parsed(String(id)));await native.capture();}
+    return native;
+  };
+  const detailed=()=>{}, leftFunction=run=>withoutDetail(run,1), leftModule=run=>withoutDetail(run,0);
+  for(const runs of [[detailed,leftFunction],[leftFunction,detailed],[leftModule,detailed],[leftModule,leftFunction]]) {
+    assert.ok((await measure(...runs)).report().every(row=>row.percent===100));
+  }
+  const onlyLeft=await measure(leftFunction);
+  assert.throws(()=>onlyLeft.report(),/Missing native counters for function/);
+  const uncalled=run=>{withoutDetail(run,1);run[1].ranges[0].count=0;};
+  const neverRun=await measure(leftFunction,uncalled);
+  assert.throws(()=>neverRun.report(),/below 80/);
+  for(const flag of [undefined,null,0,'false']) {
+    const malformed=await measure(detailed,run=>{run[1].isBlockCoverage=flag;});
+    assert.throws(()=>malformed.report(),/block coverage/);
+    assert.throws(()=>malformed.counters(),/block coverage/);
+  }
+
+  const transfer=native=>JSON.parse(JSON.stringify(native.counters()));
+  const [module,called]=await Promise.all([measure(leftFunction),measure(leftModule)].map(async run=>transfer(await run)));
+  for(const runs of [[module,called],[called,module]]) {
+    assert.deepEqual(mergeCounters(expected,runs).map(row=>row.percent),[100,100]);
+  }
+  assert.throws(()=>mergeCounters(expected,[module]),/Missing native counters for function/);
+  assert.throws(()=>mergeCounters(expected,[called]),/Missing native counters for module/);
+  assert.throws(()=>mergeCounters(expected,[]),/missing native counters/);
+  assert.throws(()=>mergeCounters(new Map(),[module]),/Unexpected measured file/);
+  const foreign=structuredClone(called);
+  foreign[0].functions[0].identity='1:2';
+  assert.throws(()=>mergeCounters(expected,[foreign]),/Unexpected native function boundary/);
+}
+{
+  const body='function f(a){\n if(a) return 1;\n else return 2;\n}\nf();';
+  const bytes=new Map([[file,Buffer.from(body)]]), branch=text=>{
+    const startOffset=body.indexOf(text);return {startOffset,endOffset:startOffset+text.length,count:0};
+  };
+  const run=async missed=>{
+    const command=async method=>method==='Debugger.getScriptSource' ? {scriptSource:body}
+      : {result:[{scriptId:'1',url:'http://localhost'+file,functions:[counter(body,''),
+        {functionName:'f',isBlockCoverage:true,ranges:[{startOffset:0,endOffset:body.indexOf('\nf();'),count:1},branch(missed)]}]}]};
+    const native=collector(command,bytes,new EventTarget());
+    await native.capture();
+    return native;
+  };
+  const parts=await Promise.all([run('return 1;'),run('else return 2;')]);
+  assert.throws(()=>parts[1].report(),/below 80/);
+  const rows=mergeCounters(bytes,parts.map(part=>part.counters()));
+  assert.ok(rows.every(row=>row.percent===100));
+  assert.deepEqual(rows.map(row=>row.line),[1,1]);
+}
 {
  const socket=new EventTarget();
  const native=collector(async method=>{

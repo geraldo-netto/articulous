@@ -39,9 +39,23 @@ function scriptSources(command, expected, socket) {
   return sourceFor;
 }
 
-export function collector(command, expectedFiles, socket) {
+function decodedSources(files) {
   const decoder = new TextDecoder('utf-8', {fatal:true});
-  const expected = new Map([...expectedFiles].map(([file, bytes]) => [file, decoder.decode(bytes)]));
+  return new Map([...files].map(([file, bytes]) => [file, decoder.decode(bytes)]));
+}
+
+function assertMeasured(files, expected) {
+  assert.deepEqual([...files.keys()].sort(), [...expected.keys()].sort(), 'REV-064 missing native counters for a production asset');
+}
+
+// V8 can keep a called function of a document the page has left, but without the
+// ranges that say which lines ran. It proves nothing, so other runs must cover it.
+function lostDetail(fn) {
+  return fn.isBlockCoverage === false && fn.ranges?.length === 1 && fn.ranges[0].count > 0;
+}
+
+export function collector(command, expectedFiles, socket) {
+  const expected = decodedSources(expectedFiles);
   const files = new Map();
   const sourceFor = scriptSources(command, expected, socket);
   let closed = false;
@@ -68,17 +82,35 @@ export function collector(command, expectedFiles, socket) {
     if (files.get(file)?.error) return;
     try {
       if (!files.has(file)) files.set(file, sourceCounters(file, source));
-      files.get(file).add(functions);
+      files.get(file).add(functions.filter(fn => !lostDetail(fn)));
     } catch (error) {
       files.set(file, {error});
     }
   }
   function report() {
-    assert.deepEqual([...files.keys()].sort(), [...expected.keys()].sort(), 'REV-064 missing native counters for a production asset');
+    assertMeasured(files, expected);
     return reportCoverage(files);
   }
+  // JSON values for mergeCounters, so separate browsers can share one report.
+  function counters() {
+    return [...files].map(([file, measured]) => {
+      if (measured.error) throw measured.error;
+      return {file, functions:measured.rows()};
+    });
+  }
 
-  return {capture, report, dispose};
+  return {capture, report, counters, dispose};
+}
+
+export function mergeCounters(expectedFiles, runs) {
+  const expected = decodedSources(expectedFiles), files = new Map();
+  for (const {file, functions} of runs.flat()) {
+    assert.ok(expected.has(file), `Unexpected measured file: ${file}`);
+    if (!files.has(file)) files.set(file, sourceCounters(file, expected.get(file)));
+    files.get(file).merge(functions);
+  }
+  assertMeasured(files, expected);
+  return reportCoverage(files);
 }
 
 function sourceLines(source) {
@@ -161,11 +193,15 @@ function sourceLine(lines, offset) {
   return low;
 }
 
+function measuredFunction(functions,identity,file,name,line) {
+  if (!functions.has(identity)) functions.set(identity,{file,function:name,line,
+    executable:new Set(),covered:new Set(),called:false});
+  return functions.get(identity);
+}
+
 function recordFunction(file,fn,functions,lines,identity) {
-  const outer=fn.ranges[0],key=`${file}:${identity}`;
-  if (!functions.has(key)) functions.set(key,{file,function:fn.functionName || '(module/callback)',
-    line:sourceLine(lines,outer.startOffset),executable:new Set(),covered:new Set(),called:false});
-  measureFunction(functions.get(key),fn,lines);
+  const line=sourceLine(lines,fn.ranges[0].startOffset);
+  measureFunction(measuredFunction(functions,identity,file,fn.functionName || '(module/callback)',line),fn,lines);
 }
 
 function functionRow(fn) {
@@ -186,12 +222,26 @@ function sourceCounters(file,source) {
       recordFunction(file,run[index],functions,lines,identity);
     });
   }
+  function rows() {
+    return [...functions].map(([identity,fn])=>({identity,function:fn.function,line:fn.line,
+      executable:[...fn.executable],covered:[...fn.covered],called:fn.called}));
+  }
+  function merge(run) {
+    for (const row of run) {
+      assert.ok(row.identity==='module' || expected.has(row.identity),'Unexpected native function boundary');
+      const measured=measuredFunction(functions,row.identity,file,row.function,row.line);
+      seen.add(row.identity);
+      measured.called ||= row.called;
+      for (const line of row.executable) measured.executable.add(line);
+      for (const line of row.covered) measured.covered.add(line);
+    }
+  }
   function complete() {
     for (const identity of expected) assert.ok(seen.has(identity),`Missing native counters for function ${identity}`);
     assert.ok(seen.has('module'),'Missing native counters for module');
     return functions.values();
   }
-  return {add,complete};
+  return {add,rows,merge,complete};
 }
 
 export function coverageRows(files) {

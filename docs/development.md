@@ -93,7 +93,12 @@ native Chromium against a loopback fixture. It checks DOM/controller lifetimes,
 clipboard failures and stale callbacks, and requires >=80% native executable-line
 coverage for every function. Called functions must carry V8 block coverage;
 function-only counters are rejected, as is any measured script that differs from
-the maintained file bytes. Clipboard calls use controlled promises; the test
+the maintained file bytes. The live browser collector is the one exception: V8 can
+return a called function of a document the page has left without its block ranges.
+The collector ignores that record, and the function still needs detailed counters
+from another capture. `collector(...).counters()` returns JSON values that
+`mergeCounters(expectedFiles, runs)` combines into one report, so parallel browser
+runs of the same files share the 80% requirement. Clipboard calls use controlled promises; the test
 does not write to the system clipboard. See the [recorded browser evidence](../reviews/browser/README.md).
 The test never downloads a browser; manual CI uses its runner's installed Chrome.
 

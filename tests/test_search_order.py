@@ -1,4 +1,4 @@
-"""SEARCH-ORDER: the index keeps discovery order or sorts by one article field."""
+"""The search index keeps discovery order or sorts by one article field."""
 from datetime import datetime, timedelta, timezone
 import json
 import random
